@@ -59,6 +59,11 @@ class ResellerPortalBottomNavTest extends TestCase
 
         $this->assertMatchesRegularExpression('/aria-current="page"[^>]*data-bottom-nav="orders"/s', $html);
         $this->assertDoesNotMatchRegularExpression('/aria-current="page"[^>]*data-bottom-nav="dashboard"/s', $html);
+
+        foreach (['statement', 'vouchers'] as $path) {
+            $pageHtml = $this->actingAs($reseller, 'customer')->get("http://reseller.tabs-current.example.test/portal/{$path}")->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/aria-current="page"[^>]*data-bottom-nav="earnings"/s', $pageHtml, "Page {$path} should highlight the earnings tab.");
+        }
     }
 
     public function test_guests_and_pending_applicants_do_not_get_it(): void

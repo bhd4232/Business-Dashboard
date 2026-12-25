@@ -112,6 +112,16 @@ class ResellerGuidePageTest extends TestCase
             ->assertDontSee('The return charge is');
     }
 
+    public function test_with_no_rules_written_the_guide_shows_the_standard_reseller_terms(): void
+    {
+        $this->setting->forceFill(['reseller_guide_rules' => null])->save();
+
+        $this->get($this->portal.'/portal/guide')->assertOk()
+            ->assertSee('Prices and your profit')
+            ->assertSee('If these terms are broken')
+            ->assertDontSee('Joining a team');
+    }
+
     public function test_the_guide_is_only_on_the_portal_host_and_can_be_turned_off(): void
     {
         $this->get('https://guide-co.example.test/portal/guide')->assertNotFound();
@@ -157,5 +167,29 @@ class ResellerGuidePageTest extends TestCase
         $this->assertTrue($setting->reseller_guide_show_figures);
         $this->assertSame('Welcome resellers.', $setting->reseller_guide_intro);
         $this->assertSame([['title' => 'Pay on time', 'body' => 'Advances are sent before packing.']], $setting->reseller_guide_rules);
+
+        // The parts that win trust: saved as typed, and only a YouTube link counts as a video.
+        Livewire::test(ResellerSettings::class)
+            ->fillForm(['reseller_guide_video_url' => 'https://example.com/video.mp4'])
+            ->call('save')
+            ->assertHasFormErrors(['reseller_guide_video_url']);
+
+        Livewire::test(ResellerSettings::class)
+            ->fillForm([
+                'reseller_guide_video_url' => 'https://youtu.be/dQw4w9WgXcQ',
+                'reseller_guide_payout_time' => ' Two working days ',
+                'reseller_guide_show_counts' => true,
+                'reseller_guide_show_levels' => true,
+                'reseller_guide_reviews' => [['name' => ' Rahim ', 'shop' => '', 'text' => ' Paid on time. ']],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $setting = $this->setting->fresh();
+        $this->assertSame('https://youtu.be/dQw4w9WgXcQ', $setting->reseller_guide_video_url);
+        $this->assertSame('Two working days', $setting->reseller_guide_payout_time);
+        $this->assertTrue($setting->reseller_guide_show_counts);
+        $this->assertTrue($setting->reseller_guide_show_levels);
+        $this->assertSame([['name' => 'Rahim', 'shop' => null, 'text' => 'Paid on time.']], $setting->reseller_guide_reviews);
     }
 }

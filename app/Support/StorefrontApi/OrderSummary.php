@@ -25,10 +25,10 @@ final class OrderSummary
             'order_date' => $order->order_date?->toDateString(),
             'created_at' => $order->created_at?->toIso8601String(),
             'customer' => [
-                'name' => $order->customer?->name,
+                'name' => $order->deliveryName(),
                 'phone' => $order->customer?->phone,
-                'email' => $order->customer?->email,
-                'address' => $order->customer?->address,
+                'email' => $order->buyerEmail(),
+                'address' => $order->deliveryAddress(),
             ],
             'delivery_area' => $order->shipping_zone,
             'items' => $order->items->map(fn ($item): array => [

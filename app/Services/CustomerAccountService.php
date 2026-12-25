@@ -68,11 +68,14 @@ class CustomerAccountService
         $customer->fill([
             'name' => $data['name'],
             'phone' => $data['phone'],
-            'email' => $data['email'] ?? $customer->email,
+            // Never keep an e-mail that was on the record before: anybody could have typed it into an order
+            // form with this number, and the sign-in code goes to it.
+            'email' => $data['email'] ?? null,
             'address' => $data['address'] ?? $customer->address,
             'customer_type' => $customer->customer_type ?: 'regular',
             'customer_source' => $customer->customer_source ?: 'website',
-            'is_active' => true,
+            // A reseller staff switched off stays off, whoever proves the phone.
+            'is_active' => ! $customer->exists || ! $customer->isReseller() || $customer->is_active,
         ]);
         $customer->password = $data['password_hash'] ?? Hash::make($data['password']);
         $customer->save();
@@ -534,6 +537,10 @@ class CustomerAccountService
         ])->save();
     }
 
+    /**
+     * The same number in any spelling (01…, +8801…, with spaces or dashes): compared on its last 10 digits.
+     * Fewer digits only match a record saved exactly so -- a piece of a number never finds somebody.
+     */
     protected function wherePhoneMatches(Builder $query, string $phone): void
     {
         $phone = trim($phone);
@@ -542,7 +549,8 @@ class CustomerAccountService
         $query->where(function (Builder $query) use ($phone, $digits): void {
             $query->where('phone', $phone)
                 ->orWhere('phone', $digits)
-                ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(phone, '+', ''), '-', ''), ' ', ''), '(', '') LIKE ?", ['%'.$digits.'%']);
+                ->when(ctype_digit($digits) && strlen($digits) >= 10, fn (Builder $query) => $query
+                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(phone, '+', ''), '-', ''), ' ', ''), '(', '') LIKE ?", ['%'.substr($digits, -10)]));
         });
     }
 }

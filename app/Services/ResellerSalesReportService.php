@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\ResellerCommission;
 use App\Models\ResellerPayoutRequest;
+use App\Models\ResellerTeamCommission;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -24,8 +25,9 @@ class ResellerSalesReportService
     /**
      * @return Collection<int, array{
      *     id: int, name: string, orders: int, cancelled: int, returned: int,
-     *     sales: float, cost: float, profit: float, payable: float, pending: float, paid_out: float
+     *     sales: float, cost: float, profit: float, payable: float, pending: float, paid_out: float, team_share: float
      * }>
+     * `team_share` is the part of what this reseller paid that goes to the team leader who brought them in.
      */
     public function rows(CarbonInterface $from, CarbonInterface $to): Collection
     {
@@ -38,7 +40,7 @@ class ResellerSalesReportService
 
         $blank = fn (int $id): array => [
             'id' => $id, 'name' => '', 'orders' => 0, 'cancelled' => 0, 'returned' => 0,
-            'sales' => 0.0, 'cost' => 0.0, 'profit' => 0.0, 'payable' => 0.0, 'pending' => 0.0, 'paid_out' => 0.0,
+            'sales' => 0.0, 'cost' => 0.0, 'profit' => 0.0, 'payable' => 0.0, 'pending' => 0.0, 'paid_out' => 0.0, 'team_share' => 0.0,
         ];
 
         $inRange()->toBase()
@@ -80,6 +82,20 @@ class ResellerSalesReportService
                 }
             });
 
+        ResellerTeamCommission::query()
+            ->whereNotNull('member_id')
+            ->whereIn('order_id', $inRange()->whereIn('status', Order::ACCOUNTED_STATUSES)->select('orders.id'))
+            ->where('status', '!=', ResellerCommission::STATUS_CANCELLED)
+            ->toBase()
+            ->selectRaw('member_id as reseller_id, sum(amount - forfeited_amount) as team_share')
+            ->groupBy('member_id')
+            ->get()
+            ->each(function (object $row) use (&$rows, $blank): void {
+                $id = (int) $row->reseller_id;
+                $rows[$id] ??= $blank($id);
+                $rows[$id]['team_share'] += (float) $row->team_share;
+            });
+
         ResellerPayoutRequest::query()
             ->where('status', ResellerPayoutRequest::STATUS_PAID)
             ->whereDate('paid_at', '>=', $from->toDateString())
@@ -110,7 +126,7 @@ class ResellerSalesReportService
             ->map(function (array $row) use ($names): array {
                 $row['name'] = $names[$row['id']];
 
-                foreach (['sales', 'cost', 'profit', 'payable', 'pending', 'paid_out'] as $money) {
+                foreach (['sales', 'cost', 'profit', 'payable', 'pending', 'paid_out', 'team_share'] as $money) {
                     $row[$money] = round($row[$money], 2);
                 }
 
@@ -124,7 +140,7 @@ class ResellerSalesReportService
      * The column totals for a set of rows.
      *
      * @param  Collection<int, array<string, mixed>>  $rows
-     * @return array{resellers: int, orders: int, cancelled: int, returned: int, sales: float, cost: float, profit: float, payable: float, pending: float, paid_out: float}
+     * @return array{resellers: int, orders: int, cancelled: int, returned: int, sales: float, cost: float, profit: float, payable: float, pending: float, paid_out: float, team_share: float}
      */
     public function totals(Collection $rows): array
     {
@@ -139,6 +155,7 @@ class ResellerSalesReportService
             'payable' => round((float) $rows->sum('payable'), 2),
             'pending' => round((float) $rows->sum('pending'), 2),
             'paid_out' => round((float) $rows->sum('paid_out'), 2),
+            'team_share' => round((float) $rows->sum('team_share'), 2),
         ];
     }
 }

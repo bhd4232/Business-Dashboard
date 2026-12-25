@@ -178,7 +178,7 @@ class AppServiceProvider extends ServiceProvider
         // Every reseller portal sign-in (form, application, password reset) marks the browser, so the
         // portal's front page can send a returning reseller to the sign-in page (ResellerReturningVisitor).
         Event::listen(AuthLogin::class, function (AuthLogin $event): void {
-            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true) && ! ResellerStaffPreview::current()) {
+            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved', 'rejected'], true) && ! ResellerStaffPreview::current()) {
                 ResellerReturningVisitor::remember();
             }
         });

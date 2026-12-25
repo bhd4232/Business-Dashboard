@@ -33,7 +33,7 @@ class StockInsights extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
-    protected static ?int $navigationSort = 14;
+    protected static ?int $navigationSort = 16;
 
     protected string $view = 'filament.reseller.pages.stock-insights';
 

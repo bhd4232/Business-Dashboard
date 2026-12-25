@@ -36,7 +36,7 @@ class ResolveResellerFromSlug
         $reseller = Customer::query()
             ->where('company_id', $company->getKey())
             ->where('reseller_slug', $slug)
-            ->where('reseller_status', 'approved')
+            ->openStores()
             ->first();
 
         abort_unless($reseller, 404);

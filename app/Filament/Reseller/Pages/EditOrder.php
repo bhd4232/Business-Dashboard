@@ -95,9 +95,9 @@ class EditOrder extends Page
         $order->load(['customer', 'items']);
 
         $this->form->fill([
-            'name' => $order->customer?->name ?? $order->customer_name,
+            'name' => $order->deliveryName(),
             'phone' => $order->customer?->phone,
-            'address' => $order->customer?->address,
+            'address' => $order->deliveryAddress(),
             'delivery_method' => app(ResellerOrderPlacementService::class)->currentMethod($order),
             'courier_name' => $order->reseller_courier_name,
             'parcel_id' => $order->reseller_parcel_id,

@@ -2,6 +2,9 @@
 
 namespace App\Filament\Reseller\Pages;
 
+use Illuminate\Database\Eloquent\Builder;
+use App\Services\StorefrontCheckoutPolicyService;
+use App\Models\Order;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -167,7 +170,8 @@ class CreateOrder extends Page
         $lineHint = function (Get $get) use ($products, $service, $reseller, $lineVariant, $hasVariants): HtmlString {
             $product = $products->get((int) $get('product_id'));
 
-            if (! $product || in_array($get('../../delivery_method'), ['own', 'zero'], true) || ($hasVariants($get) && ! $lineVariant($get))) {
+            // The store's price and the profit are the reseller's own money: their staff do not see it.
+            if ($this->isStaff() || ! $product || in_array($get('../../delivery_method'), ['own', 'zero'], true) || ($hasVariants($get) && ! $lineVariant($get))) {
                 return new HtmlString('');
             }
 
@@ -255,7 +259,10 @@ class CreateOrder extends Page
                             ->required()
                             ->maxLength(40)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(fn (?string $state) => $this->checkCourierFraud($state)),
+                            ->afterStateUpdated(function (?string $state): void {
+                                $this->checkCourierFraud($state);
+                                $this->fillFromPastOrder($state);
+                            }),
                         Html::make(fn (): HtmlString => $this->fraudCheckCard())
                             ->columnSpanFull(),
                         Textarea::make('address')
@@ -545,6 +552,43 @@ class CreateOrder extends Page
         $service = app(ExternalCourierFraudService::class);
         $this->fraudPhone = $service->normalizePhone($phone);
         $this->fraudResult = $service->checkByPhone($this->fraudPhone, (int) $this->reseller()->company_id);
+    }
+
+    /**
+     * A buyer this reseller has sent to before: the empty name and address boxes are filled from that order. Only the
+     * reseller's own orders are looked at, and never a buyer who is a reseller account themselves.
+     */
+    public function fillFromPastOrder(?string $phone): void
+    {
+        $policies = app(StorefrontCheckoutPolicyService::class);
+
+        if ($policies->normalizeLocalPhone((string) $phone) === null) {
+            return;
+        }
+
+        $order = Order::query()
+            ->where('reseller_customer_id', $this->reseller()->getKey())
+            ->whereHas('customer', fn (Builder $buyer) => $buyer->whereIn('phone', $policies->phoneVariants((string) $phone))->where('reseller_status', 'none'))
+            ->with('customer')
+            ->latest('id')
+            ->first();
+
+        if (! $order) {
+            return;
+        }
+
+        $filled = false;
+
+        foreach (['name' => $order->deliveryName(), 'address' => $order->deliveryAddress()] as $field => $value) {
+            if (blank($this->data[$field] ?? null) && filled($value)) {
+                $this->data[$field] = $value;
+                $filled = true;
+            }
+        }
+
+        if ($filled) {
+            Notification::make()->info()->title(__('Filled from your earlier order'))->send();
+        }
     }
 
     protected function fraudCheckCard(): HtmlString

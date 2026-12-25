@@ -843,6 +843,11 @@ html:not(.dark) .fi-body {
     .rp-card-table .fi-ta-actions .fi-icon {
         display: none;
     }
+
+    /* A row with more buttons than the others widens its column instead of covering the one before it. */
+    .rp-card-table .fi-ta-cell > .fi-ta-actions {
+        min-width: max-content;
+    }
 }
 
 /* Chips row inside a table header (Orders, Earnings): inside the card on md+, edge to edge on a phone. */

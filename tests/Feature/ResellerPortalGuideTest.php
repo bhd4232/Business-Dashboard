@@ -87,7 +87,7 @@ class ResellerPortalGuideTest extends TestCase
         foreach ([
             'dashboard' => 'dashboard', 'my-store' => 'my-store', 'products' => 'products', 'create-order' => 'create-order',
             'orders' => 'orders', 'fraud-checker' => 'fraud', 'payout-accounts' => 'payout', 'profile' => 'profile',
-            'earnings' => 'earnings', 'withdrawals' => 'withdrawals',
+            'earnings' => 'earnings', 'statement' => 'earnings', 'vouchers' => 'earnings', 'withdrawals' => 'withdrawals',
         ] as $path => $key) {
             $this->get("http://{$host}/portal/{$path}")->assertOk()->assertSee('data-rg-open="'.$key.'"', false);
         }

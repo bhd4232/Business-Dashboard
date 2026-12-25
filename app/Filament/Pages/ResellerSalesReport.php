@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Resellers;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerCommission;
+use App\Services\CompanyContext;
 use App\Services\ResellerSalesReportService;
 use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
@@ -53,7 +54,8 @@ class ResellerSalesReport extends Page implements HasTable
     {
         return InfoTip::heading(
             __('Reseller sales report'),
-            __('Only confirmed, processing and completed orders count as sales. Orders are placed in the period by their order date; "Paid out" is what was paid to resellers in the period.'),
+            __('Only confirmed, processing and completed orders count as sales. Orders are placed in the period by their order date; "Paid out" is what was paid to resellers in the period.')
+                .($this->showsTeamShare() ? ' '.__('The leader\'s share is the part of what a reseller paid that goes to the team leader who brought them in. The company does not get it.') : ''),
         );
     }
 
@@ -126,6 +128,13 @@ class ResellerSalesReport extends Page implements HasTable
         return app(ResellerSalesReportService::class)->totals($this->rows());
     }
 
+    /** The team leader column: only for a company that uses the program, or used it in this period. */
+    public function showsTeamShare(): bool
+    {
+        return (bool) app(CompanyContext::class)->company()?->storefrontSetting?->reseller_team_enabled
+            || $this->totals()['team_share'] > 0;
+    }
+
     public function money(float|int|string|null $amount): string
     {
         return MoneyFormatter::screenCurrency($amount);
@@ -158,6 +167,8 @@ class ResellerSalesReport extends Page implements HasTable
                 $this->moneyColumn('payable', __('Payable')),
                 $this->moneyColumn('pending', __('Pending delivery'))->toggleable(isToggledHiddenByDefault: true),
                 $this->moneyColumn('paid_out', __('Paid out')),
+                $this->moneyColumn('team_share', __("Leader's share"))
+                    ->visible(fn (): bool => $this->showsTeamShare()),
                 ViewColumn::make('phone_card')
                     ->view('filament.reseller-sales-report.row-card')
                     ->label('')

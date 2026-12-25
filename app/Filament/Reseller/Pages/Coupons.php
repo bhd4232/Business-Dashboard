@@ -4,6 +4,7 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerCoupon;
+use App\Support\TypeToConfirmDelete;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -32,7 +33,7 @@ class Coupons extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?int $navigationSort = 17;
+    protected static ?int $navigationSort = 19;
 
     protected string $view = 'filament.reseller.pages.coupons';
 
@@ -159,7 +160,7 @@ class Coupons extends Page implements HasTable
 
                         $record->update(['is_active' => ! $record->is_active]);
                     }),
-                Action::make('deleteCoupon')
+                TypeToConfirmDelete::apply(Action::make('deleteCoupon')
                     ->label(__('Delete'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->button()
@@ -176,7 +177,7 @@ class Coupons extends Page implements HasTable
                             ->success()
                             ->title(__('Coupon deleted'))
                             ->send();
-                    }),
+                    })),
             ])
             ->searchPlaceholder(__('Search coupons...'));
     }

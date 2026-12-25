@@ -3,8 +3,10 @@
 namespace App\Filament\Reseller\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
+use App\Filament\Reseller\Concerns\GuardsApprovedResellerWidget;
 use App\Models\Customer;
 use App\Models\ResellerCommission;
+use App\Support\LocalTime;
 use Filament\Facades\Filament;
 use Filament\Widgets\ChartWidget;
 
@@ -20,6 +22,7 @@ use Filament\Widgets\ChartWidget;
  */
 class CommissionTrend extends ChartWidget
 {
+    use GuardsApprovedResellerWidget;
     use GuardsWidgetRendering;
 
     protected ?string $maxHeight = '330px';
@@ -29,7 +32,7 @@ class CommissionTrend extends ChartWidget
         $reseller = Filament::auth()->user();
 
         $months = 6;
-        $start = now()->startOfMonth()->subMonths($months - 1);
+        $start = LocalTime::now()->startOfMonth()->subMonths($months - 1);
 
         $periodExpression = ResellerCommission::monthExpression();
 

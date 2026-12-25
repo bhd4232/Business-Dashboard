@@ -10,6 +10,8 @@ use App\Filament\Resources\Resellers\Pages\TrashedResellers;
 use App\Filament\Resources\Resellers\Pages\ViewReseller;
 use App\Filament\Resources\Resellers\RelationManagers\OrdersRelationManager;
 use App\Filament\Resources\Resellers\RelationManagers\ProductsRelationManager;
+use App\Filament\Resources\Resellers\RelationManagers\TeamMembersRelationManager;
+use App\Filament\Resources\Resellers\RelationManagers\TeamSharesRelationManager;
 use App\Filament\Resources\Resellers\Schemas\ResellerForm;
 use App\Filament\Resources\Resellers\Schemas\ResellerInfolist;
 use App\Filament\Resources\Resellers\Tables\ResellersTable;
@@ -21,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -76,6 +79,8 @@ class ResellerResource extends Resource
         return [
             OrdersRelationManager::class,
             ProductsRelationManager::class,
+            TeamMembersRelationManager::class,
+            TeamSharesRelationManager::class,
         ];
     }
 
@@ -96,6 +101,13 @@ class ResellerResource extends Resource
         }
 
         return static::resellerModuleEnabledForCurrentContext();
+    }
+
+    /** A team leader with members or shares is part of other resellers' prices and of the money books: Trash at most. */
+    public static function canForceDelete(Model $record): bool
+    {
+        return static::canDelete($record)
+            && ! ($record instanceof Customer && $record->hasLeaderRate() && ($record->teamMembers()->withTrashed()->exists() || $record->teamCommissions()->exists()));
     }
 
     public static function canCreate(): bool

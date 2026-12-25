@@ -103,7 +103,7 @@ class ResellerAppAlertsTest extends TestCase
         $this->assertSame(1, $reseller->fresh()->notifications()->count());
     }
 
-    public function test_a_rejection_or_an_unrelated_save_alerts_nobody(): void
+    public function test_a_rejection_alerts_no_staff_and_tells_only_the_applicant(): void
     {
         $manager = $this->staff($this->company, 'manager');
         $reseller = $this->makeReseller('Anna Traders', 'pending');
@@ -113,7 +113,8 @@ class ResellerAppAlertsTest extends TestCase
         $reseller->forceFill(['business_name' => 'Anna Shop'])->save();
 
         $this->assertSame(0, $manager->fresh()->notifications()->count());
-        $this->assertSame(0, $reseller->fresh()->notifications()->count());
+        // Told once (owner-approved audit item); the unrelated save adds nothing.
+        $this->assertSame(['application_rejected'], $reseller->fresh()->notifications()->get()->pluck('data.viewData.event')->all());
     }
 
     public function test_someone_who_applies_again_after_being_turned_down_alerts_the_staff_again(): void

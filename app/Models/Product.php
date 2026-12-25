@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ResellerNotificationService;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasTranslations;
 use App\Services\ProductTrashService;
@@ -161,6 +162,14 @@ class Product extends Model
             }
 
             $product->slug = static::uniqueSlug($product);
+        });
+
+        // A reseller who sells this product hears when what they pay for it changes.
+        static::updated(function (Product $product): void {
+            if ($product->wasChanged(['reseller_wholesale_rate', 'tier_prices'])
+                && (new static)->setRawAttributes($product->getRawOriginal())->resellerWholesaleRate() !== $product->resellerWholesaleRate()) {
+                app(ResellerNotificationService::class)->priceChanged($product);
+            }
         });
 
         static::saved(function (Product $product): void {

@@ -38,7 +38,7 @@
                 <svg class="h-9 w-9" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
             </div>
             <p class="mh-co-success-eyebrow">{{ __('Order submitted') }}</p>
-            <h2 id="mh-success-title" class="mt-2 text-2xl font-bold tracking-tight md:text-3xl">{{ __('Thank you, :name.', ['name' => $customer?->name]) }}</h2>
+            <h2 id="mh-success-title" class="mt-2 text-2xl font-bold tracking-tight md:text-3xl">{{ __('Thank you, :name.', ['name' => $order->deliveryName()]) }}</h2>
             <p class="mh-co-muted mx-auto mt-3 max-w-xl text-sm md:text-base">
                 {{ __('Order :number has been received. Our team will review and confirm it shortly.', ['number' => $order->order_number]) }}
             </p>
@@ -135,16 +135,16 @@
                 <section class="mh-co-card">
                     <h2 id="mh-success-delivery" class="mh-co-card-title">{{ __('Customer & delivery') }}</h2>
                     <dl class="mh-co-dl">
-                        <div><dt>{{ __('Name') }}</dt><dd>{{ $customer?->name }}</dd></div>
+                        <div><dt>{{ __('Name') }}</dt><dd>{{ $order->deliveryName() }}</dd></div>
                         <div><dt>{{ __('Phone') }}</dt><dd>{{ $customer?->phone }}</dd></div>
-                        @if ($customer?->email)
-                            <div><dt>{{ __('Email') }}</dt><dd class="break-all">{{ $customer->email }}</dd></div>
+                        @if ($order->buyerEmail())
+                            <div><dt>{{ __('Email') }}</dt><dd class="break-all">{{ $order->buyerEmail() }}</dd></div>
                         @endif
                         <div><dt>{{ __('Delivery area') }}</dt><dd>{{ $areaLabel }}</dd></div>
                         @if ($deliveryTime)
                             <div data-order-delivery-time><dt>{{ __('Delivery time') }}</dt><dd>{{ $deliveryTime }}</dd></div>
                         @endif
-                        <div><dt>{{ __('Address') }}</dt><dd class="leading-5">{{ $customer?->address }}</dd></div>
+                        <div><dt>{{ __('Address') }}</dt><dd class="leading-5">{{ $order->deliveryAddress() }}</dd></div>
                     </dl>
                 </section>
                 @if ($success->showOrderHistoryLink)

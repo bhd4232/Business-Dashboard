@@ -6,12 +6,13 @@
 @endphp
 
 <x-filament-panels::page>
-    @include('filament.reseller.partials.stat-grid', ['stats' => [
+    @include('filament.reseller.partials.stat-grid', ['stats' => array_values(array_filter([
         ['label' => __('Payable'), 'value' => MoneyFormatter::screenCurrency($figures['available'], $currency), 'note' => __('Available to withdraw'), 'color' => 'success'],
         ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::screenCurrency($figures['pending'], $currency), 'note' => trans_choice(':count order|:count orders', $figures['pending_orders'], ['count' => $figures['pending_orders']])],
         ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::screenCurrency($figures['in_process'], $currency), 'note' => trans_choice(':count request|:count requests', $figures['in_process_requests'], ['count' => $figures['in_process_requests']])],
         ['label' => __('Total withdrawn'), 'value' => MoneyFormatter::screenCurrency($figures['withdrawn'], $currency), 'note' => __('So far')],
-    ]])
+        $figures['team'] === null ? null : ['label' => __('Referral team share'), 'value' => MoneyFormatter::screenCurrency($figures['team'], $currency), 'note' => __('Earned so far, part of your balance')],
+    ]))])
 
     @if ($months !== [])
         <x-filament::section :heading="\App\Support\InfoTip::heading(__('Monthly totals'), __('How much you earned each month'))" collapsible class="rp-months">

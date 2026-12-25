@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\StorefrontSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -34,7 +35,7 @@ class ResellerPhase2TrackingTest extends TestCase
 
         $a = $this->makeReseller($company, 'a', 'G-AAAA1111', '111111111111111');
         $b = $this->makeReseller($company, 'b', 'G-BBBB2222', '222222222222222');
-        $setting = (object) ['meta_consent_required' => false];
+        $setting = new StorefrontSetting(['meta_consent_required' => false]);
 
         request()->attributes->set('storefront_reseller', $a);
         $htmlA = view('storefront.partials.reseller-analytics', ['setting' => $setting])->render();

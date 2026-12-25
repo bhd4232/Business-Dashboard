@@ -3,14 +3,18 @@
 namespace App\Filament\Reseller\Widgets;
 
 use App\Filament\Concerns\GuardsWidgetRendering;
+use App\Filament\Reseller\Concerns\GuardsApprovedResellerWidget;
 use App\Filament\Reseller\Pages\Earnings;
 use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Models\Order;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Carbon;
 
 /**
  * The reseller dashboard's stat cards, laid out like the ERP dashboard's
@@ -22,6 +26,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class ResellerOverview extends StatsOverviewWidget
 {
+    use GuardsApprovedResellerWidget;
     use GuardsWidgetRendering;
 
     /** Drawn at once: the page needs these cards in its first response. */
@@ -89,7 +94,7 @@ class ResellerOverview extends StatsOverviewWidget
             $stats[] = Stat::make(__("Today's sales"), $money($this->kpis['today']['sales'] ?? 0))
                 ->icon(Heroicon::OutlinedCalendarDays)
                 ->color('primary')
-                ->description(($this->kpis['today']['orders'] ?? 0).' '.__('orders today'))
+                ->description(__(':count orders today', ['count' => BanglaDigits::number($this->kpis['today']['orders'] ?? 0)]))
                 ->url(Orders::getUrl());
         }
 
@@ -105,7 +110,9 @@ class ResellerOverview extends StatsOverviewWidget
                 ->icon(Heroicon::OutlinedChartBar)
                 ->color('info')
                 ->chart($this->kpis['last7']['sales'] ?? [])
-                ->description($labels !== [] ? $labels[0].' - '.end($labels) : __('Last 7 days'));
+                ->description($labels !== []
+                    ? LocalTime::date(Carbon::parse($labels[0])).' - '.LocalTime::date(Carbon::parse(end($labels)))
+                    : __('Last 7 days'));
         }
 
         foreach ([

@@ -3,9 +3,14 @@
 namespace Tests\Feature;
 
 use App\Filament\Reseller\Pages\Auth\Apply;
+use App\Filament\Reseller\Pages\Dashboard;
+use App\Filament\Reseller\Widgets\CommissionTrend;
+use App\Filament\Reseller\Widgets\ResellerOverview;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Services\CompanyContext;
+use App\Services\SupportChat\SupportChatSettingsService;
+use App\Services\SupportChat\SupportSurface;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -94,18 +99,92 @@ class ResellerPortalTest extends TestCase
 
         $this->actingAs($pending, 'customer');
 
+        app(SupportChatSettingsService::class)->save($company, SupportSurface::RESELLER, ['enabled' => true]);
+
         $this->followingRedirects()->get('http://reseller.pending-status.example.test/portal')
             ->assertOk()
-            ->assertSee('reviewed');
+            ->assertSee('reviewed')
+            ->assertSee('id="zzsc-root"', false);
     }
 
-    public function test_a_rejected_applicant_cannot_open_the_portal(): void
+    public function test_a_rejected_applicant_signs_in_and_sees_only_the_reason(): void
     {
         [$company, $rejected] = $this->setUpCompany('rejected.example.test', withReseller: true, status: 'rejected');
+        $rejected->update(['reseller_rejection_reason' => 'Shop address could not be checked.', 'reseller_note' => 'My own application note']);
+        app(SupportChatSettingsService::class)->save($company, SupportSurface::RESELLER, ['enabled' => true]);
 
         $this->actingAs($rejected, 'customer');
 
-        $this->followingRedirects()->get('http://reseller.rejected.example.test/portal')->assertForbidden();
+        $host = 'http://reseller.rejected.example.test';
+
+        // Signed in: the status page with the reason (never the note), and no chat or tab bar.
+        $this->followingRedirects()->get($host.'/portal')
+            ->assertOk()
+            ->assertSee('Your application was not approved')
+            ->assertSee('Shop address could not be checked.')
+            ->assertDontSee('My own application note')
+            ->assertSee('Apply again')
+            ->assertDontSee('id="zzsc-root"', false)
+            ->assertDontSee('data-reseller-bottom-nav', false);
+
+        foreach (['products', 'orders', 'earnings', 'withdrawals', 'my-store', 'profile', 'statement', 'vouchers', 'create-order'] as $page) {
+            $this->get($host.'/portal/'.$page)->assertForbidden();
+        }
+
+        $this->getJson($host.'/portal/support-chat')->assertForbidden();
+        $this->get($host.'/portal/guide-scenes')->assertForbidden();
+    }
+
+    public function test_a_rejected_applicant_applies_again_from_the_portal(): void
+    {
+        [$company, $rejected] = $this->setUpCompany('again.example.test', withReseller: true, status: 'rejected');
+        $rejected->update(['reseller_rejection_reason' => 'Send your shop name.']);
+        $this->onPortal($company, $rejected);
+
+        Livewire::test(Dashboard::class)
+            ->callAction('reapply', data: ['business_name' => 'New Shop Name', 'note' => 'Here it is'])
+            ->assertHasNoActionErrors()
+            ->assertNotified('Your application has been sent again.');
+
+        $rejected->refresh();
+        $this->assertSame('pending', $rejected->reseller_status);
+        $this->assertSame('New Shop Name', $rejected->business_name);
+        $this->assertSame('Here it is', $rejected->reseller_note);
+        $this->assertNull($rejected->reseller_rejection_reason);
+    }
+
+    public function test_apply_again_is_only_for_a_rejected_applicant(): void
+    {
+        [$company, $pending] = $this->setUpCompany('no-again.example.test', withReseller: true, status: 'pending');
+        $this->onPortal($company, $pending);
+
+        Livewire::test(Dashboard::class)->assertActionHidden('reapply');
+    }
+
+    public function test_a_disabled_applicant_still_cannot_open_the_portal(): void
+    {
+        [$company, $rejected] = $this->setUpCompany('disabled.example.test', withReseller: true, status: 'rejected');
+        $rejected->update(['is_active' => false]);
+
+        $this->actingAs($rejected, 'customer');
+
+        $this->followingRedirects()->get('http://reseller.disabled.example.test/portal')->assertForbidden();
+    }
+
+    public function test_the_overview_figures_answer_only_an_approved_reseller(): void
+    {
+        [$company, $rejected] = $this->setUpCompany('widgets.example.test', withReseller: true, status: 'rejected');
+        $this->onPortal($company, $rejected);
+
+        Livewire::test(ResellerOverview::class)->assertForbidden();
+        Livewire::test(CommissionTrend::class)->assertForbidden();
+    }
+
+    protected function onPortal(Company $company, Customer $reseller): void
+    {
+        app(CompanyContext::class)->set($company);
+        Filament::setCurrentPanel(Filament::getPanel('reseller'));
+        $this->actingAs($reseller, 'customer');
     }
 
     public function test_applying_in_the_portal_creates_a_pending_reseller_with_a_login(): void
@@ -123,6 +202,7 @@ class ResellerPortalTest extends TestCase
                 'note' => 'Sells in Mirpur',
                 'password' => 'a-strong-password',
                 'passwordConfirmation' => 'a-strong-password',
+                'terms' => true,
             ])
             ->call('register')
             ->assertHasNoFormErrors();

@@ -54,7 +54,7 @@ class ResolveCompanyFromDomain
                 $hostReseller = Customer::query()
                     ->where('company_id', $company->getKey())
                     ->where('reseller_subdomain', $label)
-                    ->where('reseller_status', 'approved')
+                    ->openStores()
                     ->first();
 
                 abort_unless($hostReseller, 404);

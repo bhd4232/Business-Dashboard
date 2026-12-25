@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerExpense;
 use App\Support\MoneyFormatter;
+use App\Support\TypeToConfirmDelete;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -33,7 +34,7 @@ class Expenses extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
 
-    protected static ?int $navigationSort = 16;
+    protected static ?int $navigationSort = 18;
 
     protected string $view = 'filament.reseller.pages.expenses';
 
@@ -120,7 +121,7 @@ class Expenses extends Page implements HasTable
                     }),
             ])
             ->recordActions([
-                Action::make('deleteExpense')
+                TypeToConfirmDelete::apply(Action::make('deleteExpense')
                     ->label(__('Delete'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->button()
@@ -137,7 +138,7 @@ class Expenses extends Page implements HasTable
                             ->success()
                             ->title(__('Expense deleted'))
                             ->send();
-                    }),
+                    })),
             ])
             ->searchPlaceholder(__('Search expenses...'));
     }

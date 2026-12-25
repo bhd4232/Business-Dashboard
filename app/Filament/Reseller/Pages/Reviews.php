@@ -27,7 +27,7 @@ class Reviews extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 14;
 
     protected string $view = 'filament.reseller.pages.reviews';
 

@@ -8,6 +8,16 @@
         ['title' => __('Set up your store'), 'body' => __('Pick the products for your store, set your own prices and share your store link.'), 'color' => 'nb-mint'],
         ['title' => __('Earn on every sale'), 'body' => __('You earn the difference between your price and your cost on every delivered order.'), 'color' => 'nb-sky'],
     ];
+    // What a returned parcel costs the reseller: exactly what chargeReturn() and creditReturn() do.
+    $returnPoints = ($returnCharge > 0 || $ownCourierAvailable) ? array_values(array_filter([
+        $returnCharge > 0 ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
+        $returnCharge > 0 && $showFigures ? __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) : null,
+        __('A returned order earns no profit, and profit already added for it is taken back.'),
+        $returnCharge > 0 ? __('If your deposit does not hold enough, it goes below zero and your next credits make it up first.') : null,
+        $returnCharge > 0 && $levelsLowerReturnCharge ? __('Some reseller levels pay a lower return charge.') : null,
+        $ownCourierAvailable ? __('On a zero-condition order the delivery charge you paid is not given back; the rest goes to your deposit and no separate return charge is taken.') : null,
+        $returnCharge > 0 ? __('An order cancelled before it is delivered has no return charge.') : null,
+    ])) : [];
     $faq = [
         ['q' => __('Can I just market and sell while you pack and deliver?'), 'color' => 'nb-yellow', 'a' => [
             __('Yes. That is how the program works: you choose the products, set your own prices and bring the orders. The store keeps the stock and packs the parcel; unless you choose your own courier, the store delivers it too.'),
@@ -24,14 +34,16 @@
         ['q' => __('What is deducted from the money collected, and how much is my profit?'), 'color' => 'nb-orange', 'a' => array_values(array_filter([
             __('Your profit is your selling price minus your cost, for every piece. Your cost is the price shown on each product in the portal; that is what the store keeps for the product. The delivery charge and VAT are added to your customer\'s bill on top, so they are not taken out of your profit, and there is no separate packaging charge on orders the store delivers.'),
             __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.'),
-            $returnCharge > 0 ? __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') : null,
-            $returnCharge > 0 && $showFigures ? __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) : null,
         ]))],
+        ...($returnPoints !== [] ? [['q' => __('What happens if a parcel is returned?'), 'color' => 'nb-pink', 'a' => $returnPoints]] : []),
         ['q' => __('When and how do I get my profit? How do payment and profit settlement work?'), 'color' => 'nb-yellow', 'a' => array_values(array_filter([
             __('Your profit waits while the order is on its way and becomes payable once the order is delivered. Open :withdrawals in the portal and request any amount up to your available balance, to bKash, Nagad, Rocket or a bank account. The store reviews the request and pays it, and you see its status in the portal. The :earnings page lists every order with its sale amount, your cost, your profit and its status.', ['withdrawals' => __('Withdrawals'), 'earnings' => __('Earnings')]),
             $showFigures && $minWithdrawal > 0 ? __('The smallest withdrawal is :amount.', ['amount' => $money($minWithdrawal)]) : null,
+            $payoutTime ? __('How long a payout takes: :time', ['time' => $payoutTime]) : null,
         ]))],
     ];
+    $hasCounts = $counts !== null && ($counts['resellers'] > 0 || $counts['delivered'] > 0);
+    $hasTrust = $hasCounts || $reviews->isNotEmpty();
     $check = '<svg class="h-5 w-5 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>';
     $arrow = '<svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>';
 @endphp
@@ -109,8 +121,20 @@
                         {{-- Only where the browser can install the app right away; the portal's own pages explain the steps for the other phones. --}}
                         <button type="button" class="nb-btn nb-btn--light" data-pwa-install hidden>{{ __('Install app') }}</button>
                     </div>
+                    @if ($contact['whatsapp_url'] || $contact['tel_url'])
+                        <div class="mt-4 flex flex-wrap items-center gap-3" data-guide-contact>
+                            <span class="text-base font-bold">{{ __('A question before you apply?') }}</span>
+                            @if ($contact['whatsapp_url'])
+                                <a class="nb-btn nb-btn--light nb-btn--small" href="{{ $contact['whatsapp_url'] }}" target="_blank" rel="noopener">{{ __('WhatsApp') }}</a>
+                            @endif
+                            @if ($contact['tel_url'])
+                                <a class="nb-btn nb-btn--light nb-btn--small" href="{{ $contact['tel_url'] }}">{{ __('Call') }}</a>
+                            @endif
+                        </div>
+                    @endif
                     <nav class="mt-10 flex flex-wrap gap-2.5" aria-label="{{ __('On this page') }}">
                         @foreach (array_filter([
+                            'video' => $videoUrl ? __('Video') : null,
                             'how' => __('How it works'),
                             'money' => __('Pricing and profit'),
                             'store' => __('Your store'),
@@ -151,6 +175,15 @@
             </div>
         </div>
 
+        @if ($videoUrl)
+            <section id="video" class="mx-auto max-w-4xl scroll-mt-24 px-4 pt-16 sm:px-6 sm:pt-20" data-guide-video>
+                <h2 class="nb-h2">{{ __('See how it works') }}</h2>
+                <div class="nb-box mt-8 overflow-hidden p-0">
+                    <iframe class="aspect-video w-full" src="{{ $videoUrl }}" title="{{ __('See how it works') }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                </div>
+            </section>
+        @endif
+
         {{-- How it works --}}
         <section id="how" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
             <h2 class="nb-h2">{{ __('How it works') }}</h2>
@@ -185,12 +218,6 @@
                         <ul class="mt-4 space-y-4 text-base leading-7">
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('Your profit waits while the order is on its way and becomes yours to withdraw once the order is delivered.') }}</li>
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('Cancelled, returned or refunded orders earn no profit. If a delivered order is returned later, its profit is taken back.') }}</li>
-                            @if ($returnCharge > 0)
-                                <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('When an order is returned, a return charge is taken from your deposit, once for that order. This applies to orders the store delivers and to your own-courier orders alike.') }}</li>
-                                @if ($showFigures)
-                                    <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('The return charge is :amount for each returned order.', ['amount' => $money($returnCharge)]) }}</li>
-                                @endif
-                            @endif
                         </ul>
                     </article>
                     <article class="nb-box nb-lift p-6">
@@ -198,11 +225,94 @@
                         <ul class="mt-4 space-y-4 text-base leading-7">
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('Request a withdrawal from your available balance to bKash, Nagad, Rocket or a bank account.') }}</li>
                             <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('The store reviews the request and pays it; you see its status in the portal.') }}</li>
+                            @if ($payoutTime)
+                                <li class="flex gap-3" data-payout-time><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('How long a payout takes: :time', ['time' => $payoutTime]) }}</li>
+                            @endif
                             @if ($showFigures && $minWithdrawal > 0)
                                 <li class="flex gap-3"><span class="nb-mint nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ __('The smallest withdrawal is :amount.', ['amount' => $money($minWithdrawal)]) }}</li>
                             @endif
                         </ul>
                     </article>
+                </div>
+
+                @if ($returnPoints !== [])
+                    <div id="returns" class="nb-box nb-orange mt-10 scroll-mt-24 p-6 sm:p-8" style="color: #111111" data-return-cost>
+                        <h3 class="text-xl font-bold">{{ __('If a parcel comes back, you bear the return cost') }}</h3>
+                        <ul class="mt-4 grid grid-cols-1 gap-4 text-base leading-7 lg:grid-cols-2">
+                            @foreach ($returnPoints as $point)
+                                <li class="flex gap-3"><span class="nb-yellow nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md">{!! $check !!}</span>{{ $point }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if ($levels->isNotEmpty())
+                    <div class="mt-10" data-guide-levels>
+                        <h3 class="text-xl font-bold">{{ __('Reseller levels') }}</h3>
+                        <p class="mt-2 text-base leading-7">{{ __('The store gives a reseller their level. A level can lower the return charge and the smallest withdrawal.') }}</p>
+                        <ul class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($levels as $level)
+                                <li class="nb-box p-5">
+                                    <p class="nb-display text-xl">{{ $level->name }}</p>
+                                    @if ($showFigures)
+                                        <dl class="mt-3 space-y-1 text-base">
+                                            @if ($returnCharge > 0 || $level->return_charge !== null)
+                                                <div class="flex justify-between gap-3"><dt>{{ __('Return charge') }}</dt><dd class="font-bold">{{ $money((float) ($level->return_charge ?? $returnCharge)) }}</dd></div>
+                                            @endif
+                                            @if ($minWithdrawal > 0 || $level->min_withdrawal !== null)
+                                                <div class="flex justify-between gap-3"><dt>{{ __('Smallest withdrawal') }}</dt><dd class="font-bold">{{ $money((float) ($level->min_withdrawal ?? $minWithdrawal)) }}</dd></div>
+                                            @endif
+                                        </dl>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                {{-- The visitor's own figures: no price is assumed, and the return charge is filled in only when the guide shows figures. --}}
+                <div class="nb-box mt-10 p-6 sm:p-8" data-profit-calculator data-currency="{{ MoneyFormatter::symbol($currency) }}">
+                    <h3 class="text-xl font-bold">{{ __('Profit calculator') }}</h3>
+                    <p class="mt-2 text-base leading-7">{{ __('Type your own figures. Your cost is shown on each product in the portal.') }}</p>
+                    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <label class="block text-sm font-bold">{{ __('Your cost per piece') }}
+                            <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-cost>
+                        </label>
+                        <label class="block text-sm font-bold">{{ __('Your price per piece') }}
+                            <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-price>
+                        </label>
+                        <label class="block text-sm font-bold">{{ __('Delivered pieces in a month') }}
+                            <input type="number" min="0" step="1" inputmode="numeric" class="nb-input mt-2" data-calc-pieces>
+                        </label>
+                        @if ($returnCharge > 0)
+                            <label class="block text-sm font-bold">{{ __('Returned orders in a month') }}
+                                <input type="number" min="0" step="1" inputmode="numeric" class="nb-input mt-2" data-calc-returns>
+                            </label>
+                            <label class="block text-sm font-bold">{{ __('Return charge per order') }}
+                                <input type="number" min="0" step="any" inputmode="decimal" class="nb-input mt-2" data-calc-charge @if ($showFigures) value="{{ $returnCharge }}" @endif>
+                            </label>
+                        @endif
+                    </div>
+                    <p class="nb-border nb-pink mt-4 rounded-xl p-3 text-sm font-bold" role="status" data-calc-below hidden>{{ __('Your price cannot be lower than your cost.') }}</p>
+                    <dl class="mt-5 grid grid-cols-1 gap-4 {{ $returnCharge > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }}" aria-live="polite">
+                        <div class="nb-border nb-yellow rounded-xl p-4" style="color: #111111">
+                            <dt class="text-sm font-bold">{{ __('Profit per piece') }}</dt>
+                            <dd class="nb-display mt-1 text-2xl" data-calc-each>—</dd>
+                        </div>
+                        @if ($returnCharge > 0)
+                            <div class="nb-border nb-pink rounded-xl p-4" style="color: #111111">
+                                <dt class="text-sm font-bold">{{ __('Return cost in a month') }}</dt>
+                                <dd class="nb-display mt-1 text-2xl" data-calc-loss>—</dd>
+                            </div>
+                        @endif
+                        <div class="nb-border nb-mint rounded-xl p-4" style="color: #111111">
+                            <dt class="text-sm font-bold">{{ $returnCharge > 0 ? __('Profit in a month after returns') : __('Profit in a month') }}</dt>
+                            <dd class="nb-display mt-1 text-2xl" data-calc-month>—</dd>
+                        </div>
+                    </dl>
+                    <p class="mt-4 text-sm leading-6">{{ $returnCharge > 0
+                        ? __('This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer\'s bill. A cancelled order earns no profit; a returned one earns none and costs you the return charge.')
+                        : __('This is for orders the store delivers with cash on delivery. The delivery charge and VAT are added to your customer\'s bill, and cancelled or returned orders earn no profit.') }}</p>
                 </div>
             </div>
         </section>
@@ -249,12 +359,26 @@
             <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
                 <h2 class="nb-h2">{{ __('Orders and delivery') }}</h2>
                 <p class="mt-3 max-w-3xl text-lg">{{ __('Customers order on your store, or you place an order for them in the portal. You choose how it is delivered.') }}</p>
-                <div class="mt-10 grid grid-cols-1 items-start gap-6 {{ $ownCourierAvailable ? 'lg:grid-cols-2' : '' }}">
+                <div class="mt-10 grid grid-cols-1 items-start gap-6 {{ $ownCourierAvailable ? 'lg:grid-cols-3' : '' }}">
                     <article class="nb-box nb-lift p-6">
                         <h3 class="text-xl font-bold">{{ __('The store delivers') }}</h3>
                         <p class="mt-3 text-base leading-7">{{ __('The store packs the parcel and delivers it to your customer. Orders you place for a customer in the portal this way are cash on delivery, with nothing to pay in advance.') }}</p>
                     </article>
                     @if ($ownCourierAvailable)
+                        {{-- Zero condition and own courier are both paid in advance, so both need a way to pay the store. --}}
+                        <article class="nb-box nb-lift p-6" data-zero-condition>
+                            <h3 class="text-xl font-bold">{{ __('Zero condition') }}</h3>
+                            <ul class="mt-4 space-y-4 text-base leading-7">
+                                @foreach ([
+                                    __('Your customer has already paid you. You pay the store your cost, the delivery charge and VAT where it applies in advance, and the store delivers with nothing to collect.'),
+                                    __('Your deposit pays first and you send only the rest. When your available balance covers it, you can pay from your balance instead.'),
+                                    __('There is no packaging charge.'),
+                                    __('If such an order is returned, what you paid comes back to your deposit except the delivery charge, and no return charge is taken.'),
+                                ] as $point)
+                                    <li class="flex gap-3"><span class="nb-pink nb-border mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style="color: #111111">{!! $check !!}</span>{{ $point }}</li>
+                                @endforeach
+                            </ul>
+                        </article>
                         <article class="nb-box nb-lift p-6">
                             <h3 class="text-xl font-bold">{{ __('Your own courier') }}</h3>
                             <ul class="mt-4 space-y-4 text-base leading-7">
@@ -275,6 +399,42 @@
                 </div>
             </div>
         </section>
+
+        {{-- What the company shows to be trusted: its own counted numbers and its resellers' own words. --}}
+        @if ($hasTrust)
+            <section id="trust" class="mx-auto max-w-6xl scroll-mt-24 px-4 pt-16 sm:px-6 sm:pt-20" data-guide-trust>
+                <h2 class="nb-h2">{{ __('Resellers with :company', ['company' => $companyName]) }}</h2>
+                @if ($hasCounts)
+                    <dl class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2" data-guide-counts>
+                        @if ($counts['resellers'] > 0)
+                            <div class="nb-box nb-yellow p-6" style="color: #111111">
+                                <dd class="nb-display text-4xl">{{ number_format($counts['resellers']) }}</dd>
+                                <dt class="mt-2 text-base font-bold">{{ __('Approved resellers') }}</dt>
+                            </div>
+                        @endif
+                        @if ($counts['delivered'] > 0)
+                            <div class="nb-box nb-mint p-6" style="color: #111111">
+                                <dd class="nb-display text-4xl">{{ number_format($counts['delivered']) }}</dd>
+                                <dt class="mt-2 text-base font-bold">{{ __('Reseller orders delivered') }}</dt>
+                            </div>
+                        @endif
+                    </dl>
+                @endif
+                @if ($reviews->isNotEmpty())
+                    <ul class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-guide-reviews>
+                        @foreach ($reviews as $review)
+                            <li class="nb-box p-6">
+                                <blockquote class="whitespace-pre-line text-base leading-7">{{ $review['text'] }}</blockquote>
+                                <p class="mt-4 text-base font-bold">{{ $review['name'] }}</p>
+                                @if (filled($review['shop'] ?? null))
+                                    <p class="text-sm">{{ $review['shop'] }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
 
         {{-- The questions new resellers ask first, answered from how the program really works --}}
         <section id="faq" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
@@ -301,26 +461,29 @@
         <section id="rules" class="mx-auto max-w-4xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
             <h2 class="nb-h2">{{ __('Rules and regulations') }}</h2>
             <p class="mt-3 text-lg">{{ __('By applying you agree to follow these rules.') }}</p>
-            @if ($rules->isNotEmpty())
-                <div class="mt-10 space-y-5">
-                    @foreach ($rules as $i => $rule)
-                        <details class="nb-box nb-faq" @if ($i === 0) open @endif>
-                            <summary class="flex items-center gap-4 p-5">
-                                <span class="nb-num shrink-0" style="width: 2.5rem; height: 2.5rem; font-size: 1rem">{{ $i + 1 }}</span>
-                                <span class="flex-1 text-lg font-bold leading-snug">{{ $rule['title'] }}</span>
-                                <span class="nb-faq__icon nb-yellow nb-border inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style="color: #111111">
-                                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-                                </span>
-                            </summary>
-                            @if (filled($rule['body'] ?? null))
-                                <div class="whitespace-pre-line px-5 pb-6 ps-[4.75rem] text-base leading-7">{{ $rule['body'] }}</div>
-                            @endif
-                        </details>
-                    @endforeach
-                </div>
-            @else
-                <p class="nb-box mt-10 p-6 text-base">{{ __('The store has not published extra rules yet. The sections above describe how the program works.') }}</p>
-            @endif
+            <div class="mt-10 space-y-5">
+                @foreach ($rules as $i => $rule)
+                    <details class="nb-box nb-faq" @if ($i === 0) open @endif>
+                        <summary class="flex items-center gap-4 p-5">
+                            <span class="nb-num shrink-0" style="width: 2.5rem; height: 2.5rem; font-size: 1rem">{{ $i + 1 }}</span>
+                            <span class="flex-1 text-lg font-bold leading-snug">{{ $rule['title'] }}</span>
+                            <span class="nb-faq__icon nb-yellow nb-border inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style="color: #111111">
+                                <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                            </span>
+                        </summary>
+                        @if (filled($rule['body'] ?? null))
+                            <div class="whitespace-pre-line px-5 pb-6 ps-[4.75rem] text-base leading-7">{{ $rule['body'] }}</div>
+                        @endif
+                    </details>
+                @endforeach
+            </div>
+        </section>
+
+        <section class="mx-auto max-w-4xl px-4 pb-16 sm:px-6" data-guide-app>
+            <div class="nb-box nb-sky p-6 sm:p-8" style="color: #111111">
+                <h2 class="text-xl font-bold">{{ __('Works like an app on your phone') }}</h2>
+                <p class="mt-3 text-base leading-7">{{ __('Add the portal to your phone\'s home screen and it opens like an app, with no app store and nothing to download. Orders, products and earnings are one tap away.') }}</p>
+            </div>
         </section>
 
         {{-- Final call to action --}}
@@ -333,6 +496,9 @@
                 <div class="relative mt-9 flex flex-wrap justify-center gap-4">
                     <a class="nb-btn nb-btn--yellow" href="{{ $applyUrl }}" data-guide-cta>{{ __('Apply now') }} {!! $arrow !!}</a>
                     <a class="nb-btn nb-btn--light" href="{{ $loginUrl }}">{{ __('I already have an account') }}</a>
+                    @if ($contact['whatsapp_url'])
+                        <a class="nb-btn nb-btn--light" href="{{ $contact['whatsapp_url'] }}" target="_blank" rel="noopener">{{ __('Ask on WhatsApp') }}</a>
+                    @endif
                 </div>
             </div>
         </section>
@@ -349,6 +515,38 @@
     </div>
 
     @include('reseller.partials.pwa-script')
+
+    <script>
+        (function () {
+            var box = document.querySelector('[data-profit-calculator]');
+            if (! box) { return; }
+
+            var part = function (name) { return box.querySelector('[data-calc-' + name + ']'); };
+            var money = function (amount) { return (amount < 0 ? '−' : '') + box.dataset.currency + ' ' + Math.abs(amount).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+            var number = function (name) { var field = part(name); return field ? parseFloat(field.value) : NaN; };
+
+            var update = function () {
+                var cost = number('cost');
+                var price = number('price');
+                var pieces = Math.floor(number('pieces'));
+                var returns = Math.floor(number('returns'));
+                var charge = number('charge');
+                var ready = cost >= 0 && price >= 0;
+                var below = ready && price < cost;
+                var each = ready && ! below ? price - cost : null;
+                // Unknown while returns are typed without a charge; nothing when no return is typed.
+                var loss = returns > 0 ? (charge >= 0 ? returns * charge : null) : 0;
+
+                part('below').hidden = ! below;
+                part('each').textContent = each === null ? '—' : money(each);
+                if (part('loss')) { part('loss').textContent = returns > 0 && loss !== null ? money(loss) : '—'; }
+                part('month').textContent = each === null || loss === null || ! (pieces > 0) ? '—' : money(each * pieces - loss);
+            };
+
+            box.addEventListener('input', update);
+            update();
+        })();
+    </script>
 
     <script>
         (function () {

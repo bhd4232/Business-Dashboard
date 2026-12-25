@@ -43,7 +43,7 @@ class PayoutAccounts extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 8;
 
     protected string $view = 'filament.reseller.pages.payout-accounts';
 
