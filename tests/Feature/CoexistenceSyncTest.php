@@ -11,6 +11,7 @@ use App\Models\Lead;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -56,7 +57,7 @@ class CoexistenceSyncTest extends TestCase
         app(CompanyContext::class)->clear();
     }
 
-    protected function postWebhook(array $payload): \Illuminate\Testing\TestResponse
+    protected function postWebhook(array $payload): TestResponse
     {
         $body = json_encode($payload);
         $headers = [
@@ -131,6 +132,7 @@ class CoexistenceSyncTest extends TestCase
     protected function historyPayload(): array
     {
         return $this->fieldPayload('history', [
+            'metadata' => ['display_phone_number' => '+880 1700-000000', 'phone_number_id' => '111222333'],
             'history' => [[
                 'metadata' => ['phase' => '1', 'chunk_order' => '1', 'progress' => '100'],
                 'threads' => [[
@@ -138,15 +140,13 @@ class CoexistenceSyncTest extends TestCase
                     'messages' => [
                         [
                             'from' => '8801812345678',
-                            'to' => '111222333',
                             'id' => 'wamid.history.in.1',
                             'timestamp' => (string) now()->subDays(10)->timestamp,
                             'type' => 'text',
                             'text' => ['body' => 'দাম কত?'],
                         ],
                         [
-                            'from' => '111222333',
-                            'to' => '8801812345678',
+                            'from' => '8801700000000',
                             'id' => 'wamid.history.out.1',
                             'timestamp' => (string) now()->subDays(10)->addMinutes(5)->timestamp,
                             'type' => 'text',
@@ -176,6 +176,27 @@ class CoexistenceSyncTest extends TestCase
         $this->assertSame('outgoing', $outgoing->direction);
         $this->assertSame('phone_app', $outgoing->generated_by);
         $this->assertSame('sent', $outgoing->delivery_status);
+    }
+
+    public function test_history_progress_is_noted_on_the_channel(): void
+    {
+        foreach (['45', '100', '60'] as $progress) {
+            $payload = $this->historyPayload();
+            $payload['entry'][0]['changes'][0]['value']['history'][0]['metadata']['progress'] = $progress;
+            $this->postWebhook($payload)->assertOk();
+        }
+
+        $this->assertSame(100, $this->channel->fresh()->businessAppSync()['history_progress']);
+    }
+
+    public function test_a_business_that_does_not_share_history_is_noted_on_the_channel(): void
+    {
+        $this->postWebhook($this->fieldPayload('history', [
+            'history' => [['errors' => [['code' => 2593109, 'title' => 'History sync is turned off by the business from the WhatsApp Business App']]]],
+        ]))->assertOk();
+
+        $this->assertNotNull($this->channel->fresh()->businessAppSync()['history_declined_at'] ?? null);
+        $this->assertSame(0, ConversationMessage::query()->count());
     }
 
     public function test_history_import_is_idempotent_across_repeated_deliveries(): void

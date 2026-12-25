@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-25 — Connect WhatsApp App (Coexistence): the success message is caught and the syncs are asked for
+
+Owner (Bangla): "fix this" — the Connect WhatsApp App page did not catch Meta's success message for a Business-app number (noted as "seen, not fixed" on 2026-12-23).
+
+- **Causes found:** the page listened only for `FINISH` / `FINISH_ONLY_WABA`, and needed a phone number ID that the Business App message does not carry; nothing called Meta's `smb_app_data` (contacts, then history: once each, within 24 hours); the history import compared the sender with the phone number ID instead of the business's number.
+- **Files:** `app/Filament/Pages/ConnectWhatsAppBusinessApp.php` and its view, `EmbeddedSignupService`, `MetaGraphService`, `ImportConversationHistoryJob`, `ConversationChannel`, migration `2026_12_25_100000_add_business_app_sync_to_conversation_channels`, both lang files.
+- **Meta's terms (from Meta's documentation, not tested here):** the Meta app must be a Tech Provider or Solution Partner with advanced access to `whatsapp_business_management` and `whatsapp_business_messaging`; WhatsApp Business app 2.24.17 or newer; connecting unlinks companion devices, including a QR login; messages sent through the Cloud API follow Meta's pricing.
+- **The owner sets in the Meta app:** webhook callback `/webhooks/meta`; fields `messages`, `history`, `smb_app_state_sync`, `smb_message_echoes`, `account_update`; the ERP's domain under Facebook Login for Business → Settings.
+- **Not handled:** `account_update` (number disconnected from the phone) is accepted and ignored; photos and files in imported history arrive as empty placeholders.
+- **A greyed-out number in Meta's window** is not explained by this bug for certain. It may already be connected from an earlier attempt (on the phone: Settings → Account → Business Platform → Disconnect), or the Meta app may lack the approval above.
+Verification: `EmbeddedSignupTest`, `CoexistenceSyncTest` and related filters (292 passed); the page driven in a browser with a stand-in for Meta's SDK; screens looked at in Bangla at 1366 px and 360 px. Not tried against Meta's live service.
+Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+
 ## 2026-12-23 — Replies and AI auto-reply on the QR-linked WhatsApp number, paced by the bridge
 
 Owner (Bangla): Coexistence does not work (Business-app numbers are greyed out in Meta's screen), keep the number on QR, make the bridge space out and filter messages so a mistake or a burst does not reach WhatsApp at once, keep to WhatsApp's rules, and need no manual entry work.
@@ -10,7 +23,7 @@ Owner (Bangla): Coexistence does not work (Business-app numbers are greyed out i
 - **Nothing can remove the ban risk.** The number is used through an unofficial client; pacing and stopping only lower the chance. Said to the owner; replies stay off until a super admin ticks the risk box.
 - **The owner does:** redeploy bridge and ERP; turn replies on per number; turn on the AI auto-reply; set the chat minimum order quantity (12) on the wholesale company; turn on proactive questions and WhatsApp photos; test with a staff test chat first (review mode is a safe start).
 - **Not built:** follow-up to silent customers and greetings to past buyers on the QR number (business-initiated, the highest ban risk), learning the writing style from past chats.
-- **Seen, not fixed:** the Connect WhatsApp App (Coexistence) page handles only Meta's `FINISH` events, not `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`, and needs a phone number id that event does not send.
+- **Seen, not fixed:** the Connect WhatsApp App (Coexistence) page handles only Meta's `FINISH` events, not `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`, and needs a phone number id that event does not send. (Fixed on 2026-12-25.)
 - **Before merging into `main`:** `main` has moved on since this branch started; `CHANGELOG.md`, `UPDATE_NOTES.md`, the CRM codebase map and both lang files conflict and need a normal merge first.
 Verification: bridge `npm test` 39 passed; `--filter='WhatsApp|InboxPage|InfoTip|TranslationParity|AiWholesale'` 246 passed; Pint passes on the new and changed files that had no earlier warnings; screens looked at in Bangla at 1366 px and 360 px against a stand-in bridge (no real number was used). The full suite, started before the last small edits (covered by the filtered run above), ended with 5556 passed, 2 skipped, 1 failed: `UserTrashTest`, because `conversation_channels.web_send_accepted_by` was not listed. Fixed by adding it to `UserTrashService::RECORD_COLUMNS` (`--filter=Trash` passes). The full suite has not been run again since.
 Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.

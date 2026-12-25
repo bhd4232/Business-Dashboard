@@ -40,9 +40,13 @@ class ImportConversationHistoryJob implements ShouldQueue
         $context->set($channel->company);
 
         try {
+            $businessNumber = $this->digits((string) data_get($this->value, 'metadata.display_phone_number', ''));
+
             foreach ((array) ($this->value['history'] ?? []) as $chunk) {
+                $this->noteProgress($channel, (array) $chunk);
+
                 foreach ((array) data_get($chunk, 'threads', []) as $thread) {
-                    $contactId = (string) ($thread['id'] ?? '');
+                    $contactId = (string) ($thread['id'] ?? data_get($thread, 'context.wa_id', ''));
 
                     if ($contactId === '') {
                         continue;
@@ -50,7 +54,7 @@ class ImportConversationHistoryJob implements ShouldQueue
 
                     foreach ((array) data_get($thread, 'messages', []) as $message) {
                         if (is_array($message)) {
-                            $this->importMessage($channel, $contactId, $message);
+                            $this->importMessage($channel, $contactId, $message, $businessNumber);
                         }
                     }
                 }
@@ -60,7 +64,30 @@ class ImportConversationHistoryJob implements ShouldQueue
         }
     }
 
-    protected function importMessage(ConversationChannel $channel, string $contactId, array $message): void
+    /** How far Meta is with the history (0-100), or that the business did not share it. */
+    protected function noteProgress(ConversationChannel $channel, array $chunk): void
+    {
+        $declined = collect((array) ($chunk['errors'] ?? []))->contains(fn ($error): bool => (int) data_get($error, 'code') === 2593109);
+        $progress = data_get($chunk, 'metadata.progress');
+
+        if (! $declined && ! is_numeric($progress)) {
+            return;
+        }
+
+        $channel->updateBusinessAppSync(function (array $state) use ($declined, $progress): array {
+            if ($declined) {
+                $state['history_declined_at'] = now()->toIso8601String();
+            }
+
+            if (is_numeric($progress)) {
+                $state['history_progress'] = min(100, max((int) $progress, (int) ($state['history_progress'] ?? 0)));
+            }
+
+            return $state;
+        });
+    }
+
+    protected function importMessage(ConversationChannel $channel, string $contactId, array $message, string $businessNumber): void
     {
         $externalId = (string) ($message['id'] ?? '');
 
@@ -68,9 +95,11 @@ class ImportConversationHistoryJob implements ShouldQueue
             return;
         }
 
-        $businessNumber = substr(preg_replace('/\D/', '', (string) $channel->external_id), -10);
-        $from = substr(preg_replace('/\D/', '', (string) ($message['from'] ?? '')), -10);
-        $direction = ($from !== '' && $from === $businessNumber) ? 'outgoing' : 'incoming';
+        // 'from' is the business's own number for what the team sent. Without that
+        // number in the payload, anything not from the customer is the team's.
+        $from = $this->digits((string) ($message['from'] ?? ''));
+        $fromTeam = $businessNumber !== '' ? $from === $businessNumber : $from !== $this->digits($contactId);
+        $direction = ($from !== '' && $fromTeam) ? 'outgoing' : 'incoming';
         $type = $this->normalizeType((string) ($message['type'] ?? 'text'));
         $body = data_get($message, 'text.body')
             ?? data_get($message, 'image.caption')
@@ -106,6 +135,11 @@ class ImportConversationHistoryJob implements ShouldQueue
                 ],
             );
         });
+    }
+
+    protected function digits(string $number): string
+    {
+        return substr((string) preg_replace('/\D/', '', $number), -10);
     }
 
     protected function normalizeType(string $type): string
