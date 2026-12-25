@@ -20,6 +20,8 @@ final class CheckoutOutcome
         public readonly ?string $paymentUrl = null,
         public readonly array $decision = [],
         public readonly ?StorefrontCheckoutAttempt $attempt = null,
+        /** The buyer had already placed this same order today: $order is that one, and no second order was made. */
+        public readonly bool $repeated = false,
     ) {}
 
     public function placed(): bool

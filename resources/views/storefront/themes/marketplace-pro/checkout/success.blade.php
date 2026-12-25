@@ -29,6 +29,7 @@
             <p class="mt-3 text-sm mp-muted">
                 {{ __('Order :number has been received. Our team will review and confirm it shortly.', ['number' => $order->order_number]) }}
             </p>
+            @include('storefront.partials.order-repeated')
         </div>
 
         <div class="mx-auto mt-8 grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

@@ -305,6 +305,7 @@ class Order extends Model
 
     protected $casts = [
         'order_date' => 'date',
+        'duplicate_checked_at' => 'datetime',
         'reseller_own_courier' => 'boolean',
         'reseller_zero_condition' => 'boolean',
         'reseller_parcel_packed_at' => 'datetime',

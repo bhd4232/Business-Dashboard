@@ -107,6 +107,8 @@
         </div>
     </div>
 
+    @include('filament.orders.warnings', ['box' => 'zz-od-alert', 'icon' => 'zz-od-i'])
+
     @if ($codMismatch !== '')
         <div class="zz-od-alert">
             <x-filament::icon icon="heroicon-o-exclamation-triangle" class="zz-od-i" />

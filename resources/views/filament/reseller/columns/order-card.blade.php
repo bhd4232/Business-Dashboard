@@ -19,6 +19,7 @@
     $own = (bool) $record->reseller_own_courier;
     $closed = in_array($stage, [Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED], true);
     $paymentNote = null;
+    $duplicateOf = \App\Services\DuplicateOrderService::label($getLivewire()->duplicatesOf($record));
 
     if ($own && ! $record->reseller_parcel_packed_at && ! $closed) {
         $paymentNote = ResellerOwnCourierService::paymentStateLabels()[app(ResellerOwnCourierService::class)->paymentState($record)] ?? null;
@@ -52,6 +53,13 @@
             <span class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->buyerTotal(), $currency) }}</span>
         @endif
     </div>
+
+    @if ($duplicateOf)
+        <div class="flex items-start gap-2 rounded-xl bg-danger-50 px-3 py-2.5 text-sm font-medium text-danger-900 dark:bg-danger-500/10 dark:text-danger-200" data-duplicate-order>
+            <x-filament::icon icon="heroicon-o-document-duplicate" class="mt-0.5 h-4 w-4 shrink-0" />
+            <div>{{ $duplicateOf }}</div>
+        </div>
+    @endif
 
     @if ($paymentNote)
         <div class="flex items-start gap-2 rounded-xl bg-warning-50 px-3 py-2.5 text-sm text-warning-900 dark:bg-warning-500/10 dark:text-warning-200" data-payment-note>

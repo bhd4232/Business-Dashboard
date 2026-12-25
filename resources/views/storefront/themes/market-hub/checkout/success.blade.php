@@ -42,6 +42,7 @@
             <p class="mh-co-muted mx-auto mt-3 max-w-xl text-sm md:text-base">
                 {{ __('Order :number has been received. Our team will review and confirm it shortly.', ['number' => $order->order_number]) }}
             </p>
+            @include('storefront.partials.order-repeated', ['class' => 'mh-co-note is-warning mx-auto mt-4 max-w-xl text-sm'])
             <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <span class="mh-co-order-no">{{ __('Order') }} <strong data-order-number>{{ $order->order_number }}</strong></span>
                 <span class="mh-co-pill is-pending" data-order-status>{{ $success->statusLabel() }}</span>

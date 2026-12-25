@@ -4331,6 +4331,13 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-list-page .zz-ol-ic:hover { filter: brightness(0.95); }
 .zz-list-page .zz-ol-ic.zz-ol-ic-ok { background: var(--ol-okbg); color: var(--ol-okink); }
 .zz-list-page .zz-ol-ic-i { width: 0.75rem; height: 0.75rem; }
+/* an order that may be a duplicate: a red edge, a light red row and the other order's number under the invoice */
+.zz-ol-dup-chip { display: block; width: fit-content; margin-top: 0.25rem; padding: 0.0625rem 0.4375rem; border-radius: 0.375rem; background: var(--ol-badbg, var(--color-red-100)); color: var(--ol-badink, var(--color-red-700)); font-size: 0.6875rem; line-height: 1rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active),
+.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active) .fi-icon { color: var(--ol-badink); }
+.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active) .fi-badge { background: var(--ol-badbg); color: var(--ol-badink); }
+.zz-list-page .fi-ta-row.zz-ol-dup { background: color-mix(in oklab, var(--danger-500) 7%, var(--ol-surface)); box-shadow: inset 3px 0 0 var(--danger-500); }
+.zz-list-page .fi-ta-row.zz-ol-dup:hover { background: color-mix(in oklab, var(--danger-500) 11%, var(--ol-surface)); }
 .zz-ol-due { font-weight: 600; }
 .zz-ol-due-bad { color: var(--ol-badink); }
 .zz-ol-due-ok { color: var(--ol-okink); }

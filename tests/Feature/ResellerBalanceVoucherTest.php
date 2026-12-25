@@ -681,7 +681,7 @@ class ResellerBalanceVoucherTest extends TestCase
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
         ], $lines, null, $payment ?? [
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX1',
-        ]);
+        ], separate: true);
     }
 
     protected function errorsFor(callable $callback): array
@@ -863,7 +863,7 @@ class ResellerBalanceVoucherTest extends TestCase
 
         return app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], separate: true);
     }
 
     /** A zero-condition order whose payment is still waiting (no deposit at the time). */

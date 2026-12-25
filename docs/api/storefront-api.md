@@ -449,6 +449,10 @@ Answers:
 
 * `201 { data: { status: "placed", order } }` — a cash-on-delivery or manual-payment order, or an
   order that needed no advance. `order` is the summary below.
+* `200 { data: { status: "placed", repeated: true, order } }` — the buyer had already placed this same order **today**
+  (same phone, name, address, products, quantities and coupon, still open): `order` is that one and no second order was
+  made. Show the usual success page; the website may add a line saying so. A send-money payment with another `trx_id`,
+  and paying online, are never treated as a repeat. A new order carries `repeated: false`.
 * `200 { data: { status: "payment_required", payment_url, payment: { id, amount, reasons, message } } }`
   — an advance (or the full amount, when the customer chose online payment) must be paid first.
   **No order exists yet**; it is created only after the gateway verifies the payment. Redirect the

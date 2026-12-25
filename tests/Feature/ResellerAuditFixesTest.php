@@ -25,6 +25,7 @@ use App\Reports\Figures\SalesFigures;
 use App\Services\CompanyContext;
 use App\Services\ProductTrashService;
 use App\Services\ReportService;
+use App\Services\ResellerBalanceStatementService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderImportService;
 use App\Services\ResellerOrderPlacementService;
@@ -79,6 +80,66 @@ class ResellerAuditFixesTest extends TestCase
         $this->assertSame($before, $this->balance($this->leader));
         $order->fresh()->touch();
         $this->assertSame($before, $this->balance($this->leader));
+    }
+
+    /** Owner rule 2026-12-25: money an order took from the withdrawable earnings goes back there, not to the deposit. */
+    public function test_a_lowered_order_paid_from_the_earnings_gives_the_surplus_back_to_the_earnings(): void
+    {
+        $lamp = $this->product('Lamp', 200);
+        $this->deliver($this->order($this->leader, $lamp, 5));
+        $before = $this->available($this->leader);
+        $order = $this->fromBalance($this->leader, $lamp, 4);
+        $first = (float) $order->total_amount;
+
+        $quote = app(ResellerOrderPlacementService::class)->quoteEdit($this->leader, $order, [['item_id' => $order->items()->sole()->getKey(), 'quantity' => 1, 'price' => 1000]]);
+        $this->assertSame(round($first - $quote['total'], 2), $quote['credit_now']);
+        $this->assertSame($quote['credit_now'], $quote['credit_earnings']);
+
+        $this->changeQuantity($order, 1);
+        $order = $order->fresh();
+        $total = (float) $order->total_amount;
+
+        $this->assertLessThan($first, $total);
+        $this->assertSame(0.0, $this->deposit($this->leader));
+        $this->assertSame(round($before - $total, 2), $this->available($this->leader));
+        $this->assertSame(round($first - $total, 2), app(ResellerOwnCourierService::class)->earningsReturnedFrom($order));
+        $this->assertSame('verified', app(ResellerOwnCourierService::class)->paymentState($order->load('resellerAdvancePayments')));
+        // The order holds exactly its new total, in the payments and in the Payments History.
+        $this->assertSame([$total, $total, 0.0], [(float) $order->resellerAdvancePayments->sole()->amount, (float) $order->paid_amount, (float) $order->due_amount]);
+
+        // The same edit again gives nothing twice, and the statement ends at the same balance.
+        $this->changeQuantity($order, 1);
+        $this->assertSame(round($before - $total, 2), $this->available($this->leader));
+        $this->assertSame($this->available($this->leader), app(ResellerBalanceStatementService::class)->build($this->leader->fresh())['earnings']);
+
+        $order->fresh()->update(['status' => Order::STATUS_CANCELLED]);
+        $this->assertSame([0.0, $before], [$this->deposit($this->leader), $this->available($this->leader)]);
+    }
+
+    public function test_a_lowered_order_paid_from_both_fills_the_earnings_first_and_then_the_deposit(): void
+    {
+        $lamp = $this->product('Lamp', 200);
+        $this->deliver($this->order($this->leader, $lamp, 5));
+        $this->topUp($this->leader, 500);
+        $before = $this->available($this->leader);
+        $order = $this->fromBalance($this->leader, $lamp, 4);
+        $fromEarnings = round($before - $this->available($this->leader), 2);
+        $this->assertSame(0.0, $this->deposit($this->leader));
+        $this->assertGreaterThan(0.0, $fromEarnings);
+
+        $this->changeQuantity($order, 1);
+        $order = $order->fresh();
+        $surplus = round($fromEarnings + 500 - (float) $order->total_amount, 2);
+        $this->assertGreaterThan($fromEarnings, $surplus);
+
+        $this->assertSame($before, $this->available($this->leader));
+        $this->assertSame(round($surplus - $fromEarnings, 2), $this->deposit($this->leader));
+        $this->assertSame((float) $order->total_amount, app(ResellerOwnCourierService::class)->verifiedAmount($order));
+        // Nothing of the order is paid from the earnings any more.
+        $this->assertFalse($order->resellerAdvancePayments->contains('gateway', ResellerOwnCourierService::GATEWAY_EARNINGS));
+
+        $order->update(['status' => Order::STATUS_CANCELLED]);
+        $this->assertSame([500.0, $before], [$this->deposit($this->leader), $this->available($this->leader)]);
     }
 
     public function test_a_cancelled_order_paid_partly_from_each_gives_both_parts_back_once(): void
@@ -331,7 +392,15 @@ class ResellerAuditFixesTest extends TestCase
             [['product_id' => $product->getKey(), 'quantity' => $quantity, 'price' => 1000]],
             null,
             ['payment_method_id' => ResellerOwnCourierService::BALANCE],
+            separate: true,
         )->fresh();
+    }
+
+    protected function changeQuantity(Order $order, int $quantity): void
+    {
+        app(ResellerOrderPlacementService::class)->updateOrder($this->leader, $order->fresh(), ['name' => 'Buyer', 'phone' => '01877886233', 'address' => 'Dhaka, Mirpur 10, Road 5'], [
+            ['item_id' => $order->items()->sole()->getKey(), 'quantity' => $quantity, 'price' => 1000],
+        ]);
     }
 
     protected function available(Customer $reseller): float

@@ -13,9 +13,11 @@ use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
+use App\Services\DuplicateOrderService;
 use App\Services\OfferPricingService;
 use App\Services\StorefrontDeliveryAreaResolver;
 use App\Services\StorefrontDeliveryService;
+use App\Support\StorefrontOrderSuccessPage;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +40,7 @@ class OfferCheckoutController extends Controller
         protected CustomerAccountService $accounts,
         protected StorefrontDeliveryService $delivery,
         protected StorefrontDeliveryAreaResolver $deliveryAreas,
+        protected DuplicateOrderService $duplicates,
     ) {}
 
     public function store(Request $request, string $slug): RedirectResponse
@@ -106,79 +109,99 @@ class OfferCheckoutController extends Controller
             'product' => $offer->items->firstWhere('product_id', $line['product_id'])?->product,
         ]));
 
-        [$order, $generatedPassword] = DB::transaction(function () use ($company, $offer, $data, $lines, $quote, $deliveryArea, $vat): array {
-            $customer = Customer::query()
-                ->where('company_id', $company->getKey())
-                ->whereKey($this->accounts->findByPhone($data['phone'])?->getKey())
-                ->lockForUpdate()
-                ->first();
+        // The same order sent again today, or a double click (owner request 2026-12-25): the buyer gets the one they
+        // already have. Looked at inside the lock, so two clicks at once never make two orders.
+        [$order, $generatedPassword, $repeated] = $this->duplicates->onePerPhone((int) $company->getKey(), $data['phone'], function () use ($company, $offer, $data, $lines, $quote, $deliveryArea, $vat): array {
+            $existing = $this->duplicates->repeatOf((int) $company->getKey(), Order::SOURCE_OFFER, $data, collect($lines)->map(fn (array $line): array => [
+                'product_id' => (int) $line['product_id'],
+                'variant_id' => $line['product_variant_id'] ?? null,
+                'quantity' => (int) $line['quantity'],
+            ]));
 
-            // An account (and its password on the next page) is made only for a number the shop
-            // has never seen. A number that already has a customer record has order history, and
-            // typing it here proves nothing about who the visitor is (audit SEC-11): the order is
-            // added to that record as a guest order, with no sign-in created.
-            $isNewAccount = $customer === null;
-            $generatedPassword = $isNewAccount ? Str::password(12) : null;
-
-            // A record somebody signs in with is left alone: the name and address typed stay on the order.
-            $typed = [];
-
-            if (! $isNewAccount && $customer->hasSignIn()) {
-                $typed = ['customer_name' => $data['name'], 'delivery_address' => $data['address']];
-            } elseif (! $isNewAccount) {
-                $customer->fill(['name' => $data['name'], 'address' => $data['address']])->save();
+            if ($existing !== null) {
+                return [$existing, null, true];
             }
 
-            if ($isNewAccount) {
-                $customer = $this->accounts->register([
-                    'name' => $data['name'],
-                    'phone' => $data['phone'],
-                    'email' => $data['email'],
-                    'address' => $data['address'],
-                    'password' => $generatedPassword,
+            return [...DB::transaction(function () use ($company, $offer, $data, $lines, $quote, $deliveryArea, $vat): array {
+                $customer = Customer::query()
+                    ->where('company_id', $company->getKey())
+                    ->whereKey($this->accounts->findByPhone($data['phone'])?->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                // An account (and its password on the next page) is made only for a number the shop
+                // has never seen. A number that already has a customer record has order history, and
+                // typing it here proves nothing about who the visitor is (audit SEC-11): the order is
+                // added to that record as a guest order, with no sign-in created.
+                $isNewAccount = $customer === null;
+                $generatedPassword = $isNewAccount ? Str::password(12) : null;
+
+                // A record somebody signs in with is left alone: the name and address typed stay on the order.
+                $typed = [];
+
+                if (! $isNewAccount && $customer->hasSignIn()) {
+                    $typed = ['customer_name' => $data['name'], 'delivery_address' => $data['address']];
+                } elseif (! $isNewAccount) {
+                    $customer->fill(['name' => $data['name'], 'address' => $data['address']])->save();
+                }
+
+                if ($isNewAccount) {
+                    $customer = $this->accounts->register([
+                        'name' => $data['name'],
+                        'phone' => $data['phone'],
+                        'email' => $data['email'],
+                        'address' => $data['address'],
+                        'password' => $generatedPassword,
+                    ]);
+                }
+
+                $order = Order::query()->create([
+                    'customer_id' => $customer->getKey(),
+                    ...($typed ?: ['customer_name' => $customer->name]),
+                    'order_date' => now()->toDateString(),
+                    'discount' => 0,
+                    'vat' => $vat,
+                    'shipping_zone' => $deliveryArea,
+                    'shipping_fee' => $quote['fee'],
+                    'paid_amount' => 0,
+                    'status' => 'draft',
+                    'source' => Order::SOURCE_OFFER,
+                    'note' => "Offer landing page order: {$offer->title} (#{$offer->getKey()})",
                 ]);
-            }
 
-            $order = Order::query()->create([
-                'customer_id' => $customer->getKey(),
-                ...($typed ?: ['customer_name' => $customer->name]),
-                'order_date' => now()->toDateString(),
-                'discount' => 0,
-                'vat' => $vat,
-                'shipping_zone' => $deliveryArea,
-                'shipping_fee' => $quote['fee'],
-                'paid_amount' => 0,
-                'status' => 'draft',
-                'source' => Order::SOURCE_OFFER,
-                'note' => "Offer landing page order: {$offer->title} (#{$offer->getKey()})",
-            ]);
+                foreach ($lines as $line) {
+                    OrderItem::query()->create(['order_id' => $order->getKey(), ...$line]);
+                }
 
-            foreach ($lines as $line) {
-                OrderItem::query()->create(['order_id' => $order->getKey(), ...$line]);
-            }
+                $order->refresh();
 
-            $order->refresh();
+                if (in_array($data['payment_method'], ['manual_bkash', 'manual_nagad'], true)) {
+                    StorefrontPayment::query()->create([
+                        'company_id' => $company->getKey(),
+                        'order_id' => $order->getKey(),
+                        'gateway' => $data['payment_method'],
+                        'amount' => round((float) $order->total_amount, 2),
+                        'status' => StorefrontPayment::STATUS_PENDING,
+                        'payment_method' => $data['sender_number'],
+                        'transaction_id' => $data['trx_id'],
+                    ]);
+                }
 
-            if (in_array($data['payment_method'], ['manual_bkash', 'manual_nagad'], true)) {
-                StorefrontPayment::query()->create([
-                    'company_id' => $company->getKey(),
-                    'order_id' => $order->getKey(),
-                    'gateway' => $data['payment_method'],
-                    'amount' => round((float) $order->total_amount, 2),
-                    'status' => StorefrontPayment::STATUS_PENDING,
-                    'payment_method' => $data['sender_number'],
-                    'transaction_id' => $data['trx_id'],
-                ]);
-            }
-
-            return [$order, $generatedPassword];
+                return [$order, $generatedPassword];
+            }), false];
         });
 
         // Shown exactly once on the thank-you page via a one-time session
         // flash — never placed in the URL, which the redirect target uses
         // as a signed link so only this browser (or the resulting logged-in
         // customer) can open it.
-        session()->flash('offer_checkout_password', $generatedPassword);
+        if ($repeated) {
+            // A password the first click made and that nobody has seen yet stays for the page after this one.
+            session()->reflash();
+            session()->flash(StorefrontOrderSuccessPage::REPEATED);
+        } else {
+            session()->flash('offer_checkout_password', $generatedPassword);
+        }
 
         $thankYouUrl = $previewSlug
             ? route('storefront.preview.offers.thank-you', [$previewSlug, $offer->slug, $order])
