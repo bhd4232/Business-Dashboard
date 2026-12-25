@@ -34,10 +34,10 @@
         // A field nobody filled in is not printed (owner rule 2026-11-01): empty columns, lines and total rows are left out.
         $showImages = (bool) ($invoice['show_images'] ?? true) && collect($productImages ?? [])->contains(fn ($path): bool => ! empty($path));
         $showWeight = (bool) ($invoice['show_weight'] ?? true) && $order->items->contains(fn ($item): bool => (bool) $item->unitWeightKg());
-        $customerName = $order->customer?->name ?? $order->customer_name;
+        $customerName = $order->deliveryName();
         $customerPhone = $order->customer?->phone;
-        $customerEmail = $order->customer?->email;
-        $customerAddress = $order->customer?->address;
+        $customerEmail = $order->buyerEmail();
+        $customerAddress = $order->deliveryAddress();
         $invoiceDate = optional($order->order_date)->format($company['date_format'] ?? 'd M Y');
         $shippingFee = (float) $order->shipping_fee;
         $invoiceLogoPath = $company['logo_path'] ?? $company['dark_logo_path'] ?? null;
@@ -147,6 +147,9 @@
         <tr class="grand"><td>Total</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($grandTotal) }}</td></tr>
         @if ($paid > 0)
             <tr><td>Paid</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($paid) }}</td></tr>
+        @endif
+        @if (round($paid - $grandTotal, 2) > 0)
+            <tr><td>Kept as customer credit</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number(round($paid - $grandTotal, 2)) }}</td></tr>
         @endif
         <tr><td>Due</td><td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($due) }}</td></tr>
     </table>

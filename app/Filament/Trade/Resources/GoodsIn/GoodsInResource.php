@@ -8,6 +8,7 @@ use App\Filament\Trade\Resources\GoodsIn\Pages\ListGoodsIn;
 use App\Filament\Trade\TradeErrors;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Services\TradeGoodsInService;
 use App\Support\ImsNumbers;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -97,7 +98,7 @@ class GoodsInResource extends Resource
                         ->searchable()
                         ->required()
                         ->createOptionForm([TextInput::make('name')->label(__('Supplier name'))->required()->maxLength(255)])
-                        ->createOptionUsing(fn (array $data): int => (int) Supplier::query()->create(['name' => $data['name']])->getKey()),
+                        ->createOptionUsing(fn (array $data): int => (int) app(TradeGoodsInService::class)->addSupplier((string) $data['name'])->getKey()),
                     DatePicker::make('purchase_date')->label(__('Date'))->default(now())->maxDate(now())->required(),
                     TextInput::make('lc_number')->label(__('LC no.'))->maxLength(255),
                     Toggle::make('arrived')->label(__('The goods are already in the shop'))->infoTip(__('On: the stock goes up now. Off: it goes up when you press "Goods arrived".'))->default(false),
@@ -133,7 +134,7 @@ class GoodsInResource extends Resource
                 TextColumn::make('lc_number')->label(__('LC no.'))->placeholder('—')->searchable(),
                 TextColumn::make('goods')
                     ->label(__('Items'))
-                    ->state(fn (Purchase $record): string => $record->items->map(fn ($item): string => ($item->product?->name ?? '—').' × '.(int) $item->quantity)->implode(', '))
+                    ->state(fn (Purchase $record): string => app(TradeGoodsInService::class)->goodsText($record))
                     ->wrap(),
                 TextColumn::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => ImsNumbers::money($state)),
                 TextColumn::make('status')

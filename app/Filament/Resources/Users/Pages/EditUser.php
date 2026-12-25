@@ -77,7 +77,7 @@ class EditUser extends EditRecord
 
         // E-mail and password of a user with more permissions stay as they are.
         if (! auth()->user()?->canChangeCredentialsOf($this->record)) {
-            unset($data['email'], $data['password']);
+            unset($data['email'], $data['username'], $data['password']);
         }
 
         [$this->companyIds, $this->defaultCompanyId] = auth()->user()->resolveCompanyAccessChange(

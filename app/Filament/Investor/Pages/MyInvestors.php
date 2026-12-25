@@ -3,7 +3,6 @@
 namespace App\Filament\Investor\Pages;
 
 use App\Filament\Investor\Concerns\InvestorPortalPage;
-use App\Models\Investment;
 use App\Models\Investor;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -13,7 +12,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Page 10 of §6.2: the investors a channel partner brought in. Only the name
@@ -55,16 +53,13 @@ class MyInvestors extends Page implements HasTable
 
         return $table
             ->query(fn () => $this->portal()->referredInvestors($this->account())
-                ->withSum(['investments as capital_at_work' => fn (Builder $query) => $query
-                    ->where('status', Investment::STATUS_ACTIVE)
-                    ->whereHas('project', fn (Builder $query) => $query->where('status', '!=', 'settled'))], 'amount')
                 ->withMin('investments as joined_on', 'invested_at'))
             ->defaultSort('joined_on', 'desc')
             ->columns([
                 TextColumn::make('name')
                     ->label(__('Investor'))
                     ->state(fn (Investor $record): string => $record->reportName()),
-                TextColumn::make('capital_at_work')->label(__('Capital at work'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency($state, $currency))->placeholder('-'),
+                TextColumn::make('capital_at_work')->label(__('Capital at work'))->state(fn (Investor $record): float => $this->portal()->capitalAtWorkOf((int) $record->getKey()))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency($state, $currency))->placeholder('-'),
                 TextColumn::make('joined_on')->label(__('Joined'))->date('d M Y')->placeholder('-')->visibleFrom('sm'),
             ])
             ->emptyStateHeading(__('No investors yet.'))

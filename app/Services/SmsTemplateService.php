@@ -102,12 +102,12 @@ class SmsTemplateService
      * Wording the page can fill in for an order stage: short, plain English (one SMS), no link and no
      * single quotation mark, so it follows BulkSMSBD's rules. The owner reads it and saves it, or edits it first.
      */
-    public const SUGGESTED_ORDER_PLACED = 'Dear :name, we received your order :order (:items). Total Tk :total, due Tk :due. Status: :status. - :company';
+    public const SUGGESTED_ORDER_PLACED = 'Dear :name, we received your order :order (:items). Total Tk :total, paid Tk :paid, due Tk :due. Status: :status. - :company';
 
     public const SUGGESTED_ORDER = [
-        Order::STAGE_CONFIRMED => 'Dear :name, your order :order is confirmed. Total Tk :total. - :company',
+        Order::STAGE_CONFIRMED => 'Dear :name, your order :order is confirmed. Total Tk :total, paid Tk :paid, due Tk :due. - :company',
         Order::STAGE_PROCESSING => 'Dear :name, your order :order is being prepared. - :company',
-        Order::STAGE_SHIPPING => 'Dear :name, your order :order is on its way. Tracking: :tracking. - :company',
+        Order::STAGE_SHIPPING => 'Dear :name, your order :order is on its way. Tracking: :tracking. Due Tk :due. - :company',
         Order::STAGE_DELIVERED => 'Dear :name, your order :order has been delivered. Thank you for shopping with :company.',
         Order::STAGE_COMPLETED => 'Dear :name, your order :order is complete. Thank you for shopping with :company.',
         Order::STAGE_CANCELLED => 'Dear :name, your order :order has been cancelled. - :company',
@@ -172,6 +172,7 @@ class SmsTemplateService
             'status' => __('Order status'),
             'items' => __('Items ordered (product names with quantities)'),
             'total' => __('Order total'),
+            'paid' => __('Amount already paid (advance)'),
             'due' => __('Amount still due'),
             'tracking' => __('Courier tracking ID (empty until a parcel is booked)'),
             'company' => __('Company name'),

@@ -81,7 +81,7 @@ class StorefrontApiBlogTest extends TestCase
         $card = $this->api('blog')->json('data.0');
 
         $this->assertSame(
-            ['id', 'slug', 'title', 'excerpt', 'cover_image_url', 'cover_alt', 'tags', 'author_name', 'published_at', 'reading_minutes', 'has_bangla'],
+            ['id', 'slug', 'title', 'excerpt', 'cover_image_url', 'cover_alt', 'tags', 'author_name', 'published_at', 'reading_minutes', 'has_bangla', 'likes_count', 'views_count', 'comments_count'],
             array_keys($card),
         );
         $this->assertSame(['dc cable', 'voltage drop', 'rooftop'], $card['tags']);

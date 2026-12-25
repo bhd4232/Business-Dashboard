@@ -160,6 +160,6 @@ trait SchedulesEmail
 
     protected function scheduleZone(): string
     {
-        return $this->company()?->timezone ?: config('app.timezone');
+        return \App\Support\LocalTime::zone();
     }
 }

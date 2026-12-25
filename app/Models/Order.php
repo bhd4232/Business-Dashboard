@@ -6,6 +6,7 @@ use App\Jobs\PushWooCommerceOrderStatusJob;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\CompanyContext;
+use App\Services\CustomerCreditService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusEmailService;
@@ -13,6 +14,8 @@ use App\Services\OrderStatusSmsService;
 use App\Services\OrderWhatsAppCardService;
 use App\Services\OrderWorkflowService;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerCouponService;
+use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ShippingFeeService;
 use App\Services\WebsiteWebhookDispatcher;
@@ -268,12 +271,15 @@ class Order extends Model
         'order_number',
         'customer_id',
         'reseller_customer_id',
+        'reseller_coupon_id',
+        'coupon_code',
         'reseller_own_courier',
         'reseller_zero_condition',
         'reseller_courier_name',
         'reseller_parcel_id',
         'reseller_parcel_packed_at',
         'customer_name',
+        'delivery_address',
         'order_date',
         'subtotal',
         'discount',
@@ -349,13 +355,18 @@ class Order extends Model
             // shipping_fee check here, that manual entry was silently
             // discarded and replaced with the same failed 0 fee.
             if ($order->usesCourier() && $order->shipping_zone === null && (float) ($order->shipping_fee ?? 0) <= 0 && $order->company) {
-                $fee = app(ShippingFeeService::class)->feeFor($order->customer?->address, $order->company);
+                $fee = app(ShippingFeeService::class)->feeFor($order->deliveryAddress(), $order->company);
                 $order->shipping_zone = $fee['zone'];
                 $order->shipping_fee = $fee['fee'];
             }
         }));
 
         static::saving(static::asOrderCompany(function (Order $order): void {
+            // Another buyer was chosen: the address typed for the earlier one does not go with them.
+            if ($order->exists && $order->isDirty('customer_id') && ! $order->isDirty('delivery_address')) {
+                $order->delivery_address = null;
+            }
+
             $order->customer_name = static::ownCustomerName($order) ?? $order->customer_name;
             $order->applyDeliveryMethodRules();
         }));
@@ -430,7 +441,8 @@ class Order extends Model
 
             $order->statusTransitions()->create([
                 'company_id' => $order->company_id,
-                'changed_by' => $order->statusTransitionActorId ?? Auth::id(),
+                // Staff only: on the reseller portal the signed-in person is a customer, whose id is not a user's.
+                'changed_by' => $order->statusTransitionActorId ?? (Auth::user() instanceof User ? Auth::id() : null),
                 'stage' => $order->statusTransitionStage,
                 'from_status' => $order->getRawOriginal('status'),
                 'to_status' => $order->status,
@@ -444,6 +456,12 @@ class Order extends Model
         static::saved(static::asOrderCompany(function (Order $order): void {
             $order->syncTotalsStockAndCustomerBalance();
             app(ResellerCommissionService::class)->sync($order);
+            // A cancelled/returned/refunded order earns no commission and
+            // gives its reseller coupon use back (Phase 2 coupons).
+            if ($order->wasChanged('status')
+                && in_array($order->status, [self::STATUS_CANCELLED, self::STATUS_RETURNED, self::STATUS_REFUNDED], true)) {
+                app(ResellerCouponService::class)->releaseForOrder($order);
+            }
             // A cancelled own-courier order gives back what it took from the reseller's deposit.
             if ($order->isResellerPrepaid() && $order->wasChanged('status') && $order->status === self::STATUS_CANCELLED) {
                 app(ResellerOwnCourierService::class)->refundDeposit($order);
@@ -465,6 +483,11 @@ class Order extends Model
             if ($order->reseller_customer_id && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
                 app(ResellerOwnCourierService::class)->chargeReturn($order);
             }
+            // After the money moved: the reseller's bell says their order came back or was cancelled.
+            if ($order->reseller_customer_id && $order->wasChanged('status')
+                && in_array($order->status, [self::STATUS_RETURNED, self::STATUS_CANCELLED], true)) {
+                app(ResellerNotificationService::class)->orderEnded($order);
+            }
             app(OrderWorkflowService::class)->syncPreviousCustomerBalance($order);
             // An open order brought in from Nuport is checked when it moves on, not when it is imported.
             $importedOpenOrder = $order->wasRecentlyCreated && $order->source === self::SOURCE_NUPORT_OPEN;
@@ -477,6 +500,11 @@ class Order extends Model
         static::deleted(static::asOrderCompany(function (Order $order): void {
             app(OrderWorkflowService::class)->deleteStockMovements($order);
             app(OrderWorkflowService::class)->syncCustomerBalance($order);
+
+            // In Trash the order is not a sale: the reseller's profit (and their leader's share) goes with it.
+            if (! $order->isForceDeleting()) {
+                app(ResellerCommissionService::class)->sync($order);
+            }
         }));
 
         static::deleting(static::asOrderCompany(function (Order $order): void {
@@ -487,6 +515,10 @@ class Order extends Model
                     'status' => __('A returned or refunded order cannot be moved to trash, because its returned goods and damage are counted from it.'),
                 ]);
             }
+
+            if (! $order->isForceDeleting() && $order->holdsResellerBalance()) {
+                throw ValidationException::withMessages(['status' => self::resellerBalanceTrashMessage()]);
+            }
         }));
 
         static::restored(static::asOrderCompany(function (Order $order): void {
@@ -496,6 +528,7 @@ class Order extends Model
             // (owner decision 2026-10-15: that includes the sale of an order
             // that was returned).
             app(OrderWorkflowService::class)->restoreFromTrash($order);
+            app(ResellerCommissionService::class)->sync($order);
         }));
 
         static::forceDeleting(function (Order $order): void {
@@ -585,6 +618,25 @@ class Order extends Model
     }
 
     /**
+     * What the barcode on a parcel's slip and lot stickers holds: the courier's parcel (consignment) ID, so the
+     * courier can scan it (owner request 2026-12-25). Until there is a live booking with such an ID it is the
+     * invoice number. `ScannedOrder` reads both.
+     */
+    public function parcelBarcodeValue(): string
+    {
+        $booking = $this->latestCourierBooking;
+
+        if ($booking === null || in_array($booking->status, [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true)) {
+            return (string) $this->order_number;
+        }
+
+        $parcelId = trim((string) $booking->provider_reference);
+
+        // Code 128 holds plain Latin characters only.
+        return preg_match('/^[\x20-\x7E]+$/', $parcelId) === 1 ? $parcelId : (string) $this->order_number;
+    }
+
+    /**
      * Wraps a model hook so it runs inside this order's own company when no
      * company has been chosen yet (webhook, job, command): the stock, balance,
      * commission and risk services it calls read company-scoped data (audit SEC-18).
@@ -602,12 +654,40 @@ class Order extends Model
     }
 
     /**
+     * Where the parcel goes: the address typed on this order when the buyer's record could not take it (the
+     * phone belongs to an account that signs in, see OrderBuyerService), else the customer's own address.
+     */
+    public function deliveryAddress(): ?string
+    {
+        return filled($this->delivery_address) ? $this->delivery_address : $this->customer?->address;
+    }
+
+    /** The name on the parcel: the one typed on the order when it holds its own address, else the customer's. */
+    public function deliveryName(): ?string
+    {
+        return filled($this->delivery_address) && filled($this->customer_name)
+            ? $this->customer_name
+            : ($this->customer?->name ?? $this->customer_name);
+    }
+
+    /** The buyer's e-mail, for a page shown to whoever ordered: never that of an account the order only shares a phone with. */
+    public function buyerEmail(): ?string
+    {
+        return filled($this->delivery_address) ? null : $this->customer?->email;
+    }
+
+    /**
      * The name of this order's own customer, whichever company is chosen right
      * now: an order is saved from webhooks, jobs and commands that may have no
      * company set, and the customer relation would find nothing there (audit SEC-18).
      */
     protected static function ownCustomerName(Order $order): ?string
     {
+        // The order holds its own name and address (see deliveryAddress()): the name typed with it stays.
+        if (filled($order->delivery_address) && filled($order->customer_name)) {
+            return $order->customer_name;
+        }
+
         if ($order->relationLoaded('customer')) {
             return $order->customer?->name;
         }
@@ -658,6 +738,28 @@ class Order extends Model
     public function resellerCommission(): HasOne
     {
         return $this->hasOne(ResellerCommission::class);
+    }
+
+    /** Orders that reached the buyer and were not returned: what earns a reseller (and their team leader) money. */
+    public function scopeDelivered(Builder $query): Builder
+    {
+        return $query
+            ->whereNotIn('status', [self::STATUS_CANCELLED, self::STATUS_RETURNED, self::STATUS_REFUNDED])
+            ->where(fn (Builder $order): Builder => $order
+                ->where('delivery_status', CourierBooking::STATUS_DELIVERED)
+                ->orWhere('status', self::STATUS_COMPLETED));
+    }
+
+    /** The team leader's share of this order, when its reseller is in a leader's team. */
+    public function teamCommission(): HasOne
+    {
+        return $this->hasOne(ResellerTeamCommission::class);
+    }
+
+    /** The reseller coupon used on this order, if any (Phase 2). */
+    public function resellerCoupon(): BelongsTo
+    {
+        return $this->belongsTo(ResellerCoupon::class, 'reseller_coupon_id');
     }
 
     /**
@@ -840,15 +942,19 @@ class Order extends Model
         $paid = (float) $this->payments()->sum('amount');
         $due = max((float) $this->total_amount - $paid, 0);
 
+        // Money paid above the total stays with the customer as credit (owner request 2026-12-17).
+        app(CustomerCreditService::class)->syncOverpayment($this);
+
         if ((float) $this->paid_amount != $paid || (float) $this->due_amount != $due) {
             $this->forceFill([
                 'paid_amount' => $paid,
                 'due_amount' => $due,
             ])->saveQuietly();
-
-            // The customer's due is the sum of their orders' dues: it moves with every payment, not only on the next order save.
-            $this->syncCustomerBalance();
         }
+
+        // The customer's due is the sum of their orders' dues less their credit: it moves with every payment, not only
+        // on the next order save (also when only the credit moved, e.g. a credit payment replaced by a cash one).
+        $this->syncCustomerBalance();
 
         // An instant or pickup order is Completed once it is handed over and paid in full (owner decision 2026-11-06).
         // A payment must never fail because the status could not move, so a problem is reported and the order stays.
@@ -1072,6 +1178,25 @@ class Order extends Model
     }
 
     /**
+     * A running order that was paid from the reseller's balance (or whose store cost is held from it): the money
+     * comes back when the order is cancelled, never when it only disappears into Trash, so it is cancelled first.
+     */
+    public function holdsResellerBalance(): bool
+    {
+        if (! $this->reseller_customer_id || $this->status === self::STATUS_CANCELLED || $this->status === self::STATUS_COMPLETED
+            || $this->delivery_status === CourierBooking::STATUS_DELIVERED) {
+            return false;
+        }
+
+        return array_sum(app(ResellerOwnCourierService::class)->openBalance($this)) > 0;
+    }
+
+    public static function resellerBalanceTrashMessage(): string
+    {
+        return __('This order was paid from the reseller\'s balance. Cancel it first, so the money goes back to the reseller, then move it to trash.');
+    }
+
+    /**
      * Pieces staff already put back in stock for this order, keyed
      * "productId:variantId" (variant 0 = none).
      *
@@ -1103,10 +1228,33 @@ class Order extends Model
 
         if ((float) $this->shipping_fee <= 0 && $this->company) {
             $total += (float) app(ShippingFeeService::class)
-                ->feeFor($this->customer?->address, $this->company)['fee'];
+                ->feeFor($this->deliveryAddress(), $this->company)['fee'];
         }
 
         return round(max($total, 0), 2);
+    }
+
+    /**
+     * The order's weight in kg (quantity x each line's variation or product weight), or null when no line has a
+     * weight. Shown on the order and the invoice, and sent to couriers that take a weight.
+     */
+    public function totalWeightKg(): ?float
+    {
+        $this->loadMissing(['items.product', 'items.productVariant']);
+
+        if (! $this->items->contains(fn (OrderItem $item): bool => $item->unitWeightKg() !== null)) {
+            return null;
+        }
+
+        return round($this->items->sum(fn (OrderItem $item): float => (int) $item->quantity * ($item->unitWeightKg() ?? 0.0)), 3);
+    }
+
+    /** The weight sent to a courier: the order's own weight, or 0.5 kg (the old fixed value) when no product has one. */
+    public function courierWeightKg(): float
+    {
+        $weight = $this->totalWeightKg();
+
+        return $weight !== null && $weight > 0 ? max(round($weight, 2), 0.1) : 0.5;
     }
 
     /**
@@ -1123,7 +1271,10 @@ class Order extends Model
             return 0.0;
         }
 
-        return round(max($this->courierInvoiceTotal() - (float) $this->paid_amount, 0), 2);
+        // Zero condition: the buyer paid the reseller, so no delivery charge is added for them to pay.
+        $invoice = $this->reseller_zero_condition ? (float) $this->total_amount : $this->courierInvoiceTotal();
+
+        return round(max($invoice - (float) $this->paid_amount, 0), 2);
     }
 
     /**

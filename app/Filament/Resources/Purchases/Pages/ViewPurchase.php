@@ -5,16 +5,23 @@ namespace App\Filament\Resources\Purchases\Pages;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Filament\Resources\Purchases\Support\PurchaseDocumentActions;
 use App\Filament\Resources\Purchases\Support\PurchaseViewData;
+use App\Ims\Warehouse\ImportJourneyActions;
+use App\Ims\Warehouse\ImportPapers;
 use App\Models\Purchase;
+use App\Models\PurchaseAttachment;
 use App\Services\PurchaseWorkflowService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use App\Support\Lang;
 
@@ -71,8 +78,61 @@ class ViewPurchase extends ViewRecord
             PurchaseDocumentActions::make('pl'),
             EditAction::make(),
             $this->advanceStatusAction(),
+            $this->uploadPaperAction(),
             $this->cancelPurchaseAction(),
         ];
+    }
+
+    /** Upload one paper of the journey: the bank's LC or TT copy, the factory's documents (owner 2026-12-10). */
+    protected function uploadPaperAction(): Action
+    {
+        return Action::make('uploadPaper')
+            ->label(__('Upload paper'))
+            ->icon('heroicon-o-arrow-up-tray')
+            ->color('gray')
+            ->visible(fn (): bool => $this->getRecord()->status !== Purchase::STATUS_CANCELLED && PurchaseResource::canEdit($this->getRecord()))
+            ->schema([
+                Select::make('kind')
+                    ->label(__('What is it?'))
+                    ->options(array_map(fn (string $label): string => __($label), PurchaseAttachment::KINDS))
+                    ->default(PurchaseAttachment::KIND_FACTORY_DOCUMENTS)
+                    ->native(false)
+                    ->required(),
+                FileUpload::make('file')
+                    ->label(__('File'))
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
+                    ->maxSize(10240)
+                    ->storeFiles(false)
+                    ->required(),
+                TextInput::make('label')
+                    ->label(__('Name (optional)'))
+                    ->maxLength(150),
+            ])
+            ->action(function (array $data, Action $action): void {
+                /** @var Purchase $purchase */
+                $purchase = $this->getRecord();
+                $file = $data['file'] ?? null;
+
+                if (! $file instanceof UploadedFile || $purchase->company === null) {
+                    $action->halt();
+
+                    return;
+                }
+
+                [$name, $mime, $bytes] = ImportPapers::read($file);
+
+                try {
+                    app(ImportPapers::class)->storePurchasePaper($purchase->company, auth()->id(), $purchase, (string) $data['kind'], $name, $mime, $bytes, $data['label'] ?? null);
+                } catch (ValidationException $exception) {
+                    Notification::make()->title(collect($exception->errors())->flatten()->first() ?? __('The paper could not be saved.'))->danger()->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                Notification::make()->title(__('Paper saved.'))->success()->send();
+                $this->viewData = null;
+            });
     }
 
     /**
@@ -92,14 +152,20 @@ class ViewPurchase extends ViewRecord
             ->icon('heroicon-o-arrow-right-circle')
             ->color(fn (): string => $this->getRecord()->nextStatus() === Purchase::STATUS_RECEIVED ? 'success' : 'primary')
             ->visible(fn (): bool => $this->getRecord()->nextStatus() !== null && PurchaseResource::canEdit($this->getRecord()))
-            ->schema([
+            // Owner 2026-12-14: at factory pickup the bank's LC or TT copy comes first, as in the app.
+            ->schema(fn (): array => $this->needsBankCopy() ? [] : [
                 Textarea::make('note')
                     ->label(__('Note'))
                     ->rows(2)
                     ->maxLength(500),
             ])
+            ->modalSubmitAction(fn (Action $action) => $this->needsBankCopy() ? false : $action)
             ->modalHeading(function (): string {
                 $next = $this->getRecord()->nextStatus();
+
+                if ($this->needsBankCopy()) {
+                    return __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.');
+                }
 
                 return __('Move this purchase to :status?', [
                     'status' => __(Lang::map(Purchase::STATUSES)[$next] ?? (string) $next),
@@ -107,6 +173,10 @@ class ViewPurchase extends ViewRecord
             })
             ->modalDescription(function (): string {
                 $next = $this->getRecord()->nextStatus();
+
+                if ($this->needsBankCopy()) {
+                    return __('Use "Upload paper" and choose "LC copy from the bank" or "TT / swift copy".');
+                }
 
                 if ($next === Purchase::STATUS_RECEIVED) {
                     $sellable = $this->getRecord()->items()->get()->groupBy('product_id')
@@ -132,6 +202,15 @@ class ViewPurchase extends ViewRecord
                     return;
                 }
 
+                if ($this->needsBankCopy()) {
+                    Notification::make()
+                        ->title(__('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
                 try {
                     app(PurchaseWorkflowService::class)->transition($purchase, $next, $data['note'] ?? null);
                 } catch (ValidationException $exception) {
@@ -150,6 +229,12 @@ class ViewPurchase extends ViewRecord
 
                 $this->reloadAfterStatusChange();
             });
+    }
+
+    /** At factory pickup with no LC or TT copy saved, the next step waits for it (shared with the app). */
+    protected function needsBankCopy(): bool
+    {
+        return app(ImportJourneyActions::class)->needsBankCopy($this->getRecord());
     }
 
     /** Cancel an open purchase; cancelled purchases remove the related stock movements. */

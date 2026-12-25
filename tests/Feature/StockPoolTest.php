@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Account;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\StockPool;
+use App\Services\AccountBalanceService;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -107,6 +109,66 @@ class StockPoolTest extends TestCase
             0,
             StockMovement::withoutGlobalScopes()->where('type', 'transfer')->count(),
         );
+    }
+
+    public function test_inventory_value_counts_each_shared_pool_once_across_all_companies(): void
+    {
+        // Pool 1: the source is the first member. Both rows show the pool's 20 pieces.
+        [$source, $mirror] = $this->createPooledProducts(openingStock: 20);
+        $source->update(['cost_price' => 100]);
+        $mirror->update(['cost_price' => 150]);
+
+        // Pool 2: the source is not the first member.
+        $retail = $this->createProduct($mirror->company, 'CABLE-R', costPrice: 70);
+        $wholesale = $this->createProduct($source->company, 'CABLE-W', costPrice: 40);
+        $pool = StockPool::query()->create(['source_product_id' => $wholesale->id]);
+        $retail->update(['stock_pool_id' => $pool->id]);
+        $wholesale->update(['stock_pool_id' => $pool->id]);
+        StockMovement::query()->create(['product_id' => $wholesale->id, 'type' => 'opening', 'quantity' => 5]);
+
+        // Not pooled: always counted.
+        $this->createProduct($source->company, 'OWN-W', costPrice: 10, stock: 3);
+        $this->createProduct($mirror->company, 'OWN-R', costPrice: 25, stock: 4);
+
+        $balances = app(AccountBalanceService::class);
+
+        // All companies: each pool once, at its source's cost price (20x100 + 5x40 + 3x10 + 4x25).
+        $this->assertSame(2330.0, $balances->inventoryValue(null));
+
+        // One company: the whole pool stock at that company's own cost price.
+        $this->assertSame(2230.0, $balances->inventoryValue($source->company_id));
+        $this->assertSame(3450.0, $balances->inventoryValue($mirror->company_id));
+
+        // The Inventory Value account in the all-companies view shows the same figure.
+        app(CompanyContext::class)->all();
+        $this->assertSame(2330.0, Account::query()->where('system_key', 'inventory_value')->firstOrFail()->balance());
+    }
+
+    public function test_inventory_value_counts_a_pool_at_its_first_member_when_the_source_is_not_there(): void
+    {
+        [$source, $mirror] = $this->createPooledProducts(openingStock: 20);
+        $mirror->update(['cost_price' => 150]);
+        $later = $this->createProduct($mirror->company, 'SHARED-001-X', costPrice: 90, stock: 20);
+        $later->update(['stock_pool_id' => $mirror->stock_pool_id]);
+
+        // The app refuses to Trash a pool's source, so the row is marked directly.
+        Product::query()->withoutGlobalScopes()->whereKey($source->id)->update(['deleted_at' => now()]);
+
+        $this->assertSame(3000.0, app(AccountBalanceService::class)->inventoryValue(null));
+    }
+
+    private function createProduct(Company $company, string $sku, float $costPrice, int $stock = 0): Product
+    {
+        app(CompanyContext::class)->set($company);
+
+        return Product::query()->create([
+            'name' => $sku,
+            'sku' => $sku,
+            'price' => 500,
+            'sale_price' => 500,
+            'cost_price' => $costPrice,
+            'stock' => $stock,
+        ]);
     }
 
     /** @return array{0: Product, 1: Product} [source, mirror] */

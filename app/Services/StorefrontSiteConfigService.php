@@ -8,6 +8,8 @@ use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\SupportChat\SupportChatSettingsService;
 use App\Services\SupportChat\SupportSurface;
+use App\Support\Locale\TranslatedText;
+use App\Support\LocalTime;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\StorefrontWebsiteContent;
 use App\Support\StorefrontSiteDesign;
@@ -60,7 +62,7 @@ class StorefrontSiteConfigService
                 'name' => $this->company->name,
                 'slug' => $this->company->slug,
                 'currency' => $this->company->currency,
-                'timezone' => $this->company->timezone,
+                'timezone' => LocalTime::zone(),
             ],
             'sites' => [
                 'blade_domain' => $this->company->domain,
@@ -116,10 +118,12 @@ class StorefrontSiteConfigService
             ],
             // Company-wide text, photos and links (Storefront Settings → Website Content).
             'content' => $this->websiteContent()->content(),
-            'announcement' => [
-                'enabled' => (bool) $setting->marketplace_announcement_enabled,
-                'text' => $setting->translated('marketplace_announcement_text'),
-            ],
+            // Storefront Settings → Show the announcement bar (Next.js row). On only with a message to show.
+            'announcement' => (function () use ($setting): array {
+                $text = trim((string) $setting->translated('marketplace_announcement_text')) ?: null;
+
+                return ['enabled' => (bool) $setting->marketplace_announcement_enabled && $text !== null, 'text' => $text];
+            })(),
             'utility_bar' => [
                 'enabled' => (bool) $setting->marketplace_utility_bar_enabled,
                 'text' => $setting->translated('marketplace_utility_bar_text'),
@@ -165,6 +169,12 @@ class StorefrontSiteConfigService
             'seo' => [
                 'meta_title' => $setting->translated('meta_title'),
                 'meta_description' => $setting->translated('meta_description'),
+                // The default share picture (1200×630) for the home page and the category pages; null until uploaded.
+                'og_image_url' => Media::url($setting->og_image, $this->company),
+            ],
+            // The Meta Pixel for the visitor's browser (Storefront Settings → Next.js row → Meta tracking). No token.
+            'tracking' => [
+                'meta' => app(StorefrontMetaTrackingService::class)->websiteConfig($setting),
             ],
         ];
     }
@@ -204,7 +214,8 @@ class StorefrontSiteConfigService
             }
 
             return [
-                'label' => (string) ($item['label'] ?? ''),
+                // In the visitor's language: the admin's Bangla version under the English label (2026-12-18).
+                'label' => (string) (TranslatedText::of($item, 'label') ?? ''),
                 'type' => $type,
                 'category_slug' => $categorySlug,
                 'page_slug' => $pageSlug,
@@ -364,7 +375,8 @@ class StorefrontSiteConfigService
      */
     protected function design(): array
     {
-        $design = $this->setting->siteDesign();
+        // Every text in the visitor's language (the admin's Bangla version for a Bangla visitor, 2026-12-18).
+        $design = StorefrontSiteDesign::localized($this->setting->siteDesign());
         $design['topbar']['links'] = $this->menu($design['topbar']['links']);
 
         return $design;
@@ -385,11 +397,11 @@ class StorefrontSiteConfigService
             ->filter(fn ($block): bool => is_array($block) && array_key_exists((string) ($block['type'] ?? ''), StorefrontSetting::FOOTER_BLOCK_TYPES))
             ->map(fn (array $block): array => [
                 'type' => (string) $block['type'],
-                'data' => StorefrontSiteDesign::footerBlockData((string) $block['type'], is_array($block['data'] ?? null) ? $block['data'] : []),
+                'data' => StorefrontSiteDesign::localized(StorefrontSiteDesign::footerBlockData((string) $block['type'], is_array($block['data'] ?? null) ? $block['data'] : [])),
             ]);
 
         $pageIds = $blocks->flatMap(fn (array $block) => collect($block['data']['legal_links'] ?? [])->pluck('page_id'))->filter()->all();
-        $pages = StorefrontPage::query()->published()->forSite($this->setting)->whereIn('id', $pageIds)->get(['id', 'slug', 'title'])->keyBy('id');
+        $pages = StorefrontPage::query()->published()->forSite($this->setting)->whereIn('id', $pageIds)->get(['id', 'slug', 'title', 'translations'])->keyBy('id');
 
         return $blocks->map(function (array $block) use ($pages): ?array {
             $type = $block['type'];
@@ -398,7 +410,7 @@ class StorefrontSiteConfigService
             if ($type === 'bottom_bar') {
                 $data['legal_links'] = collect($data['legal_links'])
                     ->map(fn (array $link): ?array => ($page = $pages->get($link['page_id']))
-                        ? ['label' => $link['label'] ?? $page->title, 'page_slug' => $page->slug]
+                        ? ['label' => $link['label'] ?? $page->translated('title'), 'page_slug' => $page->slug]
                         : null)
                     ->filter()
                     ->values()
@@ -410,7 +422,7 @@ class StorefrontSiteConfigService
             }
 
             if ($type === 'brand_about') {
-                $data['tagline'] ??= $this->setting->siteDesign()['header']['tagline'];
+                $data['tagline'] ??= StorefrontSiteDesign::localized($this->setting->siteDesign()['header'])['tagline'];
             }
 
             if ($type === 'contact_info') {
@@ -451,7 +463,7 @@ class StorefrontSiteConfigService
      */
     protected function homeSections(): array
     {
-        $sections = collect($this->setting->homeSections());
+        $sections = collect(StorefrontSiteDesign::localized($this->setting->homeSections()));
 
         $categoryIds = $sections->flatMap(fn (array $section): array => array_filter([
             ...($section['data']['category_ids'] ?? []),
@@ -475,6 +487,7 @@ class StorefrontSiteConfigService
                     unset($data['category_ids']);
                     break;
 
+                case 'deals_banner':
                 case 'product_row':
                     $slugs = $data['source'] === 'category'
                         ? collect($data['category_ids'])->map(fn (int $id) => $categories->get($id))->filter()->values()->all()

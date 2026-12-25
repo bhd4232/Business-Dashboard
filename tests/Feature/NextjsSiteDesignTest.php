@@ -160,6 +160,41 @@ class NextjsSiteDesignTest extends TestCase
         $this->assertNull($deals['link_url'], 'a protocol-relative link is dropped');
     }
 
+    public function test_deals_banner_can_take_its_products_from_chosen_categories(): void
+    {
+        // Owner request 2026-12-19: the deals banner can pick categories, like a product row.
+        $fans = $this->category('Fan');
+        $hidden = $this->category('Hidden', active: false);
+
+        $this->nextjs->update(['home_sections' => [
+            ['type' => 'deals_banner', 'data' => ['title' => 'Fan deals', 'source' => 'category', 'category_ids' => [$fans->getKey(), $hidden->getKey(), 'junk']]],
+            ['type' => 'deals_banner', 'data' => ['source' => 'category', 'category_ids' => [$hidden->getKey()]]],
+            ['type' => 'deals_banner', 'data' => ['source' => 'trending', 'category_ids' => [$fans->getKey()]]],
+        ]]);
+
+        $sections = collect($this->site()->assertOk()->json('data.home_sections'));
+
+        $this->assertCount(2, $sections, 'a category banner whose categories are all gone is left out');
+        $this->assertSame('category', $sections[0]['data']['source']);
+        $this->assertSame(['fan'], $sections[0]['data']['category_slugs']);
+        $this->assertSame('fan', $sections[0]['data']['category_slug']);
+        $this->assertArrayNotHasKey('category_ids', $sections[0]['data']);
+        $this->assertSame('trending', $sections[1]['data']['source']);
+        $this->assertSame([], $sections[1]['data']['category_slugs'], 'categories count only for the category source');
+    }
+
+    public function test_announcement_bar_is_sent_only_when_on_and_filled_in(): void
+    {
+        $this->nextjs->update(['marketplace_announcement_enabled' => true, 'marketplace_announcement_text' => null]);
+        $this->assertSame(['enabled' => false, 'text' => null], $this->site()->assertOk()->json('data.announcement'));
+
+        $this->nextjs->update(['marketplace_announcement_text' => '  Free delivery inside Dhaka  ']);
+        $this->assertSame(['enabled' => true, 'text' => 'Free delivery inside Dhaka'], $this->site()->json('data.announcement'));
+
+        $this->nextjs->update(['marketplace_announcement_enabled' => false]);
+        $this->assertFalse($this->site()->json('data.announcement.enabled'));
+    }
+
     public function test_text_banner_and_call_to_action_sections_need_something_to_show(): void
     {
         $this->nextjs->update(['home_sections' => [
@@ -210,19 +245,19 @@ class NextjsSiteDesignTest extends TestCase
         ]);
 
         $this->assertSame(
-            [['icon' => 'truck', 'title' => 'Fast delivery nationwide', 'subtitle' => null]],
+            [['icon' => 'truck', 'website_icon' => null, 'title' => 'Fast delivery nationwide', 'subtitle' => null]],
             $this->site()->json('data.home_sections.0.data.items'),
         );
 
         $this->nextjs->update(['home_sections' => [['type' => 'trust_strip', 'data' => ['items' => [
-            ['icon' => 'wallet', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
-            ['icon' => 'not-an-icon', 'title' => 'Quality Check'],
+            ['icon' => 'wallet', 'website_icon' => 'sf-creditcard', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
+            ['icon' => 'not-an-icon', 'website_icon' => 'bad icon', 'title' => 'Quality Check'],
             ['icon' => 'gift', 'title' => '   '],
         ]]]]]);
 
         $this->assertSame([
-            ['icon' => 'wallet', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
-            ['icon' => 'shield', 'title' => 'Quality Check', 'subtitle' => null],
+            ['icon' => 'wallet', 'website_icon' => 'sf-creditcard', 'title' => 'Easy Payment', 'subtitle' => 'COD · bKash · Nagad'],
+            ['icon' => 'shield', 'website_icon' => null, 'title' => 'Quality Check', 'subtitle' => null],
         ], $this->site()->json('data.home_sections.0.data.items'));
     }
 
@@ -380,8 +415,8 @@ class NextjsSiteDesignTest extends TestCase
         $this->category('Solar Fan');
         StorefrontSlide::query()->create(['image' => 'storefront/slides/hero.jpg', 'is_active' => true]);
 
-        $this->assertSame('2026-12-01T10:00:00+00:00', $this->api('categories')->assertOk()->json('data.0.updated_at'));
-        $this->assertSame('2026-12-01T10:00:00+00:00', $this->api('slides')->assertOk()->json('data.0.updated_at'));
+        $this->assertSame('2026-12-01T10:00:00+06:00', $this->api('categories')->assertOk()->json('data.0.updated_at'));
+        $this->assertSame('2026-12-01T10:00:00+06:00', $this->api('slides')->assertOk()->json('data.0.updated_at'));
         $this->assertNull($this->api('site')->assertOk()->json('data.home_sections_updated_at'));
 
         // Another setting on the row does not count as a Home Page Builder change.
@@ -393,7 +428,7 @@ class NextjsSiteDesignTest extends TestCase
         $this->nextjs->update(['home_sections' => [['type' => 'hero', 'enabled' => true]]]);
         Cache::flush();
 
-        $this->assertSame('2026-12-05T09:30:00+00:00', $this->api('site')->assertOk()->json('data.home_sections_updated_at'));
+        $this->assertSame('2026-12-05T09:30:00+06:00', $this->api('site')->assertOk()->json('data.home_sections_updated_at'));
     }
 
     public function test_categories_carry_their_tagline(): void
@@ -507,6 +542,32 @@ class NextjsSiteDesignTest extends TestCase
         $this->assertFalse($this->nextjs->siteDesign()['header']['show_wishlist']);
         $this->assertSame('Gadgets for a smarter life', $this->nextjs->siteDesign()['header']['tagline']);
         $this->assertSame(8, count($this->nextjs->home_sections), 'the builder\'s layout is saved as arranged');
+    }
+
+    public function test_the_bangla_versions_of_the_design_footer_and_menu_texts_are_saved_next_to_the_english(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        Livewire::test(EditStorefrontSetting::class, ['record' => $this->nextjs->getKey()])
+            ->call('selectSection', 'nextjs_design')
+            ->set('data.site_design.header.tagline', 'Gadgets for a smarter life')
+            ->set('data.site_design.header.translations.tagline.bn', 'স্মার্ট জীবনের গ্যাজেট')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(EditStorefrontSetting::class, ['record' => $this->nextjs->getKey()])
+            ->call('selectSection', 'navigation_seo')
+            ->set('data.header_menu', [['label' => 'Offers', 'type' => 'offers', 'translations' => ['label' => ['bn' => 'অফার']]]])
+            ->set('data.footer_blocks', [
+                ['type' => 'custom_text', 'data' => ['heading' => 'About', 'text' => 'Since 2010.', 'translations' => ['heading' => ['bn' => 'আমাদের কথা']]]],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->nextjs->refresh();
+        $this->assertSame('স্মার্ট জীবনের গ্যাজেট', $this->nextjs->siteDesign()['header']['translations']['tagline']['bn']);
+        $this->assertSame('অফার', $this->nextjs->header_menu[0]['translations']['label']['bn']);
+        $this->assertSame('আমাদের কথা', $this->nextjs->footer_blocks[0]['data']['translations']['heading']['bn']);
     }
 
     public function test_the_footer_builder_offers_the_custom_blocks_and_saves_them(): void

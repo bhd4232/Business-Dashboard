@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\Customer;
+use App\Models\ResellerStorePage;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
+use App\Support\ResellerStorePages;
 use App\Support\StorefrontSeo;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Http\Request;
@@ -17,11 +20,12 @@ class PageController extends Controller
 {
     public function __construct(protected CompanyContext $context) {}
 
-    public function show(Request $request, string $slug): View
+    public function show(Request $request): View
     {
         [$company, $setting, $previewSlug] = $this->domainStorefront($request);
 
-        return $this->pageView($company, $setting, $slug, $previewSlug);
+        // Read by name: under /store/{resellerSlug}/pages/{slug} the first positional argument is the reseller's.
+        return $this->pageView($company, $setting, (string) $request->route('slug'), $previewSlug);
     }
 
     public function showPreview(Company $company, string $slug): View
@@ -37,6 +41,27 @@ class PageController extends Controller
         string $slug,
         ?string $previewSlug = null,
     ): View {
+        // A reseller's store shows the reseller's own About / Privacy pages, never the company's pages
+        // (owner request 2026-12-10); any other address there is not found.
+        $reseller = request()->attributes->get('storefront_reseller');
+
+        if ($reseller instanceof Customer) {
+            $kind = ResellerStorePages::kindForSlug($slug);
+
+            if ($kind !== null) {
+                return ResellerStorePages::view($company, $setting, $reseller, $kind);
+            }
+
+            // Phase 3 CMS: a page this reseller wrote and published for
+            // their own store. Another reseller's page, a draft, or a
+            // company page at this address is not found here.
+            $page = ResellerStorePage::publishedFor($reseller, $slug);
+
+            abort_if($page === null, 404);
+
+            return ResellerStorePages::customView($company, $setting, $reseller, $page);
+        }
+
         $page = StorefrontPage::query()
             ->where('company_id', $company->getKey())
             ->forSite($setting)

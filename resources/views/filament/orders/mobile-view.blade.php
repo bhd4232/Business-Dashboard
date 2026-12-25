@@ -62,7 +62,7 @@
         </a>
         <div class="zz-ov-title">
             <b>{{ $order->order_number }}</b>
-            <span>{{ $order->order_date?->localFormat('M j, Y') }}</span>
+            <span>{{ \App\Support\LocalTime::date($order->order_date) }}</span>
         </div>
         @if ($previousUrl)
             <a href="{{ $previousUrl }}" class="zz-ov-ib" aria-label="{{ __('Previous order') }}"><x-filament::icon icon="heroicon-o-arrow-up" class="zz-ov-i" /></a>

@@ -106,6 +106,12 @@ class LcFile extends Model
         return $this->hasMany(LandedCostLine::class)->orderBy('id');
     }
 
+    /** Uploaded LC papers and scans (PDF, JPG, PNG) kept in private company storage. */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(LcFileAttachment::class)->orderByDesc('id');
+    }
+
     public static function stageLabel(?string $stage): string
     {
         return __(self::STAGES[$stage] ?? (string) $stage);

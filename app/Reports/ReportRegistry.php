@@ -2,10 +2,13 @@
 
 namespace App\Reports;
 
+use App\Reports\Definitions\BusinessSummaryReport;
 use App\Reports\Definitions\CustomerDuesReport;
 use App\Reports\Definitions\ExpensesReport;
 use App\Reports\Definitions\LedgerReport;
 use App\Reports\Definitions\LowStockReport;
+use App\Reports\Definitions\ProductReport;
+use App\Reports\Definitions\ProductSalesReport;
 use App\Reports\Definitions\ProfitReport;
 use App\Reports\Definitions\PurchasesReport;
 use App\Reports\Definitions\SalesReport;
@@ -22,7 +25,10 @@ final class ReportRegistry
 {
     /** @var array<class-string<ReportDefinition>> */
     private const DEFINITIONS = [
+        BusinessSummaryReport::class,
         SalesReport::class,
+        ProductReport::class,
+        ProductSalesReport::class,
         ProfitReport::class,
         CustomerDuesReport::class,
         PurchasesReport::class,
@@ -37,6 +43,7 @@ final class ReportRegistry
 
     /** Order the groups appear in on the Reports page. */
     private const GROUP_ORDER = [
+        ReportDefinition::GROUP_OVERVIEW,
         ReportDefinition::GROUP_SALES,
         ReportDefinition::GROUP_PURCHASING,
         ReportDefinition::GROUP_INVENTORY,
@@ -64,6 +71,12 @@ final class ReportRegistry
         return self::all()[$key] ?? null;
     }
 
+    /** @return array<string, ReportDefinition> the reports the signed-in person may open */
+    public static function accessible(): array
+    {
+        return array_filter(self::all(), fn (ReportDefinition $report): bool => $report->canAccess());
+    }
+
     /**
      * Report keys per group, in display order.
      *
@@ -73,7 +86,7 @@ final class ReportRegistry
     {
         $groups = [];
 
-        foreach (self::all() as $key => $report) {
+        foreach (self::accessible() as $key => $report) {
             $groups[$report->group()][] = $key;
         }
 

@@ -27,7 +27,14 @@ final class ReportFormatter
             ReportColumn::MONEY => $onScreen ? MoneyFormatter::screenCurrency($value) : MoneyFormatter::currency($value),
             ReportColumn::NUMBER => $onScreen ? MoneyFormatter::screenNumber($value) : MoneyFormatter::number($value),
             ReportColumn::DATE => self::date($value, 'd M Y'),
-            ReportColumn::BADGE => (string) str((string) $value)->headline(),
+            ReportColumn::MONTH => self::date($value.'-01', 'M Y'),
+            // A number in a badge (stock) stays a number: headline() would drop a minus sign and turn 0 into nothing.
+            ReportColumn::BADGE => match (true) {
+                ! is_numeric($value) => (string) __((string) str((string) $value)->headline()),
+                $onScreen => MoneyFormatter::screenNumber($value),
+                default => MoneyFormatter::number($value),
+            },
+            ReportColumn::PERCENT => ($onScreen ? MoneyFormatter::screenNumber($value, 1) : MoneyFormatter::number($value, 1)).'%',
             default => (string) $value,
         };
     }

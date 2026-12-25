@@ -12,7 +12,7 @@
             <svg class="h-8 w-8" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
         </div>
         <p class="mt-6 text-xs font-semibold uppercase tracking-wider text-[var(--storefront-brand)]">{{ __('Order submitted') }}</p>
-        <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Thank you, :name.', ['name' => $order->customer?->name]) }}</h1>
+        <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Thank you, :name.', ['name' => $order->deliveryName()]) }}</h1>
         <p class="storefront-page-copy mx-auto mt-3">{!! $offer
             ? __('Order :number for :offer has been received. Our team will review and confirm it shortly.', ['number' => $orderNumberHtml, 'offer' => e($offer->title)])
             : __('Order :number has been received. Our team will review and confirm it shortly.', ['number' => $orderNumberHtml]) !!}</p>

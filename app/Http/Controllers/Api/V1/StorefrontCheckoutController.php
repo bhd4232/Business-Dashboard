@@ -218,6 +218,8 @@ class StorefrontCheckoutController extends Controller
         }
 
         $contact = $this->checkout->normalizeContact(Arr::only($validated, ['name', 'phone', 'email', 'address', 'note', 'payment_method', 'sender_number', 'trx_id']));
+        // Only the person signed in may have their own record updated by this form (OrderBuyerService).
+        $contact['signed_in_customer_id'] = ($this->session->resolve($request)['customer'] ?? null)?->getKey();
         $clientIp = $validated['client_ip'] ?? null;
 
         $outcome = $this->checkout->process(
@@ -323,7 +325,7 @@ class StorefrontCheckoutController extends Controller
                 'slug' => $line['product']->slug,
                 'name' => $line['product']->name,
                 'variant_id' => $line['variant']?->getKey(),
-                'variant_label' => $line['variant']?->label(),
+                'variant_label' => $line['variant']?->websiteLabel(),
                 'image_url' => Media::url(($line['variant']?->images[0] ?? null) ?: $line['product']->image, $company),
                 'unit' => $line['product']->unit,
                 'quantity' => (int) $line['quantity'],

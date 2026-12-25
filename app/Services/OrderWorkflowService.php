@@ -40,6 +40,8 @@ class OrderWorkflowService
             $this->deleteStockMovements($order);
         }
 
+        // A new total moves what was paid above it (the customer's credit) before the balance is recounted.
+        app(CustomerCreditService::class)->syncOverpayment($order);
         $this->syncCustomerBalance($order);
     }
 

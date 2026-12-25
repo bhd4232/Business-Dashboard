@@ -57,6 +57,8 @@ use App\Models\FeedPost;
 use App\Models\FeedPostImage;
 use App\Models\FeedPostLike;
 use App\Models\FeedPostView;
+use App\Models\FormLead;
+use App\Models\StaffSheet;
 use App\Models\FraudCheck;
 use App\Models\FundSource;
 use App\Models\FundTransfer;
@@ -83,6 +85,8 @@ use App\Models\InvestorSecurityInstrument;
 use App\Models\KnowledgeDocument;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
+use App\Models\LcFileAttachment;
+use App\Models\PurchaseAttachment;
 use App\Models\Lead;
 use App\Models\LeadAttachment;
 use App\Models\LeadItem;
@@ -133,6 +137,9 @@ use App\Models\ResellerDepositEntry;
 use App\Models\ResellerLevel;
 use App\Models\ResellerPayoutAccount;
 use App\Models\ResellerPayoutRequest;
+use App\Models\ResellerReferralVisit;
+use App\Models\ResellerTeamApplication;
+use App\Models\ResellerTeamCommission;
 use App\Models\SettlementPayout;
 use App\Models\Shipment;
 use App\Models\SmsLog;
@@ -140,7 +147,13 @@ use App\Models\SmsTemplate;
 use App\Models\StatementDispatch;
 use App\Models\StockMovement;
 use App\Models\ImportRecord;
+use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogPost;
+use App\Models\StorefrontBlogSubscriber;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use App\Models\StorefrontCartRecord;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontCheckoutAttempt;
@@ -190,10 +203,10 @@ class MultiCompanyIsolationTest extends TestCase
         $models = [
             Account::class, AuditLog::class, Category::class, CourierBooking::class,
             CourierProvider::class, CourierStatusLog::class, CourierWebhookLog::class, CourierReturn::class,
-            Customer::class, CustomerPayment::class, Expense::class, ExpenseCategory::class,
+            Customer::class, CustomerPayment::class, \App\Models\CustomerCreditEntry::class, Expense::class, ExpenseCategory::class,
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class, OrderSample::class,
-            DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
+            DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LcFileAttachment::class, PurchaseAttachment::class, LandedCostLine::class, MachineSerial::class,
             Product::class, Warehouse::class, ProductVariantWarehouseStock::class, ProductVideo::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
             PurchaseStatusTransition::class, SupplierImport::class, SupplierImportMedia::class, SupplierImportToken::class,
             SupplierOrder::class, SupplierOrderItem::class, SupplierAccountAdjustment::class,
@@ -205,9 +218,9 @@ class MultiCompanyIsolationTest extends TestCase
             StorefrontMetaAttribution::class, StorefrontMetaEvent::class,
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
-            StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
+            StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, StorefrontBlogComment::class, StorefrontBlogSubscriber::class, StorefrontCaseStudy::class, StorefrontTeamMember::class, StorefrontRedirect::class, StorefrontPortalRequest::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
-            Lead::class, LeadItem::class, LeadAttachment::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
+            Lead::class, LeadItem::class, LeadAttachment::class, FormLead::class, StaffSheet::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,
@@ -220,6 +233,7 @@ class MultiCompanyIsolationTest extends TestCase
             Offer::class, OfferItem::class, ProductReview::class,
             Broadcast::class, Media::class, GeneratedImage::class, GeneratedVideo::class,
             ExpenseScan::class, ExpenseScanItem::class,
+            ResellerTeamCommission::class, ResellerTeamApplication::class, ResellerReferralVisit::class,
             ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, OrderExtraShipment::class, OrderExtraShipmentItem::class, ResellerLevel::class,
             WhatsAppContact::class,
             // IMS v2

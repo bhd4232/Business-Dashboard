@@ -211,7 +211,7 @@ class EmailReplySuggester
      */
     public function takeDailyRun(Company $company, array $settings): bool
     {
-        $dayKey = 'email-suggest-reply:company:'.$company->getKey().':'.now($company->timezone ?: 'UTC')->toDateString();
+        $dayKey = 'email-suggest-reply:company:'.$company->getKey().':'.now(\App\Support\LocalTime::zone())->toDateString();
 
         if ((int) Cache::get($dayKey, 0) >= max(1, (int) $settings['daily_run_limit'])) {
             return false;

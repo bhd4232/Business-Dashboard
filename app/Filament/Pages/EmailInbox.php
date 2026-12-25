@@ -335,19 +335,19 @@ class EmailInbox extends Page
             return '';
         }
 
-        $at = $at->copy()->timezone($this->company()?->timezone ?: config('app.timezone'));
+        $at = $at->copy()->timezone(\App\Support\LocalTime::zone());
         $now = now($at->getTimezone());
 
         return match (true) {
-            $at->isSameDay($now) => $at->translatedFormat('g:i A'),
-            $at->year === $now->year => $at->translatedFormat('M j'),
-            default => $at->translatedFormat('M j, Y'),
+            $at->isSameDay($now) => \App\Support\LocalTime::time($at),
+            $at->year === $now->year => \App\Support\BanglaDigits::formatDate($at, 'd M'),
+            default => \App\Support\LocalTime::date($at),
         };
     }
 
     public function longTime(?CarbonInterface $at): string
     {
-        return $at === null ? '' : $at->copy()->timezone($this->company()?->timezone ?: config('app.timezone'))->translatedFormat('D, M j, Y, g:i A');
+        return $at === null ? '' : \App\Support\BanglaDigits::formatDate($at->copy()->timezone(\App\Support\LocalTime::zone()), 'D, '.\App\Support\LocalTime::dateTimeFormat());
     }
 
     // --- Moving around ----------------------------------------------------------------------------------

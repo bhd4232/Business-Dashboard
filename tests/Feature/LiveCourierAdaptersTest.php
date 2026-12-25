@@ -135,6 +135,74 @@ class LiveCourierAdaptersTest extends TestCase
         $this->assertSame(CourierBooking::STATUS_DELIVERED, $synced->status);
     }
 
+    public function test_a_steadfast_refusal_that_carries_its_reason_in_errors_is_shown_with_the_reason(): void
+    {
+        $company = $this->company('Refusal Company', 'refusal-company', 'RFS');
+        $order = $this->orderForCompany($company);
+        $provider = $this->provider($company, CourierProvider::DRIVER_STEADFAST, ['api_key' => 'k', 'secret_key' => 's']);
+
+        Http::fake([
+            '*create_order' => Http::response(['status' => 400, 'errors' => ['recipient_address' => ['The recipient address may not be greater than 250 characters.']]], 200),
+        ]);
+
+        try {
+            app(CourierManager::class)->create($order, $provider);
+            $this->fail('The booking should have been refused.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('may not be greater than 250 characters', collect($exception->errors())->flatten()->implode(' '));
+        }
+    }
+
+    public function test_a_long_item_description_is_cut_to_the_400_characters_steadfast_takes(): void
+    {
+        $company = $this->company('Long Desc Company', 'long-desc-company', 'LDC');
+        $order = $this->orderForCompany($company);
+        $provider = $this->provider($company, CourierProvider::DRIVER_STEADFAST, ['api_key' => 'k', 'secret_key' => 's']);
+
+        foreach (range(1, 12) as $number) {
+            $product = Product::query()->create([
+                'name' => "Beauty Glazed Matte Liquid Lipstick - Long Lasting & Waterproof (High Pigment) (Lipgloss Color Code: {$number})",
+                'sku' => "LONG-DESC-{$number}", 'price' => 100, 'sale_price' => 100, 'cost_price' => 50, 'stock' => 10, 'unit' => 'pcs',
+                'reorder_level' => 1, 'vat_rate' => 0, 'is_active' => true, 'status' => Product::STATUS_AVAILABLE,
+            ]);
+            StockMovement::query()->create(['product_id' => $product->getKey(), 'type' => 'opening', 'quantity' => 10, 'reference_type' => Product::class, 'reference_id' => $product->getKey(), 'reason' => 'Opening stock']);
+            OrderItem::query()->create(['order_id' => $order->getKey(), 'product_id' => $product->getKey(), 'quantity' => 5, 'unit_price' => 100]);
+        }
+
+        Http::fake(['*create_order' => Http::response(['status' => 200, 'consignment' => ['tracking_code' => 'SF1', 'status' => 'in_review']])]);
+
+        app(CourierManager::class)->create($order->refresh(), $provider);
+
+        $sent = Http::recorded()->first(fn ($request): bool => str_contains($request[0]->url(), 'create_order'))[0]['item_description'];
+
+        $this->assertLessThanOrEqual(400, mb_strlen($sent));
+        $this->assertStringContainsString('more', $sent, 'the lines left out are counted');
+        $this->assertStringContainsString('Beauty Glazed', $sent);
+    }
+
+    public function test_steadfast_gets_the_number_of_cartons_never_the_number_of_pieces(): void
+    {
+        $company = $this->company('Lot Company', 'lot-company', 'LOT');
+        $order = $this->orderForCompany($company);
+        $item = $order->items()->first();
+        StockMovement::query()->create(['product_id' => $item->product_id, 'type' => 'purchase', 'quantity' => 50]);
+        $item->forceFill(['quantity' => 24])->saveQuietly();
+        $order = $order->fresh();
+        $provider = $this->provider($company, CourierProvider::DRIVER_STEADFAST, ['api_key' => 'k', 'secret_key' => 's']);
+        $service = app(\App\Services\CourierService::class);
+        $this->assertSame(1, $service->bookingFormDefaults($order)['total_lot']);
+        $this->assertSame(1, $service->bookingFormDefaults($order, 'steadfast')['total_lot']);
+
+        $payload = new \ReflectionMethod($service, 'steadfastPayload');
+        $this->assertSame(1, $payload->invoke($service, $order, [])['total_lot'], '24 pieces in one carton are one lot.');
+        $this->assertSame(1, $payload->invoke($service, $order, ['total_lot' => null])['total_lot']);
+        $this->assertSame(3, $payload->invoke($service, $order, ['total_lot' => '3'])['total_lot'], 'What staff type is sent.');
+
+        Http::fake(['*create_order' => Http::response(['status' => 200, 'consignment' => ['tracking_code' => 'SF-LOT', 'status' => 'in_review']])]);
+        app(CourierManager::class)->create($order, $provider);
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'create_order') && (int) $request['total_lot'] === 1);
+    }
+
     public function test_steadfast_balance_client_returns_current_balance(): void
     {
         $company = $this->company('Balance Company', 'balance-company', 'BAL');

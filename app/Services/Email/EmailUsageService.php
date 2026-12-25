@@ -31,6 +31,7 @@ class EmailUsageService
         EmailLog::KIND_ORDER => 'order',
         EmailLog::KIND_QUOTE_REQUEST => 'quote',
         EmailLog::KIND_QUOTE_ALERT => 'quote',
+        EmailLog::KIND_PORTAL_ALERT => 'other',
         EmailLog::KIND_TEMPLATE => 'template',
         EmailLog::KIND_LOGIN_CODE => 'codes',
         EmailLog::KIND_RESELLER_PASSWORD_RESET => 'codes',

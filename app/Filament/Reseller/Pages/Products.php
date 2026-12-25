@@ -2,6 +2,7 @@
 
 namespace App\Filament\Reseller\Pages;
 
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
@@ -9,8 +10,12 @@ use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
+use App\Services\ResellerTeamService;
+use App\Support\BanglishSearch;
 use App\Support\CompanyMedia;
+use App\Support\Locale\ContentLocale;
 use App\Support\MoneyFormatter;
+use App\Support\ResellerBuyingRate;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -23,7 +28,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 
 /**
  * Reseller portal Phase 4 (13_RESELLER_PORTAL_PLAN.md §3 row 3): the
@@ -35,7 +42,8 @@ use Livewire\Attributes\Computed;
  * The page is the phone-first "quick edit list" the owner picked on
  * 2026-11-05 (design C): a summary strip with search and the three counts, a
  * compact row per product, and the tapped row opening in place with a price
- * stepper, +10/+20/+30% chips, the live profit and the share actions. It is a
+ * stepper, +10/+20/+30% chips, the live profit and the share actions (with a
+ * ready caption for a post). The list is ordered by name, profit or newest. It is a
  * plain Livewire view, not a Filament table (a table layout could not give the
  * chips, stepper and live profit).
  *
@@ -45,6 +53,8 @@ use Livewire\Attributes\Computed;
  */
 class Products extends Page
 {
+    use WarnsWhenStoreNotSetUp;
+
     /** How much the - / + buttons move the price. */
     public const PRICE_STEP = 10;
 
@@ -65,11 +75,17 @@ class Products extends Page
     /** @var array<int, array{is_active: bool, price: ?float, variant_prices: array<int, float>}> */
     public array $picks = [];
 
-    /** Search box: product name or SKU. */
+    protected ?ResellerBuyingRate $buyingRate = null;
+
+    /** Search box: product name or SKU. In the address, so the Dashboard can link to one product. */
+    #[Url]
     public string $search = '';
 
-    /** all | in_store | not_added | no_rate */
+    /** all | in_store | not_added | no_rate | low_stock */
     public string $filter = 'all';
+
+    /** name | profit | newest */
+    public string $sort = 'name';
 
     public ?int $categoryId = null;
 
@@ -129,9 +145,10 @@ class Products extends Page
         return $this->company()->currency ?: 'BDT';
     }
 
-    protected function costPerUnit(): float
+    /** What this reseller adds to the company's wholesale price (their team leader's share included): the one way to "Your cost". */
+    protected function buyingRate(): ResellerBuyingRate
     {
-        return (float) ($this->company()->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        return $this->buyingRate ??= ResellerBuyingRate::for($this->reseller());
     }
 
     protected function reloadPicks(): void
@@ -163,25 +180,35 @@ class Products extends Page
             ->availableToBuy();
     }
 
-    /** Products with no wholesale rate to sell from (a plain product without tiers, or a variable one with no active variation). */
+    /** Products with no wholesale rate to sell from (a plain product without explicit reseller rate or tiers, or a variable one with no active variation carrying a rate). */
     protected function withoutWholesaleRate(Builder $query): Builder
     {
         return $query->where(fn (Builder $q) => $q
             ->where(fn (Builder $plain) => $plain
                 ->where('has_variants', false)
+                ->where(fn (Builder $rate) => $rate->whereNull('reseller_wholesale_rate')->orWhere('reseller_wholesale_rate', '<=', 0))
                 ->where(fn (Builder $tiers) => $tiers->whereNull('tier_prices')->orWhereJsonLength('tier_prices', 0)))
             ->orWhere(fn (Builder $variable) => $variable
                 ->where('has_variants', true)
-                ->whereDoesntHave('variants', fn (Builder $variants) => $variants->where('is_active', true))));
+                ->whereDoesntHave('variants', fn (Builder $variants) => $variants
+                    ->where('is_active', true)
+                    ->where(fn (Builder $rate) => $rate
+                        ->where('reseller_wholesale_rate', '>', 0)
+                        ->orWhere('sale_price', '>', 0)))
+                ->where(fn (Builder $parent) => $parent
+                    ->whereNull('sale_price')
+                    ->orWhere('sale_price', '<=', 0)
+                    ->orWhereDoesntHave('variants', fn (Builder $variants) => $variants
+                        ->where('is_active', true)
+                        ->whereNull('sale_price')))));
     }
 
     protected function filteredQuery(): Builder
     {
         $query = $this->catalogQuery();
 
-        if (($term = trim($this->search)) !== '') {
-            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
-            $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('sku', 'like', $like));
+        if (trim($this->search) !== '') {
+            BanglishSearch::apply($query, $this->search);
         }
 
         if ($this->categoryId) {
@@ -192,6 +219,7 @@ class Products extends Page
             'in_store' => $query->whereIn('id', $this->activePickedProductIds()),
             'not_added' => $query->whereNotIn('id', $this->activePickedProductIds()),
             'no_rate' => $this->withoutWholesaleRate($query),
+            'low_stock' => $this->runningLow($query),
             default => $query,
         };
     }
@@ -200,12 +228,74 @@ class Products extends Page
     #[Computed]
     public function products(): SupportCollection
     {
+        if ($this->sort === 'profit') {
+            return $this->mostProfitable($this->filteredQuery(), $this->limit + 1);
+        }
+
         return $this->filteredQuery()
             ->with(['category', 'variants'])
-            ->orderBy('name')
-            ->orderBy('id')
+            ->when($this->sort === 'newest', fn (Builder $q) => $q->orderByDesc('created_at')->orderByDesc('id'))
+            ->when($this->sort !== 'newest', fn (Builder $q) => $q->orderBy('name')->orderBy('id'))
             ->limit($this->limit + 1)
             ->get();
+    }
+
+    /**
+     * The $limit products this reseller would earn most on per piece, those they cannot price last. The cost comes
+     * from tier prices and reseller rates that the database cannot compare, so it is worked out here, a few hundred
+     * products at a time, keeping only each one's figure.
+     *
+     * @return SupportCollection<int, Product>
+     */
+    protected function mostProfitable(Builder $query, int $limit): SupportCollection
+    {
+        $rate = $this->buyingRate();
+        $ranked = [];
+
+        (clone $query)->with('variants')->chunkById(200, function (Collection $products) use (&$ranked, $rate): void {
+            foreach ($products as $product) {
+                $ranked[] = [(int) $product->getKey(), $this->possibleProfit($product, $rate) ?? -1.0, mb_strtolower((string) $product->name)];
+            }
+        });
+
+        usort($ranked, fn (array $a, array $b): int => [$b[1], $a[2], $a[0]] <=> [$a[1], $b[2], $b[0]]);
+        $ids = array_column(array_slice($ranked, 0, $limit), 0);
+        $found = $query->with(['category', 'variants'])->whereIn('id', $ids)->get()->keyBy(fn (Product $product): int => (int) $product->getKey());
+
+        return SupportCollection::make($ids)->map(fn (int $id): ?Product => $found->get($id))->filter()->values();
+    }
+
+    /**
+     * Profit per piece at the reseller's own price, or at the suggested one while they have set none; a variable
+     * product counts its best variation. Null when there is no cost to work from.
+     */
+    protected function possibleProfit(Product $record, ResellerBuyingRate $rate): ?float
+    {
+        $pick = $this->picks[$record->getKey()] ?? null;
+        $pick = ($pick['is_active'] ?? false) ? $pick : null;
+
+        if (! $record->has_variants) {
+            $base = ResellerPricing::basePrice($record, $rate);
+
+            return $base === null ? null : max(0.0, ($pick['price'] ?? $record->resellerSuggestedPrice()) - $base);
+        }
+
+        return $record->variants
+            ->where('is_active', true)
+            ->map(function (ProductVariant $variant) use ($record, $pick, $rate): ?float {
+                // A variation without its own price falls back to the product's: no query per variation.
+                $variant->setRelation('product', $record);
+                $cost = $variant->resellerCost($rate);
+                $price = ResellerPricing::variantPrice($variant, $pick['variant_prices'][$variant->getKey()] ?? null, $rate);
+
+                return $cost === null || $price === null ? null : max(0.0, $price - $cost);
+            })
+            ->max();
+    }
+
+    public function updatedSort(): void
+    {
+        $this->resetList();
     }
 
     #[Computed]
@@ -214,7 +304,18 @@ class Products extends Page
         return $this->products()->count() > $this->limit;
     }
 
-    /** @return array{in_store: int, not_added: int, no_rate: int} */
+    /**
+     * Products at or under the store's own "reorder level". A pre-order product has no stock to run out of.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    protected function runningLow(Builder $query): Builder
+    {
+        return $query->where('is_preorder', false)->where('reorder_level', '>', 0)->whereColumn('stock', '<=', 'reorder_level');
+    }
+
+    /** @return array{in_store: int, not_added: int, no_rate: int, low_stock: int} */
     #[Computed]
     public function counts(): array
     {
@@ -225,6 +326,7 @@ class Products extends Page
             'in_store' => $inStore,
             'not_added' => $total - $inStore,
             'no_rate' => $this->withoutWholesaleRate($this->catalogQuery())->count(),
+            'low_stock' => $this->runningLow($this->catalogQuery())->count(),
         ];
     }
 
@@ -257,7 +359,7 @@ class Products extends Page
     public function setFilter(string $filter): void
     {
         // Tapping the open count again goes back to all products.
-        $this->filter = ($this->filter === $filter || ! in_array($filter, ['in_store', 'not_added', 'no_rate'], true)) ? 'all' : $filter;
+        $this->filter = ($this->filter === $filter || ! in_array($filter, ['in_store', 'not_added', 'no_rate', 'low_stock'], true)) ? 'all' : $filter;
         $this->resetList();
     }
 
@@ -305,11 +407,11 @@ class Products extends Page
      */
     public function rowFor(Product $record): array
     {
-        $costPerUnit = $this->costPerUnit();
+        $rate = $this->buyingRate();
         $currency = $this->currency();
         $pick = $this->picks[$record->getKey()] ?? null;
         $inStore = (bool) ($pick['is_active'] ?? false);
-        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $base = ResellerPricing::basePrice($record, $rate);
         $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $currency);
 
         if ($record->has_variants) {
@@ -343,7 +445,10 @@ class Products extends Page
             $subtitle = $record->sku;
         }
 
+        $caption = $inStore && $this->expanded === (int) $record->getKey() ? $this->captionFor($record) : null;
+
         return [
+            'caption' => $caption,
             'id' => (int) $record->getKey(),
             'name' => $record->name,
             'subtitle' => collect([$subtitle, $record->category?->name])->filter()->implode(' · '),
@@ -351,6 +456,7 @@ class Products extends Page
             'hasVariants' => (bool) $record->has_variants,
             'hasRate' => $hasRate,
             'inStore' => $inStore,
+            'lowStock' => ! $record->is_preorder && (int) $record->reorder_level > 0 && $record->isLowStock(),
             'suggested' => $suggestedLabel,
             'cost' => $costLabel,
             'priceLabel' => $priceLabel,
@@ -364,6 +470,38 @@ class Products extends Page
             'storeUrl' => $this->storeProductUrl($record),
             'photosUrl' => route('reseller.portal.products.photos', $record),
         ];
+    }
+
+    /**
+     * The text a reseller pastes into a post: the product's name and short description, their own price and the
+     * link to it in their store. Null while they have no price for it (nothing is filled in for them).
+     */
+    protected function captionFor(Product $record): ?string
+    {
+        $pick = $this->picks[$record->getKey()];
+        $prices = $record->has_variants
+            ? array_filter(array_column($this->variationRows($record), 'price'), fn ($price): bool => $price !== null)
+            : [$pick['price'] ?? $record->resellerSuggestedPrice()];
+        $prices = array_filter($prices, fn (float $price): bool => $price > 0);
+
+        if ($prices === []) {
+            return null;
+        }
+
+        $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $this->currency());
+        $locale = ContentLocale::current();
+        $text = $record->translated('short_description', $locale) ?: $record->translated('description', $locale);
+        $text = html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br/>', '<br />', '</li>'], "\n", (string) $text)), ENT_QUOTES);
+        $text = Str::limit(trim((string) preg_replace("/[ \t]*\R\s*/u", "\n", $text)), 300);
+
+        return collect([
+            $record->translated('name', $locale),
+            $text,
+            __('Price: :price', ['price' => min($prices) === max($prices)
+                ? $money(min($prices))
+                : $money(min($prices)).' – '.$money(max($prices))]),
+            __('Order here: :link', ['link' => $this->storeProductUrl($record)]),
+        ])->filter()->implode("\n\n");
     }
 
     // ---- what the row buttons do --------------------------------------
@@ -389,15 +527,15 @@ class Products extends Page
     public function stepPrice(int $productId, int $direction): void
     {
         $record = $this->findProduct($productId);
-        $costPerUnit = $this->costPerUnit();
-        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $rate = $this->buyingRate();
+        $base = ResellerPricing::basePrice($record, $rate);
         $current = $this->picks[$productId]['price'] ?? $record->resellerSuggestedPrice();
 
         if ($record->has_variants || $base === null || ! ($this->picks[$productId]['is_active'] ?? false)) {
             return;
         }
 
-        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)), $costPerUnit);
+        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)), $rate);
     }
 
     /** The price typed into the box; blank goes back to the suggested price. */
@@ -405,7 +543,7 @@ class Products extends Page
     {
         $record = $this->findProduct($productId);
 
-        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value, $this->costPerUnit());
+        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value, $this->buyingRate());
     }
 
     /** The +10 / +20 / +30 % and "= Suggested" chips (0 = the suggested price itself). */
@@ -413,7 +551,7 @@ class Products extends Page
     {
         $record = $this->findProduct($productId);
 
-        $this->applySuggestedPercent($record, $percent, $this->costPerUnit())
+        $this->applySuggestedPercent($record, $percent, $this->buyingRate())
             ? $this->notifyDone(__('Price updated.'))
             : Notification::make()->title(__('This product has no wholesale rate, so its price cannot be set.'))->warning()->send();
     }
@@ -497,12 +635,12 @@ class Products extends Page
             ])
             ->action(function (array $data): void {
                 $percent = (float) $data['percent'];
-                $costPerUnit = $this->costPerUnit();
+                $rate = $this->buyingRate();
                 $updated = 0;
                 $skipped = 0;
 
                 foreach ($this->selectedRecords() as $record) {
-                    $this->applySuggestedPercent($record, $percent, $costPerUnit) ? $updated++ : $skipped++;
+                    $this->applySuggestedPercent($record, $percent, $rate) ? $updated++ : $skipped++;
                 }
 
                 $this->afterBulk(__('Updated the price for :updated products (:skipped skipped -- not in your store or no wholesale rate).', [
@@ -539,8 +677,8 @@ class Products extends Page
      */
     public function detailsFor(Product $record): array
     {
-        $costPerUnit = $this->costPerUnit();
-        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $rate = $this->buyingRate();
+        $base = ResellerPricing::basePrice($record, $rate);
         $pick = $this->picks[$record->getKey()] ?? null;
         $inStore = (bool) ($pick['is_active'] ?? false);
         $suggested = $record->resellerSuggestedPrice();
@@ -557,8 +695,42 @@ class Products extends Page
             'inStore' => $inStore,
             'yourPrice' => $yourPrice,
             'commission' => $base !== null && $yourPrice !== null ? max(0, $yourPrice - $base) : null,
+            'teamRows' => $this->teamRows($record),
             'storeUrl' => $this->storeProductUrl($record),
+            'storeSetUp' => $this->storeIsSetUp(),
         ];
+    }
+
+    /**
+     * For a team leader only: what a member of their team pays for one piece and the leader's share of it, for the
+     * product or each of its active variations. Empty for everyone else, so a member never sees how their price is made.
+     *
+     * @return list<array{label: string, price: float, share: float}>
+     */
+    protected function teamRows(Product $record): array
+    {
+        $setting = ResellerTeamService::setting($this->reseller());
+
+        if (! $this->reseller()->isTeamLeader() || ! $setting?->reseller_team_enabled) {
+            return [];
+        }
+
+        $rate = new ResellerBuyingRate((float) ($setting->reseller_cost_per_unit ?? 0), max(0.0, (float) $setting->reseller_team_rate));
+        $variants = $record->variants->where('is_active', true)->values();
+
+        return ($variants->isEmpty() ? collect([null]) : $variants)
+            ->map(function (?ProductVariant $variant) use ($record, $rate): ?array {
+                $price = ResellerPricing::storeRateFor($record, $variant, $rate);
+
+                return $price === null ? null : [
+                    'label' => (string) $variant?->label(),
+                    'price' => $price,
+                    'share' => (float) ResellerPricing::teamShare($record, $variant, $rate),
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**
@@ -580,8 +752,8 @@ class Products extends Page
         return $record->variants
             ->where('is_active', true)
             ->map(function (ProductVariant $variant) use ($pick, $inStore): array {
-                $cost = $variant->resellerCost($this->costPerUnit());
-                $price = $inStore ? ResellerPricing::variantPrice($variant, $pick['variant_prices'][$variant->getKey()] ?? null, $this->costPerUnit()) : null;
+                $cost = $variant->resellerCost($this->buyingRate());
+                $price = $inStore ? ResellerPricing::variantPrice($variant, $pick['variant_prices'][$variant->getKey()] ?? null, $this->buyingRate()) : null;
 
                 return [
                     'variant' => $variant,
@@ -650,7 +822,7 @@ class Products extends Page
         $prices = [];
 
         foreach ($record->variants->where('is_active', true) as $variant) {
-            $cost = $variant->resellerCost($this->costPerUnit());
+            $cost = $variant->resellerCost($this->buyingRate());
             $raw = $data['price_'.$variant->getKey()] ?? null;
 
             if ($cost === null || $raw === null || $raw === '') {
@@ -687,7 +859,7 @@ class Products extends Page
         $prices = [];
 
         foreach ($record->variants->where('is_active', true) as $variant) {
-            $cost = $variant->resellerCost($this->costPerUnit());
+            $cost = $variant->resellerCost($this->buyingRate());
             $suggested = $variant->resellerSuggestedPrice();
 
             // A variation with no suggested price has nothing to add the percent to.
@@ -711,7 +883,7 @@ class Products extends Page
      * (never below the base price; each priced variation for a variable product).
      * False when the product is not in the store or has no wholesale rate.
      */
-    protected function applySuggestedPercent(Product $record, float $percent, float $costPerUnit): bool
+    protected function applySuggestedPercent(Product $record, float $percent, ResellerBuyingRate $rate): bool
     {
         $inStore = $this->picks[$record->getKey()]['is_active'] ?? false;
 
@@ -719,14 +891,14 @@ class Products extends Page
             return $inStore && $this->setVariationPricesFromSuggested($record, $percent);
         }
 
-        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $base = ResellerPricing::basePrice($record, $rate);
 
         if (! $inStore || $base === null) {
             return false;
         }
 
         $price = round($record->resellerSuggestedPrice() * (1 + $percent / 100), 2);
-        $this->setPrice($record, max($price, $base), $costPerUnit);
+        $this->setPrice($record, max($price, $base), $rate);
 
         return true;
     }
@@ -751,7 +923,7 @@ class Products extends Page
         $this->reloadPicks();
     }
 
-    protected function setPrice(Product $record, ?float $price, float $costPerUnit): ?float
+    protected function setPrice(Product $record, ?float $price, ResellerBuyingRate $rate): ?float
     {
         $pick = ResellerProduct::query()
             ->where('customer_id', $this->reseller()->getKey())
@@ -767,7 +939,7 @@ class Products extends Page
             return $this->picks[$record->getKey()]['price'] ?? null;
         }
 
-        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $base = ResellerPricing::basePrice($record, $rate);
 
         if ($base !== null && $price !== null && $price < $base) {
             Notification::make()

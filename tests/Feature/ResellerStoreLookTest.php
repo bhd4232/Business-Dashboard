@@ -37,6 +37,17 @@ class ResellerStoreLookTest extends TestCase
         $this->assertTrue(ResellerStoreSetup::allDone($reseller->fresh()));
     }
 
+    public function test_choosing_the_theme_colour_on_purpose_counts_as_a_chosen_colour(): void
+    {
+        [, $reseller] = $this->shop('look-theme-colour.example.test');
+        $reseller->forceFill(['reseller_banner_image' => 'b.png', 'reseller_welcome_text' => 'Hi', 'reseller_brand_color' => null])->save();
+
+        $this->assertSame('partial', ResellerStoreSetup::states($reseller->fresh())['look']);
+
+        $reseller->forceFill(['reseller_color_mode' => 'theme'])->save();
+        $this->assertSame('done', ResellerStoreSetup::states($reseller->fresh())['look']);
+    }
+
     public function test_the_reminder_comes_back_after_a_day_of_later(): void
     {
         [$company, $reseller] = $this->shop('look-remind.example.test');
@@ -87,7 +98,7 @@ class ResellerStoreLookTest extends TestCase
         $this->assertNull(ResellerStoreSetup::color('red; background:url(x)'));
     }
 
-    public function test_a_store_without_a_footer_shows_a_default_whose_links_do_nothing_and_never_the_companys(): void
+    public function test_a_store_without_a_footer_shows_a_default_with_its_own_pages_and_never_the_companys(): void
     {
         [$company, $reseller] = $this->shop('look-footer-default.example.test');
         $this->pick($reseller, $this->product($company, 'Footer Product'));
@@ -95,7 +106,9 @@ class ResellerStoreLookTest extends TestCase
 
         $response = $this->get('http://look-footer-default.example.test/store/look-shop/products')->assertOk();
 
+        // The store's own About / Privacy / Contact pages are real links even before the footer is filled in.
         $response->assertSee('data-reseller-footer="default"', false)
+            ->assertSee('data-reseller-footer-page', false)
             ->assertSee('data-reseller-footer-placeholder', false)
             ->assertDontSee('Company Own Footer Text')
             ->assertDontSee('Our other brands');
@@ -131,6 +144,40 @@ class ResellerStoreLookTest extends TestCase
         // Not on a search, and never on the main store.
         $this->get('http://look-banner.example.test/store/look-shop/products?q=Banner')->assertOk()->assertDontSee('data-reseller-banner', false);
         $this->get('http://look-banner.example.test/products')->assertOk()->assertDontSee('Welcome to my shop')->assertDontSee('#AA2200', false);
+    }
+
+    public function test_a_resellers_pixels_and_link_preview_apply_to_their_own_store_only(): void
+    {
+        [$company, $reseller] = $this->shop('look-pixels.example.test');
+        $this->pick($reseller, $this->product($company, 'Lamp'));
+        $this->asPortal($company, $reseller);
+
+        // Only an id of the right shape is taken: it goes into a script.
+        Livewire::test(MyStore::class)
+            ->fillForm(['reseller_meta_pixel_id' => "1');alert(1)//", 'reseller_ga_measurement_id' => 'UA-12', 'reseller_tiktok_pixel_id' => 'x<y'])
+            ->call('save')
+            ->assertHasFormErrors(['reseller_meta_pixel_id', 'reseller_ga_measurement_id', 'reseller_tiktok_pixel_id']);
+
+        Livewire::test(MyStore::class)
+            ->fillForm([
+                'reseller_meta_pixel_id' => ' 123456789012345 ', 'reseller_ga_measurement_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890',
+                'reseller_share_text' => 'Gadgets from Look Shop',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $reseller->refresh()->forceFill(['reseller_share_image' => 'share.png'])->save();
+        $this->assertSame('123456789012345', $reseller->reseller_meta_pixel_id);
+        auth('customer')->logout();
+
+        $this->get('http://look-pixels.example.test/store/look-shop')->assertOk()
+            ->assertSee("fbq('init', '123456789012345')", false)
+            ->assertSee('gtag/js?id=G-ABC123XYZ', false)
+            ->assertSee("ttq.load('C4ABCDEF1234567890')", false)
+            ->assertSee('property="og:description" content="Gadgets from Look Shop"', false)
+            ->assertSee('share.png', false);
+
+        $this->get('http://look-pixels.example.test/products')->assertOk()
+            ->assertDontSee('123456789012345', false)->assertDontSee('G-ABC123XYZ', false)->assertDontSee('C4ABCDEF1234567890', false);
     }
 
     protected function shop(string $domain): array

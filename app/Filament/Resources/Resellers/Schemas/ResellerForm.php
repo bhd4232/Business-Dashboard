@@ -12,6 +12,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\Rules\Unique;
 use App\Support\Lang;
@@ -61,7 +62,8 @@ class ResellerForm
                                         ->label(__('Status'))
                                         ->options(Lang::map(Customer::RESELLER_STATUSES))
                                         ->required()
-                                        ->native(false),
+                                        ->native(false)
+                                        ->live(),
                                     TextInput::make('business_name')
                                         ->label(__('Business / shop name'))
                                         ->maxLength(255),
@@ -91,8 +93,15 @@ class ResellerForm
                                             },
                                         ),
                                     Textarea::make('reseller_note')
-                                        ->label(__('Application / rejection note'))
+                                        ->label(__('Application note'))
                                         ->rows(3)
+                                        ->columnSpanFull(),
+                                    Textarea::make('reseller_rejection_reason')
+                                        ->label(__('Rejection reason'))
+                                        ->infoTip(__('The applicant reads this after signing in to the portal. Leave it empty to show no reason.'))
+                                        ->rows(2)
+                                        ->maxLength(500)
+                                        ->visible(fn (Get $get): bool => $get('reseller_status') === 'rejected')
                                         ->columnSpanFull(),
                                 ])
                                 ->columns(2),

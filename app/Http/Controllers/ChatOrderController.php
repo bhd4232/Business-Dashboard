@@ -84,7 +84,10 @@ class ChatOrderController extends Controller
                 $order = Order::query()->create([
                     'company_id' => $link->company_id,
                     'customer_id' => $customer->getKey(),
-                    'customer_name' => $customer->name,
+                    // The record keeps the address it had: the one typed now stays on the order, so the parcel goes there.
+                    ...(trim($data['address']) !== trim((string) $customer->address)
+                        ? ['customer_name' => $data['name'], 'delivery_address' => trim($data['address'])]
+                        : ['customer_name' => $customer->name]),
                     'order_date' => now()->toDateString(),
                     'discount' => 0,
                     'vat' => 0,
@@ -163,7 +166,7 @@ class ChatOrderController extends Controller
                 ]);
         }
 
-        if (blank($customer->address)) {
+        if (blank($customer->address) && ! $customer->hasSignIn()) {
             $customer->update(['address' => $data['address']]);
         }
 

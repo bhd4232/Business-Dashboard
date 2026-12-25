@@ -313,7 +313,14 @@ class InvestorRequestService
         $amount = null;
         $next = ['project_id' => null, 'group_id' => null];
 
-        if ($election !== 'withdraw') {
+        if (in_array($election, InvestorCycleElection::KEEP_ELECTIONS, true)) {
+            // Profit stays in the investor's own group: no target to choose.
+            $amount = $election === 'keep' ? (float) $payout->profit_share_amount : round((float) ($data['amount'] ?? 0), 2);
+
+            if ($amount <= 0 || $amount > (float) $payout->profit_share_amount) {
+                throw ValidationException::withMessages(['data.amount' => __('The amount kept cannot be more than the profit of the payout.')]);
+            }
+        } elseif ($election !== 'withdraw') {
             $nextTarget = $this->targets()->find($this->targetKey($data, 'next_target', 'next_project_id', 'next_group_id'));
 
             if (! $nextTarget) {

@@ -36,6 +36,9 @@ class ProductViewData
                 'sku' => $variant->sku ?: '—',
                 'price' => MoneyFormatter::screenCurrency($variant->effectiveSalePrice(), 'BDT'),
                 'stock' => (int) $variant->stock,
+                // The weight that goes on the invoice and to the courier: the variation's own, else the product's.
+                'weight' => self::kg($variant->effectiveWeightKg()),
+                'ownWeight' => $variant->weight_kg !== null,
                 'active' => (bool) $variant->is_active,
             ])
             ->all();
@@ -64,7 +67,9 @@ class ProductViewData
             'supplier' => $product->supplier?->name,
             'hsCode' => $product->hs_code,
             'pcsPerCarton' => $product->pcs_per_carton,
-            'weight' => $product->weight_kg !== null ? rtrim(rtrim((string) $product->weight_kg, '0'), '.') : null,
+            'weight' => self::kg($product->weight_kg),
+            // A variable product whose weight is set on its variations only: say so instead of a bare dash.
+            'variantWeights' => $product->weight_kg === null && $product->variants->contains(fn (ProductVariant $variant): bool => $variant->weight_kg !== null),
             'vatRate' => MoneyFormatter::screenNumber((float) $product->vat_rate, 2).'%',
             'status' => __(Product::STATUSES[$status] ?? $status),
             'statusTone' => $status === Product::STATUS_COMING_SOON ? 'warn' : 'ok',
@@ -74,6 +79,7 @@ class ProductViewData
             'variants' => $variants,
             'imageUrl' => $image,
             'gallery' => $gallery,
+            'canSeeCost' => \App\Models\User::currentCanSeeCostPrice(),
             'costPrice' => MoneyFormatter::screenCurrency((float) $product->cost_price, 'BDT'),
             'salePrice' => MoneyFormatter::screenCurrency((float) $product->selling_price, 'BDT'),
             'stock' => (int) $product->stock,
@@ -91,5 +97,15 @@ class ProductViewData
             'description' => trim((string) $product->description),
             'videoCount' => $product->videos()->count(),
         ];
+    }
+
+    /** "0.5" for 0.500 kg; null when no weight is set. */
+    public static function kg(mixed $weight): ?string
+    {
+        if ($weight === null || $weight === '') {
+            return null;
+        }
+
+        return rtrim(rtrim(number_format((float) $weight, 3, '.', ''), '0'), '.');
     }
 }

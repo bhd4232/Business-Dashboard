@@ -182,32 +182,37 @@ class ResellerOwnCourierService
             throw ValidationException::withMessages([$errorPrefix.'payment_method_id' => __('Choose how you paid.')]);
         }
 
-        // An online attempt that was never completed gives way to this one.
-        $this->replaceOnlineAttempts($order);
+        return DB::transaction(function () use ($order, $payment, $methodId, $errorPrefix): StorefrontPayment {
+            // One reseller payment at a time on an order: a double click never records the payment twice.
+            Order::withoutGlobalScopes()->whereKey($order->getKey())->lockForUpdate()->first();
 
-        $owed = $this->outstandingAmount($order);
+            // An online attempt that was never completed gives way to this one.
+            $this->replaceOnlineAttempts($order);
 
-        if ($owed <= 0) {
-            throw ValidationException::withMessages([$errorPrefix.'transaction_id' => __('A payment for this order is already waiting or verified.')]);
-        }
+            $owed = $this->outstandingAmount($order);
 
-        $amount = filled($payment['amount'] ?? null) ? round((float) $payment['amount'], 2) : $owed;
+            if ($owed <= 0) {
+                throw ValidationException::withMessages([$errorPrefix.'transaction_id' => __('A payment for this order is already waiting or verified.')]);
+            }
 
-        if ($amount < $owed) {
-            throw ValidationException::withMessages([$errorPrefix.'amount' => __('Send at least :amount.', ['amount' => MoneyFormatter::number($owed)])]);
-        }
+            $amount = filled($payment['amount'] ?? null) ? round((float) $payment['amount'], 2) : $owed;
 
-        return StorefrontPayment::query()->create([
-            'company_id' => $order->company_id,
-            'order_id' => $order->getKey(),
-            'gateway' => StorefrontPaymentMethod::TYPE_MANUAL,
-            'storefront_payment_method_id' => $methodId,
-            'purpose' => StorefrontPayment::PURPOSE_RESELLER_ADVANCE,
-            'amount' => $amount,
-            'status' => StorefrontPayment::STATUS_PENDING,
-            'payment_method' => trim($payment['sender']),
-            'transaction_id' => trim($payment['transaction_id']),
-        ]);
+            if ($amount < $owed) {
+                throw ValidationException::withMessages([$errorPrefix.'amount' => __('Send at least :amount.', ['amount' => MoneyFormatter::number($owed)])]);
+            }
+
+            return StorefrontPayment::query()->create([
+                'company_id' => $order->company_id,
+                'order_id' => $order->getKey(),
+                'gateway' => StorefrontPaymentMethod::TYPE_MANUAL,
+                'storefront_payment_method_id' => $methodId,
+                'purpose' => StorefrontPayment::PURPOSE_RESELLER_ADVANCE,
+                'amount' => $amount,
+                'status' => StorefrontPayment::STATUS_PENDING,
+                'payment_method' => trim($payment['sender']),
+                'transaction_id' => trim($payment['transaction_id']),
+            ]);
+        });
     }
 
     /**
@@ -332,7 +337,7 @@ class ResellerOwnCourierService
 
                 $order = Order::withoutGlobalScopes()->findOrFail($payment->order_id);
 
-                OrderPayment::query()->create([
+                $orderPayment = OrderPayment::query()->create([
                     'company_id' => $payment->company_id,
                     'order_id' => $order->getKey(),
                     'type' => OrderPayment::TYPE_ADVANCE,
@@ -344,6 +349,9 @@ class ResellerOwnCourierService
                 ]);
 
                 $this->creditOverpayment($order, $payment);
+
+                // The staff hear that the money arrived, once this transaction is committed.
+                app(OnlinePaymentAlertService::class)->afterCommit($orderPayment);
             });
         } finally {
             $context->set($previous);
@@ -466,16 +474,93 @@ class ResellerOwnCourierService
     }
 
     /**
-     * True when staff may pay $order from the reseller's balance: a
-     * zero-condition order that is still running and whose total is not yet
-     * covered by verified money.
+     * True when staff may pay $order from the reseller's balance (owner
+     * request 2026-12-23: on any reseller order, not only zero condition).
+     * A prepaid order (zero condition, own courier) qualifies while part of
+     * it is unpaid. A cash-on-delivery order qualifies unless the goods came
+     * back (wholly or partly) or its store cost is already held from the
+     * balance. A handed-over one also qualifies (the courier may have been
+     * told to collect nothing), but needs staff to confirm that: see
+     * needsNothingCollectedConfirmation().
      */
     public function canPayFromBalance(Order $order): bool
     {
-        return $order->reseller_zero_condition
-            && $order->reseller_customer_id !== null
-            && ! in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true)
-            && $this->unpaidAmount($order) > 0;
+        if ($order->reseller_customer_id === null
+            || in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true)) {
+            return false;
+        }
+
+        if ($order->isResellerPrepaid()) {
+            return $this->unpaidAmount($order) > 0;
+        }
+
+        return ! in_array($order->delivery_status, [
+            CourierBooking::STATUS_PARTIAL_DELIVERED,
+            CourierBooking::STATUS_RETURNED,
+        ], true)
+            && (float) $order->total_amount > 0
+            && ! $this->hasOpenCostVoucher($order);
+    }
+
+    /**
+     * True for a cash-on-delivery order the customer already has: its money
+     * may have been collected, so paying it from the balance too would charge
+     * the reseller twice unless staff confirm that nothing was collected.
+     */
+    public function needsNothingCollectedConfirmation(Order $order): bool
+    {
+        return ! $order->isResellerPrepaid()
+            && ($order->status === Order::STATUS_COMPLETED || $order->delivery_status === CourierBooking::STATUS_DELIVERED);
+    }
+
+    /**
+     * What paying $order from the balance takes: what is unpaid on a prepaid
+     * order; on a cash-on-delivery one the reseller's (store) price of the
+     * products plus the order's delivery charge, VAT and packaging charge.
+     */
+    public function amountFromBalance(Order $order): float
+    {
+        if ($order->isResellerPrepaid()) {
+            return $this->unpaidAmount($order);
+        }
+
+        return round($this->storeCost($order)['total'] + (float) $order->vat + (float) $order->packaging_fee, 2);
+    }
+
+    /**
+     * Turns a cash-on-delivery reseller order into a zero-condition one, so
+     * every zero-condition rule applies from here on: the lines are priced at
+     * the store rate (the reseller's own sale rate stays on the line for the
+     * customer's invoice), no profit is booked, nothing is collected on
+     * delivery, and cancel / return give the money back the same way. Only
+     * called inside payFromBalance()'s transaction, so a refusal there undoes it.
+     */
+    protected function makeZeroCondition(Order $order): void
+    {
+        if (OrderPayment::withoutGlobalScopes()->where('order_id', $order->getKey())->exists()) {
+            throw ValidationException::withMessages(['order' => __('Money is already recorded on this order, so it cannot be paid from the reseller\'s balance.')]);
+        }
+
+        $items = $order->items()->get();
+
+        if ($items->contains(fn ($item): bool => $item->reseller_base_price === null)) {
+            throw ValidationException::withMessages(['order' => __('A product on this order has no store rate, so the amount to take is not known.')]);
+        }
+
+        // A discount is the reseller's own (owner rule): it never comes off what the store gets.
+        $order->forceFill(['reseller_zero_condition' => true, 'discount' => 0])->save();
+
+        foreach ($items as $item) {
+            $item->setRelation('order', $order);
+            $item->forceFill([
+                'reseller_retail_price' => $item->reseller_retail_price ?? $item->unit_price,
+                'unit_price' => $item->reseller_base_price,
+            ])->save();
+        }
+
+        app(OrderWorkflowService::class)->sync($order);
+        $order->refresh();
+        app(ResellerCommissionService::class)->sync($order);
     }
 
     /** What of $order's total is not covered by verified payments (payments still waiting do not count). */
@@ -491,26 +576,42 @@ class ResellerOwnCourierService
     }
 
     /**
-     * Staff pays a reseller's zero-condition order from the reseller's own
-     * balance (owner request 2026-11-13): what the products and the delivery
+     * Staff pays a reseller's order from the reseller's own balance (owner
+     * request 2026-11-13; any reseller order since 2026-12-23 -- a
+     * cash-on-delivery one first becomes zero condition): what the products and the delivery
      * charge still cost is taken from the deposit first, then from the
      * earnings that can be withdrawn. A payment the reseller sent that is
      * still waiting is closed. The order shows as paid, and a voucher (the
      * reseller's payment receipt) is made for the reseller's portal. Nothing
      * is taken when the two balances together do not cover it.
      */
-    public function payFromBalance(Order $order, ?int $userId = null): ResellerBalanceVoucher
+    public function payFromBalance(Order $order, ?int $userId = null, bool $nothingCollected = false): ResellerBalanceVoucher
     {
-        if (! $order->reseller_zero_condition || ! $order->reseller_customer_id) {
-            throw ValidationException::withMessages(['order' => __('Only a zero-condition reseller order can be paid from the reseller\'s balance.')]);
+        if (! $order->reseller_customer_id) {
+            throw ValidationException::withMessages(['order' => __('Only a reseller order can be paid from the reseller\'s balance.')]);
         }
 
-        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId): ResellerBalanceVoucher {
+        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId, $nothingCollected): ResellerBalanceVoucher {
             $reseller = Customer::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->reseller_customer_id);
             $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->getKey());
 
             if (! $this->canPayFromBalance($order)) {
                 throw ValidationException::withMessages(['order' => __('This order has nothing left to pay from the balance.')]);
+            }
+
+            if (! $order->isResellerPrepaid()) {
+                $handedOver = $this->needsNothingCollectedConfirmation($order);
+
+                if ($handedOver && ! $nothingCollected) {
+                    throw ValidationException::withMessages(['nothing_collected' => __('The customer already has this order. Confirm that no money was collected from them.')]);
+                }
+
+                $this->makeZeroCondition($order);
+
+                // The delivered booking still says what it was booked to collect; record that nothing was.
+                if ($handedOver && ($booking = $order->latestCourierBooking) && $booking->status === CourierBooking::STATUS_DELIVERED) {
+                    app(CourierService::class)->recordCodChange($booking, 0);
+                }
             }
 
             $need = $this->unpaidAmount($order);
@@ -882,19 +983,59 @@ class ResellerOwnCourierService
         }
 
         return DB::transaction(function () use ($order): float {
+            // Same lock as refundDeposit(): one change of the reseller's balance at a time.
+            Customer::withoutGlobalScopes()->lockForUpdate()->find($order->reseller_customer_id);
+
             $back = 0.0;
+            $left = $this->openBalance($order)['earnings'];
 
             foreach (ResellerBalanceVoucher::withoutGlobalScopes()->lockForUpdate()->where('order_id', $order->getKey())->get() as $voucher) {
-                $open = round((float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2);
+                $give = min(round((float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2), $left);
 
-                if ($open > 0) {
-                    $voucher->update(['earnings_returned' => $voucher->from_earnings]);
-                    $back += $open;
+                if ($give > 0) {
+                    $voucher->update(['earnings_returned' => round((float) $voucher->earnings_returned + $give, 2)]);
+                    $back += $give;
+                    $left = round($left - $give, 2);
                 }
             }
 
             return round($back, 2);
         });
+    }
+
+    /**
+     * What $order still holds of the reseller's own balance: the part taken from their deposit and the part taken
+     * from their earnings, without what already came back.
+     *
+     * Money credited back out of the order while it ran (it was paid above its total, or the reseller lowered it) is
+     * counted once: it comes out of the money the reseller sent first, then out of the deposit's part, then out of
+     * the earnings' part. Without the last step a cancelled order that was paid from the earnings and lowered gave
+     * back more than it had taken.
+     *
+     * @return array{deposit: float, earnings: float}
+     */
+    public function openBalance(Order $order): array
+    {
+        $entries = ResellerDepositEntry::withoutGlobalScopes()
+            ->where('company_id', $order->company_id)
+            ->where('order_id', $order->getKey());
+        $used = -(float) (clone $entries)->where('type', ResellerDepositEntry::TYPE_USED)->sum('amount');
+        $returned = (float) (clone $entries)->where('type', ResellerDepositEntry::TYPE_REFUND)->sum('amount');
+        $deposit = round($used - $returned, 2);
+        $earnings = (float) ResellerBalanceVoucher::withoutGlobalScopes()
+            ->where('order_id', $order->getKey())
+            ->selectRaw('COALESCE(SUM(from_earnings - earnings_returned), 0) as total')
+            ->value('total');
+        $sent = (float) $order->resellerAdvancePayments()
+            ->where('status', StorefrontPayment::STATUS_COMPLETED)
+            ->whereNotIn('gateway', [self::GATEWAY_DEPOSIT, self::GATEWAY_EARNINGS])
+            ->sum('amount');
+        $credited = max(0.0, round($this->creditedFrom($order) - $sent, 2));
+
+        return [
+            'deposit' => max(0.0, round($deposit - $credited, 2)),
+            'earnings' => max(0.0, round($earnings - max(0.0, $credited - max(0.0, $deposit)), 2)),
+        ];
     }
 
     /**
@@ -916,16 +1057,8 @@ class ResellerOwnCourierService
                 return 0.0;
             }
 
-            $entries = ResellerDepositEntry::withoutGlobalScopes()
-                ->where('company_id', $order->company_id)
-                ->where('order_id', $order->getKey());
-            $used = -(float) (clone $entries)->where('type', ResellerDepositEntry::TYPE_USED)->sum('amount');
-            $returned = (float) (clone $entries)->where('type', ResellerDepositEntry::TYPE_REFUND)->sum('amount');
-            // Money credited back out of the order (it was paid above its total, or the
-            // reseller lowered it) comes out of the money they sent first; only the rest
-            // was the deposit's own, so it is not returned a second time.
-            $fromDeposit = max(0.0, $this->creditedFrom($order) - $this->verifiedMoney($order));
-            $back = round($used - $returned - $fromDeposit, 2);
+            // Without what was credited back while the order ran, so nothing returns a second time.
+            $back = $this->openBalance($order)['deposit'];
 
             if ($back <= 0) {
                 return 0.0;
@@ -1103,23 +1236,31 @@ class ResellerOwnCourierService
      */
     public function creditSurplus(Order $order, ?StorefrontPayment $payment = null, string $note = ''): float
     {
-        $extra = round($this->verifiedAmount($order) - (float) $order->total_amount, 2);
-
-        if ($extra <= 0 || ! $order->reseller_customer_id) {
+        if (! $order->reseller_customer_id) {
             return 0.0;
         }
 
-        ResellerDepositEntry::query()->create([
-            'company_id' => $order->company_id,
-            'customer_id' => $order->reseller_customer_id,
-            'order_id' => $order->getKey(),
-            'storefront_payment_id' => $payment?->getKey(),
-            'type' => ResellerDepositEntry::TYPE_OVERPAYMENT,
-            'amount' => $extra,
-            'note' => $note !== '' ? $note : 'Paid above the total of order '.$order->order_number,
-        ]);
+        return DB::transaction(function () use ($order, $payment, $note): float {
+            // Same lock as applyDeposit(): two calls at once never credit the same money twice.
+            Customer::withoutGlobalScopes()->lockForUpdate()->find($order->reseller_customer_id);
+            $extra = round($this->verifiedAmount($order) - (float) $order->total_amount, 2);
 
-        return $extra;
+            if ($extra <= 0) {
+                return 0.0;
+            }
+
+            ResellerDepositEntry::query()->create([
+                'company_id' => $order->company_id,
+                'customer_id' => $order->reseller_customer_id,
+                'order_id' => $order->getKey(),
+                'storefront_payment_id' => $payment?->getKey(),
+                'type' => ResellerDepositEntry::TYPE_OVERPAYMENT,
+                'amount' => $extra,
+                'note' => $note !== '' ? $note : 'Paid above the total of order '.$order->order_number,
+            ]);
+
+            return $extra;
+        });
     }
 
     /** True when real money (not the deposit) was verified for the order: it reached a store account. */

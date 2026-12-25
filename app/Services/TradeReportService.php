@@ -70,6 +70,36 @@ class TradeReportService
         ];
     }
 
+    /** The period kind of a report: day, month, range or none. */
+    public function kind(string $key): string
+    {
+        return self::REPORTS[$key][1] ?? 'none';
+    }
+
+    /**
+     * The period a report opens on (Report::mount()): this month from its 1st
+     * for a range, this month for a month report, else today; "to" is today.
+     *
+     * @return array{from: string, to: string}
+     */
+    public function defaults(string $key): array
+    {
+        return [
+            'from' => match ($this->kind($key)) {
+                'range' => now()->startOfMonth()->toDateString(),
+                'month' => now()->format('Y-m'),
+                default => now()->toDateString(),
+            },
+            'to' => now()->toDateString(),
+        ];
+    }
+
+    /** The "from" handed to build(): a month picker gives "2026-10", read as its 1st. */
+    public function fromDate(string $key, ?string $from): ?string
+    {
+        return $this->kind($key) === 'month' && preg_match('/^\d{4}-\d{2}$/', (string) $from) ? $from.'-01' : $from;
+    }
+
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     public function period(string $kind, ?string $from, ?string $to): array
     {

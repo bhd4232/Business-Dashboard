@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Order;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
+use App\Services\StorefrontMetaTrackingService;
 
 /** The customer-facing order summary the headless success page shows (same facts as the Blade success page). */
 final class OrderSummary
@@ -13,7 +14,7 @@ final class OrderSummary
     /** @return array<string, mixed> */
     public static function make(Order $order, Company $company, StorefrontSetting $setting): array
     {
-        $order->loadMissing(['items.product', 'customer', 'storefrontPayments']);
+        $order->loadMissing(['items.product', 'items.productVariant', 'customer', 'storefrontPayments']);
         $payment = $order->storefrontPayments->sortByDesc('id')->first();
 
         return [
@@ -24,16 +25,19 @@ final class OrderSummary
             'order_date' => $order->order_date?->toDateString(),
             'created_at' => $order->created_at?->toIso8601String(),
             'customer' => [
-                'name' => $order->customer?->name,
+                'name' => $order->deliveryName(),
                 'phone' => $order->customer?->phone,
-                'email' => $order->customer?->email,
-                'address' => $order->customer?->address,
+                'email' => $order->buyerEmail(),
+                'address' => $order->deliveryAddress(),
             ],
             'delivery_area' => $order->shipping_zone,
             'items' => $order->items->map(fn ($item): array => [
                 'slug' => $item->product?->slug,
                 'name' => $item->product?->name,
-                'variant_label' => $item->variant_label,
+                // The name saved with the order; its Bangla name while the variation still has that name (2026-12-18).
+                'variant_label' => $item->productVariant && $item->variant_label === $item->productVariant->label()
+                    ? $item->productVariant->websiteLabel()
+                    : $item->variant_label,
                 'quantity' => (int) $item->quantity,
                 'unit_price' => (float) $item->unit_price,
                 'subtotal' => round((float) $item->unit_price * (int) $item->quantity, 2),
@@ -52,6 +56,8 @@ final class OrderSummary
                     && (float) $payment->amount >= (float) $order->total_amount - 0.01,
             ] : null,
             'whatsapp_group' => ['url' => $setting->whatsappGroupUrl(), 'message' => $setting->whatsappGroupMessage()],
+            // The browser Purchase event: its id matches the server-side event's, so Meta counts the order once.
+            'meta' => app(StorefrontMetaTrackingService::class)->websitePurchase($setting, $order),
         ];
     }
 }

@@ -113,10 +113,12 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         // The reseller of another company sees nothing of either.
         $this->assertSame(0, $this->dashboard($otherCompany, $stranger)->kpis()['orders']['value']);
 
+        // The store-wide list may name a product others sold; their orders, figures and own lists never show.
+        $this->assertNotContains('Their Secret Gadget', array_column($page->bestSellers(), 'name'));
         $html = $this->dashboard($company, $reseller, html: true);
         $this->assertStringContainsString('My Gadget', $html);
-        $this->assertStringNotContainsString('Their Secret Gadget', $html);
         $this->assertStringNotContainsString('THEIRS-1', $html);
+        $this->assertStringNotContainsString('Other Reseller', $html);
     }
 
     public function test_the_pipeline_counts_each_stage_the_way_the_orders_list_shows_it(): void
@@ -220,6 +222,8 @@ class ResellerPortalDashboardRedesignTest extends TestCase
     public function test_the_front_page_shows_the_hero_quick_actions_store_card_pipeline_and_recent_orders(): void
     {
         [$company, $reseller] = $this->setUpCompany('front.example.test');
+        // The store link only opens and shares once the minimum store setup is done (owner request 2026-12-10).
+        $reseller->update(['reseller_store_name' => 'Test Store', 'reseller_about' => 'About my store.', 'reseller_phone' => '01711111111', 'reseller_company_address' => '12 Road, Dhaka']);
         $this->makeOrder($company, $reseller, 'FRONT-1', Order::STATUS_COMPLETED, CourierBooking::STATUS_DELIVERED, now()->toDateString(), 1200, 200, productName: 'Smart Watch Pro');
 
         $html = $this->dashboard($company, $reseller, html: true);
@@ -315,13 +319,13 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         $page = $this->dashboard($company, $reseller);
 
         // The company is on Asia/Dhaka (UTC+6).
-        Carbon::setTestNow('2026-10-15 03:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-10-15 03:00:00', 'UTC'));
         $this->assertSame('Good morning', $page->greeting());
 
-        Carbon::setTestNow('2026-10-15 09:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-10-15 09:00:00', 'UTC'));
         $this->assertSame('Good afternoon', $page->greeting());
 
-        Carbon::setTestNow('2026-10-15 15:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-10-15 15:00:00', 'UTC'));
         $this->assertSame('Good evening', $page->greeting());
     }
 

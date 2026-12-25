@@ -14,7 +14,8 @@ use Mpdf\Output\Destination;
  */
 class BanglaPdf
 {
-    public static function render(string $html, string $title, string $format = 'A5'): string
+    /** @param  array<string, mixed>  $config  extra mPDF settings, e.g. use_kwt for a long report */
+    public static function render(string $html, string $title, string $format = 'A5', array $config = []): string
     {
         $temp = storage_path('framework/cache/mpdf');
         File::ensureDirectoryExists($temp);
@@ -36,6 +37,7 @@ class BanglaPdf
             'autoScriptToLang' => false,
             'autoLangToFont' => false,
             'useSubstitutions' => false,
+            ...$config,
         ]);
         $pdf->SetTitle($title);
         $pdf->WriteHTML($html);

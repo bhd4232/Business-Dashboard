@@ -108,6 +108,23 @@ class CourierService
     }
 
     /**
+     * Staff say how many cartons a booked parcel went in (bulk booking books one; a parcel may be split later). The
+     * stickers and the invoice slip follow. The courier is not told: its API has no call for it.
+     */
+    public function changeLotCount(CourierBooking $booking, int $lots): CourierBooking
+    {
+        $lots = max(1, min($lots, 100));
+        $from = $booking->lotCount();
+
+        if ($from !== $lots) {
+            $booking->forceFill(['lot_count' => $lots])->save();
+            $this->logStatus($booking, $booking->status, $booking->status, "Number of lots changed from {$from} to {$lots}.");
+        }
+
+        return $booking;
+    }
+
+    /**
      * Writes down the amount the courier collects now: the booking's COD, its margin figures and one line in the
      * booking's history and the order's activity. It does not call the courier: either the booking is our own manual
      * delivery, or staff have just told the courier the new amount.
@@ -168,16 +185,17 @@ class CourierService
         $common = [
             'recipient_name' => $order->customer_name ?: $order->customer?->name,
             'recipient_phone' => $order->customer?->phone,
-            'recipient_address' => $order->customer?->address,
+            'recipient_address' => $order->deliveryAddress(),
             'cod_amount' => $order->courierCodAmount(),
             'note' => $this->courierNote($order),
         ];
 
         return match ($shape) {
-            'manual' => $common,
+            'manual' => [...$common, 'total_lot' => 1],
             'steadfast' => [
                 ...$common,
                 'recipient_email' => $order->customer?->email,
+                'total_lot' => 1,
                 'delivery_type' => 0,
             ],
             default => [
@@ -185,10 +203,11 @@ class CourierService
                 'courier_provider_id' => $order->courier_provider_id
                     ?? CourierProvider::defaultForCompany($order->company_id)?->getKey(),
                 'sf_recipient_email' => $order->customer?->email,
+                'total_lot' => 1,
                 'sf_delivery_type' => 0,
                 'ph_delivery_type' => 48,
-                'ph_item_weight' => 0.5,
-                'rx_parcel_weight' => 500,
+                'ph_item_weight' => $order->courierWeightKg(),
+                'rx_parcel_weight' => (int) round($order->courierWeightKg() * 1000),
             ],
         };
     }
@@ -240,6 +259,7 @@ class CourierService
             : CourierBooking::STATUS_BOOKING_PENDING;
 
         $booking = CourierBooking::query()->create([
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'company_id' => $order->company_id,
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
@@ -248,7 +268,7 @@ class CourierService
             'tracking_link' => filled($data['tracking_link'] ?? null) ? $data['tracking_link'] : null,
             'recipient_name' => $data['recipient_name'] ?? $order->customer_name ?? $order->customer?->name ?? 'Customer',
             'recipient_phone' => $data['recipient_phone'] ?? $order->customer?->phone,
-            'recipient_address' => $data['recipient_address'] ?? $order->customer?->address,
+            'recipient_address' => $data['recipient_address'] ?? $order->deliveryAddress(),
             'cod_amount' => $data['cod_amount'] ?? $order->courierCodAmount(),
             'status' => $status,
             'booked_at' => now(),
@@ -364,12 +384,13 @@ class CourierService
 
         if (($response['status'] ?? null) !== 200 || blank($consignment['tracking_code'] ?? null)) {
             throw ValidationException::withMessages([
-                'steadfast' => $response['message'] ?? 'Steadfast order creation failed.',
+                'steadfast' => $this->refusalReason($response) ?? 'Steadfast order creation failed.',
             ]);
         }
 
         $status = $this->normalizeSteadfastStatus((string) ($consignment['status'] ?? 'in_review')) ?? CourierBooking::STATUS_BOOKING_PENDING;
         $booking = CourierBooking::query()->create([
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'company_id' => $order->company_id,
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
@@ -471,14 +492,14 @@ class CourierService
             'merchant_order_id' => $order->order_number,
             'recipient_name' => $data['recipient_name'] ?? $order->customer_name ?? $order->customer?->name,
             'recipient_phone' => $data['recipient_phone'] ?? $order->customer?->phone,
-            'recipient_address' => $data['recipient_address'] ?? $order->customer?->address,
+            'recipient_address' => $data['recipient_address'] ?? $order->deliveryAddress(),
             'recipient_city' => isset($data['recipient_city']) ? (int) $data['recipient_city'] : null,
             'recipient_zone' => isset($data['recipient_zone']) ? (int) $data['recipient_zone'] : null,
             'recipient_area' => isset($data['recipient_area']) ? (int) $data['recipient_area'] : null,
             'delivery_type' => (int) ($data['delivery_type'] ?? 48),
             'item_type' => (int) ($data['item_type'] ?? 2),
             'item_quantity' => (int) ($data['item_quantity'] ?? max(1, (int) $order->items->sum('quantity'))),
-            'item_weight' => (float) ($data['item_weight'] ?? 0.5),
+            'item_weight' => (float) ($data['item_weight'] ?? $order->courierWeightKg()),
             'amount_to_collect' => (float) ($data['cod_amount'] ?? $order->courierCodAmount()),
             'item_description' => $data['item_description'] ?? $this->itemDescription($order),
             'special_instruction' => $this->courierNote($order, $data['note'] ?? null),
@@ -496,12 +517,15 @@ class CourierService
         $status = $this->normalizePathaoStatus((string) ($consignment['order_status'] ?? 'Pending'));
 
         return $this->storeBooking($order, $provider, [
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'tracking_id' => (string) $consignment['consignment_id'],
             'provider_reference' => (string) $consignment['consignment_id'],
             'recipient_name' => $payload['recipient_name'] ?? 'Customer',
             'recipient_phone' => $payload['recipient_phone'] ?? null,
             'recipient_address' => $payload['recipient_address'] ?? null,
             'cod_amount' => $payload['amount_to_collect'],
+            // Pathao answers a new order with the delivery fee it will charge for it.
+            'courier_charge' => is_numeric($consignment['delivery_fee'] ?? null) ? round((float) $consignment['delivery_fee'], 2) : null,
             'note' => $payload['special_instruction'] ?? null,
         ], $status, $response['message'] ?? 'Pathao consignment created.');
     }
@@ -559,12 +583,12 @@ class CourierService
         $payload = array_filter([
             'customer_name' => $data['recipient_name'] ?? $order->customer_name ?? $order->customer?->name,
             'customer_phone' => $data['recipient_phone'] ?? $order->customer?->phone,
-            'customer_address' => $data['recipient_address'] ?? $order->customer?->address,
+            'customer_address' => $data['recipient_address'] ?? $order->deliveryAddress(),
             'delivery_area' => $data['delivery_area'] ?? null,
             'delivery_area_id' => isset($data['delivery_area_id']) ? (int) $data['delivery_area_id'] : null,
             'merchant_invoice_id' => $order->order_number,
             'cash_collection_amount' => (string) (float) ($data['cod_amount'] ?? $order->courierCodAmount()),
-            'parcel_weight' => (int) ($data['parcel_weight'] ?? 500),
+            'parcel_weight' => (int) ($data['parcel_weight'] ?? round($order->courierWeightKg() * 1000)),
             'instruction' => $this->courierNote($order, $data['note'] ?? null),
             'value' => (string) (float) ($order->total_amount ?? 0),
         ], fn ($value): bool => $value !== null && $value !== '');
@@ -579,6 +603,7 @@ class CourierService
         }
 
         return $this->storeBooking($order, $provider, [
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'tracking_id' => (string) $trackingId,
             'provider_reference' => (string) $trackingId,
             'recipient_name' => $payload['customer_name'] ?? 'Customer',
@@ -647,7 +672,7 @@ class CourierService
             'recipient_thana' => $data['recipient_thana'] ?? null,
             'recipient_zip' => $data['recipient_zip'] ?? null,
             'recipient_area' => $data['recipient_area'] ?? null,
-            'recipient_address' => $data['recipient_address'] ?? $order->customer?->address,
+            'recipient_address' => $data['recipient_address'] ?? $order->deliveryAddress(),
             'package_code' => $data['package_code'] ?? ($provider->settings['default_package_code'] ?? null),
             'product_price' => (string) (float) ($data['cod_amount'] ?? $order->courierCodAmount()),
             'payment_method' => $data['payment_method'] ?? 'COD',
@@ -666,6 +691,7 @@ class CourierService
         }
 
         return $this->storeBooking($order, $provider, [
+            'lot_count' => max(1, (int) ($data['total_lot'] ?? 1)),
             'tracking_id' => (string) $trackingId,
             'provider_reference' => (string) $trackingId,
             'recipient_name' => $payload['recipient_name'] ?? 'Customer',
@@ -732,6 +758,24 @@ class CourierService
      *
      * @param  Closure(): mixed  $call
      */
+    /**
+     * The courier's own words for why it said no. Steadfast answers a refused booking with HTTP 200 and the reason in
+     * `errors` (a list per field) rather than in `message`, so the message alone was often empty: "Steadfast order
+     * creation failed." with no reason (owner report 2026-12-12). Null when the answer holds no text at all.
+     *
+     * @param  array<string, mixed>  $response
+     */
+    protected function refusalReason(array $response): ?string
+    {
+        $reason = collect([$response['message'] ?? null, $response['errors'] ?? null, $response['error'] ?? null])
+            ->flatten()
+            ->filter(fn ($value): bool => is_string($value) && filled($value))
+            ->unique()
+            ->implode(' ');
+
+        return $reason !== '' ? $reason : null;
+    }
+
     protected function callCourier(string $courier, Closure $call): array
     {
         try {
@@ -801,14 +845,19 @@ class CourierService
      */
     protected function applyMargin(CourierBooking $booking, Order $order, CourierProvider $provider): void
     {
-        $zone = in_array($order->shipping_zone, ShippingFeeService::ZONES, true) ? $order->shipping_zone : 'outside';
+        // The order's zone, else the one found in the delivery address (CourierCostService::zoneFor()).
+        [$zone] = app(CourierCostService::class)->zoneFor($booking, $order);
         $settings = $provider->settings ?? [];
 
         $deliveryFee = data_get($settings, "delivery_fees.{$zone}");
-        $deliveryCost = data_get($settings, "delivery_costs.{$zone}");
+        // The rate kept for this parcel stays (a later COD change must not re-price its delivery).
+        $deliveryCost = (float) $booking->delivery_cost > 0 ? (float) $booking->delivery_cost : data_get($settings, "delivery_costs.{$zone}");
         $codPercent = data_get($settings, 'cod_charge_percent');
 
         if ($deliveryFee === null && $deliveryCost === null && $codPercent === null) {
+            // No rates on the provider: a charge the courier itself reported still goes on the order.
+            app(CourierCostService::class)->sync($booking);
+
             return;
         }
 
@@ -824,6 +873,9 @@ class CourierService
             'cod_charge_amount' => $codChargeAmount,
             'margin' => $margin,
         ])->save();
+
+        // The courier's delivery charge and COD charge become costs on the order (its profit and the reports).
+        app(CourierCostService::class)->sync($booking);
     }
 
     /**
@@ -908,6 +960,26 @@ class CourierService
      *                                       repeat "In Transit" and bury the lines that matter). Staff actions
      *                                       leave it null and are always recorded.
      */
+    /**
+     * Keeps the delivery charge a courier reported for a parcel (Steadfast sends `delivery_charge` with its status
+     * calls) and puts it on the order's costs. A missing or non-number value changes nothing.
+     */
+    public function recordCourierCharge(CourierBooking $booking, mixed $charge): void
+    {
+        if (! is_numeric($charge) || (float) $charge < 0) {
+            return;
+        }
+
+        $charge = round((float) $charge, 2);
+
+        if ($booking->courier_charge !== null && round((float) $booking->courier_charge, 2) === $charge) {
+            return;
+        }
+
+        $booking->forceFill(['courier_charge' => $charge])->saveQuietly();
+        app(CourierCostService::class)->sync($booking);
+    }
+
     public function updateStatus(CourierBooking $booking, string $status, ?string $note = null, bool $syncOrder = true, ?string $providerStatus = null): CourierBooking
     {
         if (! array_key_exists($status, CourierBooking::STATUSES)) {
@@ -940,8 +1012,12 @@ class CourierService
         ])->save();
 
         $this->logStatus($booking, $fromStatus, $status, $note);
+        // A returned / cancelled parcel changes what the courier charges (no COD charge, a return charge).
+        app(CourierCostService::class)->sync($booking);
+        $this->expectReturnedParcel($booking, $fromStatus, $status, $providerStatus);
         if ($syncOrder && $booking->order) {
-            $this->syncOrderDeliveryStatus($booking->order, $status, $note);
+            // Only what the courier itself said (it passes its own word) cancels an order; a staff click on the booking does not.
+            $this->syncOrderDeliveryStatus($booking->order, $status, $note, $providerStatus !== null);
         }
 
         if ($booking->order) {
@@ -983,7 +1059,42 @@ class CourierService
         $order->refresh();
     }
 
-    protected function syncOrderDeliveryStatus(Order $order, string $status, ?string $note = null): void
+    /** Courier states that mean the parcel had left the warehouse, so a Cancelled after one of them is a parcel on its way back. */
+    private const PARCEL_LEFT_STATUSES = [
+        CourierBooking::STATUS_PICKED_UP,
+        CourierBooking::STATUS_IN_TRANSIT,
+        CourierBooking::STATUS_PARTIAL_DELIVERED,
+    ];
+
+    /**
+     * A parcel coming back is listed as an expected return (owner request 2026-11-21), one record per booking, so
+     * the warehouse can scan it in on Scan returns and the Courier Returns page shows what the courier reported by
+     * webhook, not only the returns requested from the ERP. It is made when the courier says Returned, when it says
+     * Cancelled for a parcel that had left, and when a partly delivered parcel starts coming back
+     * (`partial_delivered_return_*`: the pieces the customer kept are not part of it, staff count what arrives).
+     */
+    protected function expectReturnedParcel(CourierBooking $booking, ?string $fromStatus, string $status, ?string $providerStatus): void
+    {
+        $comingBack = $status === CourierBooking::STATUS_RETURNED
+            || ($status === CourierBooking::STATUS_CANCELLED && in_array($fromStatus, self::PARCEL_LEFT_STATUSES, true))
+            || ($status === CourierBooking::STATUS_PARTIAL_DELIVERED && str_contains(strtolower((string) $providerStatus), '_return'));
+
+        if (! $comingBack || $booking->returns()->exists()) {
+            return;
+        }
+
+        CourierReturn::query()->create([
+            'company_id' => $booking->company_id,
+            'courier_provider_id' => $booking->courier_provider_id,
+            'courier_booking_id' => $booking->getKey(),
+            'provider_reference' => (string) ($booking->provider_reference ?? ''),
+            'status' => CourierReturn::STATUS_EXPECTED,
+            'reason' => 'Courier reported: '.($providerStatus ?: CourierBooking::STATUSES[$status]),
+            'note' => 'Parcel is coming back from the courier. Scan it in on Scan returns when it arrives.',
+        ]);
+    }
+
+    protected function syncOrderDeliveryStatus(Order $order, string $status, ?string $note = null, bool $fromCourier = false): void
     {
         $this->confirmDraftOrder($order, $status);
 
@@ -993,6 +1104,8 @@ class CourierService
             CourierBooking::STATUS_PARTIAL_DELIVERED => Order::STAGE_SHIPPING,
             CourierBooking::STATUS_DELIVERED => Order::STAGE_DELIVERED,
             CourierBooking::STATUS_RETURNED => Order::STAGE_RETURNED,
+            // Owner decision 2026-11-21: a courier's Cancelled cancels the order too.
+            CourierBooking::STATUS_CANCELLED => $fromCourier ? Order::STAGE_CANCELLED : null,
             default => null,
         };
 
@@ -1000,7 +1113,11 @@ class CourierService
             app(OrderStatusWorkflowService::class)->transition(
                 $order,
                 $stage,
-                $stage === Order::STAGE_RETURNED ? ($note ?: 'Courier reported the order as returned.') : $note,
+                match ($stage) {
+                    Order::STAGE_RETURNED => $note ?: 'Courier reported the order as returned.',
+                    Order::STAGE_CANCELLED => $note ?: 'Courier reported the order as cancelled.',
+                    default => $note,
+                },
                 'courier',
             );
 
@@ -1028,12 +1145,59 @@ class CourierService
         return 'MAN-'.$order->getKey().'-'.now()->format('YmdHis');
     }
 
+    /** Steadfast takes at most 400 characters of item description (its own parcel form says so). */
+    public const STEADFAST_ITEM_DESCRIPTION_MAX = 400;
+
+    /**
+     * The item description Steadfast accepts: the lines (or a text typed by hand) kept whole while they fit, the rest
+     * counted as "+N more" (owner report 2026-12-12: an order of 12 long product names made 869 characters and was refused).
+     *
+     * @param  array<int, string>|string  $lines
+     */
+    protected function steadfastItemDescription(array|string $lines): string
+    {
+        $max = self::STEADFAST_ITEM_DESCRIPTION_MAX;
+
+        if (is_string($lines)) {
+            return mb_strlen($lines) <= $max ? $lines : rtrim(mb_substr($lines, 0, $max - 1)).'…';
+        }
+
+        $text = implode(', ', $lines);
+
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+
+        $kept = [];
+
+        foreach ($lines as $index => $line) {
+            $candidate = implode(', ', [...$kept, $line]);
+            $more = count($lines) - $index - 1;
+
+            if (mb_strlen($candidate) + ($more > 0 ? mb_strlen(', +'.$more.' more') : 0) > $max) {
+                break;
+            }
+
+            $kept[] = $line;
+        }
+
+        if ($kept === []) {
+            return rtrim(mb_substr($lines[0], 0, $max - 12)).'… +'.(count($lines) - 1).' more';
+        }
+
+        $left = count($lines) - count($kept);
+
+        return implode(', ', $kept).($left > 0 ? ', +'.$left.' more' : '');
+    }
+
     protected function steadfastPayload(Order $order, array $data): array
     {
-        $itemDescription = $data['item_description'] ?? $order->items
-            ->map(fn ($item): string => trim(($item->product?->name ?? 'Item').' x '.$item->quantity))
-            ->filter()
-            ->implode(', ');
+        $itemDescription = $this->steadfastItemDescription(
+            $data['item_description'] ?? $order->items
+                ->map(fn ($item): string => trim(($item->product?->name ?? 'Item').' x '.$item->quantity))
+                ->filter()
+                ->all(),
+        );
 
         return array_filter([
             'invoice' => $order->order_number,
@@ -1041,11 +1205,13 @@ class CourierService
             'recipient_phone' => $data['recipient_phone'] ?? $order->customer?->phone,
             'alternative_phone' => $data['alternative_phone'] ?? null,
             'recipient_email' => $data['recipient_email'] ?? $order->customer?->email,
-            'recipient_address' => $data['recipient_address'] ?? $order->customer?->address,
+            'recipient_address' => $data['recipient_address'] ?? $order->deliveryAddress(),
             'cod_amount' => $data['cod_amount'] ?? $order->courierCodAmount(),
             'note' => $this->courierNote($order, $data['note'] ?? $order->note),
             'item_description' => $itemDescription,
-            'total_lot' => $data['total_lot'] ?? $order->items->sum('quantity'),
+            // Cartons handed over, never the pieces inside: a 24-piece order in one carton is one lot. The pieces used
+            // to be sent here and Steadfast asked for 24 parcels (owner report 2026-12-23).
+            'total_lot' => max(1, (int) ($data['total_lot'] ?? 1)),
             'delivery_type' => $data['delivery_type'] ?? 0,
         ], fn ($value): bool => $value !== null && $value !== '');
     }

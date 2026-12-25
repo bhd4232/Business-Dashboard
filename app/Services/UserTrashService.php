@@ -59,6 +59,8 @@ class UserTrashService
         'fund_transfers' => ['approved_by', 'requested_by'],
         'generated_images' => ['reviewed_by', 'user_id'],
         'generated_videos' => ['reviewed_by', 'user_id'],
+        // Who made an iPhone web app build live (owner 2026-12-16), like android_releases.
+        'ims_web_releases' => ['published_by'],
         'investment_documents' => ['uploaded_by'],
         'investments' => ['confirmed_by', 'received_by'],
         'investor_bank_accounts' => ['approved_by'],
@@ -70,8 +72,11 @@ class UserTrashService
         'investor_portal_accounts' => ['invited_by'],
         'investor_requests' => ['decided_by'],
         'investors' => ['kyc_reviewed_by'],
+        'lc_file_attachments' => ['uploaded_by'],
+        // Who contacted an unfinished form or a lead, and who keeps a staff sheet or wrote a stock-desk entry (website-admin move, step 1b).
+        'form_leads' => ['contacted_by'],
         'lead_activities' => ['user_id'],
-        'leads' => ['created_by', 'assigned_to'],
+        'leads' => ['created_by', 'assigned_to', 'last_contacted_by'],
         'media' => ['uploaded_by'],
         'meta_ad_campaigns' => ['created_by_user_id'],
         'meta_audiences' => ['created_by_user_id'],
@@ -79,6 +84,7 @@ class UserTrashService
         'order_payments' => ['received_by'],
         'order_samples' => ['recorded_by'],
         'order_status_transitions' => ['changed_by'],
+        'purchase_attachments' => ['uploaded_by'],
         'purchase_status_transitions' => ['changed_by'],
         'supplier_import_tokens' => ['user_id'],
         'supplier_imports' => ['user_id'],
@@ -91,6 +97,9 @@ class UserTrashService
         'reseller_balance_vouchers' => ['created_by'],
         'reseller_deposit_entries' => ['created_by'],
         'reseller_payout_requests' => ['processed_by'],
+        'reseller_team_applications' => ['decided_by'],
+        'staff_sheets' => ['owner_id', 'created_by', 'updated_by'],
+        'stock_movements' => ['created_by'],
         'support_messages' => ['user_id'],
         'vouchers' => ['deleted_by', 'approved_by', 'verified_by', 'submitted_by'],
     ];
@@ -101,6 +110,8 @@ class UserTrashService
         'audit_logs.user_id',
         'company_user.user_id',
         'email_mailbox_user.user_id',
+        // IMS app sign-ins (docs/mobile-app/TRD.md): a device token, like push_devices, not something the user did.
+        'mobile_app_tokens.user_id',
         'push_devices.user_id',
         // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
         // A user in Trash or without the right is skipped and the voucher goes to the first super admin.

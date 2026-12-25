@@ -185,8 +185,14 @@ class ListOrders extends ListRecords
             ->visible($canImport)
             ->modalHeading(__('Stock for imported orders'))
             ->modalSubmitActionLabel(__('Start'))
-            ->fillForm(fn (): array => ['gross' => false, 'undo' => false, 'preview_only' => true])
+            // fillForm() replaces the fields' own defaults, so the remembered list is repeated here.
+            ->fillForm(fn (): array => ['gross' => false, 'undo' => false, 'preview_only' => true, 'skip_skus' => $this->rememberedStockSkip()])
             ->schema([
+                Textarea::make('skip_skus')
+                    ->label(__('Stock already counted (leave these products alone)'))
+                    ->rows(3)
+                    ->placeholder("ZMS608\nZMS606")
+                    ->infoTip(__('Some products\' stock in the ERP is already the figure left after the old sales (for example a stock you counted or corrected to match your sheet). Type their SKU here, one per line or separated by commas, and the old orders are not taken out of them again. Every other product is taken out. A variation\'s SKU leaves only that colour alone. Remembered for the next time.')),
                 Toggle::make('gross')
                     ->label(__('Also take the returned, cancelled or damaged pieces'))
                     ->infoTip(__('Nuport lists pieces of a delivered order as cancelled, returned or damaged. By default they are not taken out of stock. Turn this on to take the whole ordered quantity out.'))
@@ -205,6 +211,7 @@ class ListOrders extends ListRecords
 
                 $preview = (bool) ($data['preview_only'] ?? true);
                 $gross = (bool) ($data['gross'] ?? false);
+                $service->skipping($this->rememberStockSkip((string) ($data['skip_skus'] ?? '')));
 
                 if ($data['undo'] ?? false) {
                     $plan = $service->undoPlan();
@@ -238,9 +245,43 @@ class ListOrders extends ListRecords
                     ->body(new HtmlString(collect($lines)->map(fn (string $line): string => e($line))->implode('<br>')))
                     ->persistent();
 
+                if (! ($data['undo'] ?? false)) {
+                    // The notification shows only the first products: the whole list opens in a spreadsheet.
+                    $notification->actions([
+                        Action::make('stockList')
+                            ->label(__('Download the full list (CSV)'))
+                            ->url(route('orders.nuport-stock-list', array_filter(['gross' => $gross ? 1 : null])), shouldOpenInNewTab: true)
+                            ->button(),
+                    ]);
+                }
+
                 $preview ? $notification->warning() : $notification->success();
                 $notification->send();
             });
+    }
+
+    protected function rememberedStockSkip(): string
+    {
+        $key = NuportHistoryStockService::skipSettingKey();
+
+        return $key ? (string) AppSetting::getValue($key, '') : '';
+    }
+
+    /**
+     * Keeps the "already counted" list for the next time and hands back the SKUs to use now.
+     *
+     * @return list<string>
+     */
+    protected function rememberStockSkip(string $text): array
+    {
+        $key = NuportHistoryStockService::skipSettingKey();
+        $clean = NuportHistoryStockService::cleanSkuText($text);
+
+        if ($key && $clean !== NuportHistoryStockService::cleanSkuText($this->rememberedStockSkip())) {
+            AppSetting::setValue($key, $clean);
+        }
+
+        return NuportHistoryStockService::parseSkus($clean);
     }
 
     /** The SKU mapping last used for this company, so the next import starts with it. */

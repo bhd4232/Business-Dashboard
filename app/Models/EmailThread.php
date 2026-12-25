@@ -39,7 +39,7 @@ class EmailThread extends Model
     protected $fillable = [
         'company_id', 'mailbox_id', 'subject', 'snippet', 'folder', 'is_starred', 'unread_count', 'message_count',
         'has_attachments', 'last_message_at', 'last_inbound_at', 'last_outbound_at', 'contact_email', 'contact_name',
-        'assigned_to', 'status', 'customer_id', 'lead_id', 'order_id', 'snoozed_until', 'snoozed_by', 'trashed_at',
+        'assigned_to', 'status', 'customer_id', 'lead_id', 'form_lead_id', 'order_id', 'snoozed_until', 'snoozed_by', 'trashed_at',
     ];
 
     protected function casts(): array
@@ -85,6 +85,12 @@ class EmailThread extends Model
     public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);
+    }
+
+    /** The unfinished website form the conversation is about (Noor Solar move, step 1b part 2). */
+    public function formLead(): BelongsTo
+    {
+        return $this->belongsTo(FormLead::class);
     }
 
     public function order(): BelongsTo

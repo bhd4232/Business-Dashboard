@@ -163,6 +163,7 @@ class InvestorProjectSummary
                 'my_capital' => $capital,
                 'my_share' => $payout ? (float) $payout->profit_share_amount - (float) $payout->capital_loss_amount : 0.0,
                 'investor_share_percent' => $percent,
+                'capital_base' => $capitalBase,
             ];
         }
 
@@ -180,6 +181,7 @@ class InvestorProjectSummary
             'my_capital' => $capital,
             'my_share' => round($pool * $capital / $capitalBase, 2),
             'investor_share_percent' => $percent,
+            'capital_base' => $capitalBase,
         ];
     }
 

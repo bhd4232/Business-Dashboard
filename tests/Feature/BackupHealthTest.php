@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Widgets\BackupHealthWidget;
+use App\Models\AppSetting;
 use App\Models\BackupRun;
 use App\Models\DeploymentError;
 use App\Models\User;
@@ -234,7 +235,19 @@ class BackupHealthTest extends TestCase
         $this->record('app', 'daily');
         $this->artisan('backup:check')->assertExitCode(1);
         $this->assertSame(3, DeploymentError::query()->where('source', 'backup:health:hourly')->count());
-        $this->assertNotNull(Cache::get('backup-health-alerted:hourly'));
+        $this->assertNotEmpty(AppSetting::getValue('backup_health_alerted_at.hourly'));
+    }
+
+    public function test_a_cleared_cache_does_not_repeat_the_alert(): void
+    {
+        $this->record('database', 'hourly', finished: now()->subHours(6));
+        $this->record('app', 'daily');
+
+        $this->artisan('backup:check')->assertExitCode(1);
+        Cache::flush();
+        $this->artisan('backup:check')->assertExitCode(1);
+
+        $this->assertSame(1, DeploymentError::query()->where('source', 'backup:health:hourly')->count());
     }
 
     public function test_a_failed_restore_test_alerts_through_the_same_command(): void

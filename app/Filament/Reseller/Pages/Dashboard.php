@@ -11,18 +11,30 @@ use App\Models\Product;
 use App\Models\ResellerCommission;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerPricing;
+use App\Services\ResellerTeamLeaderService;
+use App\Services\ResellerTeamOverviewService;
+use App\Services\ResellerTeamService;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
+use App\Support\LocalTime;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerBuyingRate;
+use App\Support\ResellerContact;
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Js;
 
 /**
@@ -37,6 +49,8 @@ use Illuminate\Support\Js;
  */
 class Dashboard extends Page
 {
+    use WarnsWhenStoreNotSetUp;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
 
     protected string $view = 'filament.reseller.pages.dashboard';
@@ -85,19 +99,35 @@ class Dashboard extends Page
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('gray')
                 ->url(Withdrawals::getUrl()),
-            $storeUrl
-                ? Action::make('shareStore')
-                    ->label(__('Share store'))
-                    ->icon(Heroicon::OutlinedShare)
-                    ->color('gray')
-                    ->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }'])
-                : Action::make('myStore')
-                    ->label(MyStore::getNavigationLabel())
-                    ->icon(Heroicon::OutlinedBuildingStorefront)
-                    ->color('gray')
-                    ->extraAttributes(['data-header-pinned' => true])
-                    ->url(MyStore::getUrl()),
+            $this->storeShortcut($storeUrl),
         ];
+    }
+
+    /**
+     * The fourth shortcut. Share store copies / shares the link; before the minimum store setup is done it only
+     * warns (owner request 2026-12-10); with no link yet it opens My Store instead.
+     */
+    protected function storeShortcut(?string $storeUrl): Action
+    {
+        if ($storeUrl === null) {
+            return Action::make('myStore')
+                ->label(MyStore::getNavigationLabel())
+                ->icon(Heroicon::OutlinedBuildingStorefront)
+                ->color('gray')
+                ->extraAttributes(['data-header-pinned' => true])
+                ->url(MyStore::getUrl());
+        }
+
+        $share = Action::make('shareStore')
+            ->label(__('Share store'))
+            ->icon(Heroicon::OutlinedShare)
+            ->color('gray');
+
+        if (! $this->storeIsSetUp()) {
+            return $share->extraAttributes(['data-header-pinned' => true])->action(fn () => $this->warnStoreNotSetUp());
+        }
+
+        return $share->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }']);
     }
 
     public function reseller(): Customer
@@ -105,7 +135,17 @@ class Dashboard extends Page
         /** @var Customer $customer */
         $customer = Filament::auth()->user();
 
-        return $customer;
+        return $customer->actingReseller() ?? $customer;
+    }
+
+    /** Phase 3: staff land on Orders -- the dashboard shows money. */
+    public function mount(): void
+    {
+        $user = Filament::auth()->user();
+
+        if ($user instanceof Customer && $user->isResellerStaff()) {
+            $this->redirect(Orders::getUrl());
+        }
     }
 
     protected function company(): ?Company
@@ -128,6 +168,8 @@ class Dashboard extends Page
     {
         return $this->reseller()->resellerOrders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
+            // Completed without a courier booking (own courier, handed over in person) is delivered too.
+            ->where('status', '!=', Order::STATUS_COMPLETED)
             ->whereNotIn('delivery_status', [
                 CourierBooking::STATUS_DELIVERED,
                 CourierBooking::STATUS_RETURNED,
@@ -137,10 +179,22 @@ class Dashboard extends Page
             ->count();
     }
 
+    /**
+     * Phase 1: orders still being worked on - confirmed or processing.
+     * Draft, completed, cancelled and returned orders are not pending.
+     * Scoped to this reseller's own orders only.
+     */
+    public function pendingOrdersCount(): int
+    {
+        return $this->reseller()->resellerOrders()
+            ->whereIn('status', [Order::STATUS_CONFIRMED, Order::STATUS_PROCESSING])
+            ->count();
+    }
+
     /** "Good morning" / "Good afternoon" / "Good evening" by the company's local time. */
     public function greeting(): string
     {
-        $hour = now($this->company()?->timezone ?: config('app.timezone'))->hour;
+        $hour = LocalTime::now()->hour;
 
         return match (true) {
             $hour < 12 => __('Good morning'),
@@ -150,15 +204,29 @@ class Dashboard extends Page
     }
 
     /**
+     * Configured company contact links and portal routes shown on the pending / rejected screens.
+     *
+     * @return array{phone: ?string, tel_url: ?string, whatsapp_url: ?string, guide_url: ?string}
+     */
+    public function supportLinks(): array
+    {
+        $company = $this->company();
+
+        return ResellerContact::links($company) + [
+            'guide_url' => ($company?->storefrontSetting?->reseller_guide_enabled ?? true) ? route('reseller.portal.guide') : null,
+        ];
+    }
+
+    /**
      * The four overview cards: this month so far, set against the same days of
      * last month, with the last 14 days as a sparkline. Only this reseller's
      * own orders and commissions are read.
      *
-     * @return array<string, array{value: float|int, delta: int|null, spark: list<float|int>}>
+     * @return array<string, mixed>
      */
     public function kpis(): array
     {
-        $today = now()->startOfDay();
+        $today = LocalTime::now()->startOfDay();
         $monthStart = $today->copy()->startOfMonth();
         $previousStart = $monthStart->copy()->subMonthNoOverflow();
         $previousEnd = $previousStart->copy()->addDays($today->day - 1)->min($previousStart->copy()->endOfMonth())->startOfDay();
@@ -232,10 +300,24 @@ class Dashboard extends Page
             ];
         };
 
+        $todayKey = $today->toDateString();
+        $last7 = array_slice($days, -7, 7, true);
+
         return [
             'orders' => $card('orders'),
             'sales' => $card('sales'),
             'commission' => $card('commission'),
+            // Phase 1: today's figures come from the same tally loop above
+            // (accounted statuses, order_date, buyerTotal) - no extra query.
+            'today' => [
+                'orders' => (int) ($days[$todayKey]['orders'] ?? 0),
+                'sales' => round((float) ($days[$todayKey]['sales'] ?? 0), 2),
+            ],
+            'last7' => [
+                'labels' => array_keys($last7),
+                'sales' => array_map(floatval(...), array_column($last7, 'sales')),
+                'total' => round(array_sum(array_column($last7, 'sales')), 2),
+            ],
         ];
     }
 
@@ -298,9 +380,57 @@ class Dashboard extends Page
     }
 
     /**
+     * A turned-down applicant asks again, without leaving the portal (they are signed in, so the public application
+     * form would only send them back here). The application goes to pending and staff are told, like a new one.
+     */
+    public function reapplyAction(): Action
+    {
+        return Action::make('reapply')
+            ->label(__('Apply again'))
+            ->visible(fn (): bool => $this->reseller()->reseller_status === 'rejected')
+            ->modalHeading(__('Apply again'))
+            ->fillForm(fn (): array => ['business_name' => $this->reseller()->business_name])
+            ->schema([
+                TextInput::make('business_name')
+                    ->label(__('Business name'))
+                    ->required()
+                    ->maxLength(255),
+                Textarea::make('note')
+                    ->label(__('Note (optional)'))
+                    ->maxLength(1000),
+            ])
+            ->action(function (array $data): void {
+                $reseller = $this->reseller();
+
+                abort_unless($reseller->reseller_status === 'rejected' && $reseller->is_active, 403);
+
+                $reseller->update([
+                    'reseller_status' => 'pending',
+                    'business_name' => $data['business_name'],
+                    'reseller_note' => $data['note'] ?? null,
+                ]);
+
+                Notification::make()->success()->title(__('Your application has been sent again.'))->send();
+            });
+    }
+
+    /**
      * The company's notice for resellers (Reseller Settings → Portal
      * announcement), or null when it is off or empty.
      */
+    /**
+     * The store's training and tips links (Reseller Settings). Only web addresses are ever linked.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    public function trainingLinks(): array
+    {
+        return collect($this->company()?->storefrontSetting?->reseller_training_links ?? [])
+            ->filter(fn ($link): bool => filled($link['title'] ?? null) && preg_match('#^https?://#i', (string) ($link['url'] ?? '')) === 1)
+            ->values()
+            ->all();
+    }
+
     public function announcement(): ?string
     {
         $setting = $this->company()?->storefrontSetting;
@@ -327,6 +457,7 @@ class Dashboard extends Page
             ['store-name', __('Name your store'), __('Your customers see this name, not ours.'), filled($reseller->reseller_store_name), MyStore::getUrl()],
             ['header', __('Set up your store header'), __('Your store name and logo, shown at the top of every page.'), $store['header'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['header']],
             ['footer', __('Set up your store footer'), __('A few lines about you, and your WhatsApp or phone, shown at the bottom of every page.'), $store['footer'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['footer']],
+            ['company-address', __('Add your company address'), __('Shown on your store\'s About us and Privacy policy pages.'), filled($reseller->reseller_company_address), MyStore::getUrl()],
             ['look', __('Add a banner and your colour'), __('A banner and welcome text above your products, in your own colour.'), $store['look'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['look']],
             ['products', __('Add products to your store'), __('Pick what you sell and set your prices.'), $reseller->resellerProducts()->where('is_active', true)->exists(), Products::getUrl()],
             ['payout-account', __('Add a payout account'), __('This is where your profit is sent when you withdraw.'), $reseller->resellerPayoutAccounts()->exists(), PayoutAccounts::getUrl()],
@@ -367,7 +498,7 @@ class Dashboard extends Page
     {
         $ownOrderIds = $this->reseller()->resellerOrders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
-            ->whereDate('order_date', '>=', now()->subDays(29)->toDateString())
+            ->whereDate('order_date', '>=', LocalTime::now()->subDays(29)->toDateString())
             ->select('orders.id');
 
         $totals = OrderItem::query()
@@ -407,6 +538,104 @@ class Dashboard extends Page
             ->all();
     }
 
+    /**
+     * What sold best across the whole store in the last 30 days, so a reseller knows what to put in theirs. Only
+     * products they can sell, in order of sales, and never how many: the store's sales volume is not theirs to see.
+     *
+     * @return list<array{name: string, image: ?string, inStore: bool, url: string}>
+     */
+    public function storeBestSellers(): array
+    {
+        $reseller = $this->reseller();
+        $company = $this->company();
+
+        if (! $company || ! $reseller->isApprovedReseller()) {
+            return [];
+        }
+
+        // The same ranking for every reseller of the company, so it is added up once in a while, not on every visit.
+        $ranked = Cache::remember('reseller-store-best-sellers:'.$company->getKey(), now()->addMinutes(30), fn (): array => OrderItem::query()
+            ->whereIn('order_id', Order::query()
+                ->where('orders.company_id', $company->getKey())
+                ->whereIn('status', Order::ACCOUNTED_STATUSES)
+                ->whereDate('order_date', '>=', LocalTime::now()->subDays(29)->toDateString())
+                ->select('orders.id'))
+            ->selectRaw('product_id, SUM(quantity) as pieces')
+            ->groupBy('product_id')
+            ->orderByDesc('pieces')
+            ->orderBy('product_id')
+            ->limit(40)
+            ->pluck('product_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->all());
+
+        if ($ranked === []) {
+            return [];
+        }
+
+        $rate = ResellerBuyingRate::for($reseller);
+        // The same products the Products page offers, so none leads to an empty search.
+        $products = Product::query()
+            ->where('company_id', $company->getKey())
+            ->whereIn('id', $ranked)
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
+            ->with('variants')
+            ->get()
+            ->keyBy(fn (Product $product): int => (int) $product->getKey());
+        $mine = $reseller->resellerProducts()->where('is_active', true)->pluck('product_id')->map(fn ($id): int => (int) $id)->all();
+
+        return collect($ranked)
+            ->map(fn (int $id): ?Product => $products->get($id))
+            ->filter(fn (?Product $product): bool => $product !== null && ($product->has_variants
+                ? $product->variants->where('is_active', true)->contains(fn ($variant): bool => $variant->setRelation('product', $product)->resellerCost($rate) !== null)
+                : ResellerPricing::basePrice($product, $rate) !== null))
+            ->take(6)
+            ->map(fn (Product $product): array => [
+                'name' => $product->name,
+                'image' => CompanyMedia::filamentPublicUrl($product->image ?: Arr::first($product->gallery_images ?? []), $product),
+                'inStore' => in_array((int) $product->getKey(), $mine, true),
+                'url' => Products::getUrl(['search' => $product->sku ?: $product->name]),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Products the reseller has in their store that a buyer cannot order right now because the stock ran out.
+     *
+     * @return list<string> their names
+     */
+    public function soldOutInStore(): array
+    {
+        $reseller = $this->reseller();
+        $company = $this->company();
+
+        if (! $company || ! $reseller->isApprovedReseller()) {
+            return [];
+        }
+
+        $mine = $reseller->resellerProducts()->where('is_active', true)->pluck('product_id');
+
+        if ($mine->isEmpty()) {
+            return [];
+        }
+
+        $products = fn () => Product::query()
+            ->where('company_id', $company->getKey())
+            ->whereIn('id', $mine)
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE);
+
+        return $products()
+            ->whereNotIn('id', $products()->availableToBuy()->select('products.id'))
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+    }
+
     public function hasStoreSlug(): bool
     {
         return filled($this->reseller()->reseller_slug);
@@ -418,6 +647,32 @@ class Dashboard extends Page
     }
 
     /** The store link as a QR code, for printing on a card or showing a walk-in customer. */
+    /**
+     * The team leader program on the home page: a leader's figures, or how far the reseller is from applying.
+     * Null while the program is not theirs to see.
+     *
+     * @return array{leads: bool, members: int, earned: float, pending: float, held: float, delivered: int, required: int}|null
+     */
+    public function teamCard(): ?array
+    {
+        if (! ReferralTeam::canAccess()) {
+            return null;
+        }
+
+        $reseller = $this->reseller();
+        $leads = $reseller->hasLeaderRate();
+        $leaders = app(ResellerTeamLeaderService::class);
+        $money = $leads ? app(ResellerTeamService::class)->balances($reseller) : ['pending' => 0.0, 'earned' => 0.0, 'held' => 0.0];
+
+        return [
+            'leads' => $leads,
+            'members' => $leads ? app(ResellerTeamOverviewService::class)->members($reseller)->where('reseller_status', 'approved')->count() : 0,
+            ...$money,
+            'delivered' => $leads ? 0 : $leaders->delivered($reseller),
+            'required' => $leads ? 0 : $leaders->required($reseller),
+        ];
+    }
+
     public function storeQrCode(): ?string
     {
         $url = $this->storeUrl();

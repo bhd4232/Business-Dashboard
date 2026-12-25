@@ -14,6 +14,9 @@
     @endphp
 
     @if ($reseller->reseller_status === 'pending')
+        @php
+            $support = $this->supportLinks();
+        @endphp
         <x-filament::section>
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-clock" class="h-10 w-10 text-warning-500" />
@@ -22,16 +25,54 @@
                 <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">
                     {{ __('We will let you know once it is approved. This usually does not take long.') }}
                 </p>
+                @if ($support['guide_url'] || $support['whatsapp_url'] || $support['tel_url'])
+                    <div class="mt-2 flex flex-wrap justify-center gap-2" data-pending-support-links>
+                        @if ($support['guide_url'])
+                            <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-m-book-open" :href="$support['guide_url']" target="_blank" rel="noopener">
+                                {{ __('Read the rules') }}
+                            </x-filament::button>
+                        @endif
+                        @if ($support['whatsapp_url'])
+                            <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" :href="$support['whatsapp_url']" target="_blank" rel="noopener">
+                                {{ __('WhatsApp') }}
+                            </x-filament::button>
+                        @endif
+                        @if ($support['tel_url'])
+                            <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-m-phone" :href="$support['tel_url']">
+                                {{ __('Call support') }}
+                            </x-filament::button>
+                        @endif
+                    </div>
+                @endif
             </div>
         </x-filament::section>
     @elseif ($reseller->reseller_status === 'rejected')
+        @php
+            $support = $this->supportLinks();
+        @endphp
         <x-filament::section>
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-x-circle" class="h-10 w-10 text-danger-500" />
                 <h2 class="text-lg font-semibold">{{ __('Your application was not approved') }}</h2>
-                @if ($reseller->reseller_note)
-                    <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">{{ $reseller->reseller_note }}</p>
+                @if ($reseller->reseller_rejection_reason)
+                    <div class="max-w-md text-sm" data-rejection-reason>
+                        <p class="font-semibold">{{ __('Reason') }}</p>
+                        <p class="whitespace-pre-line text-gray-500 dark:text-gray-400">{{ $reseller->reseller_rejection_reason }}</p>
+                    </div>
                 @endif
+                <div class="mt-2 flex flex-wrap justify-center gap-2" data-rejected-support-links>
+                    {{ $this->reapplyAction }}
+                    @if ($support['whatsapp_url'])
+                        <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" :href="$support['whatsapp_url']" target="_blank" rel="noopener">
+                            {{ __('WhatsApp') }}
+                        </x-filament::button>
+                    @endif
+                    @if ($support['tel_url'])
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-m-phone" :href="$support['tel_url']">
+                            {{ __('Call support') }}
+                        </x-filament::button>
+                    @endif
+                </div>
             </div>
         </x-filament::section>
     @else
@@ -43,8 +84,10 @@
             $firstSteps = $this->firstSteps();
             $stepsDone = collect($firstSteps)->where('done', true)->count();
             $bestSellers = $this->bestSellers();
+            $storeBestSellers = $this->storeBestSellers();
             $storeUrl = $this->storeUrl();
             $storeQr = $this->storeQrCode();
+            $storeSetUp = $this->storeIsSetUp();
             // Whole class names, so Tailwind's scanner finds them.
             $tones = [
                 'primary' => 'bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400',
@@ -95,6 +138,20 @@
                 </div>
             @endif
 
+            {{-- Products in their store that ran out: buyers cannot order them now --}}
+            @php
+                $soldOut = $this->soldOutInStore();
+            @endphp
+            @if ($soldOut !== [])
+                <aside class="flex items-start gap-3 rounded-xl bg-warning-50 p-4 text-sm text-warning-900 ring-1 ring-warning-600/20 dark:bg-warning-500/10 dark:text-warning-100 dark:ring-warning-400/20" data-reseller-sold-out>
+                    <x-filament::icon icon="heroicon-o-archive-box-x-mark" class="mt-0.5 h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
+                    <div class="min-w-0 flex-1">
+                        <p class="flex items-center gap-1.5 font-semibold">{{ __('Out of stock in your store') }} <x-info-tip :text="__('Buyers cannot order these now. They come back by themselves when stock arrives.')" /></p>
+                        <p class="break-words">{{ implode(', ', array_slice($soldOut, 0, 5)) }}@if (count($soldOut) > 5), {{ __(':count more', ['count' => count($soldOut) - 5]) }}@endif</p>
+                    </div>
+                </aside>
+            @endif
+
             {{-- The first things to set up, until all are done --}}
             @if ($stepsDone < count($firstSteps))
                 <x-filament::section :heading="__('Get started')" :description="__(':done of :total steps done', ['done' => $stepsDone, 'total' => count($firstSteps)])" data-reseller-first-steps>
@@ -130,6 +187,7 @@
                 'balances' => $this->balances(),
                 'kpis' => $this->kpis(),
                 'waiting' => $this->waitingForDeliveryCount(),
+                'pendingOrders' => $this->pendingOrdersCount(),
                 'currency' => $currency,
             ])
 
@@ -163,33 +221,35 @@
                                     default => 'gray',
                                 };
                             @endphp
-                            <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                                @if ($summary['image'])
-                                    <img src="{{ $summary['image'] }}" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-gray-950/10 dark:ring-white/10" loading="lazy">
-                                @else
-                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones['gray'] }}">
-                                        <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5" />
-                                    </span>
-                                @endif
+                            <li class="py-1 first:pt-0 last:pb-0">
+                                <a href="{{ Orders::getUrl(['search' => $order->order_number]) }}" class="flex items-center gap-3 rounded-xl px-2 py-2 -mx-2 transition hover:bg-gray-50 dark:hover:bg-white/5" data-recent-order="{{ $order->order_number }}">
+                                    @if ($summary['image'])
+                                        <img src="{{ $summary['image'] }}" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-gray-950/10 dark:ring-white/10" loading="lazy">
+                                    @else
+                                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones['gray'] }}">
+                                            <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5" />
+                                        </span>
+                                    @endif
 
-                                <div class="min-w-0 flex-1">
-                                    <div class="truncate text-sm font-semibold">
-                                        {{ $summary['name'] }}
-                                        @if ($summary['more'] > 0)
-                                            <span class="font-normal text-gray-500 dark:text-gray-400">+{{ $summary['more'] }}</span>
-                                        @endif
+                                    <div class="min-w-0 flex-1">
+                                        <div class="truncate text-sm font-semibold">
+                                            {{ $summary['name'] }}
+                                            @if ($summary['more'] > 0)
+                                                <span class="font-normal text-gray-500 dark:text-gray-400">+{{ $summary['more'] }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $order->order_number }} · {{ $order->order_date?->localFormat('d M Y') }}
+                                        </div>
                                     </div>
-                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $order->order_number }} · {{ $order->order_date?->localFormat('d M Y') }}
-                                    </div>
-                                </div>
 
-                                <div class="flex shrink-0 flex-col items-end gap-1">
-                                    <span class="text-sm font-semibold">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span>
-                                    <x-filament::badge :color="$stageColor" size="sm">
-                                        {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$order->status] ?? $order->status) }}
-                                    </x-filament::badge>
-                                </div>
+                                    <div class="flex shrink-0 flex-col items-end gap-1">
+                                        <span class="text-sm font-semibold">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span>
+                                        <x-filament::badge :color="$stageColor" size="sm">
+                                            {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$order->status] ?? $order->status) }}
+                                        </x-filament::badge>
+                                    </div>
+                                </a>
                             </li>
                         @endforeach
                     </ul>
@@ -237,6 +297,36 @@
                 </x-filament::section>
             </div>
 
+            {{-- The team leader program: the leader's figures, or how far they are from applying --}}
+            @if ($team = $this->teamCard())
+                <x-filament::section :heading="$team['leads'] ? __('Referral team') : \App\Support\InfoTip::heading(__('Become a team leader'), __('A team leader brings new resellers in and gets a share when their orders are delivered. You need enough delivered orders of your own, then you read the rules and apply; the store decides.'))" data-reseller-team-card>
+                    <x-slot name="afterHeader">
+                        <a href="{{ \App\Filament\Reseller\Pages\ReferralTeam::getUrl() }}" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View details') }}</a>
+                    </x-slot>
+
+                    @if ($team['leads'])
+                        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            @foreach (array_filter([
+                                [__('Members'), \App\Support\BanglaDigits::number($team['members'])],
+                                [__('My share, ready'), MoneyFormatter::screenCurrency($team['earned'], $currency)],
+                                [__('My share, waiting'), MoneyFormatter::screenCurrency($team['pending'], $currency)],
+                                $team['held'] > 0 ? [__('On hold'), MoneyFormatter::screenCurrency($team['held'], $currency)] : null,
+                            ]) as [$label, $value])
+                                <div class="rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ $label }}</dt>
+                                    <dd class="font-semibold tabular-nums">{{ $value }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @else
+                        <div class="flex items-center justify-between gap-3 text-sm">
+                            <span>{{ __('Your delivered orders') }}</span>
+                            <b class="tabular-nums">{{ \App\Support\BanglaDigits::number($team['delivered']) }} / {{ \App\Support\BanglaDigits::number($team['required']) }}</b>
+                        </div>
+                    @endif
+                </x-filament::section>
+            @endif
+
             {{-- What sold the most in the last 30 days --}}
             @if ($bestSellers !== [])
                 {{-- info-tip:keep (caption of the best-sellers list: states what the numbers are) --}}
@@ -259,6 +349,52 @@
                             </li>
                         @endforeach
                     </ol>
+                </x-filament::section>
+            @endif
+
+            {{-- What sells best across the store: ideas for the reseller's own --}}
+            @if ($storeBestSellers !== [])
+                <x-filament::section :heading="\App\Support\InfoTip::heading(__('Popular in the store'), __('What sold best across the store in the last 30 days. Only products you can sell are listed.'))" data-reseller-store-best-sellers>
+                    <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($storeBestSellers as $index => $seller)
+                            <li>
+                                <a href="{{ $seller['url'] }}" class="flex items-center gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:bg-gray-50 dark:ring-white/10 dark:hover:bg-white/5">
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-500/10 dark:text-primary-400">{{ $index + 1 }}</span>
+                                    @if ($seller['image'])
+                                        <img src="{{ $seller['image'] }}" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-gray-950/10 dark:ring-white/10" loading="lazy">
+                                    @else
+                                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones['gray'] }}">
+                                            <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5" />
+                                        </span>
+                                    @endif
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-semibold">{{ $seller['name'] }}</span>
+                                        <span @class(['block text-xs', 'text-success-700 dark:text-success-400' => $seller['inStore'], 'text-primary-700 dark:text-primary-400' => ! $seller['inStore']])>{{ $seller['inStore'] ? __('In my store') : __('Add to my store') }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ol>
+                </x-filament::section>
+            @endif
+
+            {{-- The store's training videos and guides for resellers (Reseller Settings → Training and tips) --}}
+            @php
+                $trainingLinks = $this->trainingLinks();
+            @endphp
+            @if ($trainingLinks !== [])
+                <x-filament::section :heading="__('Training and tips')" data-reseller-training>
+                    <ul class="grid gap-2 sm:grid-cols-2">
+                        @foreach ($trainingLinks as $link)
+                            <li>
+                                <a href="{{ $link['url'] }}" target="_blank" rel="noopener noreferrer" class="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ring-1 ring-gray-950/5 transition hover:bg-gray-50 dark:ring-white/10 dark:hover:bg-white/5">
+                                    <x-filament::icon icon="heroicon-o-academic-cap" class="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" />
+                                    <span class="min-w-0 flex-1 break-words">{{ $link['title'] }}</span>
+                                    <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4 shrink-0 text-gray-400" />
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
                 </x-filament::section>
             @endif
 
@@ -288,7 +424,12 @@
                                 <button
                                     type="button"
                                     class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 shadow-sm ring-1 ring-gray-950/10 transition hover:bg-gray-50 dark:bg-white/10 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/20"
-                                    x-on:click="{{ ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
+                                    @if ($storeSetUp)
+                                        x-on:click="{{ ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
+                                    @else
+                                        wire:click="warnStoreNotSetUp"
+                                        data-store-not-set-up
+                                    @endif
                                 >
                                     <x-filament::icon icon="heroicon-m-clipboard-document" class="h-4 w-4" />
                                     {{ __('Copy link') }}
@@ -296,19 +437,32 @@
                             </div>
 
                             <div class="flex flex-wrap gap-2">
-                                <x-filament::button tag="a" size="sm" icon="heroicon-m-arrow-top-right-on-square" :href="$storeUrl" target="_blank" rel="noopener">
-                                    {{ __('Visit store') }}
-                                </x-filament::button>
-                                <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" href="https://wa.me/?text={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
-                                    {{ __('Share on WhatsApp') }}
-                                </x-filament::button>
-                                <x-filament::button tag="a" size="sm" color="info" icon="heroicon-m-user-group" href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
-                                    {{ __('Share on Facebook') }}
-                                </x-filament::button>
+                                @if ($storeSetUp)
+                                    <x-filament::button tag="a" size="sm" icon="heroicon-m-arrow-top-right-on-square" :href="$storeUrl" target="_blank" rel="noopener">
+                                        {{ __('Visit store') }}
+                                    </x-filament::button>
+                                    <x-filament::button tag="a" size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" href="https://wa.me/?text={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
+                                        {{ __('Share on WhatsApp') }}
+                                    </x-filament::button>
+                                    <x-filament::button tag="a" size="sm" color="info" icon="heroicon-m-user-group" href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($storeUrl) }}" target="_blank" rel="noopener">
+                                        {{ __('Share on Facebook') }}
+                                    </x-filament::button>
+                                @else
+                                    {{-- The minimum store setup is not done: every button only warns (owner request 2026-12-10). --}}
+                                    <x-filament::button size="sm" icon="heroicon-m-arrow-top-right-on-square" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                        {{ __('Visit store') }}
+                                    </x-filament::button>
+                                    <x-filament::button size="sm" color="success" icon="heroicon-m-chat-bubble-left-ellipsis" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                        {{ __('Share on WhatsApp') }}
+                                    </x-filament::button>
+                                    <x-filament::button size="sm" color="info" icon="heroicon-m-user-group" wire:click="warnStoreNotSetUp" data-store-not-set-up>
+                                        {{ __('Share on Facebook') }}
+                                    </x-filament::button>
+                                @endif
                             </div>
                         </div>
 
-                        @if ($storeQr)
+                        @if ($storeQr && $storeSetUp)
                             <div class="flex shrink-0 items-center gap-3 md:flex-col md:gap-2">
                                 <img src="{{ $storeQr }}" alt="{{ __('QR code of your store link') }}" class="h-28 w-28 rounded-2xl bg-white p-2 ring-1 ring-gray-950/10" width="112" height="112">
                                 <p class="max-w-28 text-center text-xs text-gray-500 dark:text-gray-400">{{ __('Scan to open your store') }}</p>

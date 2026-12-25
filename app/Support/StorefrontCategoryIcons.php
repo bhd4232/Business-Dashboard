@@ -59,6 +59,7 @@ final class StorefrontCategoryIcons
             ->all();
     }
 
+    /** A Heroicon the ERP can draw (the Blade storefront and the admin use only these), else null. */
     public static function normalize(?string $icon): ?string
     {
         $icon = self::LEGACY_ICONS[(string) $icon] ?? $icon;
@@ -66,10 +67,28 @@ final class StorefrontCategoryIcons
         return array_key_exists((string) $icon, self::options()) ? (string) $icon : null;
     }
 
+    /**
+     * What a category may store as its icon: a Heroicon, or the name of one of the Next.js website's own icons,
+     * `sf-<name>` such as `sf-wind` (ZamZam Gadget site, 2026-12-18). The ERP has no picture for a website icon: the
+     * website draws it, and the Blade storefront shows its default tag icon instead.
+     */
+    public static function normalizeStored(?string $icon): ?string
+    {
+        return self::normalize($icon) ?? self::websiteIcon($icon);
+    }
+
+    /** The website icon name (`sf-` + lower-case letters, digits, dots and hyphens), or null. */
+    public static function websiteIcon(?string $icon): ?string
+    {
+        $icon = strtolower(trim((string) $icon));
+
+        return preg_match('/^sf-[a-z0-9][a-z0-9.-]{0,58}$/', $icon) === 1 ? $icon : null;
+    }
+
     public static function label(?string $icon): ?string
     {
-        $icon = self::normalize($icon);
+        $heroicon = self::normalize($icon);
 
-        return $icon ? self::options()[$icon] : null;
+        return $heroicon ? self::options()[$heroicon] : self::websiteIcon($icon);
     }
 }

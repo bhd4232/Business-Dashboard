@@ -203,7 +203,7 @@ class SalesFollowUpService
             return $at;
         }
 
-        $local = $at->copy()->setTimezone($company?->timezone ?: config('app.timezone'));
+        $local = $at->copy()->setTimezone(\App\Support\LocalTime::zone());
         $hour = $local->hour;
         $quiet = $start < $end ? ($hour >= $start && $hour < $end) : ($hour >= $start || $hour < $end);
         if (! $quiet) {

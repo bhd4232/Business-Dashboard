@@ -99,7 +99,17 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // One timezone for the whole app (owner rule 2026-12-17): every time is stored, worked out and shown in it, never
+    // UTC on one screen and local time on another. Bangladesh time by default; another install (e.g. for the China
+    // office) sets APP_TIMEZONE. It must be a zone without summer time (the database session uses its fixed offset,
+    // config/database.php). Changing it on a running install needs the stored times moved (see the 2026-12-17
+    // migration move_stored_times_to_the_app_timezone), never only this value.
+    'timezone' => env('APP_TIMEZONE', 'Asia/Dhaka'),
+
+    // How dates and times are shown everywhere (local style, day first; never the US "Dec 17, 2026" or ISO
+    // "2026-12-17" on a screen). PHP date() letters. App\Support\LocalTime and Filament's defaults read these.
+    'date_format' => env('APP_DATE_FORMAT', 'd M Y'),
+    'time_format' => env('APP_TIME_FORMAT', 'h:i A'),
 
     // Optional: when set, /install needs ?token=<this value> (audit SEC-13).
     'install_token' => env('INSTALL_TOKEN'),

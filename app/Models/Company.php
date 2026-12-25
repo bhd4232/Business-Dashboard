@@ -116,7 +116,8 @@ class Company extends Model
 
             $company->slug = $company->slug ?: Str::slug($company->name);
             $company->currency = $company->currency ?: 'BDT';
-            $company->timezone = $company->timezone ?: config('app.timezone', 'Asia/Dhaka');
+            // Always the app's one timezone (owner rule 2026-12-17): times never follow a company's own setting.
+            $company->timezone = \App\Support\LocalTime::zone();
             $company->invoice_prefix = static::normalizeInvoicePrefix($company->invoice_prefix, $company->name);
             $company->domain = static::normalizeDomain($company->domain);
             $company->reseller_portal_domain = static::normalizeDomain($company->reseller_portal_domain);
@@ -597,7 +598,7 @@ class Company extends Model
             ->withoutTrashed()
             ->where('reseller_custom_domain', $host)
             ->whereNotNull('reseller_custom_domain_verified_at')
-            ->where('reseller_status', 'approved')
+            ->openStores()
             ->first();
 
         if (! $reseller) {

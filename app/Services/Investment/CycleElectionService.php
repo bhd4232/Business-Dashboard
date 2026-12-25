@@ -34,6 +34,10 @@ class CycleElectionService
             throw new RuntimeException('This payout already has a recorded election.');
         }
 
+        if (in_array($election, InvestorCycleElection::KEEP_ELECTIONS, true)) {
+            return $this->recordKeep($payout, $election, $reinvestAmount, $recordedByUserId);
+        }
+
         if ($election !== 'withdraw' && ($batch = app(PayoutCompletionService::class)->liveBatchItem($payout)?->batch)) {
             throw new RuntimeException(__('This payout is in :batch. Take it out of the batch before recording a reinvest.', ['batch' => $batch->label()]));
         }
@@ -90,6 +94,74 @@ class CycleElectionService
                 'reinvestment_member_id' => $reinvestmentMemberId,
                 'recorded_by' => $recordedByUserId,
             ]);
+        });
+    }
+
+    /**
+     * The investor keeps (all or part of) the profit in their own group (owner,
+     * 2026-12-15). Nothing new is created: the kept amount joins the member's
+     * capital, so it is in the next project's amount and keeps growing with it.
+     * If the next project has already started, its copy of the member grows now.
+     * The kept part is not paid out (`SettlementPayout::payableAmount()`).
+     */
+    private function recordKeep(SettlementPayout $payout, string $election, ?float $amount, int $recordedByUserId): InvestorCycleElection
+    {
+        if ($payout->payment_status !== 'pending') {
+            throw new RuntimeException(__('This payout is already paid or already has a choice recorded.'));
+        }
+
+        if ($batch = app(PayoutCompletionService::class)->liveBatchItem($payout)?->batch) {
+            throw new RuntimeException(__('This payout is in :batch. Take it out of the batch before recording a reinvest.', ['batch' => $batch->label()]));
+        }
+
+        $project = $payout->settlement?->project;
+        $group = $project?->group;
+
+        if (! $project || ! $group || ! $group->isRunning()) {
+            throw new RuntimeException(__('Profit can be kept only in a running group.'));
+        }
+
+        $totalPayout = (float) $payout->profit_share_amount;
+        $amount = $election === 'keep' ? $totalPayout : round((float) $amount, 2);
+
+        if ($amount <= 0 || $amount > $totalPayout) {
+            throw new RuntimeException(__('The amount kept cannot be more than the profit of the payout.'));
+        }
+
+        // The member whose deposit carries this investor's money in the project (the largest, when there are several).
+        $row = Investment::query()
+            ->where('project_id', $project->getKey())
+            ->where('investor_id', $payout->investor_id)
+            ->whereNotNull('group_member_id')
+            ->orderByDesc('amount')
+            ->first();
+
+        if (! $row) {
+            throw new RuntimeException(__('This investor has no member deposit in the group.'));
+        }
+
+        return DB::transaction(function () use ($payout, $election, $amount, $project, $group, $row, $recordedByUserId): InvestorCycleElection {
+            $recorded = InvestorCycleElection::query()->create([
+                'company_id' => $payout->company_id,
+                'settlement_payout_id' => $payout->id,
+                'election' => $election,
+                'reinvest_amount' => $amount,
+                'next_group_id' => $group->getKey(),
+                'reinvestment_member_id' => $row->group_member_id,
+                'recorded_by' => $recordedByUserId,
+            ]);
+
+            // The next project may have started before the profit was settled: its copy grows now.
+            $next = $group->projects()
+                ->where('sequence_in_group', '>', (int) $project->sequence_in_group)
+                ->orderBy('sequence_in_group')->first();
+
+            if ($next && in_array($next->status, ['open', 'running'], true) && ! $next->settlement()->exists()) {
+                $copy = Investment::query()->where('project_id', $next->getKey())->where('group_member_id', $row->group_member_id)->first();
+                $copy?->update(['amount' => round((float) $copy->amount + $amount, 2)]);
+            }
+
+            return $recorded;
         });
     }
 }

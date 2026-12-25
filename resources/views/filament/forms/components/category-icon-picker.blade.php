@@ -6,6 +6,8 @@
     $modalId = $id . '-browser';
     $selectedIcon = \App\Support\StorefrontCategoryIcons::normalize($getState());
     $selectedLabel = \App\Support\StorefrontCategoryIcons::label($selectedIcon);
+    // A Next.js website icon (sf-wind …): the ERP has no picture for it, only its name (2026-12-18).
+    $websiteIcon = $selectedIcon ? null : \App\Support\StorefrontCategoryIcons::websiteIcon($getState());
 @endphp
 
 <x-dynamic-component
@@ -16,6 +18,21 @@
         x-data="{
             state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
             pendingIcon: null,
+            websiteIcon: '',
+            websiteIconInvalid: false,
+            useWebsiteIcon() {
+                const name = (this.websiteIcon || '').trim().toLowerCase()
+
+                if (! /^sf-[a-z0-9][a-z0-9.-]{0,58}$/.test(name)) {
+                    this.websiteIconInvalid = true
+
+                    return
+                }
+
+                this.websiteIconInvalid = false
+                this.state = name
+                this.$dispatch('close-modal', { id: @js($modalId) })
+            },
             openPicker() {
                 this.pendingIcon = this.state
                 this.$dispatch('zz-reset-category-icon-search', { id: @js($modalId) })
@@ -96,6 +113,40 @@
                         </x-filament::button>
                     </div>
 
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center" data-zz-category-website-icon>
+                        <x-filament::input.wrapper
+                            prefix-icon="heroicon-o-globe-alt"
+                            class="flex-1"
+                            x-bind:class="websiteIconInvalid ? 'ring-2 ring-danger-500' : ''"
+                        >
+                            <x-filament::input
+                                type="text"
+                                x-model="websiteIcon"
+                                x-on:keydown.enter.prevent="useWebsiteIcon()"
+                                placeholder="{{ __('Or type a website icon name, for example sf-wind') }}"
+                                autocomplete="off"
+                                spellcheck="false"
+                                data-zz-category-website-icon-input
+                            />
+                        </x-filament::input.wrapper>
+
+                        <x-filament::button
+                            type="button"
+                            color="gray"
+                            outlined
+                            icon="heroicon-o-check"
+                            x-on:click="useWebsiteIcon()"
+                            data-zz-category-website-icon-use
+                        >
+                            {{ __('Use this website icon') }}
+                        </x-filament::button>
+                    </div>
+
+                    {{-- info-tip:keep (validation error shown only after a wrong name) --}}
+                    <p x-show="websiteIconInvalid" x-cloak class="text-sm text-danger-600" data-zz-category-website-icon-error>
+                        {{ __('A website icon name starts with sf- and uses lower-case English letters, numbers, dots and hyphens.') }}
+                    </p>
+
                     <div
                         class="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
                         role="listbox"
@@ -161,6 +212,10 @@
                     :icon="$selectedIcon"
                 >
                     {{ $selectedLabel }}
+                </x-filament::badge>
+            @elseif ($websiteIcon)
+                <x-filament::badge color="info" icon="heroicon-o-globe-alt" data-zz-category-website-icon-selected>
+                    {{ __('Website icon: :name', ['name' => $websiteIcon]) }}
                 </x-filament::badge>
             @else
                 <x-filament::badge color="gray" icon="heroicon-o-tag">

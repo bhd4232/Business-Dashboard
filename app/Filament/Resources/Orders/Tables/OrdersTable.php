@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Tables;
 
 use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\Actions\CourierBookingFeedback;
+use App\Filament\Resources\Orders\Actions\PayFromResellerBalanceAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Support\OrderListData;
 use App\Livewire\OrderTrashTable;
@@ -409,6 +410,7 @@ class OrdersTable
                         ->action(function (Action $action, Order $record): void {
                             CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_RETURNED, 'Marked returned from order list.'), __('Marked returned'));
                         }),
+                    PayFromResellerBalanceAction::make(),
                     Action::make('print')
                         ->label(__('Print'))
                         ->icon('heroicon-o-printer')
@@ -505,7 +507,8 @@ class OrdersTable
                         // A returned or refunded order is never trashed (OrderResource::canDelete()); it is skipped and reported.
                         ->authorizeIndividualRecords(fn (Order $record): bool => OrderResource::canDelete($record))
                         ->modalHeading(__('Move selected orders to trash?'))
-                        ->modalDescription(__('The selected orders will leave the active order list and remain available in Trash until they are permanently deleted. Returned and refunded orders cannot be moved to trash.'))
+                        ->modalDescription(fn (): string => __('The selected orders will leave the active order list and remain available in Trash until they are permanently deleted. Returned and refunded orders cannot be moved to trash.')
+                            .(app(CompanyContext::class)->company()?->reseller_module_enabled ? ' '.__('An order paid from a reseller\'s balance is cancelled first, so the money goes back to the reseller.') : ''))
                         ->modalSubmitActionLabel(__('Move to trash'))
                         ->successNotificationTitle(__('Selected orders moved to trash')),
                 ]),
@@ -876,6 +879,13 @@ class OrdersTable
                 ->minValue(0)
                 // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($record)),
+            TextInput::make('total_lot')
+                ->label(__('Total lot'))
+                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
+                ->numeric()
+                ->integer()
+                ->minValue(1)
+                ->maxValue(100),
             Textarea::make('note')->label(__('Note'))
                 ->rows(2),
 
@@ -893,11 +903,6 @@ class OrdersTable
             TextInput::make('sf_item_description')
                 ->label(__('Item Description'))
                 ->maxLength(255)
-                ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
-            TextInput::make('sf_total_lot')
-                ->label(__('Total Lot'))
-                ->numeric()
-                ->minValue(1)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             Select::make('sf_delivery_type')
                 ->label(__('Delivery Type'))
@@ -990,6 +995,7 @@ class OrdersTable
             'recipient_address' => $data['recipient_address'] ?? null,
             'cod_amount' => $data['cod_amount'] ?? null,
             'note' => $data['note'] ?? null,
+            'total_lot' => $data['total_lot'] ?? null,
         ];
 
         return match ($provider->driver) {
@@ -998,7 +1004,6 @@ class OrdersTable
                 'alternative_phone' => $data['sf_alternative_phone'] ?? null,
                 'recipient_email' => $data['sf_recipient_email'] ?? null,
                 'item_description' => $data['sf_item_description'] ?? null,
-                'total_lot' => $data['sf_total_lot'] ?? null,
                 'delivery_type' => $data['sf_delivery_type'] ?? 0,
             ],
             CourierProvider::DRIVER_PATHAO => [
@@ -1008,13 +1013,14 @@ class OrdersTable
                 'recipient_zone' => $data['ph_recipient_zone'] ?? null,
                 'recipient_area' => $data['ph_recipient_area'] ?? null,
                 'delivery_type' => $data['ph_delivery_type'] ?? 48,
-                'item_weight' => $data['ph_item_weight'] ?? 0.5,
+                // Empty = each order's own weight (CourierService falls back to the order's products).
+                'item_weight' => filled($data['ph_item_weight'] ?? null) ? $data['ph_item_weight'] : null,
             ],
             CourierProvider::DRIVER_REDX => [
                 ...$common,
                 'delivery_area' => $data['rx_delivery_area'] ?? null,
                 'delivery_area_id' => $data['rx_delivery_area_id'] ?? null,
-                'parcel_weight' => $data['rx_parcel_weight'] ?? 500,
+                'parcel_weight' => filled($data['rx_parcel_weight'] ?? null) ? $data['rx_parcel_weight'] : null,
             ],
             CourierProvider::DRIVER_ECOURIER => [
                 ...$common,
@@ -1032,7 +1038,7 @@ class OrdersTable
     protected static function customerSubline(Order $record): ?HtmlString
     {
         $phone = $record->customer?->phone;
-        $address = $record->customer?->address;
+        $address = $record->deliveryAddress();
         $level = $record->latestFraudCheck?->risk_level;
         $highRisk = in_array($level, ['high', 'blacklisted'], true);
 

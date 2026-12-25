@@ -53,6 +53,7 @@ class OrderCost extends Model
     protected $fillable = [
         'company_id',
         'order_id',
+        'courier_booking_id',
         'cost_head',
         'amount',
         'note',
@@ -69,6 +70,22 @@ class OrderCost extends Model
             $cost->cost_head ??= self::HEAD_OTHER;
         });
 
+        // Staff typing (or removing) a courier delivery / COD cost by hand decides whether the automatic one from the
+        // courier booking counts: never both (CourierCostService).
+        $resyncCourierCosts = function (OrderCost $cost): void {
+            if ($cost->courier_booking_id !== null
+                || ! in_array($cost->cost_head, [self::HEAD_COURIER_DELIVERY, self::HEAD_COD], true)) {
+                return;
+            }
+
+            CourierBooking::withoutGlobalScopes()
+                ->where('order_id', $cost->order_id)
+                ->get()
+                ->each(fn (CourierBooking $booking) => app(\App\Services\CourierCostService::class)->sync($booking));
+        };
+        static::saved($resyncCourierCosts);
+        static::deleted($resyncCourierCosts);
+
         static::saving(function (OrderCost $cost): void {
             if ((float) $cost->amount < 0) {
                 throw ValidationException::withMessages([
@@ -76,6 +93,18 @@ class OrderCost extends Model
                 ]);
             }
         });
+    }
+
+    /** The courier booking this cost is kept up to date from (CourierCostService); null for a cost typed by staff. */
+    public function courierBooking(): BelongsTo
+    {
+        return $this->belongsTo(CourierBooking::class);
+    }
+
+    /** A cost the system keeps from a courier booking: staff do not edit or delete it by hand. */
+    public function isFromCourierBooking(): bool
+    {
+        return $this->courier_booking_id !== null;
     }
 
     public function order(): BelongsTo

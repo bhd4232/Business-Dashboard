@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ResellerNotificationService;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasTranslations;
 use App\Services\ProductTrashService;
@@ -43,11 +44,18 @@ class Product extends Model
 
     public const AVAILABILITY_ON_REQUEST = 'on_request';
 
+    /**
+     * Tasneem move, step 2a: the website keeps listing a machine it has none of, labelled "Out of stock", so a buyer can
+     * still ask for a quotation (with `auto` a product with no stock is not listed at all).
+     */
+    public const AVAILABILITY_OUT_OF_STOCK = 'out_of_stock';
+
     public const AVAILABILITY_MODES = [
         self::AVAILABILITY_AUTO => 'Follow the stock',
         self::AVAILABILITY_IN_STOCK => 'In stock',
         self::AVAILABILITY_INCOMING => 'Incoming',
         self::AVAILABILITY_ON_REQUEST => 'On request',
+        self::AVAILABILITY_OUT_OF_STOCK => 'Out of stock',
     ];
 
     /** Columns that change what a visitor sees on the website's product page; a change to one tells the website to refresh. */
@@ -156,6 +164,14 @@ class Product extends Model
             $product->slug = static::uniqueSlug($product);
         });
 
+        // A reseller who sells this product hears when what they pay for it changes.
+        static::updated(function (Product $product): void {
+            if ($product->wasChanged(['reseller_wholesale_rate', 'tier_prices'])
+                && (new static)->setRawAttributes($product->getRawOriginal())->resellerWholesaleRate() !== $product->resellerWholesaleRate()) {
+                app(ResellerNotificationService::class)->priceChanged($product);
+            }
+        });
+
         static::saved(function (Product $product): void {
             StorefrontListingCache::forgetCompany($product->company_id);
 
@@ -164,7 +180,7 @@ class Product extends Model
             // writes the derived total through a query-builder mass update,
             // which never fires this hook anyway) — StockMovement::booted()
             // is the single dispatch point for stock-driven webhooks.
-            if (! $product->suppressWebsiteWebhook && $product->wasChanged(['price', 'sale_price', ...self::WEBSITE_LISTING_FIELDS])) {
+            if (! $product->suppressWebsiteWebhook && $product->wasChanged(['price', 'sale_price', 'slug', ...self::WEBSITE_LISTING_FIELDS])) {
                 app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($product);
             }
         });
@@ -222,13 +238,14 @@ class Product extends Model
         return $this->hasMany(ProductDocument::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    /** The owner labelled the availability by hand (in stock / incoming / on request) instead of following the stock. */
+    /** The owner labelled the availability by hand (in stock / incoming / on request / out of stock) instead of following the stock. */
     public function hasManualAvailability(): bool
     {
         return in_array($this->availability_mode, [
             self::AVAILABILITY_IN_STOCK,
             self::AVAILABILITY_INCOMING,
             self::AVAILABILITY_ON_REQUEST,
+            self::AVAILABILITY_OUT_OF_STOCK,
         ], true);
     }
 
@@ -241,9 +258,14 @@ class Product extends Model
     /**
      * Products the Next.js website lists: those a visitor can buy now (see scopeAvailableToBuy) plus those the owner
      * labelled by hand, which stay listed with no stock. The Blade storefront and the resellers keep scopeAvailableToBuy.
+     * With $keepSoldOut (the site's "Show sold-out products as On request" setting) every product stays listed.
      */
-    public function scopeListedOnWebsite(Builder $query): Builder
+    public function scopeListedOnWebsite(Builder $query, bool $keepSoldOut = false): Builder
     {
+        if ($keepSoldOut) {
+            return $query;
+        }
+
         return $query->where(fn (Builder $inner) => $inner
             ->where('products.availability_mode', '!=', self::AVAILABILITY_AUTO)
             ->orWhere(fn (Builder $buyable) => $buyable->availableToBuy()));

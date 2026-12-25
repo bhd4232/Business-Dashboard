@@ -3,7 +3,7 @@
         <x-filament::section
             class="zz-connect-wa-card"
             icon="heroicon-o-key"
-            :heading="\App\Support\InfoTip::heading(__('Meta App Credentials'), __('One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly. In that app: set the webhook callback URL to :url, subscribe the fields messages, history, smb_app_state_sync, smb_message_echoes and account_update, and add this site under Facebook Login for Business → Settings.', ['url' => url('/webhooks/meta')]))"
+            :heading="\App\Support\InfoTip::heading(__('Meta App Credentials'), __('One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly.').' '.__('In that app, set the webhook callback URL to :url and add this site under Facebook Login for Business → Settings.', ['url' => url('/webhooks/meta')]))"
             compact
         >
             <div class="zz-connect-wa-fields">
@@ -75,7 +75,7 @@
         <x-filament::section
             class="zz-connect-wa-card zz-connect-wa-number-card"
             icon="heroicon-o-device-phone-mobile"
-            :heading="\App\Support\InfoTip::heading(__('Connect a Number'), __('Connects the number you already use in the WhatsApp Business app, through Meta: the phone app keeps working, and the Inbox gets the replies and up to 180 days of chats. Meta requires your Meta app to be approved as a Tech Provider or Solution Partner, and WhatsApp Business app 2.24.17 or newer. Connecting signs out linked devices, including a QR login in this ERP. Messages sent from here follow Meta\'s Cloud API pricing; messages sent from the phone stay free. If a number is greyed out in Meta\'s window, check on the phone that it is not already connected (Settings → Account → Business Platform).'))"
+            :heading="\App\Support\InfoTip::heading(__('Connect a Number'), __('Connects your existing WhatsApp Business App number the way WhatsApp Web connects a device — the phone app keeps working, and this Inbox gains the same replies plus up to ~180 days of synced history.').' '.__('Before connecting: Meta offers this only to a Tech Provider or Solution Partner app; the phone needs WhatsApp Business app 2.24.17 or newer; and the Meta app\'s WhatsApp Business Account webhooks must include messages, history, smb_app_state_sync and smb_message_echoes. Connecting unlinks WhatsApp Web and other linked devices; link them again afterwards.'))"
             compact
         >
             @if (! ($settings['ready'] ?? false))
@@ -90,15 +90,16 @@
                     class="zz-connect-wa-number"
                     x-data="{
                         ready: false,
-                        signup: null,
+                        _signupData: null,
+                        _signupEvent: null,
                         init() {
                             const start = () => {
                                 FB.init({ appId: @js($settings['app_id']), autoLogAppEvents: true, xfbml: true, version: @js($settings['graph_api_version']) });
                                 this.ready = true;
                             };
 
-                            // The panel is a single-page app: on a second visit the SDK
-                            // is already loaded and would not call fbAsyncInit again.
+                            // The panel is a single-page app: once the SDK is loaded
+                            // it does not call fbAsyncInit again.
                             if (window.FB) {
                                 start();
 
@@ -147,16 +148,18 @@
 
                             const data = payload.data ?? {};
 
-                            // A number already used in the WhatsApp Business app
-                            // finishes with its own event name.
+                            // A number already on the WhatsApp Business app finishes with
+                            // the last of these, which carries no phone_number_id.
                             if (['FINISH', 'FINISH_ONLY_WABA', 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'].includes(payload.event)) {
-                                this.signup = data;
+                                this._signupData = data;
+                                this._signupEvent = payload.event;
                             } else if (payload.event === 'CANCEL' || payload.event === 'ERROR') {
                                 $wire.reportSignupProblem(data.current_step ?? null, data.error_message ?? null, data.error_code ? String(data.error_code) : null, data.session_id ?? null);
                             }
                         },
                         launch() {
-                            this.signup = null;
+                            this._signupData = null;
+                            this._signupEvent = null;
 
                             FB.login((response) => {
                                 const code = response?.authResponse?.code;
@@ -166,23 +169,24 @@
                                 }
 
                                 // The popup's finish message can arrive just after
-                                // this callback; wait up to 10 seconds for it.
+                                // this callback; wait up to 5 seconds for it.
                                 let waited = 0;
                                 const submit = () => {
-                                    if (! this.signup && waited < 10000) {
+                                    if (! this._signupData && waited < 5000) {
                                         waited += 250;
                                         setTimeout(submit, 250);
 
                                         return;
                                     }
 
-                                    const data = this.signup ?? {};
+                                    const data = this._signupData ?? {};
 
                                     $wire.completeEmbeddedSignup(
                                         code,
                                         data.waba_id ?? data.messaging_account_ids?.[0] ?? '',
                                         data.phone_number_id ?? '',
                                         data.business_name ?? null,
+                                        this._signupEvent ?? null,
                                     );
                                 };
 

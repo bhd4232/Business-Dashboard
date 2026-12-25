@@ -232,6 +232,9 @@ class ProductStatsOverviewTest extends TestCase
     /** @return array<string, int|float> */
     protected function computeStats(): array
     {
+        // Cost figures (stock value, purchase cost) are shown to a Super Admin only by default.
+        $this->actingAs(\App\Models\User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+
         return collect((new ProductStatsOverview)->stats())
             ->mapWithKeys(fn (array $stat): array => [$stat['label'] => $stat['value']])
             ->all();

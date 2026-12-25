@@ -62,6 +62,25 @@ class ExternalCourierFraudService
     }
 
     /**
+     * Cache-only read for list screens (Phase 1 order list): returns the
+     * last checkByPhone() result for this number, or null when nothing is
+     * cached. Never calls a courier, so rendering a list can never drive
+     * merchant-panel logins.
+     */
+    public function cachedByPhone(string $phone, int $companyId): ?array
+    {
+        $normalizedPhone = $this->normalizePhone($phone);
+
+        if ($normalizedPhone === '') {
+            return null;
+        }
+
+        $cached = Cache::get("external-courier-fraud:{$companyId}:{$normalizedPhone}");
+
+        return is_array($cached) ? $cached : null;
+    }
+
+    /**
      * Which of the fraud-checkable couriers the company has an active,
      * credentialed provider for — lets the Fraud Checker page tell "not
      * configured" apart from "configured but returned no data".

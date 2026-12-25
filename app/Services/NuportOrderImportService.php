@@ -166,7 +166,7 @@ class NuportOrderImportService
         }
 
         $this->company = $company;
-        $this->timezone = $company->timezone ?: (string) config('app.timezone');
+        $this->timezone = \App\Support\LocalTime::zone();
         $this->customerCache = [];
         $this->createMissing = $createMissing;
         $this->openAsLive = $openAsLive;

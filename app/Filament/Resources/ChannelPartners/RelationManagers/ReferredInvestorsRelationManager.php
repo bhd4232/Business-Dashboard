@@ -3,15 +3,14 @@
 namespace App\Filament\Resources\ChannelPartners\RelationManagers;
 
 use App\Filament\Resources\Investors\InvestorResource;
-use App\Models\Investment;
 use App\Models\Investor;
+use App\Services\InvestorPortalService;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** Investors this channel partner brought in. Assigned from the investor side. */
@@ -37,11 +36,11 @@ class ReferredInvestorsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withSum(['investments as active_capital' => fn (Builder $investments) => $investments->where('status', Investment::STATUS_ACTIVE)], 'amount'))
             ->columns([
                 TextColumn::make('name')->label(__('Name'))->searchable(),
                 TextColumn::make('phone')->label(__('Phone')),
-                TextColumn::make('active_capital')->label(__('Active capital'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
+                // Group money once, not once per project: the portal's capital at work.
+                TextColumn::make('active_capital')->label(__('Active capital'))->state(fn (Investor $record): float => app(InvestorPortalService::class)->capitalAtWorkOf((int) $record->getKey()))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
                 ViewColumn::make('phone_card')
                     ->view('filament.channel-partners.relation-investor-card')
                     ->label('')

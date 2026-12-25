@@ -154,8 +154,10 @@ class CourierStatusFlowAuditTest extends TestCase
         $order = $this->confirmedOrder();
         $this->book($order);
 
-        $this->sendCallback($this->statusPayload($order, 'Delivered'), token: null)->assertUnauthorized();
-        $this->sendCallback($this->statusPayload($order, 'Delivered'), token: null)->assertUnauthorized();
+        // One body sent twice: the payload carries the current time, so building it twice could cross a second.
+        $delivered = $this->statusPayload($order, 'Delivered');
+        $this->sendCallback($delivered, token: null)->assertUnauthorized();
+        $this->sendCallback($delivered, token: null)->assertUnauthorized();
         $this->sendCallback($this->statusPayload($order, 'Pending'), token: 'wrong-token')->assertUnauthorized();
 
         $rejected = CourierWebhookLog::query()->where('status', 'rejected')->orderBy('id')->get();

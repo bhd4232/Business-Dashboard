@@ -59,6 +59,8 @@ class ProcessCourierWebhook implements ShouldQueue
             // What the courier itself called it, so a repeated callback with the same word adds nothing to the activity.
             $raw = collect([$payload['delivery_status'] ?? null, $payload['order_status'] ?? null, $payload['status'] ?? null])
                 ->first(fn ($value): bool => is_scalar($value) && (string) $value !== '');
+            // The courier's own charge for this parcel (Steadfast: `delivery_charge`), kept as the order's courier cost.
+            $service->recordCourierCharge($booking, $payload['delivery_charge'] ?? null);
             $service->updateStatus(
                 $booking,
                 $status,

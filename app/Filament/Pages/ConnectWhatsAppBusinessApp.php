@@ -91,45 +91,58 @@ class ConnectWhatsAppBusinessApp extends Page
     /**
      * Called from the page's JS once Meta's Embedded Signup popup finishes.
      * A normal same-origin Livewire call - CSRF-protected automatically, no
-     * separate webhook-style route needed. The Business App finish message can
-     * leave out the phone number ID; it is then read from the account.
+     * separate webhook-style route needed.
      */
-    public function completeEmbeddedSignup(string $code, string $wabaId, string $phoneNumberId = '', ?string $businessName = null): void
+    public function completeEmbeddedSignup(string $code, string $wabaId, string $phoneNumberId = '', ?string $businessName = null, ?string $event = null): void
     {
         $company = $this->company();
         abort_unless($company !== null, 404);
 
         $wabaId = trim($wabaId);
+        $phoneNumberId = trim($phoneNumberId);
+        $isBusinessApp = $event === EmbeddedSignupService::BUSINESS_APP_FINISH_EVENT;
 
-        // Meta's popup reports the account through a separate window message.
-        // When it never reaches the page nothing can be connected, so stop
+        // Meta's popup reports these through a separate window message. When
+        // it never reaches the page the code exchange cannot succeed, so stop
         // here with a clear reason instead of saving a channel with no IDs.
-        if ($code === '' || $wabaId === '') {
+        // A Business app onboarding sends no phone number ID: it is read from Meta.
+        if ($code === '' || $wabaId === '' || ($phoneNumberId === '' && ! $isBusinessApp)) {
             Notification::make()
                 ->title(__('Could not complete the connection'))
-                ->body(__('Meta did not send the WhatsApp Business Account ID back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app\'s App Domains.'))
+                ->body(__('Meta did not send the new WhatsApp account details back to this page. Finish every step in the Meta popup, then try again. If it keeps happening, allow pop-ups for this site and check that the ERP domain is in the Meta app\'s App Domains.'))
                 ->danger()
                 ->send();
 
             return;
         }
 
+        $signup = app(EmbeddedSignupService::class);
+
         try {
-            $result = app(EmbeddedSignupService::class)->complete($company, $code, $wabaId, $phoneNumberId, $businessName);
+            $channel = $signup->complete($company, $code, $wabaId, $phoneNumberId, $businessName, $isBusinessApp);
         } catch (MetaGraphException $exception) {
             Notification::make()->title(__('Could not complete the connection'))->danger()->body($exception->getMessage())->send();
 
             return;
         }
 
-        $numbers = collect($result['channels'])
-            ->map(fn (ConversationChannel $channel): string => (string) ($channel->businessAppSync()['display_phone_number'] ?? $channel->external_id))
-            ->implode(', ');
-
-        if ($result['problems'] !== []) {
+        // Any other finish is a number that was not on the Business app: nothing to sync.
+        if (! $isBusinessApp) {
             Notification::make()
-                ->title(__('Connected, but the sync did not start'))
-                ->body(e($numbers.': '.implode(' ', $result['problems']).' '.__('Press Request sync below within 24 hours of connecting.')))
+                ->title(__('WhatsApp Business App connected'))
+                ->body(__('Number linked (:id).', ['id' => $channel->external_id]))
+                ->success()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $signup->syncBusinessAppData($channel);
+        } catch (MetaGraphException $exception) {
+            Notification::make()
+                ->title(__('Number linked, but the history sync was not requested'))
+                ->body(e(__('Press Request sync under Connected numbers within 24 hours of connecting. After that, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Error: :error', ['error' => $exception->getMessage()])))
                 ->warning()
                 ->persistent()
                 ->send();
@@ -139,7 +152,7 @@ class ConnectWhatsAppBusinessApp extends Page
 
         Notification::make()
             ->title(__('WhatsApp Business App connected'))
-            ->body(e(__('Number linked (:id). Contacts and up to 180 days of chat history were requested from Meta and arrive over the next few minutes. Keep the WhatsApp Business app open on the phone.', ['id' => $numbers])))
+            ->body(__('Number linked (:id). Contacts and up to 180 days of chat history will sync in over the next few minutes.', ['id' => $channel->external_id]))
             ->success()
             ->send();
     }
@@ -150,10 +163,10 @@ class ConnectWhatsAppBusinessApp extends Page
         $channel = $this->businessAppChannels()->firstWhere('id', $channelId);
         abort_unless($channel instanceof ConversationChannel, 404);
 
-        $problems = app(EmbeddedSignupService::class)->requestSync($channel);
-
-        if ($problems !== []) {
-            Notification::make()->title(__('The sync did not start'))->body(e(implode(' ', $problems)))->danger()->persistent()->send();
+        try {
+            app(EmbeddedSignupService::class)->syncBusinessAppData($channel);
+        } catch (MetaGraphException $exception) {
+            Notification::make()->title(__('The sync did not start'))->body(e($exception->getMessage()))->danger()->persistent()->send();
 
             return;
         }
@@ -195,7 +208,7 @@ class ConnectWhatsAppBusinessApp extends Page
             ->send();
     }
 
-    /** @return Collection<int, ConversationChannel> numbers this company connected through Meta */
+    /** @return Collection<int, ConversationChannel> numbers already on the Business app that were connected here */
     protected function businessAppChannels(): Collection
     {
         $company = $this->company();
@@ -208,10 +221,12 @@ class ConnectWhatsAppBusinessApp extends Page
             ->where('company_id', $company->getKey())
             ->where('provider', 'whatsapp')
             ->where('connection_type', 'coexistence')
+            ->whereNotNull('business_app_sync')
             ->orderBy('id')
             ->get();
     }
 
+    /** @return array<string, mixed> */
     protected function getViewData(): array
     {
         return ['businessAppChannels' => $this->businessAppChannels()];

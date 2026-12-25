@@ -14,7 +14,7 @@ class AiRunService
     {
         return DB::transaction(function () use ($conversation, $source, $settings): CrmAiRun {
             Company::query()->whereKey($conversation->company_id)->lockForUpdate()->firstOrFail();
-            $today = now($conversation->company->timezone ?: 'UTC')->startOfDay()->utc();
+            $today = now(\App\Support\LocalTime::zone())->startOfDay();
             $allRuns = CrmAiRun::query()->where('company_id', $conversation->company_id)->where('created_at', '>=', $today)->whereNotIn('status', ['budget_blocked', 'skipped']);
             // Agent Desk test chats cost money but do not use up the daily run limit.
             $runs = (clone $allRuns)->where('is_test', false);

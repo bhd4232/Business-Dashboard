@@ -20,6 +20,12 @@ class FraudChecker extends Page
     use ChecksCourierFraud;
     use ForApprovedResellers;
 
+    /** Phase 3: staff may handle orders/customers for their owner. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        return static::canAccessAsStaff();
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
     protected static ?int $navigationSort = 4;

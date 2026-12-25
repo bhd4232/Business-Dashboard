@@ -23,6 +23,7 @@ use App\Models\CustomerPayment;
 use App\Models\DocumentationArticle;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\FormLead;
 use App\Models\Investment;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
@@ -50,6 +51,7 @@ use App\Models\Product;
 use App\Models\ProjectCostItem;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectReport;
+use App\Models\ProjectUpdate;
 use App\Models\ProjectSettlement;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -57,7 +59,14 @@ use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
+use App\Models\StaffSheet;
 use App\Models\StockMovement;
+use App\Models\StorefrontBlogComment;
+use App\Models\StorefrontBlogSubscriber;
+use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPortalRequest;
+use App\Models\StorefrontRedirect;
+use App\Models\StorefrontTeamMember;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\Supplier;
@@ -112,6 +121,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Every time bound into a query is written in the app's one timezone (owner rule 2026-12-17).
+        \Illuminate\Database\Connection::resolverFor('mysql', fn ($pdo, $database, $prefix, $config) => new \App\Database\MySqlConnection($pdo, $database, $prefix, $config));
+        \Illuminate\Database\Connection::resolverFor('mariadb', fn ($pdo, $database, $prefix, $config) => new \App\Database\MariaDbConnection($pdo, $database, $prefix, $config));
+        \Illuminate\Database\Connection::resolverFor('sqlite', fn ($pdo, $database, $prefix, $config) => new \App\Database\SQLiteConnection($pdo, $database, $prefix, $config));
+
         $this->app->singleton(CompanyContext::class);
         $this->app->alias(CompanyContext::class, 'company.context');
 
@@ -149,12 +163,22 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // One timezone (owner rule 2026-12-17): every date the app makes through Laravel's Date factory -- which is
+        // what models use when a time is saved or read, and what now() returns -- is in the app's timezone. A time
+        // that arrives with another offset (a courier or Meta webhook "...Z", a release manifest "+00:00") is moved
+        // to it before it is written, instead of its UTC clock time being stored as if it were local.
+        \Illuminate\Support\Facades\Date::useCallable(
+            fn (\Carbon\CarbonInterface $date): \Carbon\CarbonInterface => $date->getTimezone()->getName() === \App\Support\LocalTime::zone()
+                ? $date
+                : $date->setTimezone(\App\Support\LocalTime::zone()),
+        );
+
         $this->bindPanelSignInResponses();
 
         // Every reseller portal sign-in (form, application, password reset) marks the browser, so the
         // portal's front page can send a returning reseller to the sign-in page (ResellerReturningVisitor).
         Event::listen(AuthLogin::class, function (AuthLogin $event): void {
-            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true) && ! ResellerStaffPreview::current()) {
+            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved', 'rejected'], true) && ! ResellerStaffPreview::current()) {
                 ResellerReturningVisitor::remember();
             }
         });
@@ -202,6 +226,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Quotation requests from the Next.js site's quote form: counted per VISITOR (client_ip),
         // like sign-in, so one visitor cannot flood the sales team and use up the website's key.
+        // IMS app sign-in (password or SMS code): 10 a minute per address, on a counter of its own.
+        // The route group's general limit is keyed the same way, so on a shared counter ordinary app
+        // traffic used up the sign-in limit and a correct password got a bare 429 (owner report 2026-12-14).
+        // The answer is the app's own "wait" reply, so the app can say how long.
+        RateLimiter::for('app-sign-in', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by('app-sign-in:'.$request->path().':'.$request->ip())
+            ->response(fn (Request $request, array $headers) => response()->json([
+                'ok' => false,
+                'error' => 'too_many_attempts',
+                'retry_after' => (int) ($headers['Retry-After'] ?? 60),
+                'message' => __('Too many login attempts. Please try again in :seconds seconds.', ['seconds' => (int) ($headers['Retry-After'] ?? 60)]),
+            ], 429, $headers)));
+
         RateLimiter::for('storefront-lead', fn (Request $request): Limit => Limit::perMinute(10)->by(
             'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
@@ -211,6 +248,34 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('storefront-review', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(
             'storefront-review:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
+
+        // The guest-post / backlink portal (Tasneem move, step 2a): 5 requests in 15 minutes per VISITOR (client_ip), the
+        // Tasneem Knit website's own limit. Public quote tracking: 30 in 15 minutes per visitor, also the website's own.
+        RateLimiter::for('storefront-portal', fn (Request $request): Limit => Limit::perMinutes(15, 5)->by(
+            'storefront-portal:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+        RateLimiter::for('storefront-quote-track', fn (Request $request): Limit => Limit::perMinutes(15, 30)->by(
+            'storefront-quote-track:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // Unfinished website forms (Noor Solar move, step 1b): 30 in 10 minutes per VISITOR (client_ip), the limit the
+        // Noor Solar website's own /api/lead-capture had.
+        RateLimiter::for('storefront-capture', fn (Request $request): Limit => Limit::perMinutes(10, 30)->by(
+            'storefront-capture:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // Blog engagement from the Next.js site (Noor Solar move, step 1b): per VISITOR (client_ip), the limits the Noor
+        // Solar website's own /api/blog routes had. A like counts per visitor and post, a comment like per visitor and comment.
+        $visitor = fn (Request $request): string => sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip());
+        RateLimiter::for('storefront-blog-comment', fn (Request $request): Limit => Limit::perMinutes(10, 8)->by('storefront-blog-comment:'.$visitor($request)));
+        RateLimiter::for('storefront-blog-like', fn (Request $request): Limit => Limit::perMinute(30)->by('storefront-blog-like:'.$visitor($request).':'.$request->route('slug')));
+        RateLimiter::for('storefront-blog-comment-like', fn (Request $request): Limit => Limit::perMinute(20)->by('storefront-blog-comment-like:'.$visitor($request).':'.$request->route('comment')));
+        RateLimiter::for('storefront-blog-subscribe', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by('storefront-blog-subscribe:'.$visitor($request)));
+        // A view counts at most 10 times a minute per visitor and article (the website's own limit, step 1b part 2). Past
+        // it the call still answers 200 like the website did, only with no count, so a reader never sees an error.
+        RateLimiter::for('storefront-blog-view', fn (Request $request): Limit => Limit::perMinute(\App\Http\Controllers\Api\V1\StorefrontBlogEngagementController::VIEWS_PER_MINUTE)
+            ->by('storefront-blog-view:'.$visitor($request).':'.$request->route('slug'))
+            ->response(fn (Request $request, array $headers) => response()->json(['data' => ['views_count' => null]], 200, $headers)));
 
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
@@ -324,17 +389,29 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
-        // Filament's default date, date-time and time formats: month names in Bangla, "16 November 2026".
-        $bangla = fn (): bool => app()->getLocale() === 'bn';
-        Table::configureUsing(function (Table $table) use ($bangla): void {
-            $table->defaultDateDisplayFormat(fn (): string => $bangla() ? 'j F Y' : 'M j, Y')
-                ->defaultDateTimeDisplayFormat(fn (): string => $bangla() ? 'j F Y, H:i' : 'M j, Y H:i:s')
-                ->defaultTimeDisplayFormat(fn (): string => $bangla() ? 'H:i' : 'H:i:s');
+        // Filament's default date, date-time and time formats (owner rule 2026-12-17): the one local style from the
+        // configuration (LocalTime, "17 Dec 2026, 08:30 PM"), never the US "Dec 17, 2026"; month names in Bangla.
+        // Times are in the app's one timezone (config/app.php), so nothing is shown in UTC.
+        Table::configureUsing(function (Table $table): void {
+            $table->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
+                ->defaultDateTimeDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateTimeFormat()))
+                ->defaultTimeDisplayFormat(fn (): string => \App\Support\LocalTime::timeFormat());
         });
-        \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema) use ($bangla): void {
-            $schema->defaultDateDisplayFormat(fn (): string => $bangla() ? 'j F Y' : 'M j, Y')
-                ->defaultDateTimeDisplayFormat(fn (): string => $bangla() ? 'j F Y, H:i' : 'M j, Y H:i:s')
-                ->defaultTimeDisplayFormat(fn (): string => $bangla() ? 'H:i' : 'H:i:s');
+        \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema): void {
+            $schema->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
+                ->defaultDateTimeDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateTimeFormat()))
+                ->defaultTimeDisplayFormat(fn (): string => \App\Support\LocalTime::timeFormat());
+        });
+        // Date pickers show the same local style on every phone and computer: a browser's own date box shows the
+        // browser's style (often the US month-first one), so Filament's picker is used, with the configured format.
+        \Filament\Forms\Components\DateTimePicker::configureUsing(function (\Filament\Forms\Components\DateTimePicker $picker): void {
+            $format = match (true) {
+                $picker instanceof \Filament\Forms\Components\DatePicker => \App\Support\LocalTime::dateFormat(),
+                $picker instanceof \Filament\Forms\Components\TimePicker => \App\Support\LocalTime::timeFormat(),
+                default => \App\Support\LocalTime::dateTimeFormat(),
+            };
+
+            $picker->native(false)->displayFormat($format);
         });
 
         // Bangla admin (owner request 2026-11-16): a label Filament builds itself from a field or column name
@@ -378,10 +455,10 @@ class AppServiceProvider extends ServiceProvider
             $subject = $arguments[0] ?? null;
             $modelClass = is_object($subject) ? $subject::class : $subject;
 
-            // Leads, quotations and a lead's follow-up activities have no module of their own
+            // Leads, quotations, a lead's follow-up activities and unfinished website forms have no module of their own
             // (opening and editing them is open to whoever sees the CRM), but deleting them,
             // and using their Trash, needs the CRM delete permission (owner decision 2026-11-03).
-            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true)
+            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->canDeleteCrmRecords();
             }
@@ -393,12 +470,44 @@ class AppServiceProvider extends ServiceProvider
                 return $user->canDeleteContentRecords();
             }
 
-            // Milestones and project reports are not in MODEL_MODULES (reports belong to the IMS Office
-            // staff, not to the investments module): only deleting them, and their Trash, is decided here.
-            if (in_array($modelClass, [ProjectMilestone::class, ProjectReport::class], true)
+            // Milestones, project reports and project updates are not in MODEL_MODULES (reports and updates belong
+            // to the IMS Office staff, not to the investments module): only deleting them, and their Trash, is decided here.
+            // Project updates: whoever writes them (ims.updates.manage) deletes them (owner 2026-12-17).
+            if (in_array($modelClass, [ProjectMilestone::class, ProjectReport::class, ProjectUpdate::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->isSuperAdmin()
-                    || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
+                    || $user->hasPermission($modelClass === ProjectMilestone::class ? 'investments.manage' : 'ims.updates.manage');
+            }
+
+            // Blog comments and newsletter subscribers sit with the website content (Site → Website content): whoever
+            // manages settings opens and moderates them; only a Super Admin deletes them and uses their Trash, as for
+            // the blog posts themselves (Noor Solar move, step 1b).
+            // The Tasneem Knit move (step 2a) adds verified reviews, the management team, redirects and guest-post requests
+            // to the same rule.
+            if (in_array($modelClass, [
+                StorefrontBlogComment::class, StorefrontBlogSubscriber::class,
+                StorefrontCaseStudy::class, StorefrontTeamMember::class, StorefrontRedirect::class, StorefrontPortalRequest::class,
+            ], true)) {
+                return in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)
+                    ? $user->isSuperAdmin()
+                    : $user->canManageSettings();
+            }
+
+            // Staff sheets (Noor Solar move, step 1b part 2): whoever uses sheets opens, adds and edits them (a private
+            // sheet only its owner); a sheet is deleted, restored or deleted permanently by its owner, or by someone who
+            // manages users when it is a team sheet.
+            if ($modelClass === StaffSheet::class) {
+                if (! $user->hasPermission('sheets.use')) {
+                    return false;
+                }
+
+                if (! $subject instanceof StaffSheet) {
+                    return true;
+                }
+
+                return in_array($ability, ['delete', 'restore', 'forceDelete'], true)
+                    ? $subject->canBeDeletedBy($user)
+                    : $subject->isOpenTo($user);
             }
 
             // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a
@@ -406,7 +515,7 @@ class AppServiceProvider extends ServiceProvider
             // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
             // replies: CRM manage. Media Hub sits in Settings: Settings manage.
             $openModelPermission = match (true) {
-                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
+                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
                 $modelClass === Media::class => 'settings.manage',
                 default => null,

@@ -12,7 +12,9 @@ use App\Services\DatabaseBackupService;
 use App\Services\GoogleDriveBackupService;
 use App\Services\OffsiteBackupService;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -250,6 +252,75 @@ class BackupRunsTest extends TestCase
         $this->assertSame('failed', $stale->fresh()->status);
         $this->assertStringContainsString('Interrupted', $stale->fresh()->error);
         $this->assertSame('running', $recent->fresh()->status);
+    }
+
+    public function test_a_backup_keeps_memory_aside_so_that_running_out_of_it_can_still_be_reported(): void
+    {
+        $before = HandleExceptions::$reservedMemory;
+        $during = 0;
+        $record = app(BackupRunRecorder::class);
+
+        $record->record(BackupRun::SCOPE_DATABASE, BackupRun::KIND_MANUAL, function () use (&$during): array {
+            $during = strlen((string) HandleExceptions::$reservedMemory);
+
+            return [];
+        });
+
+        $this->assertGreaterThanOrEqual(8 * 1024 * 1024, $during);
+        $this->assertSame($before, HandleExceptions::$reservedMemory);
+
+        try {
+            $record->record(BackupRun::SCOPE_DATABASE, BackupRun::KIND_MANUAL, fn (): array => throw new RuntimeException('no'));
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame($before, HandleExceptions::$reservedMemory);
+    }
+
+    public function test_a_run_ended_by_a_fatal_php_error_is_closed_with_that_error(): void
+    {
+        $run = BackupRun::query()->create(['scope' => 'app', 'kind' => 'daily', 'status' => 'running', 'started_at' => now()]);
+
+        app(BackupRunRecorder::class)->closeAfterCrash($run, [
+            'type' => E_ERROR,
+            'message' => 'Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes)',
+            'file' => '/app/vendor/symfony/finder/Iterator/RecursiveDirectoryIterator.php',
+            'line' => 72,
+        ]);
+
+        $this->assertSame('failed', $run->fresh()->status);
+        $this->assertStringContainsString('Allowed memory size of 134217728 bytes exhausted', $run->fresh()->error);
+        $this->assertStringContainsString('RecursiveDirectoryIterator.php:72', $run->fresh()->error);
+        $this->assertNotNull($run->fresh()->finished_at);
+    }
+
+    public function test_a_run_stopped_from_outside_is_closed_without_blaming_an_old_warning(): void
+    {
+        $run = BackupRun::query()->create(['scope' => 'database', 'kind' => 'hourly', 'status' => 'running', 'started_at' => now()]);
+
+        // A notice left over from earlier in the process is not the reason the process ended.
+        app(BackupRunRecorder::class)->closeAfterCrash($run, ['type' => E_WARNING, 'message' => 'Undefined array key', 'file' => 'x.php', 'line' => 1]);
+
+        $this->assertSame('failed', $run->fresh()->status);
+        $this->assertStringContainsString('ended before the backup finished', $run->fresh()->error);
+        $this->assertStringNotContainsString('Undefined array key', $run->fresh()->error);
+    }
+
+    public function test_the_file_list_shows_the_time_in_the_apps_timezone_like_the_history(): void
+    {
+        Storage::fake('local');
+        $name = 'database-backup-20261220-111643-testing-manual.sql.gz';
+        Storage::disk('local')->put('backups/database/'.$name, 'x');
+        touch(Storage::disk('local')->path('backups/database/'.$name), Carbon::parse('2026-12-20 05:16:43', 'UTC')->timestamp);
+
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('Asia/Dhaka');
+
+        try {
+            $this->assertSame('20 Dec 2026, 11:16 AM', app(DatabaseBackupService::class)->all()[0]['modified_label']);
+        } finally {
+            date_default_timezone_set($previous);
+        }
     }
 
     public function test_mysql_dump_is_gzipped_atomically_and_the_password_stays_off_the_command_line(): void

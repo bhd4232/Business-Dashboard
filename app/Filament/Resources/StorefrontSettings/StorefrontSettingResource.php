@@ -9,6 +9,7 @@ use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\Pages\CreateStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\EditStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\ListStorefrontSettings;
+use App\Filament\Resources\StorefrontSettings\Schemas\LogoColoursAction;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsDesignSections;
 use App\Models\Category;
@@ -150,6 +151,11 @@ class StorefrontSettingResource extends Resource
                         ->default(false)
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
                         ->infoTip(__('Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.')),
+                    Toggle::make('stock_out_on_request')
+                        ->label(__('Show sold-out products as "On request"'))
+                        ->default(false)
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->infoTip(__('Off by default: a product that follows the stock is hidden from the website when its stock runs out. Turn on for a site that sells by quotation: the product stays on the website with the label "On request" and a visitor can still ask for a quote. It cannot be added to the cart while it has no stock.')),
                     TextInput::make('quote_alert_emails')
                         ->label(__('Email addresses told about a new quotation request'))
                         ->maxLength(500)
@@ -194,6 +200,26 @@ class StorefrontSettingResource extends Resource
                             ->infoTip(__('Shown on the Contact page under the Call Us card.')),
                         'contact_hours',
                         fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS,
+                    ),
+                    // The Next.js site's announcement bar (`GET /site` → `announcement`). Next.js row only: the Blade
+                    // storefront keeps using the utility bar, and its legacy announcement columns stay unused on purpose.
+                    Toggle::make('marketplace_announcement_enabled')
+                        ->label(__('Show the announcement bar'))
+                        ->default(false)
+                        ->live()
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->infoTip(__('A one-line message across the top of every page of the website, for example a delivery notice or a running offer. It shows only while this is on and the message is filled in.')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_announcement_text')
+                            ->label(__('Announcement message'))
+                            ->maxLength(160)
+                            ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS
+                                && (bool) $get('marketplace_announcement_enabled')),
+                            // Not required: rows made before 2026-12-19 have the switch on (column default) and no message,
+                            // and must still save. `GET /site` sends the bar as off while the message is empty.
+                        'marketplace_announcement_text',
+                        fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS
+                            && (bool) $get('marketplace_announcement_enabled'),
                     ),
                 ])
                 ->columns(2)
@@ -346,13 +372,26 @@ class StorefrontSettingResource extends Resource
                                 ->options(Lang::map(StorefrontSetting::MARKETPLACE_TRUST_ICONS))
                                 ->default('shield')
                                 ->required(),
-                            TextInput::make('title')
-                                ->required()
-                                ->maxLength(60),
-                            TextInput::make('subtitle')
-                                ->maxLength(80),
+                            TextInput::make('website_icon')
+                                ->label(__('Website icon name'))
+                                ->maxLength(60)
+                                ->regex('/^sf-[a-z0-9][a-z0-9.-]{0,58}$/')
+                                ->validationMessages(['regex' => __('A website icon name starts with sf- and uses lower-case English letters, numbers, dots and hyphens.')])
+                                ->placeholder('sf-shippingbox')
+                                ->infoTip(__('Optional. One of the Next.js website\'s own icons (sf-…); the website then draws it instead of the icon chosen on the left. The reseller (Blade) store keeps the icon on the left.')),
+                            ...BanglaCompanion::pair(
+                                TextInput::make('title')
+                                    ->required()
+                                    ->maxLength(60),
+                                'title',
+                            ),
+                            ...BanglaCompanion::pair(
+                                TextInput::make('subtitle')
+                                    ->maxLength(80),
+                                'subtitle',
+                            ),
                         ])
-                        ->columns(3)
+                        ->columns(2)
                         ->maxItems(6)
                         ->reorderable()
                         ->defaultItems(0)
@@ -395,6 +434,8 @@ class StorefrontSettingResource extends Resource
                     Grid::make(['default' => 1, 'lg' => 2])
                         ->schema([
                             Section::make(__('Brand & Interaction Colors'))
+                                ->key('brand_colours', isInheritable: false)
+                                ->headerActions([LogoColoursAction::make()])
                                 ->infoTip(__('Shared in both modes: actions, active navigation, focus, promotional highlights, and offer surfaces.'))
                                 ->schema([
                                     Select::make('theme_palette_preset')
@@ -819,7 +860,7 @@ class StorefrontSettingResource extends Resource
                         ->infoTip(__('The banner disappears automatically once this time passes.')),
                 ])
                 ->columns(3)
-                ->visible(fn (Get $get): bool => ($get('storefront_theme') ?: StorefrontThemeRegistry::BUILT_IN) === StorefrontThemeRegistry::BUILT_IN)
+                ->visible(fn (Get $get): bool => in_array($get('storefront_theme') ?: StorefrontThemeRegistry::BUILT_IN, [StorefrontThemeRegistry::BUILT_IN, StorefrontThemeRegistry::MARKET_HUB], true))
                 ->collapsible(),
 
             Section::make(__('Domain and Launch Readiness'))
@@ -894,7 +935,7 @@ class StorefrontSettingResource extends Resource
                 ->schema([
                     FileUpload::make('logo')
                         ->label(__('Logo (light mode)'))
-                        ->infoTip(__('Full horizontal logo, transparent PNG/SVG preferred. Recommended: 400x100px (4:1 ratio); shown at 40px height. When uploaded, it replaces the site name text in the storefront header. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
+                        ->infoTip(__('Full horizontal logo with dark text, for a white or light header (the Next.js site sends it as logo_url). Put the white version in Logo (dark mode). Transparent PNG/SVG preferred. Recommended: 400x100px (4:1 ratio); shown at 40px height. When uploaded, it replaces the site name text in the storefront header. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
                         ->image()
                         ->maxSize(1024)
                         ->tap(static::browserCompactImagePrecompression())
@@ -912,7 +953,7 @@ class StorefrontSettingResource extends Resource
                         ->openable(),
                     FileUpload::make('logo_dark')
                         ->label(__('Logo (dark mode)'))
-                        ->infoTip(__('Optional. Light-colored logo version for dark mode visitors. Same recommended size: 400x100px. If empty, the light-mode logo is used in both modes. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
+                        ->infoTip(__('Optional. White or light-colored logo for a dark header and dark mode visitors (the Next.js site sends it as logo_dark_url). Same recommended size: 400x100px. If empty, the light-mode logo is used in both modes. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
                         ->image()
                         ->maxSize(1024)
                         ->tap(static::browserCompactImagePrecompression())
@@ -1354,10 +1395,10 @@ class StorefrontSettingResource extends Resource
                                 ->live()
                                 ->required(),
 
-                            TextInput::make('data.heading')
+                            ...BanglaCompanion::nested(TextInput::make('data.heading')
                                 ->label(__('Heading'))
                                 ->maxLength(100)
-                                ->visible(fn (Get $get): bool => in_array($get('type'), ['quick_links', 'contact_info', 'social_links', 'custom_links', 'custom_text', 'payment_methods', 'image'], true)),
+                                ->visible(fn (Get $get): bool => in_array($get('type'), ['quick_links', 'contact_info', 'social_links', 'custom_links', 'custom_text', 'payment_methods', 'image'], true)), fn (Get $get): bool => in_array($get('type'), ['quick_links', 'contact_info', 'social_links', 'custom_links', 'custom_text', 'payment_methods', 'image'], true)),
 
                             Toggle::make('data.own_column')
                                 ->label(__('Show as its own column'))
@@ -1367,24 +1408,24 @@ class StorefrontSettingResource extends Resource
                             Toggle::make('data.show_logo')
                                 ->label(__('Show logo instead of company name'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'brand_about'),
-                            Textarea::make('data.text')
+                            ...BanglaCompanion::nested(Textarea::make('data.text')
                                 ->label(fn (Get $get): string => $get('type') === 'brand_about' ? 'About text' : __('Text'))
                                 ->rows(3)
                                 ->maxLength(1000)
                                 ->placeholder(fn (Get $get): ?string => $get('type') === 'brand_about' ? 'Browse curated products, place direct orders, and track storefront purchases from {company name}.' : null)
-                                ->visible(fn (Get $get): bool => in_array($get('type'), ['brand_about', 'custom_text'], true)),
-                            TextInput::make('data.tagline')
+                                ->visible(fn (Get $get): bool => in_array($get('type'), ['brand_about', 'custom_text'], true)), fn (Get $get): bool => in_array($get('type'), ['brand_about', 'custom_text'], true)),
+                            ...BanglaCompanion::nested(TextInput::make('data.tagline')
                                 ->label(__('Tagline'))
                                 ->maxLength(80)
                                 ->infoTip(__('Shown under the site name on the Next.js site. Leave blank to use the header tagline.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'brand_about'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'brand_about'), fn (Get $get): bool => $get('type') === 'brand_about'),
 
-                            Textarea::make('data.address')
+                            ...BanglaCompanion::nested(Textarea::make('data.address')
                                 ->label(__('Address'))
                                 ->rows(2)
                                 ->maxLength(300)
                                 ->infoTip(__('Leave blank to use the company address.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'), fn (Get $get): bool => $get('type') === 'contact_info'),
                             TextInput::make('data.email')
                                 ->label(__('Email'))
                                 ->email()
@@ -1397,11 +1438,11 @@ class StorefrontSettingResource extends Resource
                                 ->infoTip(__('One per line, up to 4. Leave blank to use the support number and helpline.'))
                                 ->formatStateUsing(fn ($state): ?string => is_array($state) ? implode("\n", $state) : $state)
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
-                            TextInput::make('data.trade_license')
+                            ...BanglaCompanion::nested(TextInput::make('data.trade_license')
                                 ->label(__('Trade licence line'))
                                 ->maxLength(120)
                                 ->placeholder(__('Trade License: ...'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'contact_info'), fn (Get $get): bool => $get('type') === 'contact_info'),
                             Toggle::make('data.show_hours')
                                 ->label(__('Show the support hours'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
@@ -1409,10 +1450,10 @@ class StorefrontSettingResource extends Resource
                             NextjsDesignSections::linkRepeater('data.links', __('Links'), 12)
                                 ->visible(fn (Get $get): bool => $get('type') === 'custom_links'),
 
-                            TextInput::make('data.button_label')
+                            ...BanglaCompanion::nested(TextInput::make('data.button_label')
                                 ->label(__('Button label'))
                                 ->maxLength(40)
-                                ->visible(fn (Get $get): bool => $get('type') === 'custom_text'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'custom_text'), fn (Get $get): bool => $get('type') === 'custom_text'),
                             TextInput::make('data.button_url')
                                 ->label(__('Button link'))
                                 ->maxLength(500)
@@ -1427,7 +1468,7 @@ class StorefrontSettingResource extends Resource
                                 ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
                                 ->addActionLabel(__('Add badge'))
                                 ->schema([
-                                    TextInput::make('label')->label(__('Label'))->required()->maxLength(24),
+                                    ...BanglaCompanion::nested(TextInput::make('label')->label(__('Label'))->required()->maxLength(24)),
                                     Select::make('tone')
                                         ->label(__('Colour'))
                                         ->options(fn (): array => array_map(fn (string $label): string => __($label), StorefrontSiteDesign::PAYMENT_TONES))
@@ -1439,44 +1480,44 @@ class StorefrontSettingResource extends Resource
 
                             static::designImageUpload('data.image', __('Image'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'image'),
-                            TextInput::make('data.alt')
+                            ...BanglaCompanion::nested(TextInput::make('data.alt')
                                 ->label(__('Description of the image'))
                                 ->maxLength(120)
-                                ->visible(fn (Get $get): bool => $get('type') === 'image'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'image'), fn (Get $get): bool => $get('type') === 'image'),
                             TextInput::make('data.url')
                                 ->label(__('Link'))
                                 ->maxLength(500)
                                 ->visible(fn (Get $get): bool => $get('type') === 'image'),
 
-                            TextInput::make('data.copyright_text')
+                            ...BanglaCompanion::nested(TextInput::make('data.copyright_text')
                                 ->label(__('Copyright text'))
                                 ->maxLength(255)
                                 ->placeholder(__('© {year} {company_name}. All rights reserved.'))
                                 ->infoTip(__('Supports {year} and {company_name} tokens.'))
                                 ->columnSpanFull()
-                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
-                            TextInput::make('data.center_text')
+                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'), fn (Get $get): bool => $get('type') === 'bottom_bar'),
+                            ...BanglaCompanion::nested(TextInput::make('data.center_text')
                                 ->label(__('Middle text'))
                                 ->maxLength(160)
                                 ->placeholder(__('Developed by ...'))
                                 ->infoTip(__('Shown in the middle of the bottom bar on the Next.js site.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'), fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             TextInput::make('data.center_url')
                                 ->label(__('Middle text link'))
                                 ->maxLength(500)
                                 ->placeholder(__('https://example.com'))
                                 ->infoTip(__('Optional. Makes the middle text a link.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
-                            TextInput::make('data.right_text')
+                            ...BanglaCompanion::nested(TextInput::make('data.right_text')
                                 ->label(__('Right-hand text'))
                                 ->maxLength(160)
                                 ->placeholder(__('Developed with {heart} for Bangladesh'))
                                 ->infoTip(__('Use {heart} for a red heart.'))
-                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
+                                ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'), fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             Repeater::make('data.legal_links')
                                 ->label(__('Legal links'))
                                 ->schema([
-                                    TextInput::make('label')->required()->maxLength(60),
+                                    ...BanglaCompanion::nested(TextInput::make('label')->required()->maxLength(60)),
                                     Select::make('page_id')
                                         ->label(__('Page'))
                                         ->options(function (?StorefrontSetting $record): array {
@@ -1517,6 +1558,24 @@ class StorefrontSettingResource extends Resource
                             ->columnSpanFull(),
                         'meta_description',
                     ),
+                    FileUpload::make('og_image')
+                        ->label(__('Share picture'))
+                        ->infoTip(__('The picture Facebook and WhatsApp show when someone shares the home page or a category page of the website. Recommended: 1200x630px (1.91:1). Raster images are automatically compressed to WebP.'))
+                        ->image()
+                        ->tap(static::browserImagePrecompression())
+                        ->disk(fn (): string => CompanyMedia::publicDiskName())
+                        ->directory(fn (Get $get, ?StorefrontSetting $record): string => CompanyMedia::publicDirectory('storefront/share', $record, $get('company_id')))
+                        ->fetchFileInformation(false)
+                        ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
+                        ->getOpenableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->disabled(fn (Get $get, ?StorefrontSetting $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
+                        ->saveUploadedFileUsing(static::optimizeImageUpload())
+                        ->hintAction(static::selectFromMediaHubAction())
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->downloadable()
+                        ->openable()
+                        ->columnSpanFull(),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -1587,7 +1646,12 @@ class StorefrontSettingResource extends Resource
             'nextjs_design',
             'nextjs_design',
             'nextjs_design',
-            // NextjsContentSections::sections(): company, process, closing CTA, about, photos, google, warranty.
+            // NextjsContentSections::sections(): company, company profile, process, closing CTA, about, photos, google,
+            // warranty, guest-post portal, brands. One key per section: a section without its key falls back to "publishing"
+            // and is hidden on the Website Content tab.
+            'nextjs_content',
+            'nextjs_content',
+            'nextjs_content',
             'nextjs_content',
             'nextjs_content',
             'nextjs_content',
@@ -1649,9 +1713,9 @@ class StorefrontSettingResource extends Resource
             ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
             ->addActionLabel(__('Add menu item'))
             ->schema([
-                TextInput::make('label')
+                ...BanglaCompanion::nested(TextInput::make('label')
                     ->required()
-                    ->maxLength(40),
+                    ->maxLength(40)),
                 Select::make('type')
                     ->label(__('Link type'))
                     ->options([

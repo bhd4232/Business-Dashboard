@@ -52,7 +52,7 @@ class AdvanceInvestorGroups extends Command
 
     private function advanceCompany(Company $company, InvestorGroupCycleService $cycles): void
     {
-        $today = InvestorGroupCycleService::today($company->timezone);
+        $today = InvestorGroupCycleService::today();
         $dryRun = (bool) $this->option('dry-run');
 
         $catchUp = (bool) $this->option('catch-up');

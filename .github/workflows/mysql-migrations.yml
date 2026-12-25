@@ -9,18 +9,37 @@ name: MySQL migrations
 
 on:
   push:
+    # Every branch push runs. GitHub runs a push workflow only for the kinds of refs its filters
+    # name, so `tags-ignore` alone (2026-12-16) silently stopped every branch push, `main`
+    # included, until 2026-12-17; `branches` must stay next to it.
+    branches:
+      - '**'
+    # Tags that only ask for an IMS app release (ims-app-release.yml) start nothing here.
+    tags-ignore:
+      - 'ims-release/**'
+      - 'ims-release-test/**'
+    paths:
+      - 'database/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/mysql-migrations.yml'
   pull_request:
+    paths:
+      - 'database/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/mysql-migrations.yml'
   workflow_dispatch:
 
-# Runs on the owner's own runner (AWS, labels zamzam/aws), not on GitHub-hosted minutes. One runner takes one job at a time,
-# so a newer push to the same ref cancels the older run that has not finished.
+# Runs on a GitHub-hosted runner (ubuntu-latest) since 2026-12-09; MySQL is a Docker service container, which the hosted
+# runner supports. A newer push to the same ref cancels the older run that has not finished, so minutes are not wasted.
 concurrency:
   group: mysql-migrations-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   migrate:
-    runs-on: [self-hosted, linux, X64, zamzam]
+    runs-on: ubuntu-latest
 
     services:
       mysql:
@@ -79,5 +98,29 @@ jobs:
           if php artisan migrate:status | grep -q Pending; then
             php artisan migrate:status
             echo "::error::Migrations are still pending after migrate."
+            exit 1
+          fi
+
+      # Production, 2026-12-12: a deploy stopped half-way through 2026_12_11_200400, so the next run failed with
+      # "Duplicate column portal_is_open" and 200400-200600 stayed pending (the admin stuck on "update in progress").
+      # Rebuild that state and check that one more migrate finishes it.
+      # The state is built forwards, on an empty database (2026-12-23): rolling the newest migrations back to reach it
+      # stopped working once later migrations added columns to storefront_settings, which no longer fits MySQL's row
+      # limit with 200350's columns turned back into varchar. Production only ever migrates forwards.
+      - name: Finish a half-applied deploy (2026-12-12 production state)
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e "DROP DATABASE business_dashboard; CREATE DATABASE business_dashboard;"
+          before="$(mktemp -d)"
+          for file in database/migrations/*.php; do
+            if [[ "$(basename "$file")" < "2026_12_11_200350" ]]; then cp "$file" "$before/"; fi
+          done
+          php artisan migrate --force --path="$before" --realpath
+          mysql -h 127.0.0.1 -uroot -proot business_dashboard -e "
+            ALTER TABLE storefront_settings ADD portal_is_open TINYINT(1) NOT NULL DEFAULT 0;
+            ALTER TABLE leads ADD request_details JSON NULL;"
+          php artisan migrate --force
+          if php artisan migrate:status | grep -q Pending; then
+            php artisan migrate:status
+            echo "::error::The half-applied state did not finish."
             exit 1
           fi

@@ -6,6 +6,7 @@ use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\Actions\CourierBookingFeedback;
 use App\Filament\Resources\Orders\Actions\DeliveryMethodActions;
 use App\Filament\Resources\Orders\Actions\EmailCustomerAction;
+use App\Filament\Resources\Orders\Actions\PayFromResellerBalanceAction;
 use App\Filament\Resources\Orders\Actions\PutReturnedGoodsBackInStockAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
@@ -18,6 +19,7 @@ use App\Models\StorefrontPayment;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\CourierService;
+use App\Services\CustomerCreditService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderSummaryCardService;
 use App\Services\ResellerCommissionService;
@@ -209,6 +211,7 @@ class ViewOrder extends ViewRecord
             EmailCustomerAction::make(),
             PutReturnedGoodsBackInStockAction::make(),
             ...$this->resellerOwnCourierActions(),
+            $this->payFromCustomerCreditAction(),
             Action::make('bookCourier')
                 ->label(__('Book courier'))
                 ->icon('heroicon-o-truck')
@@ -264,6 +267,33 @@ class ViewOrder extends ViewRecord
                     $this->record->refresh();
                 }),
             $this->courierAmountAction(),
+            Action::make('courierLots')
+                ->label(__('Number of lots'))
+                ->icon('heroicon-o-squares-2x2')
+                ->color('gray')
+                ->visible(fn (): bool => $this->hasLiveBooking() && OrderResource::canEdit($this->record))
+                ->modalDescription(__('The courier is not told about this change: tell the courier yourself if the parcel is already booked with them.'))
+                ->schema([
+                    TextInput::make('total_lot')->label(__('Total lot'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(1)
+                        ->maxValue(100)
+                        ->required(),
+                ])
+                ->fillForm(fn (): array => ['total_lot' => $this->record->latestCourierBooking->lotCount()])
+                ->action(function (array $data): void {
+                    app(CourierService::class)->changeLotCount($this->record->latestCourierBooking, (int) $data['total_lot']);
+                    $this->record->refresh();
+                    Notification::make()->title(__('Number of lots saved'))->success()->send();
+                }),
+            Action::make('lotStickers')
+                ->label(__('Lot stickers'))
+                ->icon('heroicon-o-tag')
+                ->color('gray')
+                ->visible(fn (): bool => $this->hasLiveBooking() && $this->record->latestCourierBooking->lotCount() > 1)
+                ->url(fn (): string => route('orders.lot-stickers', ['order' => $this->record, 'print' => 1]))
+                ->openUrlInNewTab(),
             $this->shortShipmentAction(),
             Action::make('orderSummaryCard')
                 ->label(__('Order summary card'))
@@ -291,6 +321,14 @@ class ViewOrder extends ViewRecord
                 ->openUrlInNewTab(),
             EditAction::make(),
         ];
+    }
+
+    /** A parcel that is booked with a courier and not cancelled or failed. */
+    protected function hasLiveBooking(): bool
+    {
+        $booking = $this->record->latestCourierBooking;
+
+        return $booking !== null && ! in_array($booking->status, [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true);
     }
 
     /**
@@ -490,6 +528,12 @@ class ViewOrder extends ViewRecord
                 ->minValue(0)
                 // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($this->record)),
+            TextInput::make('total_lot')->label(__('Total lot'))
+                ->infoTip(__('How many separate cartons or packets the courier picks up for this order, not the number of pieces inside. Normally 1.'))
+                ->numeric()
+                ->integer()
+                ->minValue(1)
+                ->maxValue(100),
             Textarea::make('note')->label(__('Note'))
                 ->rows(2),
         ];
@@ -537,9 +581,6 @@ class ViewOrder extends ViewRecord
                 ->maxLength(255),
             TextInput::make('item_description')->label(__('Item description'))
                 ->maxLength(255),
-            TextInput::make('total_lot')->label(__('Total lot'))
-                ->numeric()
-                ->minValue(1),
             Select::make('delivery_type')->label(__('Delivery type'))
                 ->options([
                     0 => 'Home Delivery',
@@ -547,6 +588,54 @@ class ViewOrder extends ViewRecord
                 ])
                 ->native(false),
         ];
+    }
+
+    /**
+     * The customer paid more than an earlier order's total; staff may use that credit for this order (owner request
+     * 2026-12-17). Never automatic: staff choose the amount, at most the credit and at most what is still due.
+     */
+    protected function payFromCustomerCreditAction(): Action
+    {
+        $credit = app(CustomerCreditService::class);
+
+        return Action::make('payFromCustomerCredit')
+            ->label(__('Pay from customer credit'))
+            ->icon('heroicon-o-wallet')
+            ->color('success')
+            ->visible(fn (): bool => $credit->usableOn($this->record) > 0)
+            ->modalHeading(__('Pay this order from the customer\'s credit?'))
+            ->modalDescription(fn (): string => __('The customer has :credit credit (paid above earlier orders). This order still has :due due.', [
+                'credit' => \App\Support\BanglaDigits::numberFormat($credit->balance($this->record->customer_id), 2),
+                'due' => \App\Support\BanglaDigits::numberFormat((float) $this->record->due_amount, 2),
+            ]))
+            ->fillForm(fn (): array => ['amount' => $credit->usableOn($this->record)])
+            ->schema([
+                TextInput::make('amount')
+                    ->label(__('Amount'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->minValue(0.01)
+                    ->maxValue(fn (): float => $credit->usableOn($this->record))
+                    ->required(),
+            ])
+            ->action(function (array $data, Action $action) use ($credit): void {
+                try {
+                    $credit->useOnOrder($this->record, (float) $data['amount']);
+                } catch (ValidationException $exception) {
+                    Notification::make()
+                        ->title(__('Could not pay from the customer credit'))
+                        ->body(collect($exception->errors())->flatten()->implode(' '))
+                        ->danger()
+                        ->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                Notification::make()->title(__('Paid from the customer credit'))->success()->send();
+                $this->record->refresh();
+                $this->dispatch('order-payment-updated');
+            });
     }
 
     /**
@@ -610,45 +699,7 @@ class ViewOrder extends ViewRecord
                     }
                     $this->record->refresh();
                 }),
-            Action::make('payFromResellerBalance')
-                ->label(__('Pay from reseller balance'))
-                ->icon('heroicon-o-wallet')
-                ->color('success')
-                ->visible(fn (): bool => app(ResellerOwnCourierService::class)->canPayFromBalance($this->record))
-                ->requiresConfirmation()
-                ->modalHeading(__('Pay this order from the reseller\'s balance?'))
-                ->modalDescription(function (): string {
-                    $service = app(ResellerOwnCourierService::class);
-                    $reseller = $this->record->reseller;
-                    $need = $service->unpaidAmount($this->record);
-
-                    return __('Takes :need (products and delivery charge) from the reseller\'s deposit first, then from their earnings, and makes a voucher the reseller sees and can download in their portal. Deposit :deposit, earnings :earnings. A payment the reseller sent that is still waiting is closed.', [
-                        'need' => \App\Support\BanglaDigits::numberFormat($need, 2),
-                        'deposit' => \App\Support\BanglaDigits::numberFormat($reseller ? $service->spendableDeposit($reseller) : 0, 2),
-                        'earnings' => \App\Support\BanglaDigits::numberFormat($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
-                    ]);
-                })
-                ->action(function (Action $action): void {
-                    try {
-                        $voucher = app(ResellerOwnCourierService::class)->payFromBalance($this->record, auth()->id());
-                    } catch (ValidationException $exception) {
-                        Notification::make()
-                            ->title(__('Could not pay from the reseller\'s balance'))
-                            ->body(collect($exception->errors())->flatten()->implode(' '))
-                            ->danger()
-                            ->send();
-                        $action->halt();
-
-                        return;
-                    }
-
-                    Notification::make()
-                        ->title(__('Paid from the reseller\'s balance'))
-                        ->body(__('Voucher :number is now in the reseller\'s portal.', ['number' => $voucher->voucher_number]))
-                        ->success()
-                        ->send();
-                    $this->record->refresh();
-                }),
+            PayFromResellerBalanceAction::make(),
             Action::make('takeCostFromResellerBalance')
                 ->label(__('Take store cost from reseller balance'))
                 ->icon('heroicon-o-wallet')

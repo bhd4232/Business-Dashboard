@@ -7,6 +7,7 @@ use App\Models\EmailLabel;
 use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
+use App\Models\FormLead;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\User;
@@ -207,6 +208,37 @@ class EmailThreadActions
         }
 
         $thread->forceFill(['order_id' => $order?->getKey()])->save();
+
+        return $thread;
+    }
+
+    /**
+     * Ties the conversation to one of this company's leads, or to none (null) (Noor Solar move, step 1b part 2: the
+     * website tied a mail thread to its quotation request). A lead in Trash cannot be chosen.
+     */
+    public function linkLead(EmailThread $thread, ?Lead $lead): EmailThread
+    {
+        $this->guard($thread);
+
+        if ($lead !== null && ((int) $lead->company_id !== $this->companyId() || $lead->trashed())) {
+            throw new AuthorizationException('That lead belongs to another company.');
+        }
+
+        $thread->forceFill(['lead_id' => $lead?->getKey()])->save();
+
+        return $thread;
+    }
+
+    /** Ties the conversation to one of this company's unfinished website forms, or to none (null). */
+    public function linkFormLead(EmailThread $thread, ?FormLead $formLead): EmailThread
+    {
+        $this->guard($thread);
+
+        if ($formLead !== null && ((int) $formLead->company_id !== $this->companyId() || $formLead->trashed())) {
+            throw new AuthorizationException('That form belongs to another company.');
+        }
+
+        $thread->forceFill(['form_lead_id' => $formLead?->getKey()])->save();
 
         return $thread;
     }

@@ -6,7 +6,9 @@ use App\Ims\Settings\ImsSettings;
 use App\Mail\ImsMessage;
 use App\Models\Company;
 use App\Models\EmailLog;
+use App\Models\InvestmentProject;
 use App\Models\Investor;
+use App\Models\InvestorGroup;
 use App\Models\InvestorInvite;
 use App\Models\InvestorPortalAccount;
 use App\Models\StorefrontSetting;
@@ -52,7 +54,7 @@ class InviteService
     /**
      * @return array{invite: InvestorInvite, link: string, sent: bool}
      */
-    public function invite(Company $company, string $contact, ?string $name, User $by): array
+    public function invite(Company $company, string $contact, ?string $name, User $by, InvestorGroup|InvestmentProject|null $place = null): array
     {
         if (! $company->imsIsLive()) {
             throw ValidationException::withMessages(['contact' => __('IMS is not switched on for this company yet.')]);
@@ -77,7 +79,7 @@ class InviteService
 
         $token = Str::random(48);
 
-        $invite = DB::transaction(function () use ($company, $contact, $type, $name, $by, $token): InvestorInvite {
+        $invite = DB::transaction(function () use ($company, $contact, $type, $name, $by, $token, $place): InvestorInvite {
             // One live invite per contact: an older one stops working.
             InvestorInvite::query()->withoutGlobalScopes()
                 ->where('company_id', $company->getKey())->where('contact', $contact)
@@ -89,6 +91,9 @@ class InviteService
                 'contact' => $contact,
                 'contact_type' => $type,
                 'name' => filled($name) ? trim((string) $name) : null,
+                // Owner 2026-12-17: the group or project the person is invited to (the money is added after joining).
+                'group_id' => $place instanceof InvestorGroup ? $place->getKey() : null,
+                'project_id' => $place instanceof InvestmentProject ? $place->getKey() : null,
                 'token_hash' => hash('sha256', $token),
                 'expires_at' => now()->addDays(InvestorInvite::VALID_DAYS),
                 'invited_by' => $by->getKey(),

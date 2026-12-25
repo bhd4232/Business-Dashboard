@@ -47,9 +47,9 @@ APP_DEBUG=false
 APP_URL=https://your-domain.com
 ASSET_URL=https://your-domain.com
 TRUSTED_PROXIES=*
-APP_VERSION=2.155.0
-APP_RELEASE_TYPE=minor
-APP_RELEASE_DATE=2026-11-18
+APP_VERSION=2.184.2
+APP_RELEASE_TYPE=patch
+APP_RELEASE_DATE=2026-12-25
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -518,6 +518,16 @@ backup fails the Super Admins are told and the migrations still run. With Cloudf
 (Settings → R2 Backups) and/or Google Drive switched on with **Auto upload**, each backup is
 also sent, encrypted, to those places (`BACKUP_ENCRYPTION_KEY` must be set, and kept safe
 outside the server).
+The scheduler also keeps the disk from filling (`config/housekeeping.php`): `storage:tidy`
+every day at 04:20 removes the cache entries that have **expired**, compiled views older
+than 24 hours, leftover browser uploads older than 24 hours, file sessions past their
+lifetime and log files older than `LOG_DAILY_DAYS`; `storage:check` every hour tells the
+Super Admins (bell + Deploy Error Logs) when less than 15% or 2 GB is free, naming the
+largest folders. Cache entries are removed only once expired, never just for being a day
+old: the app keeps "already sent" markers for 2 to 30 days so a customer never gets the
+same SMS or e-mail twice. **A file cache never removes an expired entry nobody reads
+again, so on production use `CACHE_STORE=redis`** (Redis expires its own entries; see
+`.env.production.example`). To see what a run would remove: `php artisan storage:tidy --dry-run`.
 The scheduler also runs `backup:check` every 30 minutes (alerts when a backup is
 overdue) and, when `BACKUP_DRILL_DB_USERNAME` is set, the Sunday restore test.
 **Because all of that depends on this one Coolify task, add an outside uptime monitor

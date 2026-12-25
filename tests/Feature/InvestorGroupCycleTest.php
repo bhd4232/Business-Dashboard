@@ -364,14 +364,14 @@ class InvestorGroupCycleTest extends TestCase
         $group = $this->startedGroup('2026-01-01');
 
         // 20:00 UTC on 28 Feb is already 02:00 on 1 March in Dhaka.
-        Carbon::setTestNow('2026-02-28 20:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-02-28 20:00:00', 'UTC'));
         $this->artisan('investments:advance-groups', ['--company' => $this->company->id])->assertSuccessful();
         app(CompanyContext::class)->set($this->company);
         $this->assertSame(2, $group->projects()->count());
 
         // 17:00 UTC on 28 Feb is still 28 Feb in Dhaka… but 23:00 there.
         $second = $this->startedGroup('2026-01-01');
-        Carbon::setTestNow('2026-02-28 17:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-02-28 17:00:00', 'UTC'));
         $this->artisan('investments:advance-groups', ['--company' => $this->company->id])->assertSuccessful();
         app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, $second->projects()->count(), 'not yet March in Dhaka');

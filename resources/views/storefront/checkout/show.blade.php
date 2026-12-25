@@ -44,6 +44,9 @@
     >
         <form id="checkout-form" class="rounded-lg border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-800 dark:bg-gray-900" method="POST" action="{{ \App\Support\StorefrontUrl::route('checkout.store', [], $previewSlug ?? null) }}" @if ($errors->any()) aria-describedby="checkout-errors" @endif>
             @csrf
+            @if (($couponAvailable ?? false) && filled($couponCode ?? null) && ($couponDiscount ?? 0) > 0)
+                <input type="hidden" name="coupon_code" value="{{ $couponCode }}">
+            @endif
 
             @if ($errors->any())
                 <div id="checkout-errors" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200" role="alert" tabindex="-1" data-checkout-errors>
@@ -86,7 +89,7 @@
                     </span>
                 </label>
 
-                @if ($setting->new_customer_delivery_advance_enabled ?? true)
+                @if (($advanceApplies ?? true) && ($setting->new_customer_delivery_advance_enabled ?? true))
                     <div class="rounded-xl border border-[var(--storefront-brand)]/30 bg-[var(--storefront-brand)]/5 p-4 sm:col-span-2" role="note">
                         <div class="flex gap-3">
                             <svg class="mt-0.5 h-5 w-5 shrink-0 text-[var(--storefront-brand)]" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
@@ -103,7 +106,7 @@
                     </div>
                 @endif
 
-                @if ($setting->risk_payment_enabled ?? false)
+                @if (($advanceApplies ?? true) && ($setting->risk_payment_enabled ?? false))
                     <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 sm:col-span-2 dark:border-white/10 dark:bg-white/5" role="note">
                         <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Verified advance eligibility') }}</h2>
                         <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">{{ $setting->riskPaymentCustomerMessage() }}</p>
@@ -223,11 +226,31 @@
                     <span>{{ __('Delivery time') }}</span>
                     <span x-text="deliveryTime" aria-live="polite"></span>
                 </div>
+                @if (($couponDiscount ?? 0) > 0)
+                    <div class="flex justify-between text-gray-600 dark:text-gray-300" data-checkout-coupon>
+                        <span>{{ __('Coupon :code', ['code' => $couponCode]) }}</span>
+                        <span>- BDT {{ \App\Support\MoneyFormatter::number($couponDiscount) }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between border-t border-gray-200 pt-2 text-lg font-semibold text-gray-950 dark:border-white/10 dark:text-white">
                     <span>{{ __('Total') }}</span>
                     <span x-text="'BDT ' + total.toFixed(2)" aria-live="polite"></span>
                 </div>
             </div>
+            @if ($couponAvailable ?? false)
+                <form class="mt-4" method="GET" action="">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-200" for="checkout-coupon-code">{{ __('Coupon code') }} <span class="text-gray-400">{{ __('(optional)') }}</span></label>
+                    <div class="mt-2 flex gap-2">
+                        <input id="checkout-coupon-code" class="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm uppercase outline-none focus:border-[var(--storefront-brand)] focus:ring-1 focus:ring-[var(--storefront-brand)] dark:border-white/15 dark:bg-white/10 dark:text-white" name="coupon_code" autocomplete="off" value="{{ $couponCode ?? '' }}">
+                        <button class="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium dark:border-white/15" type="submit">{{ __('Apply') }}</button>
+                    </div>
+                    @if ($couponError ?? null)
+                        <span class="mt-1 block text-sm text-red-600">{{ $couponError }}</span>
+                    @endif
+                    @error('coupon_code') <span class="mt-1 block text-sm text-red-600">{{ $message }}</span> @enderror
+                </form>
+            @endif
+
             @if (($advanceDue ?? 0) > 0)
                 <div class="mt-4 rounded-lg border border-[var(--storefront-brand)]/30 bg-[var(--storefront-brand)]/5 px-4 py-3 text-sm leading-6 text-gray-700 dark:text-gray-200">
                     <div class="flex justify-between font-semibold">
@@ -246,7 +269,7 @@
                 </div>
             @endif
 
-            @if ($setting->new_customer_delivery_advance_enabled ?? true)
+            @if (($advanceApplies ?? true) && ($setting->new_customer_delivery_advance_enabled ?? true))
                 <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs leading-5 text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
                     <span class="font-semibold text-gray-900 dark:text-white">{{ __('Weight-based rate:') }}</span>
                     {{ __('first 1 kg BDT :delivery_first_kg_inside inside Dhaka / BDT :delivery_first_kg_outside outside Dhaka, then BDT :delivery_additional_per_kg per additional started kg.', ['delivery_first_kg_inside' => \App\Support\MoneyFormatter::number($setting->delivery_first_kg_inside), 'delivery_first_kg_outside' => \App\Support\MoneyFormatter::number($setting->delivery_first_kg_outside), 'delivery_additional_per_kg' => \App\Support\MoneyFormatter::number($setting->delivery_additional_per_kg)]) }}

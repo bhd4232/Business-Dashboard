@@ -437,6 +437,38 @@ name tells the type and the time), decrypt it with one of the commands above and
 `backup:restore`, or give `backup:restore` the `.enc` file itself and it decrypts it (it asks for the
 key when `BACKUP_ENCRYPTION_KEY` is not set).
 
+## A scheduled backup that never finishes ("Running" for hours, or "Interrupted before it finished")
+
+The scheduled backups run as background processes of `schedule:run`, so nobody sees their output.
+A run that stays "running" has ended without telling the app. Since 2026-12-20 the backup
+history says why when PHP itself was the reason ("Stopped by a PHP error: Allowed memory size
+… exhausted"). When the row still says "Interrupted before it finished", the process was
+stopped from outside (a deploy replaces the container, the server was restarted, the container
+was killed for memory). To see the reason by hand, run the same command in the app's terminal,
+in the foreground:
+
+**Memory (found on the server, 2026-12-23).** The server's PHP allows 128 MB and the app takes
+about 100 MB just to boot, so loading the Cloudflare R2 library ran out of memory: every backup
+with an upload died, and nothing was printed (`exit=255`) because reporting the error ran out of
+memory too. `artisan` now raises the limit to at least 512 MB (`App\Support\MemoryLimit`), the R2
+service does the same for web requests, and a running backup keeps memory aside for the report.
+To see PHP's own error when a command ends without any output:
+
+```bash
+php -d log_errors=1 -d error_log=/dev/stderr artisan backup:database --kind=manual --upload; echo "exit=$?"
+```
+
+```bash
+php artisan backup:database --kind=manual --upload    # the database dump and the off-site copy
+php artisan backup:app --kind=manual                  # the full app archive
+php -r 'echo ini_get("memory_limit"), PHP_EOL;'       # the server's limit (artisan raises it to 512M)
+df -h /app/storage                                    # a full disk stops a dump or an upload
+```
+
+The archive step used to list every file of `public/` and `storage/app/public` in memory first
+(about 8 KB each), which is why a few ten thousand uploads were enough to exhaust the 128 MB PHP
+default; it now walks the folders one file at a time.
+
 ## Download Permissions
 
 Backup download requires:

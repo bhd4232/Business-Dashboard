@@ -39,6 +39,12 @@
             <span class="zz-reseller-card-chip">{{ $store }}</span>
         @endif
         <span class="zz-reseller-card-chip">{{ $reseller->resellerLevel?->name ?: __('No level') }}</span>
+        @if ($reseller->hasLeaderRate())
+            <span class="zz-reseller-card-chip">{{ $reseller->isBlockedLeader() ? __('Blocked leader') : __('Team leader') }} · {{ \App\Support\BanglaDigits::number((int) $reseller->team_members_count) }}</span>
+        @endif
+        @if ($reseller->relationLoaded('referrer') && $reseller->referrer)
+            <span class="zz-reseller-card-chip">{{ __('In the team of') }}: {{ $reseller->referrer->name }}</span>
+        @endif
         @if ($reseller->trashed() && $reseller->deleted_at)
             <span class="zz-reseller-card-chip">{{ __('Deleted') }}: {{ $reseller->deleted_at->format('d M Y') }}</span>
         @endif

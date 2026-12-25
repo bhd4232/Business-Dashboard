@@ -11,6 +11,7 @@ use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\StorefrontCart;
+use App\Services\ResellerCouponService;
 use App\Services\StorefrontCheckoutService;
 use App\Services\StorefrontCustomerActivityService;
 use App\Services\StorefrontDeliveryAreaResolver;
@@ -18,6 +19,7 @@ use App\Services\StorefrontDeliveryService;
 use App\Services\StorefrontMetaTrackingService;
 use App\Services\StorefrontPaymentService;
 use App\Support\StorefrontThemeRegistry;
+use App\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -72,6 +74,8 @@ class CheckoutController extends Controller
         [$company, $setting] = $this->domainStorefront($request);
         $items = $this->cart->items($company);
         $data = $this->validatedCheckout($request, $setting);
+        // Only the person signed in may have their own record updated by this form (OrderBuyerService).
+        $data['signed_in_customer_id'] = auth('customer')->id();
 
         $outcome = $this->checkout->process(
             $company,
@@ -186,8 +190,31 @@ class CheckoutController extends Controller
         ]);
     }
 
+    /** /store/{resellerSlug}/checkout/success/{order}: read by name, so the leading reseller slug is not taken for the order. */
+    public function resellerSuccess(Request $request): View
+    {
+        $value = $request->route('order');
+        $order = $value instanceof Order ? $value : (new Order)->resolveRouteBinding($value);
+
+        abort_unless($order instanceof Order, 404);
+
+        return $this->success($request, $order);
+    }
+
     protected function signedSuccessUrl(Order $order): string
     {
+        // Inside a path-based reseller store (/store/{slug}) the thank-you page keeps the store's address, so it is
+        // drawn in the reseller's look. On the reseller's own subdomain or domain the host already names the store.
+        $resellerSlug = StorefrontUrl::currentResellerSlug();
+
+        if ($resellerSlug && ! StorefrontUrl::onResellerHost() && request()?->route('resellerSlug')) {
+            return URL::temporarySignedRoute(
+                'storefront.reseller_store.checkout.success',
+                now()->addDay(),
+                ['resellerSlug' => $resellerSlug, 'order' => $order->getRouteKey()],
+            );
+        }
+
         return URL::temporarySignedRoute(
             'storefront.checkout.success',
             now()->addDay(),
@@ -303,6 +330,9 @@ class CheckoutController extends Controller
                 : route('storefront.cart.show'))->with('storefront_status', __('Add products before checkout.'));
         }
 
+        // A reseller's store may leave the mandatory advance out (owner request 2026-12-10): then neither the
+        // amount nor the advance notices are drawn.
+        $advanceApplies = $this->checkout->advanceApplies($setting, $this->cart->orderResellerId($company, $items));
         $insideQuote = $this->delivery->quote($items, 'inside', $setting);
         $outsideQuote = $this->delivery->quote($items, 'outside', $setting);
         $loggedInCustomer = auth('customer')->user();
@@ -316,6 +346,25 @@ class CheckoutController extends Controller
             ]);
         }
 
+        // Phase 2 reseller coupon: only offered inside a reseller's
+        // store. A code in the address (?coupon_code=EID10, from the
+        // Apply button in the summary) is quoted here so the discount
+        // shows in the summary before the order is placed; process()
+        // checks it again under lock when the order/payment is made.
+        $resellerId = $this->cart->orderResellerId($company, $items);
+        $couponCode = trim((string) (request()->query('coupon_code') ?: old('coupon_code', '')));
+        $couponDiscount = 0.0;
+        $couponError = null;
+
+        if ($resellerId && $couponCode !== '') {
+            try {
+                $couponDiscount = app(ResellerCouponService::class)
+                    ->quote($company, $resellerId, $couponCode, $items)['amount'] ?? 0.0;
+            } catch (\Illuminate\Validation\ValidationException $exception) {
+                $couponError = collect($exception->errors())->flatten()->first();
+            }
+        }
+
         return StorefrontThemeRegistry::page('checkout.show', [
             'company' => $company,
             'setting' => $setting,
@@ -324,11 +373,16 @@ class CheckoutController extends Controller
             'subtotal' => $this->cart->subtotal($company),
             'vatAmount' => $setting->vatAmountForItems($items),
             'vatIncluded' => $setting->vatIncludedInItems($items),
-            'advanceDue' => StorefrontCheckoutService::advanceDue($items),
+            'advanceApplies' => $advanceApplies,
+            'advanceDue' => $advanceApplies ? StorefrontCheckoutService::advanceDue($items) : 0.0,
             'onlinePaymentAvailable' => $this->checkout->onlinePaymentAvailable($setting),
             'paymentMethods' => $this->checkout->activePaymentMethods($setting),
             'insideQuote' => $insideQuote,
             'outsideQuote' => $outsideQuote,
+            'couponAvailable' => $resellerId !== null,
+            'couponCode' => $couponCode,
+            'couponDiscount' => $couponDiscount,
+            'couponError' => $couponError,
             'insideDhakaKeywords' => $this->deliveryAreas->keywords($setting),
             'outsideDhakaMarkers' => $this->deliveryAreas->outsideMarkers(),
         ]);

@@ -66,6 +66,13 @@ class InvestorPortalAccount extends Model implements AuthenticatableContract, Fi
 
     protected static function booted(): void
     {
+        // A new password or a disabled account signs the IMS app out on every phone.
+        static::updated(function (self $account): void {
+            if ($account->wasChanged('password') || ($account->wasChanged('status') && $account->status === self::STATUS_DISABLED)) {
+                MobileAppToken::revokeAllFor($account);
+            }
+        });
+
         static::saving(function (self $account): void {
             $isApplicant = in_array($account->status, [self::STATUS_PENDING, self::STATUS_REJECTED], true);
 

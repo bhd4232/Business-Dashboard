@@ -6,23 +6,29 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\RestoresFromTrashWhenTheyReturn;
 use App\Models\Concerns\ValidatesEmailAddress;
 use App\Services\CompanyContext;
+use App\Services\CustomerCreditService;
 use App\Services\ResellerNotificationService;
+use App\Services\ResellerStaffAlertService;
 use App\Support\CompanyMedia;
+use App\Support\Lang;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use App\Support\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Also doubles as the storefront customer-login Authenticatable (guard
@@ -38,7 +44,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Customer extends Model implements AuthenticatableContract, FilamentUser, HasName
 {
-    use Authenticatable, BelongsToCompany, RestoresFromTrashWhenTheyReturn, SoftDeletes, ValidatesEmailAddress;
+    use Authenticatable, BelongsToCompany, Notifiable, RestoresFromTrashWhenTheyReturn, SoftDeletes, ValidatesEmailAddress;
 
     public const TYPES = [
         'regular' => 'Regular',
@@ -68,6 +74,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_level_id',
         'business_name',
         'reseller_note',
+        'reseller_rejection_reason',
         'reseller_slug',
         'reseller_subdomain',
         'reseller_subdomain_changed_at',
@@ -75,16 +82,29 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_custom_domain',
         'reseller_custom_domain_verified_at',
         'reseller_store_name',
+        'reseller_sms_off',
+        'reseller_tiktok_pixel_id',
+        'reseller_share_text',
+        'reseller_share_image',
         'reseller_logo',
         'reseller_logo_dark',
         'reseller_banner_image',
         'reseller_welcome_text',
         'reseller_brand_color',
+        'reseller_color_mode',
+        'reseller_logo_palette',
         'reseller_about',
         'reseller_whatsapp',
         'reseller_phone',
         'reseller_facebook',
+        'reseller_ga_measurement_id',
+        'reseller_meta_pixel_id',
         'reseller_setup_snoozed_until',
+        'reseller_advance_enabled',
+        'reseller_company_name',
+        'reseller_company_address',
+        'reseller_company_email',
+        'reseller_company_license',
         'opening_balance',
         'current_balance',
         'is_active',
@@ -96,6 +116,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'remember_token',
         'password_reset_code',
         'login_otp_code',
+        'referral_ip_hash',
     ];
 
     public const RESELLER_STATUSES = [
@@ -105,12 +126,49 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'rejected' => 'Rejected',
     ];
 
+    /** Store colour modes (storefront redesign, DESIGN.md §5.3). Null on an older row means theme, or custom when a colour is set. */
+    public const RESELLER_COLOR_THEME = 'theme';
+
+    public const RESELLER_COLOR_PRESET = 'preset';
+
+    public const RESELLER_COLOR_CUSTOM = 'custom';
+
+    public const RESELLER_COLOR_LOGO = 'logo';
+
+    public const RESELLER_COLOR_MODES = [
+        self::RESELLER_COLOR_THEME => 'Theme colour',
+        self::RESELLER_COLOR_PRESET => 'Ready colour',
+        self::RESELLER_COLOR_CUSTOM => 'Own colour',
+        self::RESELLER_COLOR_LOGO => 'Match my logo',
+    ];
+
+    /** Whether this reseller leads a team (21_RESELLER_TEAM_REFERRAL_PLAN.md). */
+    public const LEADER_NONE = 'none';
+
+    public const LEADER_APPROVED = 'approved';
+
+    public const LEADER_BLOCKED = 'blocked';
+
+    /**
+     * The ready store colours a reseller can tap. Each one is checked for white text at a contrast of at least
+     * 4.5:1 (LogoPaletteTest), so buttons and links stay readable.
+     */
+    public const RESELLER_COLOR_PRESETS = [
+        'indigo' => ['label' => 'Indigo', 'hex' => '#4B3EC4'],
+        'ocean' => ['label' => 'Ocean blue', 'hex' => '#0B63B6'],
+        'emerald' => ['label' => 'Emerald', 'hex' => '#047857'],
+        'sunset' => ['label' => 'Sunset orange', 'hex' => '#C2410C'],
+        'rose' => ['label' => 'Rose', 'hex' => '#BE123C'],
+        'charcoal' => ['label' => 'Charcoal', 'hex' => '#374151'],
+    ];
+
     protected $casts = [
         'opening_balance' => 'decimal:2',
         'current_balance' => 'decimal:2',
         'is_active' => 'boolean',
         'password_reset_expires_at' => 'datetime',
         'reseller_setup_snoozed_until' => 'datetime',
+        'reseller_advance_enabled' => 'boolean',
         'login_otp_expires_at' => 'datetime',
         'login_otp_sent_at' => 'datetime',
         'login_otp_attempts' => 'integer',
@@ -119,12 +177,23 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_subdomain_changed_at' => 'datetime',
         'reseller_subdomain_live_at' => 'datetime',
         'reseller_guide_seen_at' => 'datetime',
+        'reseller_logo_palette' => 'array',
+        'team_leader_approved_at' => 'datetime',
+        'team_leader_blocked_at' => 'datetime',
+        'referred_at' => 'datetime',
     ];
 
     protected static function booted(): void
     {
         static::saving(function (Customer $customer): void {
             static::validateEmailAttribute($customer);
+
+            $customer->keepReferrerLocked();
+
+            // A rejection reason belongs to the rejection it was written for.
+            if ($customer->isDirty('reseller_status') && $customer->reseller_status !== 'rejected') {
+                $customer->reseller_rejection_reason = null;
+            }
         });
 
         static::saved(function (Customer $customer): void {
@@ -153,12 +222,47 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
             }
         });
 
-        // The approval SMS (wording set in Reseller Settings; empty = not sent).
-        static::updated(function (Customer $customer): void {
-            if ($customer->wasChanged('reseller_status') && $customer->reseller_status === 'approved') {
-                app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPROVED, $customer);
+        // A new application, in the ERP bell and the staff's phone apps (owner request 2026-12-17).
+        static::created(function (Customer $customer): void {
+            if ($customer->reseller_status === 'pending') {
+                app(ResellerStaffAlertService::class)->applied($customer);
             }
         });
+
+        static::updated(function (Customer $customer): void {
+            if (! $customer->wasChanged('reseller_status')) {
+                return;
+            }
+
+            // Someone who was not a reseller (or was turned down) applied.
+            if ($customer->reseller_status === 'pending') {
+                app(ResellerStaffAlertService::class)->applied($customer);
+            }
+
+            // A turned-down application (not an approved reseller being switched off) is told why.
+            if ($customer->reseller_status === 'rejected' && $customer->getOriginal('reseller_status') === 'pending') {
+                app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPLICATION_REJECTED, $customer);
+            }
+
+            if ($customer->reseller_status === 'approved') {
+                // The approval SMS (wording set in Reseller Settings; empty = not sent) and the bell in the portal.
+                app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_APPROVED, $customer);
+                app(ResellerStaffAlertService::class)->approved($customer);
+
+                if ($customer->referrer?->isTeamLeader()) {
+                    app(ResellerNotificationService::class)->notify(ResellerNotificationService::EVENT_TEAM_MEMBER, $customer->referrer, (int) $customer->getKey(), 'team-member-'.$customer->getKey());
+                }
+            }
+        });
+    }
+
+    /**
+     * Overrides Notifiable's relation so the bell of the reseller portal only shows what belongs to the
+     * company of the portal being used (DatabaseNotification's global scope), like the staff bell.
+     */
+    public function notifications(): MorphMany
+    {
+        return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
     }
 
     /**
@@ -168,6 +272,21 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function isRegistered(): bool
     {
         return filled($this->password);
+    }
+
+    /** A reseller, or somebody who applied to be one (also a rejected one: they can sign in and apply again). */
+    public function isReseller(): bool
+    {
+        return filled($this->reseller_status) && $this->reseller_status !== 'none';
+    }
+
+    /**
+     * Somebody signs in with this record. An order form that only holds its phone number may not change it:
+     * the e-mail and phone are where the sign-in codes go (App\Services\OrderBuyerService).
+     */
+    public function hasSignIn(): bool
+    {
+        return $this->isRegistered() || $this->isReseller();
     }
 
     public function orders(): HasMany
@@ -256,9 +375,124 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         return $this->hasMany(ResellerPayoutAccount::class);
     }
 
+    /** The team leader who brought this reseller in (null: they came to the store directly). */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by_customer_id')->withTrashed();
+    }
+
+    /** The resellers this leader brought in (applicants included). */
+    public function teamMembers(): HasMany
+    {
+        return $this->hasMany(self::class, 'referred_by_customer_id');
+    }
+
+    /** The leader's share booked for this leader, one row per delivered or running member order. */
+    public function teamCommissions(): HasMany
+    {
+        return $this->hasMany(ResellerTeamCommission::class, 'leader_id');
+    }
+
+    /** The shares this reseller's own orders gave their leader. */
+    public function memberCommissions(): HasMany
+    {
+        return $this->hasMany(ResellerTeamCommission::class, 'member_id');
+    }
+
+    public function teamApplications(): HasMany
+    {
+        return $this->hasMany(ResellerTeamApplication::class);
+    }
+
+    /** A leader whose link brings people in. */
+    public function isTeamLeader(): bool
+    {
+        return $this->team_leader_status === self::LEADER_APPROVED && $this->isApprovedReseller() && $this->is_active;
+    }
+
+    public function isBlockedLeader(): bool
+    {
+        return $this->team_leader_status === self::LEADER_BLOCKED;
+    }
+
+    /** Buys at a leader's own rate: an approved leader, and a blocked one (the block stops the commission, not the price). */
+    public function hasLeaderRate(): bool
+    {
+        return in_array($this->team_leader_status, [self::LEADER_APPROVED, self::LEADER_BLOCKED], true);
+    }
+
+    /**
+     * Who brought a reseller in is written once, with their application, and never changes (owner rule 2026-12-18):
+     * no screen, import or staff action may move a member to another leader or put an existing reseller under one.
+     */
+    protected function keepReferrerLocked(): void
+    {
+        if (! $this->exists || ! $this->isDirty('referred_by_customer_id')) {
+            return;
+        }
+
+        if ($this->getRawOriginal('referred_by_customer_id') !== null
+            || in_array($this->getRawOriginal('reseller_status'), ['pending', 'approved'], true)) {
+            throw new LogicException('The team leader of a reseller is set once, when they apply, and cannot be changed.');
+        }
+    }
+
+    /** Approved, and not switched off by staff ("Active" on the reseller's form): what the portal, the store and their orders ask. */
     public function isApprovedReseller(): bool
     {
-        return $this->reseller_status === 'approved';
+        return $this->reseller_status === 'approved' && $this->is_active !== false;
+    }
+
+    /** Resellers whose store is open to visitors: approved and not switched off by staff. */
+    public function scopeOpenStores(Builder $query): Builder
+    {
+        return $query->where('reseller_status', 'approved')->where('is_active', true);
+    }
+
+    /** Phase 3: this record's staff membership, if it is a reseller's staff login. */
+    public function resellerStaffMembership(): HasOne
+    {
+        return $this->hasOne(ResellerStaff::class, 'customer_id');
+    }
+
+    /** Phase 3: staff logins this reseller owns. */
+    public function resellerStaff(): HasMany
+    {
+        return $this->hasMany(ResellerStaff::class, 'reseller_customer_id');
+    }
+
+    /**
+     * Phase 3: the approved reseller this login works for -- itself when it
+     * is the owner, its owner when it is an active staff login of an
+     * approved reseller in the same company, otherwise null. A deactivated
+     * staff row, or an owner who is no longer approved, ends access.
+     */
+    public function actingReseller(): ?Customer
+    {
+        if ($this->isApprovedReseller()) {
+            return $this;
+        }
+
+        $membership = $this->resellerStaffMembership;
+
+        if (! $membership || ! $membership->is_active || ! $this->is_active) {
+            return null;
+        }
+
+        $owner = $membership->reseller;
+
+        return $owner instanceof Customer
+            && $owner->isApprovedReseller()
+            && $owner->is_active
+            && (int) $owner->company_id === (int) $this->company_id
+            ? $owner
+            : null;
+    }
+
+    /** Phase 3: signed in as a reseller's staff member, not the owner. */
+    public function isResellerStaff(): bool
+    {
+        return ! $this->isApprovedReseller() && $this->actingReseller() !== null;
     }
 
     /**
@@ -302,9 +536,25 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     }
 
     /** Public URL of the banner shown above the store's product list. */
+    /** The picture of this reseller's store link when it is shared: their own choice, else their banner or logo. */
+    public function resellerShareImageUrl(): ?string
+    {
+        return $this->logoUrl($this->reseller_share_image) ?? $this->resellerBannerUrl() ?? $this->resellerLogoUrl();
+    }
+
     public function resellerBannerUrl(): ?string
     {
         return $this->logoUrl($this->reseller_banner_image);
+    }
+
+    /** The mode the store colour is in, also for rows saved before modes existed. */
+    public function resellerColorMode(): string
+    {
+        if (array_key_exists((string) $this->reseller_color_mode, self::RESELLER_COLOR_MODES)) {
+            return $this->reseller_color_mode;
+        }
+
+        return filled($this->reseller_brand_color) ? self::RESELLER_COLOR_CUSTOM : self::RESELLER_COLOR_THEME;
     }
 
     protected function logoUrl(?string $path): ?string
@@ -365,18 +615,14 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($panel->getId() !== 'reseller') {
+        if ($panel->getId() !== 'reseller' || ! $this->is_active) {
             return false;
         }
 
-        if ($this->reseller_status === 'rejected' || ! $this->is_active) {
-            return false;
-        }
-
-        // Pending/approved may both sign in -- the portal itself shows a
-        // status page instead of the dashboard while pending or rejected
-        // (see ResellerPortal\Pages\ApplicationStatus).
-        if (! in_array($this->reseller_status, ['pending', 'approved'], true)) {
+        // Anyone who has applied may sign in (rejected too, owner decision 2026-12-23): until approved, the portal
+        // Dashboard only shows their status, and every other page checks isApprovedReseller() itself. An active staff
+        // login of an approved reseller may sign in too; deactivating the staff row ends that at once.
+        if (! in_array($this->reseller_status, ['pending', 'approved', 'rejected'], true) && ! $this->isResellerStaff()) {
             return false;
         }
 
@@ -425,6 +671,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function storefrontActivities(): HasMany
     {
         return $this->hasMany(StorefrontCustomerActivity::class);
+    }
+
+    /** Movements of the customer's credit (CustomerCreditService::balance() is their sum). */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CustomerCreditEntry::class);
     }
 
     public function payments(): HasMany
@@ -518,9 +770,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
     public function syncCurrentBalance(): void
     {
+        // What the customer owes; below zero is money we hold for them. Their credit (paid above an order's total,
+        // less what it already paid) lowers it (CustomerCreditService, owner request 2026-12-17).
         $balance = (float) $this->opening_balance + (float) $this->orders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
-            ->sum('due_amount') - (float) $this->payments()->sum('amount');
+            ->sum('due_amount') - (float) $this->payments()->sum('amount')
+            - app(CustomerCreditService::class)->balance($this);
 
         if ($this->current_balance != $balance) {
             $this->forceFill(['current_balance' => $balance])->saveQuietly();

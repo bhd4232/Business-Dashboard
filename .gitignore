@@ -23,3 +23,7 @@ yarn-error.log
 /.vscode
 /.zed
 .claude/settings.local.json
+
+# IMS app release secrets (ims-app/release.ps1)
+release.env
+*.jks

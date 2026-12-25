@@ -40,8 +40,6 @@ class ImportConversationHistoryJob implements ShouldQueue
         $context->set($channel->company);
 
         try {
-            $businessNumber = $this->digits((string) data_get($this->value, 'metadata.display_phone_number', ''));
-
             foreach ((array) ($this->value['history'] ?? []) as $chunk) {
                 $this->noteProgress($channel, (array) $chunk);
 
@@ -54,7 +52,7 @@ class ImportConversationHistoryJob implements ShouldQueue
 
                     foreach ((array) data_get($thread, 'messages', []) as $message) {
                         if (is_array($message)) {
-                            $this->importMessage($channel, $contactId, $message, $businessNumber);
+                            $this->importMessage($channel, $contactId, $message);
                         }
                     }
                 }
@@ -87,7 +85,7 @@ class ImportConversationHistoryJob implements ShouldQueue
         });
     }
 
-    protected function importMessage(ConversationChannel $channel, string $contactId, array $message, string $businessNumber): void
+    protected function importMessage(ConversationChannel $channel, string $contactId, array $message): void
     {
         $externalId = (string) ($message['id'] ?? '');
 
@@ -95,11 +93,11 @@ class ImportConversationHistoryJob implements ShouldQueue
             return;
         }
 
-        // 'from' is the business's own number for what the team sent. Without that
-        // number in the payload, anything not from the customer is the team's.
-        $from = $this->digits((string) ($message['from'] ?? ''));
-        $fromTeam = $businessNumber !== '' ? $from === $businessNumber : $from !== $this->digits($contactId);
-        $direction = ($from !== '' && $fromTeam) ? 'outgoing' : 'incoming';
+        // Meta: "from" is the business's own number on a message the business
+        // sent. (The channel's external_id is the phone number ID, not that number.)
+        $businessNumber = substr(preg_replace('/\D/', '', (string) data_get($this->value, 'metadata.display_phone_number', '')), -10);
+        $from = substr(preg_replace('/\D/', '', (string) ($message['from'] ?? '')), -10);
+        $direction = ($from !== '' && $from === $businessNumber) ? 'outgoing' : 'incoming';
         $type = $this->normalizeType((string) ($message['type'] ?? 'text'));
         $body = data_get($message, 'text.body')
             ?? data_get($message, 'image.caption')
@@ -135,11 +133,6 @@ class ImportConversationHistoryJob implements ShouldQueue
                 ],
             );
         });
-    }
-
-    protected function digits(string $number): string
-    {
-        return substr((string) preg_replace('/\D/', '', $number), -10);
     }
 
     protected function normalizeType(string $type): string

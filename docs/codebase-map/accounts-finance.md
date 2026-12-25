@@ -1,4 +1,6 @@
 # Accounts & Finance
+> Last checked: 2026-12-24 (reseller withdrawals left out of the profit reports, shown as "Paid to resellers" in `ExpensesReport`)
+> Last checked: 2026-12-24, branch `feature/report-module-redesign` (Reports module redesign: see "Reports module" below)
 > Last checked: 2026-11-20, branch `claude/reseller-module-status-v9tobe` (share a debit voucher: `VoucherShareService`, `Admin/VoucherShareController`, route `vouchers.share`, `VoucherResource::shareAction()`, `Support/BanglaPdf`).
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Expenses admin pilot: category-summary cards kept, compact list/phone cards, identity/facts view, open-card edit form and same Trash layer; money rules unchanged)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Voucher view page now uses the identity/fact/approval-trail/notes/attachments design; Fund Transfers folded ledger and prior list/form pilot unchanged)
@@ -15,7 +17,7 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Services/AccountBalanceService.php` — Dynamic calculator resolving real-time inventory valuations, customer dues, and shipment asset values.
 - `app/Services/FundTransferService.php` — Dedicated service executing inter-account fund transfers with debit and credit ledger pairs.
 - `app/Filament/Resources/Vouchers/VoucherResource.php` — Main Filament interface for voucher preparation, status transitions, and receipt generation.
-- `app/Filament/Pages/Reports.php` — Reporting hub for financial statements, sales reports, inventory values, and PDF exports.
+- `app/Filament/Pages/Reports.php` — The Reports page (all reports: money, sales, purchases, stock, products). See "Reports module" below.
 
 ## Files
 
@@ -74,7 +76,7 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | `app/Filament/Resources/Accounts/Pages/TrashedAccounts.php`, `CustomerPayments/Pages/TrashedCustomerPayments.php`, `SupplierPayments/Pages/TrashedSupplierPayments.php` | Trash pages (T6). A payment in Trash is taken off its account and added back to the customer's due / supplier's payable; Restore books it again (refused when the account no longer has the money). An account with any ledger row, expense, payment, transfer, voucher or opening balance cannot go to Trash. Test `FinanceTrashTest`. Migration `2026_11_06_130000_add_soft_deletes_to_finance_tables`. |
 | `app/Filament/Resources/ExpenseScans/ExpenseScanResource.php` | Interface for uploading and reviewing AI-scanned receipt documents. |
 | `app/Filament/Resources/ExpenseScans/Pages/ReviewExpenseScan.php` | Interactive review screen to edit OCR-parsed items before publishing to expenses. |
-| `app/Filament/Pages/Reports.php` | Financial report builder with date range pickers and PDF/CSV download actions. |
+| `app/Filament/Pages/Reports.php` | One page for every report: report picker by group, date presets, cards, charts, grouped tables, the list, and CSV / Excel / PDF / print. |
 | `app/Filament/Pages/SupplierReport.php` | Supplier ledger statement generator and PDF export interface. |
 | `app/Filament/Pages/ExpenseScanSettings.php` | Settings page for configuring receipt scan model providers and prompts. |
 | `app/Filament/Resources/Vouchers/Widgets/VoucherSummaryWidget.php` | Summary widget displaying total credits, total debits, and pending approvals. |
@@ -104,10 +106,10 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | Path | What it does |
 | --- | --- |
 | `resources/views/vouchers/receipt.blade.php` | Printable voucher receipt layout with company branding and signature lines. |
-| `resources/views/filament/pages/reports.blade.php` | Financial statement report builder interface. |
+| `resources/views/filament/pages/reports.blade.php` | The Reports page view. |
 | `resources/views/filament/pages/supplier-report.blade.php` | Supplier statement generator view. |
 | `resources/views/filament/pages/expense-scan-settings.blade.php` | Settings view for expense scan configuration. |
-| `resources/views/reports/pdf.blade.php` | Printable PDF view for balance sheets and income statements. |
+| `resources/views/reports/pdf.blade.php` | The report PDF (mPDF, tables only, no flex or grid). `print.blade.php` is the browser print version. |
 | `resources/views/reports/supplier-pdf.blade.php` | Printable PDF layout for supplier accounts. |
 
 ### Migrations (name pattern only)
@@ -208,6 +210,14 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Resources/TransactionLedgers/Schemas/TransactionLedgerInfolist.php` and `resources/views/filament/transaction-ledgers/{view-head,view-facts,view-details}.blade.php` — identity/facts/details view.
 - Read-only resource: no KPI strip, create, edit, delete or Trash page. Ledger amounts and records are unchanged.
 
+
+## Reports module (redesigned 2026-12-24)
+
+- One `App\Reports\ReportDefinition` per report (`app/Reports/Definitions/`, listed in `ReportRegistry`, grouped Overview, Sales, Purchasing, Inventory, Accounts, Suppliers) drives the screen, CSV, Excel, PDF and print. Optional parts: `metrics()` (cards; `ReportMetric::lead` is the big one), `charts()` (`ReportChart`; `overTime()` charts also go into the files), `breakdowns()` (grouped tables), `summary()` (profit and loss or account block), `views()` (tabs over the list), `subject()` (the product).
+- Figures: `app/Reports/Figures/` — `SalesFigures` (accounted orders, cost = goods + order costs + reseller commission and team leader's share; a paid reseller withdrawal is not an expense again, `App\Support\ResellerPayoutExpenses`), `ProfitStatement`, `ProductFigures`, `PurchaseFigures` (stages draft / in China / on the way / received / cancelled), `StockFigures`, `PeriodBuckets`, `SalesCharts`. Shared helpers: `DatePresets`, `ReportLayout`, `ReportLinks`, `ReportFormatter`; divisions and districts from the delivery address in `app/Support/DivisionResolver.php`.
+- Charts on screen: `app/Livewire/Reports/ReportChartWidget.php`. Product report entry points: `app/Filament/Resources/Products/Support/ProductReportAction.php` (Products list and product view).
+- Who sees what: cost and profit need `inventory.view_cost_price`; the product profit report needs it to open; purchasing and supplier reports need `purchasing.view`; export buttons need `reports.export`. The export routes use `SetAdminLocale`, so files follow the panel language.
+- Tests: `ReportsTest`, `BusinessSummaryReportTest`, `ProductReportTest`, `PurchaseReportTest`, `StockMoneyReportsTest`, `ReportLabelsTest` (column and card names must be unique: the totals are keyed by name).
 
 ## Reports page pilot (2026-11-17)
 

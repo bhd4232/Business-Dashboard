@@ -8,7 +8,7 @@ use InvalidArgumentException;
  * The folder the website's scripts/export-for-erp.ts wrote: `noor-export.json` (every table the ERP takes, as the
  * website's database returned it) and `files/` (the pictures and documents the rows point to). Only read here.
  */
-final class ExportFile
+final class ExportFile implements ExportSource
 {
     public const FORMAT = 'noor-solar-export';
 

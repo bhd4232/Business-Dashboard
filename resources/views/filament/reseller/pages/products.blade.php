@@ -20,7 +20,7 @@
 <x-filament-panels::page>
     <div class="mx-auto w-full max-w-4xl space-y-3 pb-24 lg:pb-0" data-reseller-products>
         {{-- Summary strip --}}
-        <div class="rounded-2xl bg-primary-600 p-4 text-white shadow-sm" x-data="{ filters: @js($this->categoryId !== null) }">
+        <div class="rounded-2xl bg-primary-600 p-4 text-white shadow-sm" x-data="{ filters: @js($this->categoryId !== null || $this->sort !== 'name') }">
             <div class="flex items-center justify-between gap-2">
                 <h1 class="text-[22px] font-bold leading-tight">{{ __('Products') }}</h1>
                 <div class="flex items-center gap-2">
@@ -49,17 +49,22 @@
                 />
             </label>
 
-            <div x-show="filters" x-cloak class="mt-3">
+            <div x-show="filters" x-cloak class="mt-3 grid gap-2 sm:grid-cols-2">
                 <select wire:model.live="categoryId" class="h-11 w-full rounded-xl border-0 bg-white px-3 text-base text-gray-900 focus:ring-0" aria-label="{{ __('Category') }}">
                     <option value="">{{ __('All categories') }}</option>
                     @foreach ($this->categories as $categoryId => $categoryName)
                         <option value="{{ $categoryId }}">{{ $categoryName }}</option>
                     @endforeach
                 </select>
+                <select wire:model.live="sort" class="h-11 w-full rounded-xl border-0 bg-white px-3 text-base text-gray-900 focus:ring-0" aria-label="{{ __('Sort by') }}" data-products-sort>
+                    <option value="name">{{ __('Sort: Name') }}</option>
+                    <option value="profit">{{ __('Sort: Most profit') }}</option>
+                    <option value="newest">{{ __('Sort: Newest') }}</option>
+                </select>
             </div>
 
             <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-                @foreach ([['in_store', __('In my store')], ['not_added', __('Not in my store')], ['no_rate', __('No wholesale rate')]] as [$key, $label])
+                @foreach ([['in_store', __('In my store')], ['not_added', __('Not in my store')], ['no_rate', __('No wholesale rate')], ['low_stock', __('Low stock')]] as [$key, $label])
                     <button
                         type="button"
                         wire:click="setFilter('{{ $key }}')"
@@ -117,6 +122,9 @@
                             <span class="min-w-0 flex-1">
                                 <span @class(['block font-semibold text-gray-950 dark:text-white', 'text-base' => $open, 'truncate text-[15px]' => ! $open])>{{ $row['name'] }}</span>
                                 <span class="mt-0.5 block truncate text-xs text-gray-600 dark:text-gray-400">{{ $row['subtitle'] }}</span>
+                                @if ($row['lowStock'])
+                                    <span class="mt-1 inline-block rounded-full bg-warning-100 px-2 py-0.5 text-[11px] font-semibold text-warning-800 dark:bg-warning-500/20 dark:text-warning-300" data-low-stock="{{ $row['id'] }}">{{ __('Low stock') }}</span>
+                                @endif
                             </span>
 
                             @unless ($open)
@@ -221,14 +229,26 @@
 
                             <div class="min-w-0 space-y-3">
                                 <div class="grid grid-cols-4 gap-2">
-                                    <a href="{{ $row['whatsappUrl'] }}" target="_blank" rel="noopener" class="{{ $outlineBtn }}">
-                                        <x-filament::icon icon="heroicon-o-share" class="h-5 w-5" />
-                                        {{ __('WhatsApp') }}
-                                    </a>
-                                    <button type="button" x-on:click="{{ ClipboardCopy::alpineHandler($row['storeUrl'], __('Copied to clipboard')) }}" class="{{ $outlineBtn }}">
-                                        <x-filament::icon icon="heroicon-o-link" class="h-5 w-5" />
-                                        {{ __('Copy link') }}
-                                    </button>
+                                    {{-- Before the minimum store setup is done the share buttons only warn (owner request 2026-12-10). --}}
+                                    @if ($this->storeIsSetUp())
+                                        <a href="{{ $row['whatsappUrl'] }}" target="_blank" rel="noopener" class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-share" class="h-5 w-5" />
+                                            {{ __('WhatsApp') }}
+                                        </a>
+                                        <button type="button" x-on:click="{{ ClipboardCopy::alpineHandler($row['storeUrl'], __('Copied to clipboard')) }}" class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-link" class="h-5 w-5" />
+                                            {{ __('Copy link') }}
+                                        </button>
+                                    @else
+                                        <button type="button" wire:click="warnStoreNotSetUp" data-store-not-set-up class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-share" class="h-5 w-5" />
+                                            {{ __('WhatsApp') }}
+                                        </button>
+                                        <button type="button" wire:click="warnStoreNotSetUp" data-store-not-set-up class="{{ $outlineBtn }}">
+                                            <x-filament::icon icon="heroicon-o-link" class="h-5 w-5" />
+                                            {{ __('Copy link') }}
+                                        </button>
+                                    @endif
                                     @if ($row['hasPhotos'])
                                         <a href="{{ $row['photosUrl'] }}" target="_blank" rel="noopener" class="{{ $outlineBtn }}">
                                             <x-filament::icon icon="heroicon-o-arrow-down-tray" class="h-5 w-5" />
@@ -245,6 +265,22 @@
                                         {{ __('Details') }}
                                     </button>
                                 </div>
+
+                                @if ($row['caption'] !== null)
+                                    <button
+                                        type="button"
+                                        @if ($this->storeIsSetUp())
+                                            x-on:click="{{ ClipboardCopy::alpineHandler($row['caption'], __('Copied to clipboard')) }}"
+                                        @else
+                                            wire:click="warnStoreNotSetUp"
+                                        @endif
+                                        class="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-800 transition hover:bg-gray-50 dark:border-white/15 dark:bg-white/5 dark:text-gray-100 dark:hover:bg-white/10"
+                                        data-copy-caption
+                                    >
+                                        <x-filament::icon icon="heroicon-o-clipboard-document" class="h-5 w-5" />
+                                        {{ __('Copy caption') }}
+                                    </button>
+                                @endif
 
                                 @if ($row['inStore'])
                                     <button type="button" wire:click="toggleStore({{ $row['id'] }})" class="h-12 w-full rounded-xl border border-gray-300 bg-white text-sm font-semibold text-danger-600 transition hover:bg-danger-50 dark:border-white/15 dark:bg-white/5 dark:text-danger-400" data-remove-from-store>

@@ -84,7 +84,7 @@ All migrations are additive. None of them are run on the demo DB outside the tes
 ## 6. Security rules (every phase)
 
 - A portal session can only ever see the logged-in reseller's own rows. Every portal resource query is scoped with `customer_id = auth('customer')->id()` **and** the host's company. Tests prove that another reseller's order, commission or payout id returns 404.
-- `canAccessPanel()` re-checks approval on every request, so a reseller who is rejected or disabled is locked out immediately.
+- `canAccessPanel()` is re-checked on every request, so a disabled reseller is locked out at once. A rejected applicant may sign in (owner decision 2026-12-23) but gets the status page only; every other page and widget checks `isApprovedReseller()` on every request.
 - A customer of company A can't log in to company B's portal (the host → company check).
 - Portal login and apply routes get the same `throttle` limits the storefront login routes use today (`routes/web.php`). Password reset uses the existing SMS code flow.
 - Nothing from the admin panel is reachable on the portal host, and the portal is not reachable on the admin or shop hosts.

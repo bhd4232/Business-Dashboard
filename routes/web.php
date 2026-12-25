@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
 use App\Http\Controllers\Admin\ConversationMediaController;
 use App\Http\Controllers\Admin\CustomerCsvController;
-use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\Admin\EmailAttachmentDownloadController;
 use App\Http\Controllers\Admin\ExpenseScanImageController;
 use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
@@ -16,23 +15,27 @@ use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Admin\LeadAttachmentDownloadController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\NotificationOpenController;
+use App\Http\Controllers\Admin\NuportStockListController;
 use App\Http\Controllers\Admin\OrderPdfController;
 use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\PurchaseCsvController;
 use App\Http\Controllers\Admin\PurchaseDocumentController;
+use App\Http\Controllers\Admin\PurchasePaperController;
 use App\Http\Controllers\Admin\PushDeviceController;
 use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReportPdfController;
 use App\Http\Controllers\Admin\ReportPrintController;
 use App\Http\Controllers\Admin\ReportXlsxController;
 use App\Http\Controllers\Admin\ResellerPortalOpenController;
+use App\Http\Controllers\Admin\StorefrontBlogSubscriberCsvController;
 use App\Http\Controllers\Admin\SupplierCsvController;
 use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
 use App\Http\Controllers\Admin\VoucherShareController;
+use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\BackupHealthController;
 use App\Http\Controllers\ChatOrderController;
 use App\Http\Controllers\CourierHandoverSheetController;
@@ -48,6 +51,7 @@ use App\Http\Controllers\QuotationPublicController;
 use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
+use App\Http\Controllers\Reseller\ResellerOrderPrintController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
@@ -80,6 +84,7 @@ use App\Http\Controllers\ZiniPayWebhookController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
+use App\Http\Middleware\SetAdminLocale;
 use App\Models\Order;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
@@ -271,12 +276,14 @@ Route::prefix('/storefront/{company:slug}')->group(function (): void {
     Route::patch('/account/reseller/products/{product}/price', [ResellerStoreController::class, 'updatePricePreview'])
         ->name('storefront.preview.account.reseller.products.price');
     Route::post('/account/reseller/payouts', [ResellerStoreController::class, 'requestPayoutPreview'])
+        ->middleware('throttle:10,1,reseller-payout')
         ->name('storefront.preview.account.reseller.payouts.store');
 
     Route::get('/reseller', [ResellerController::class, 'showPreview'])
         ->name('storefront.preview.reseller.show');
 
     Route::post('/reseller', [ResellerController::class, 'storePreview'])
+        ->middleware('throttle:10,1,reseller-apply')
         ->name('storefront.preview.reseller.store');
 
     Route::get('/pages/{slug}', [StorefrontPageController::class, 'showPreview'])
@@ -432,13 +439,17 @@ Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
         ->name('storefront.account.reseller.products.toggle');
     Route::patch('/account/reseller/products/{product}/price', [ResellerStoreController::class, 'updatePrice'])
         ->name('storefront.account.reseller.products.price');
+    // Counted on their own (the name at the end): without it an open support chat uses up the same count.
     Route::post('/account/reseller/payouts', [ResellerStoreController::class, 'requestPayout'])
+        ->middleware('throttle:10,1,reseller-payout')
         ->name('storefront.account.reseller.payouts.store');
 
     Route::get('/reseller', [ResellerController::class, 'show'])
         ->name('storefront.reseller.show');
 
+    // An open form that makes a record of its own each time: a few tries are enough for a person.
     Route::post('/reseller', [ResellerController::class, 'store'])
+        ->middleware('throttle:10,1,reseller-apply')
         ->name('storefront.reseller.store');
 
     Route::get('/contact', [StorefrontContactController::class, 'show'])
@@ -496,6 +507,17 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
 
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])
             ->name('storefront.reseller_store.checkout.store');
+
+        // The thank-you page stays inside the reseller's store (its look, name and contacts), not the company's.
+        Route::get('/checkout/success/{order}', [StorefrontCheckoutController::class, 'resellerSuccess'])
+            ->name('storefront.reseller_store.checkout.success');
+
+        // The store's own About / Privacy / Contact pages (the controllers see the reseller and answer with theirs).
+        Route::get('/pages/{slug}', [StorefrontPageController::class, 'show'])
+            ->name('storefront.reseller_store.pages.show');
+
+        Route::get('/contact', [StorefrontContactController::class, 'show'])
+            ->name('storefront.reseller_store.contact');
     });
 
 // The reseller portal's own product-photos download (Phase 4 of
@@ -512,6 +534,11 @@ Route::get('/portal/products/{product}/photos', ResellerProductPhotosController:
 Route::get('/portal/vouchers/{voucher}/pdf', ResellerBalanceVoucherPdfController::class)
     ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
     ->name('reseller.portal.vouchers.pdf');
+
+// A reseller prints the invoice of one of their own orders (Phase 1).
+Route::get('/portal/orders/{order}/print', ResellerOrderPrintController::class)
+    ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
+    ->name('reseller.portal.orders.print');
 
 // Where the online gateway sends a reseller back after paying an own-courier
 // advance. Signed, so no login is needed to land here; the page it ends on
@@ -540,6 +567,25 @@ Route::view('/docs', 'marketing.docs')->name('marketing.docs');
 // an external developer team), without exposing anything else in the app.
 Route::get('/guides', [DocumentationGuideController::class, 'index'])->name('guides.index');
 Route::get('/guides/{category}/{article}', [DocumentationGuideController::class, 'show'])->name('guides.show');
+
+// Android app links (IMS app): lets the phone open invite links in the app. Needs IMS_ANDROID_CERT_SHA256, otherwise 404.
+Route::get('/.well-known/assetlinks.json', function () {
+    $fingerprints = collect(explode(',', (string) config('ims.android_cert_sha256')))
+        ->map(fn ($f) => strtoupper(trim($f)))
+        ->filter(fn ($f) => preg_match('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $f) === 1)
+        ->values();
+
+    abort_if($fingerprints->isEmpty(), 404);
+
+    return response()->json([[
+        'relation' => ['delegate_permission/common.handle_all_urls'],
+        'target' => [
+            'namespace' => 'android_app',
+            'package_name' => (string) config('ims.android_package'),
+            'sha256_cert_fingerprints' => $fingerprints->all(),
+        ],
+    ]]);
+})->name('well-known.assetlinks');
 
 Route::get('/health/version', function () {
     $release = AppRelease::current();
@@ -587,6 +633,10 @@ Route::post('/webhooks/couriers/{provider}', CourierWebhookController::class)
 Route::post('/webhooks/zinipay/{payment}', ZiniPayWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('zinipay.webhook');
+
+Route::post('/webhooks/paystation', [PayStationWebhookController::class, 'ipn'])
+    ->middleware('throttle:120,1')
+    ->name('paystation.ipn');
 
 Route::post('/webhooks/paystation/{payment}', PayStationWebhookController::class)
     ->middleware('throttle:120,1')
@@ -642,6 +692,17 @@ Route::middleware('auth')->get('/admin/orders/{order}/print', function (Order $o
         'invoice' => app(CompanySettingsService::class)->invoice($order->company),
     ]);
 })->name('orders.print');
+
+// One sticker for every carton after the first of a booked parcel (the first carries the invoice slip).
+Route::middleware('auth')->get('/admin/orders/{order}/lot-stickers', function (Order $order, Request $request) {
+    abort_unless($request->user()?->canPerformModelAbility('view', Order::class), 403);
+
+    return view('orders.lot-stickers', [
+        'order' => $order->load(['company', 'customer', 'latestCourierBooking.provider']),
+        'company' => app(CompanySettingsService::class)->profile($order->company),
+        'invoice' => app(CompanySettingsService::class)->invoice($order->company),
+    ]);
+})->name('orders.lot-stickers');
 
 // Bulk invoice print for the Orders list's "Print invoices" bulk action —
 // takes a comma-separated list of order IDs (built from the selected
@@ -709,21 +770,19 @@ Route::middleware('auth')
     ->get('/admin/purchases/{purchase}/documents/{type}', PurchaseDocumentController::class)
     ->name('purchases.documents');
 
+// Papers of an import's journey (LC / TT copy, factory documents), owner 2026-12-10.
 Route::middleware('auth')
-    ->get('/admin/reports/export/{type}', ReportExportController::class)
-    ->name('reports.export');
+    ->get('/admin/purchases/{purchase}/papers/{attachment}', PurchasePaperController::class)
+    ->whereNumber('attachment')
+    ->name('purchases.papers');
 
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}/pdf', ReportPdfController::class)
-    ->name('reports.export.pdf');
-
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)
-    ->name('reports.export.xlsx');
-
-Route::middleware('auth')
-    ->get('/admin/reports/print/{type}', ReportPrintController::class)
-    ->name('reports.print');
+// Report files speak the language the admin chose in the panel.
+Route::middleware(['auth', SetAdminLocale::class])->group(function (): void {
+    Route::get('/admin/reports/export/{type}', ReportExportController::class)->name('reports.export');
+    Route::get('/admin/reports/export/{type}/pdf', ReportPdfController::class)->name('reports.export.pdf');
+    Route::get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)->name('reports.export.xlsx');
+    Route::get('/admin/reports/print/{type}', ReportPrintController::class)->name('reports.print');
+});
 
 Route::middleware('auth')
     ->get('/admin/reports/supplier/{supplier}/pdf', SupplierReportPdfController::class)
@@ -774,6 +833,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/products/export/csv', [ProductCsvController::class, 'export'])
         ->name('products.export.csv');
 
+    Route::get('/admin/orders/nuport-stock-list.csv', NuportStockListController::class)
+        ->name('orders.nuport-stock-list');
+
     Route::get('/admin/products/import/sample', [ProductCsvController::class, 'sample'])
         ->name('products.import.sample');
 
@@ -782,6 +844,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/admin/leads/export/website-requests', [WebsiteRequestCsvController::class, 'export'])
         ->name('leads.export.website-requests');
+
+    Route::get('/admin/storefront/blog-subscribers/export/csv', [StorefrontBlogSubscriberCsvController::class, 'export'])
+        ->name('storefront-blog-subscribers.export');
 
     Route::get('/admin/customers/export/csv', [CustomerCsvController::class, 'export'])
         ->name('customers.export.csv');

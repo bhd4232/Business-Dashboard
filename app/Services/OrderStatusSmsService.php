@@ -155,7 +155,7 @@ class OrderStatusSmsService
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'no_phone');
         }
 
-        if ($this->suppression->suppressed($companyId, $phone)) {
+        if ($recipient['muted'] || $this->suppression->suppressed($companyId, $phone)) {
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'opted_out', ['phone' => $phone]);
         }
 
@@ -203,7 +203,7 @@ class OrderStatusSmsService
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'no_phone');
         }
 
-        if ($this->suppression->suppressed($companyId, $phone)) {
+        if ($recipient['muted'] || $this->suppression->suppressed($companyId, $phone)) {
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'opted_out', ['phone' => $phone]);
         }
 
@@ -254,17 +254,18 @@ class OrderStatusSmsService
      * Who is texted: the customer, or for a reseller's order the reseller (the order's customer is the reseller's own
      * buyer, who knows the reseller, not this company; the reseller is the one who follows the order).
      *
-     * @return array{phone: string, name: string}
+     * @return array{phone: string, name: string, muted: bool}
      */
     protected function recipient(Order $order): array
     {
         if (filled($order->reseller_customer_id)) {
             $reseller = Customer::withoutGlobalScopes()->find($order->reseller_customer_id);
 
-            return ['phone' => trim((string) $reseller?->phone), 'name' => (string) ($reseller?->business_name ?: $reseller?->name)];
+            // A reseller may switch their SMS off on their Profile.
+            return ['phone' => trim((string) $reseller?->phone), 'name' => (string) ($reseller?->business_name ?: $reseller?->name), 'muted' => (bool) $reseller?->reseller_sms_off];
         }
 
-        return ['phone' => trim((string) $order->customer?->phone), 'name' => (string) ($order->customer?->name ?? $order->customer_name)];
+        return ['phone' => trim((string) $order->customer?->phone), 'name' => (string) ($order->customer?->name ?? $order->customer_name), 'muted' => false];
     }
 
     /** The message key of an order: a reseller's order uses the reseller's wording. */
@@ -293,6 +294,7 @@ class OrderStatusSmsService
             'status' => $status,
             'items' => Str::limit($items, 100, '...'),
             'total' => $this->money($order->total_amount),
+            'paid' => $this->money($order->paid_amount),
             'due' => $this->money($order->due_amount),
             'tracking' => (string) $order->latestCourierBooking?->tracking_id,
             'company' => (string) $order->company?->name,

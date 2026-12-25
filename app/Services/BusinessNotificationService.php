@@ -152,6 +152,9 @@ class BusinessNotificationService
         foreach ($recipients as $user) {
             $user->notify(new BusinessAlert($alertKind, $title, $body, $data, $actionUrl, $actionLabel));
 
+            // The IMS app (its own sign-ins and tokens), whatever the ERP app's own devices do.
+            app(MobileAppPushService::class)->toUser($user, $title, $body, ['route' => 'notifications', 'alert_kind' => $alertKind]);
+
             if (! $firebaseReady) {
                 continue;
             }

@@ -182,44 +182,6 @@ class MetaGraphService
     }
 
     /**
-     * The phone numbers of a WhatsApp Business Account.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function whatsappPhoneNumbers(string $wabaId, string $accessToken): array
-    {
-        $response = $this->request('GET', rawurlencode($wabaId).'/phone_numbers', $accessToken, ['fields' => 'id,display_phone_number,verified_name']);
-
-        return array_values(array_filter((array) ($response['data'] ?? []), fn ($number): bool => is_array($number) && filled($number['id'] ?? null)));
-    }
-
-    /**
-     * One number's details; is_on_biz_app says it is also used in the WhatsApp Business app.
-     *
-     * @return array<string, mixed>
-     */
-    public function whatsappPhoneNumber(string $phoneNumberId, string $accessToken): array
-    {
-        return $this->request('GET', rawurlencode($phoneNumberId), $accessToken, ['fields' => 'display_phone_number,verified_name,is_on_biz_app,platform_type']);
-    }
-
-    /**
-     * Asks Meta to send a Business App number's contacts ('smb_app_state_sync') or chat
-     * history ('history') to the webhook. Meta accepts each once, so it is never retried here.
-     */
-    public function requestBusinessAppSync(ConversationChannel $channel, string $syncType): string
-    {
-        $this->requireToken($channel);
-
-        $response = $this->request('POST', rawurlencode((string) $channel->external_id).'/smb_app_data', (string) $channel->access_token, [
-            'messaging_product' => 'whatsapp',
-            'sync_type' => $syncType,
-        ], retry: false);
-
-        return (string) ($response['request_id'] ?? '');
-    }
-
-    /**
      * Exchanges an Embedded Signup authorization code for a long-lived access
      * token. Called once, right after the owner completes the Meta popup, so
      * there is no ConversationChannel yet - the app credentials come from the
@@ -251,6 +213,60 @@ class MetaGraphService
         }
 
         return $token;
+    }
+
+    /**
+     * The number a WhatsApp Business App (Coexistence) onboarding just added to
+     * this WABA: Meta's finish message for that flow carries only the WABA ID.
+     *
+     * @param  array<int, string>  $connected  Phone number IDs already connected here: looked at last.
+     * @return array{id: string, display_phone_number: string, verified_name: string}
+     */
+    public function businessAppPhoneNumber(string $wabaId, string $accessToken, array $connected = []): array
+    {
+        $response = $this->request('GET', rawurlencode($wabaId).'/phone_numbers', $accessToken, [
+            'fields' => 'id,display_phone_number,verified_name',
+        ]);
+        $numbers = collect((array) ($response['data'] ?? []))
+            ->filter(fn (mixed $number): bool => is_array($number) && filled($number['id'] ?? null))
+            ->values();
+
+        // A number that is new here comes first, so adding a second one does not just reconnect the first.
+        $numbers = $numbers->sortBy(fn (array $number): int => in_array((string) $number['id'], $connected, true) ? 1 : 0)->values();
+
+        // A WABA can hold other numbers too: then ask each one (Meta lists the newest first).
+        $number = $numbers->count() === 1 ? $numbers->first() : $numbers->first(
+            fn (array $number): bool => ($this->request('GET', rawurlencode((string) $number['id']), $accessToken, [
+                'fields' => 'is_on_biz_app',
+            ])['is_on_biz_app'] ?? false) === true,
+        );
+
+        if ($number === null) {
+            throw new MetaGraphException(__('Meta lists no WhatsApp Business app number on this WhatsApp Business Account. Connect the number again from the start.'));
+        }
+
+        return [
+            'id' => (string) $number['id'],
+            'display_phone_number' => (string) ($number['display_phone_number'] ?? ''),
+            'verified_name' => (string) ($number['verified_name'] ?? ''),
+        ];
+    }
+
+    /**
+     * Asks Meta to send a Business app number's contacts ('smb_app_state_sync')
+     * or chat history ('history'); they then arrive as webhooks. Meta accepts
+     * each once per onboarding, within 24 hours of it. Returns Meta's request ID.
+     */
+    public function requestBusinessAppData(ConversationChannel $channel, string $syncType): string
+    {
+        $this->requireToken($channel);
+
+        $response = $this->request('POST', rawurlencode((string) $channel->external_id).'/smb_app_data', (string) $channel->access_token, [
+            'messaging_product' => 'whatsapp',
+            'sync_type' => $syncType,
+        ], retry: false);
+
+        return (string) ($response['request_id'] ?? '');
     }
 
     public function sendWhatsApp(ConversationChannel $channel, string $to, string $body, ?string $mediaUrl = null): string

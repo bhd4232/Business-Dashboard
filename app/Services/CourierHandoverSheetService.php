@@ -28,9 +28,10 @@ class CourierHandoverSheetService
      */
     public function build(CourierProvider $provider, ?string $date = null): array
     {
-        $timezone = $provider->company?->timezone ?: 'Asia/Dhaka';
+        // The app's one timezone (LocalTime): the day is the Bangladesh day the parcels were handed over.
+        $timezone = \App\Support\LocalTime::zone();
         $day = Carbon::parse($date ?: now($timezone)->toDateString(), $timezone)->startOfDay();
-        $appTimezone = (string) config('app.timezone');
+        $appTimezone = $timezone;
 
         $rows = CourierBooking::query()
             ->where('courier_provider_id', $provider->getKey())

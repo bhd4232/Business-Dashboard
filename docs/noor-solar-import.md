@@ -187,10 +187,46 @@ them.
     dropped) and any key the ERP has no field for.
 - The English text is the base column and the Bangla text goes to the Bangla version of the same field, as everywhere
   in the ERP.
+- **The staff app's pieces (website-admin move, step 1b, added 2026-12-12).** They run after the requests, products and
+  posts they point to; each can be run alone with `--only=` (`form_lead`, `contact_log`, `blog_comment`,
+  `blog_subscriber`, `stock_movement`, `staff_sheet`, `email_thread`). A staff member of the old site is found only
+  through an **ERP user of this company with the same e-mail**; no user is ever created, and the notes list the staff
+  who have none (their name is then kept in the text). Create the staff's ERP users before the real run.
+  - **Unfinished forms** (CRM → Unfinished forms): status kept; a form still "typing" on the old site comes in as **Not
+    sent**, marked as already alerted, so the import raises no burst of old alerts. A form that became a request is
+    tied to that lead. A form never sent and older than 90 days is left out (the ERP removes those anyway). A form the
+    website already sent to the ERP (same tab and form) is kept as it is.
+  - **Lead contact fields:** how often staff tried, when they last reached the buyer and who, and the follow-up date
+    come with each request; a follow-up the old site already reminded about is marked as reminded. The old history
+    lines of the staff app (called, WhatsApp opened, reached, no answer, follow-up set / cleared, e-mail received) are
+    imported like the other history lines.
+  - **Contact log:** a call / WhatsApp / SMS / e-mail started on a request becomes a line in the lead's activities (its
+    channel, old date and staff member); one on an unfinished form is added to the form's note. Lines about an e-mail
+    conversation, a customer account or an affiliate are left out and counted.
+  - **Blog comments and subscribers:** a comment goes under the ERP post the article became (or the post with the same
+    address), with its likes and status; replies under their comment. A comment whose article is not here is left out
+    and listed. The old likes and views of each article are **added once** to the post's own counts (the website has
+    counted into the ERP since step 1c). An address already subscribed here is kept.
+  - **Stock ledger** (Inventory → Stock desk): product by product, the old ledger is written into the ERP's own ledger
+    (goods in, sale, return, count correction) with dates, prices, buyers and the lead, so the product ends at the old
+    stock; stock the old site had before its ledger began is one **opening** row. **A product that already has stock
+    rows in the ERP is left alone** (its stock would be counted twice) and listed with its old stock: check it on the
+    Stock desk. A product whose stock afterwards differs from the old site is listed. The old buying price and
+    low-stock level fill the ERP product only where it has none; the level is set last, so no low-stock alert goes out.
+  - **Staff sheets** (CRM → Staff sheets): the grid, the owner and who made / last saved it. A team sheet comes even
+    without an owner; an "only me" sheet whose owner has no ERP user is **left out and listed** (no one could open it,
+    and a team sheet would show it to everyone): run `--only=staff_sheet` again once that person has a user.
+  - **Staff inbox** (E-mail): conversations with their messages and files go into **one mailbox**: the company's only
+    mailbox, or the one named with `--mailbox=<id or address>` (with none, or several and none chosen, the part waits
+    and the notes say why). A message already in that mailbox (same Message-ID, because the ERP reads the same address)
+    is not copied, and the rest of its conversation joins it. Each conversation keeps its lead, unfinished form and
+    customer; "done" ones are closed; old messages are read except the newest unread ones the website still counted.
+    Files go to the company's private storage. HTML is cleaned as for any incoming mail.
 
 ## What the checks cover
 
-`tests/Feature/NoorImportContentTest.php` (6a) and `tests/Feature/NoorImportCatalogTest.php` (6b) run the import
+`tests/Feature/NoorImportStaffToolsTest.php` covers the step 1b pieces (each part, the skip rules, re-runs, dry run,
+the mailbox choice) on a copy of the fixture with those tables added. `tests/Feature/NoorImportContentTest.php` (6a) and `tests/Feature/NoorImportCatalogTest.php` (6b) run the import
 against `tests/fixtures/noor-export/`, an export the script made from a synthetic database (no real customer data;
 the 6b catalogue rows were added to it by hand in the same format). The script itself was run against that database with
 Prisma 6 and SQLite; it has not been run against the production database, which is the owner's to do.

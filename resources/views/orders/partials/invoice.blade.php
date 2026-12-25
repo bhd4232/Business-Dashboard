@@ -53,15 +53,17 @@
         $company = [...$company, 'email' => null, 'address' => null];
     }
     $invoiceDate = optional($order->order_date)->format($company['date_format'] ?? 'd M Y');
-    $customerName = $order->customer?->name ?? $order->customer_name;
+    $customerName = $order->deliveryName();
     $customerPhone = $order->customer?->phone;
-    $customerAddress = $order->customer?->address;
+    $customerAddress = $order->deliveryAddress();
     // A column nobody filled in is not printed (owner rule 2026-11-01: a field that is empty is hidden, a filled one shows).
     $showImages = (bool) ($invoice['show_images'] ?? true) && $order->items->contains(fn ($item): bool => filled($item->product?->image));
     $showWeight = (bool) ($invoice['show_weight'] ?? true) && $order->items->contains(fn ($item): bool => (bool) $item->unitWeightKg());
     $hasBillTo = filled($customerName) || filled($customerPhone) || filled($customerAddress);
     $showBarcode = (bool) ($invoice['show_barcode'] ?? true);
     $barcodeSvg = $showBarcode ? Code128::svg($order->order_number) : '';
+    // The slip goes on the parcel, so its barcode is the one the courier scans.
+    $slipBarcodeSvg = $showBarcode ? Code128::svg($order->parcelBarcodeValue()) : '';
     $columnCount = 5 + ($showImages ? 1 : 0) + ($showWeight ? 1 : 0);
     $websiteLabel = preg_replace('#^https?://#', '', rtrim((string) ($invoice['website'] ?? ''), '/'));
 @endphp
@@ -131,7 +133,10 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($order->items as $item)
+                @foreach (\App\Support\OrderItemGroups::for($order->items) as $entry)
+                    @php
+                        $item = $entry['item'];
+                    @endphp
                     <tr>
                         <td class="center">{{ $loop->iteration }}</td>
                         @if ($showImages)
@@ -143,19 +148,43 @@
                         @endif
                         <td>
                             <span class="item-name">{{ $item->product?->name ?? 'Product' }}</span>
-                            @if ($item->variant_label)
+                            @if ($entry['kind'] === 'single' && $item->variant_label)
                                 <div class="item-variant">{{ $item->variant_label }}</div>
                             @endif
                         </td>
-                        @if ($showWeight)
-                            <td class="center">
-                                {{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
-                            </td>
+                        @if ($entry['kind'] === 'group')
+                            {{-- A variable product ordered in several variations: its name once, a row per variation below. --}}
+                            <td colspan="{{ $showWeight ? 4 : 3 }}"></td>
+                        @else
+                            @if ($showWeight)
+                                <td class="center">
+                                    {{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
+                                </td>
+                            @endif
+                            <td class="num">{{ $money($order->lineUnitPrice($item)) }}</td>
+                            <td class="center">{{ $item->quantity }}</td>
+                            <td class="num">{{ $money($order->lineSubtotal($item)) }}</td>
                         @endif
-                        <td class="num">{{ $money($order->lineUnitPrice($item)) }}</td>
-                        <td class="center">{{ $item->quantity }}</td>
-                        <td class="num">{{ $money($order->lineSubtotal($item)) }}</td>
                     </tr>
+                    @if ($entry['kind'] === 'group')
+                        @foreach ($entry['items'] as $variation)
+                            <tr class="variation-row">
+                                <td></td>
+                                @if ($showImages)
+                                    <td></td>
+                                @endif
+                                <td class="variation-name">{{ $variation->variant_label }}</td>
+                                @if ($showWeight)
+                                    <td class="center">
+                                        {{ $variation->unitWeightKg() ? rtrim(rtrim(number_format($variation->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
+                                    </td>
+                                @endif
+                                <td class="num">{{ $money($order->lineUnitPrice($variation)) }}</td>
+                                <td class="center">{{ $variation->quantity }}</td>
+                                <td class="num">{{ $money($order->lineSubtotal($variation)) }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
                 @endforeach
             </tbody>
         </table>
@@ -210,6 +239,13 @@
                         <tr class="row">
                             <td class="t-label">Paid</td>
                             <td class="num">{{ $money(-$paid) }}</td>
+                        </tr>
+                    @endif
+                    {{-- Paid above the total: the rest is the customer's credit (CustomerCreditService), not lost. --}}
+                    @if (! $buyerView && round($paid - $grandTotal, 2) > 0)
+                        <tr class="row">
+                            <td class="t-label">Kept as customer credit</td>
+                            <td class="num">{{ $money(round($paid - $grandTotal, 2)) }}</td>
                         </tr>
                     @endif
                     <tr class="due">
@@ -278,8 +314,8 @@
                             @endif
                         </div>
                         <div class="slip-ref">
-                            @if ($barcodeSvg !== '')
-                                <div class="barcode">{!! $barcodeSvg !!}</div>
+                            @if ($slipBarcodeSvg !== '')
+                                <div class="barcode">{!! $slipBarcodeSvg !!}</div>
                             @endif
                             <p>Invoice No: <strong>{{ $order->order_number }}</strong></p>
                             @if ($deliveryPartner)
@@ -287,6 +323,9 @@
                             @endif
                             @if ($parcelId)
                                 <p>Parcel ID: <strong>{{ $parcelId }}</strong></p>
+                            @endif
+                            @if (($order->latestCourierBooking?->lotCount() ?? 1) > 1)
+                                <p>Lot: <strong>1/{{ $order->latestCourierBooking->lotCount() }}</strong></p>
                             @endif
                             @if (filled($invoiceDate))
                                 <p>Date: <strong>{{ $invoiceDate }}</strong></p>

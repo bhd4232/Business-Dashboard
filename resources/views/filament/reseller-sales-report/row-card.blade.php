@@ -22,6 +22,9 @@
     <div class="zz-rsr-card-meta">
         <span>{{ __('Payable') }} {{ MoneyFormatter::currency((float) $row['payable']) }}</span>
         <span>{{ __('Paid out') }} {{ MoneyFormatter::currency((float) $row['paid_out']) }}</span>
+        @if ((float) $row['team_share'] > 0)
+            <span>{{ __("Leader's share") }} {{ MoneyFormatter::currency((float) $row['team_share']) }}</span>
+        @endif
         @if ((float) $row['pending'] > 0)
             <span>{{ __('Pending delivery') }} {{ MoneyFormatter::currency((float) $row['pending']) }}</span>
         @endif

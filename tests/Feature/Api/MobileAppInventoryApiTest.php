@@ -1,0 +1,286 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\MobileAppToken;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\PurchaseItem;
+use App\Models\Supplier;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\CompanyContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class MobileAppInventoryApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::fake();
+    }
+
+    public function test_inventory_staff_views_adjusts_and_transfers_stock(): void
+    {
+        $company = $this->company('ZamZam');
+        $staff = $this->staffOf($company, 'inventory_staff');
+        $token = $this->tokenFor($staff);
+
+        [$main, $branch, $product] = app(CompanyContext::class)->within($company, function () use ($company): array {
+            $w1 = Warehouse::query()->firstOrCreate(['company_id' => $company->id, 'code' => 'MAIN'], ['name' => 'Main Warehouse', 'is_active' => true, 'is_default' => true]);
+            $w2 = Warehouse::query()->create(['company_id' => $company->id, 'name' => 'Chittagong', 'code' => 'CTG', 'is_active' => true, 'is_default' => false]);
+            $p = Product::query()->create([
+                'company_id' => $company->id,
+                'name' => 'Solar Fan',
+                'sku' => 'SF-100',
+                'cost_price' => 500,
+                'price' => 1200,
+                'sale_price' => 1200,
+                'stock' => 0,
+                'unit' => 'pcs',
+                'reorder_level' => 5,
+                'vat_rate' => 0,
+                'status' => Product::STATUS_AVAILABLE,
+                'is_active' => true,
+            ]);
+            $p->setStockFromProductForm(20);
+
+            return [$w1, $w2, $p->fresh()];
+        });
+
+        // List stock
+        $this->getJson('/api/v1/app/office/inventory/stock', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('in_stock_count', 1)
+            ->assertJsonPath('items.0.stock', 20);
+
+        // Adjust damage (-2)
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id,
+            'warehouse_id' => $main->id,
+            'type' => 'damage',
+            'quantity' => 2,
+            'reason' => 'Broken blade',
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('stock', 18);
+
+        // Same warehouse transfer refused
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/transfer", [
+            'product_id' => $product->id,
+            'from_warehouse_id' => $main->id,
+            'to_warehouse_id' => $main->id,
+            'quantity' => 3,
+        ], $this->bearer($token))->assertStatus(422)->assertJsonPath('error', 'refused');
+
+        // Transfer 5 from Main to Chittagong
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/transfer", [
+            'product_id' => $product->id,
+            'from_warehouse_id' => $main->id,
+            'to_warehouse_id' => $branch->id,
+            'quantity' => 5,
+            'note' => 'Branch restock',
+        ], $this->bearer($token))->assertOk();
+
+        // Filter by branch warehouse shows 5
+        $this->getJson("/api/v1/app/office/inventory/stock?warehouse_id={$branch->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('items.0.stock', 5);
+    }
+
+    public function test_purchases_advance_suppliers_and_ceo_warehouse_tile_work(): void
+    {
+        $company = $this->company('ZamZam');
+        $company->forceFill(['ims_enabled' => true, 'ims_domain' => 'inv.example.test'])->save();
+        $ceo = $this->staffOf($company, 'super_admin');
+        $token = $this->tokenFor($ceo);
+
+        [$product, $supplier, $purchase] = app(CompanyContext::class)->within($company, function () use ($company): array {
+            $w = Warehouse::query()->firstOrCreate(['company_id' => $company->id, 'code' => 'MAIN'], ['name' => 'Main', 'is_active' => true, 'is_default' => true]);
+            $p = Product::query()->create([
+                'company_id' => $company->id,
+                'name' => 'Mini Quran',
+                'sku' => 'MQ-1',
+                'cost_price' => 300,
+                'price' => 700,
+                'sale_price' => 700,
+                'stock' => 0,
+                'unit' => 'pcs',
+                'reorder_level' => 2,
+                'vat_rate' => 0,
+                'status' => Product::STATUS_AVAILABLE,
+                'is_active' => true,
+            ]);
+            $p->setStockFromProductForm(10);
+
+            $s = Supplier::query()->create([
+                'company_id' => $company->id,
+                'name' => 'Shenzhen Trade',
+                'phone' => '01800000111',
+                'is_active' => true,
+            ]);
+
+            $pur = Purchase::query()->create([
+                'company_id' => $company->id,
+                'warehouse_id' => $w->id,
+                'supplier_id' => $s->id,
+                'purchase_date' => now()->toDateString(),
+                'status' => Purchase::STATUS_WAREHOUSE_UNLOADED,
+            ]);
+
+            PurchaseItem::query()->create([
+                'company_id' => $company->id,
+                'purchase_id' => $pur->id,
+                'product_id' => $p->id,
+                'quantity' => 15,
+                'unit_cost' => 300,
+            ]);
+
+            return [$p, $s, $pur->fresh()];
+        });
+
+        // O20 live CEO home warehouse tile: both in_stock and in_transit are true
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('warehouse_in_stock', true)
+            ->assertJsonPath('warehouse_in_transit', true);
+
+        // Purchases list & detail
+        $this->getJson('/api/v1/app/office/purchases?in_transit=1', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('items.0.id', $purchase->id)
+            ->assertJsonPath('items.0.in_transit', true);
+
+        $this->getJson("/api/v1/app/office/purchases/{$company->id}/{$purchase->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('status', Purchase::STATUS_WAREHOUSE_UNLOADED)
+            ->assertJsonPath('allowed_transitions.0.key', Purchase::STATUS_RECEIVED);
+
+        // Advance to received -> books +15 stock (10 -> 25) and clears in_transit
+        $this->postJson("/api/v1/app/office/purchases/{$company->id}/{$purchase->id}/advance", [
+            'status' => Purchase::STATUS_RECEIVED,
+            'note' => 'All cartons counted',
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('status', Purchase::STATUS_RECEIVED);
+
+        $this->assertSame(25, (int) $product->fresh()->stock);
+
+        $this->getJson('/api/v1/app/office/home', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('warehouse_in_stock', true)
+            ->assertJsonPath('warehouse_in_transit', false);
+
+        // Suppliers list
+        $this->getJson('/api/v1/app/office/suppliers?q=Shenzhen', $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('items.0.id', $supplier->id);
+
+        // Permission guard: sales_staff may view stock (inventory.view) but cannot adjust/transfer or view purchases/suppliers
+        $sales = $this->staffOf($company, 'sales_staff');
+        $salesToken = $this->tokenFor($sales);
+        $this->getJson('/api/v1/app/office/inventory/stock', $this->bearer($salesToken))->assertOk();
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id, 'type' => 'damage', 'quantity' => 1, 'reason' => 'Test',
+        ], $this->bearer($salesToken))->assertStatus(403);
+        $this->getJson('/api/v1/app/office/purchases', $this->bearer($salesToken))->assertStatus(403);
+        $this->getJson('/api/v1/app/office/suppliers', $this->bearer($salesToken))->assertStatus(403);
+    }
+
+    public function test_stock_list_keeps_to_one_company_and_filters_by_category(): void
+    {
+        $zamzam = $this->company('ZamZam');
+        $tasneem = $this->company('Tasneem');
+        $ceo = $this->staffOf($zamzam, 'inventory_staff');
+        $ceo->companies()->syncWithoutDetaching([$tasneem->id => ['role' => 'inventory_staff', 'is_default' => false]]);
+        $token = $this->tokenFor($ceo);
+
+        $make = function (Company $company, string $name, ?int $categoryId): void {
+            app(CompanyContext::class)->within($company, fn () => Product::query()->create([
+                'company_id' => $company->id, 'category_id' => $categoryId, 'name' => $name, 'sku' => strtoupper(substr($name, 0, 3)).uniqid(),
+                'cost_price' => 10, 'price' => 20, 'sale_price' => 20, 'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 0,
+                'vat_rate' => 0, 'status' => Product::STATUS_AVAILABLE, 'is_active' => true,
+            ]));
+        };
+        $gifts = app(CompanyContext::class)->within($zamzam, fn () => Category::query()->create(['company_id' => $zamzam->id, 'name' => 'Gifts', 'slug' => 'gifts-'.uniqid(), 'is_active' => true]));
+        $make($zamzam, 'Prayer Mat', $gifts->id);
+        $make($zamzam, 'Tasbih', null);
+        $make($tasneem, 'Knitting Yarn', null);
+
+        $this->getJson("/api/v1/app/office/inventory/stock?company_id={$zamzam->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonCount(2, 'items')
+            ->assertJsonPath('categories.0.id', $gifts->id)
+            ->assertJsonPath('categories.0.count', 1);
+
+        $this->getJson("/api/v1/app/office/inventory/stock?company_id={$zamzam->id}&category_id={$gifts->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.name', 'Prayer Mat');
+
+        // A company the person does not belong to is not found.
+        $other = $this->company('Other');
+        $this->getJson("/api/v1/app/office/inventory/stock?company_id={$other->id}", $this->bearer($token))->assertNotFound();
+    }
+
+    public function test_stock_rows_carry_the_website_picture_and_short_text(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'inventory_staff'));
+
+        app(CompanyContext::class)->within($company, function () use ($company): void {
+            $base = ['company_id' => $company->id, 'cost_price' => 10, 'price' => 20, 'sale_price' => 20, 'stock' => 5, 'unit' => 'pcs',
+                'reorder_level' => 0, 'vat_rate' => 0, 'status' => Product::STATUS_AVAILABLE, 'is_active' => true];
+            Product::query()->create([...$base, 'name' => 'A Prayer Mat', 'sku' => 'MAT1', 'image' => 'products/prayer-mat.jpg', 'short_description' => '<p>Soft   <b>velvet</b> mat</p>']);
+            Product::query()->create([...$base, 'name' => 'B Tasbih', 'sku' => 'TAS1']);
+        });
+
+        $items = $this->getJson('/api/v1/app/office/inventory/stock', $this->bearer($token))->assertOk()->json('items');
+        $mat = collect($items)->firstWhere('name', 'A Prayer Mat');
+        $tasbih = collect($items)->firstWhere('name', 'B Tasbih');
+
+        $this->assertStringEndsWith('prayer-mat.jpg', (string) $mat['image_url']);
+        $this->assertStringStartsWith('http', (string) $mat['image_url']);
+        $this->assertSame('Soft velvet mat', $mat['short_description']);
+        // No website picture: no picture on the card.
+        $this->assertNull($tasbih['image_url']);
+        $this->assertNull($tasbih['short_description']);
+    }
+
+    private function company(string $name): Company
+    {
+        return Company::query()->create([
+            'name' => $name,
+            'slug' => strtolower($name).'-'.uniqid(),
+            'currency' => 'BDT',
+            'is_active' => true,
+        ]);
+    }
+
+    private function staffOf(Company $company, string $role): User
+    {
+        $user = User::factory()->create(['role' => $role, 'is_active' => true]);
+        $user->companies()->sync([$company->id => ['role' => $role, 'is_default' => true]]);
+
+        return $user;
+    }
+
+    private function tokenFor(User $user): string
+    {
+        [, $plain] = MobileAppToken::issue($user, 'Test', '127.0.0.1');
+
+        return $plain;
+    }
+
+    /** @return array<string, string> */
+    private function bearer(string $token): array
+    {
+        return ['Authorization' => 'Bearer '.$token];
+    }
+}

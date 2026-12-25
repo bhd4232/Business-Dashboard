@@ -195,7 +195,7 @@
                                                                 <span class="rounded-full bg-[var(--storefront-brand)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{{ __('Latest') }}</span>
                                                             @endif
                                                             <time class="rounded-lg bg-white px-3 py-2 text-right text-xs font-medium text-gray-500 shadow-sm dark:bg-white/10 dark:text-gray-300" datetime="{{ $update['time']->toIso8601String() }}">
-                                                                <span class="block">{{ $update['time']->format('M d, Y') }}</span>
+                                                                <span class="block">{{ \App\Support\LocalTime::date($update['time']) }}</span>
                                                                 <span class="block text-[var(--storefront-brand)]">{{ $update['time']->format('h:i A') }}</span>
                                                             </time>
                                                         </div>

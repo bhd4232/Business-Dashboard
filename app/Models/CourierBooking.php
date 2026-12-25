@@ -61,8 +61,10 @@ class CourierBooking extends Model
         'recipient_phone',
         'recipient_address',
         'cod_amount',
+        'lot_count',
         'delivery_fee_charged',
         'delivery_cost',
+        'courier_charge',
         'cod_charge_amount',
         'margin',
         'status',
@@ -76,8 +78,10 @@ class CourierBooking extends Model
 
     protected $casts = [
         'cod_amount' => 'decimal:2',
+        'lot_count' => 'integer',
         'delivery_fee_charged' => 'decimal:2',
         'delivery_cost' => 'decimal:2',
+        'courier_charge' => 'decimal:2',
         'cod_charge_amount' => 'decimal:2',
         'margin' => 'decimal:2',
         'booked_at' => 'datetime',
@@ -92,6 +96,17 @@ class CourierBooking extends Model
             $booking->company_id ??= $booking->order?->company_id;
             $booking->status ??= self::STATUS_BOOKING_PENDING;
         });
+
+        // The courier costs kept from a booking go with it.
+        static::deleted(function (CourierBooking $booking): void {
+            app(\App\Services\CourierCostService::class)->forget($booking);
+        });
+    }
+
+    /** Cartons this parcel went in; a booking saved before the column, or without a number, is one. */
+    public function lotCount(): int
+    {
+        return max(1, (int) $this->lot_count);
     }
 
     public function provider(): BelongsTo
