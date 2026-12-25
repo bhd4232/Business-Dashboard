@@ -39,6 +39,9 @@ final class ReportColumn
 
     public string $badgeColor = 'success';
 
+    /** @var array<string, string> raw value => words, for a BADGE value that is not readable as it is */
+    public array $labels = [];
+
     /** A gain / loss figure: shown green when positive and red when negative. */
     public bool $signed = false;
 
@@ -151,6 +154,16 @@ final class ReportColumn
     public function colors(array $colors): self
     {
         $this->colors = $colors;
+
+        return $this;
+    }
+
+    /**
+     * @param  array<string, string>  $labels
+     */
+    public function labels(array $labels): self
+    {
+        $this->labels = $labels;
 
         return $this;
     }

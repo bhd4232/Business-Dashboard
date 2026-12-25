@@ -148,7 +148,9 @@ final class ProductFigures
             return [];
         }
 
-        $orders = $this->orders->orders();
+        // Only the orders this product is on: a product page over all time must not read every order.
+        $figures = $productId === null ? $this->orders : new SalesFigures($this->from, $this->to, $productId);
+        $orders = $figures->orders();
         $lines = [];
 
         foreach ($rows as $row) {
