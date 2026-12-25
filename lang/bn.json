@@ -11734,6 +11734,7 @@
     "Coupon code": "কুপন কোড",
     "Apply coupon": "কুপন লাগান",
     ":count orders today": "আজ :countটি অর্ডার",
+    "Invoice number or parcel ID": "ইনভয়েস নম্বর বা পার্সেল আইডি",
     "Delivery address of this order": "এই অর্ডারের ডেলিভারি ঠিকানা",
     "Typed on the order form with this customer's phone number. The parcel goes to this address, not to the address on the customer's record.": "অর্ডার ফর্মে এই কাস্টমারের ফোন নম্বর দিয়ে এই ঠিকানা লেখা হয়েছে। পার্সেল এই ঠিকানায় যাবে, কাস্টমারের রেকর্ডের ঠিকানায় নয়।",
     "This reseller account is switched off. Please contact the store.": "এই রিসেলার অ্যাকাউন্ট বন্ধ করা আছে। স্টোরের সাথে যোগাযোগ করুন।",

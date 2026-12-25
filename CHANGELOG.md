@@ -5,6 +5,15 @@
 - **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
 - The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
 
+### Changed
+
+- **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
+- **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
+
+## [2.184.1] - 2026-12-25
+
+**Release type:** Security Update
+
 ### Security
 
 - **An order form never changes the account of somebody who signs in (reseller audit 2026-12-24).** An order placed with the phone number of a reseller or a registered customer still goes to that person, but their name, e-mail, address and sign-in stay as they are; the name and address typed are kept on the order itself (new column `orders.delivery_address`), and the courier, the invoice, the order lists and the success page use them. The same rule holds for the store checkout, the website API, the order API, WooCommerce, offer pages and orders a reseller types. A signed-in person's own order still updates their own name and address.
@@ -31,7 +40,6 @@
 ### Technical Notes
 
 - Reseller audit 2026-12-24: new `App\Services\OrderBuyerService` (who an order belongs to), `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`, `Customer::hasSignIn()` / `isReseller()` / `scopeOpenStores()`, `ResellerOwnCourierService::openBalance()`, `App\Support\ResellerPayoutExpenses`. `Customer::isApprovedReseller()` now also needs `is_active`. Migration `2026_12_24_120000_add_delivery_address_to_orders_table`. Tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`.
-
 ## [2.184.0] - 2026-12-24
 
 **Release type:** Minor Feature Update

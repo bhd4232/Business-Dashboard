@@ -62,6 +62,8 @@
     $hasBillTo = filled($customerName) || filled($customerPhone) || filled($customerAddress);
     $showBarcode = (bool) ($invoice['show_barcode'] ?? true);
     $barcodeSvg = $showBarcode ? Code128::svg($order->order_number) : '';
+    // The slip goes on the parcel, so its barcode is the one the courier scans.
+    $slipBarcodeSvg = $showBarcode ? Code128::svg($order->parcelBarcodeValue()) : '';
     $columnCount = 5 + ($showImages ? 1 : 0) + ($showWeight ? 1 : 0);
     $websiteLabel = preg_replace('#^https?://#', '', rtrim((string) ($invoice['website'] ?? ''), '/'));
 @endphp
@@ -312,8 +314,8 @@
                             @endif
                         </div>
                         <div class="slip-ref">
-                            @if ($barcodeSvg !== '')
-                                <div class="barcode">{!! $barcodeSvg !!}</div>
+                            @if ($slipBarcodeSvg !== '')
+                                <div class="barcode">{!! $slipBarcodeSvg !!}</div>
                             @endif
                             <p>Invoice No: <strong>{{ $order->order_number }}</strong></p>
                             @if ($deliveryPartner)

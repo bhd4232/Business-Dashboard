@@ -618,6 +618,25 @@ class Order extends Model
     }
 
     /**
+     * What the barcode on a parcel's slip and lot stickers holds: the courier's parcel (consignment) ID, so the
+     * courier can scan it (owner request 2026-12-25). Until there is a live booking with such an ID it is the
+     * invoice number. `ScannedOrder` reads both.
+     */
+    public function parcelBarcodeValue(): string
+    {
+        $booking = $this->latestCourierBooking;
+
+        if ($booking === null || in_array($booking->status, [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true)) {
+            return (string) $this->order_number;
+        }
+
+        $parcelId = trim((string) $booking->provider_reference);
+
+        // Code 128 holds plain Latin characters only.
+        return preg_match('/^[\x20-\x7E]+$/', $parcelId) === 1 ? $parcelId : (string) $this->order_number;
+    }
+
+    /**
      * Wraps a model hook so it runs inside this order's own company when no
      * company has been chosen yet (webhook, job, command): the stock, balance,
      * commission and risk services it calls read company-scoped data (audit SEC-18).
