@@ -48,7 +48,7 @@
         <x-filament::section>
             <div class="flex flex-wrap items-end gap-3">
                 <label class="block min-w-[14rem] flex-1 text-sm">
-                    <span class="font-medium text-gray-700 dark:text-gray-200">{{ __('Invoice number') }}</span>
+                    <span class="font-medium text-gray-700 dark:text-gray-200">{{ __('Invoice number or parcel ID') }}</span>
                     <input
                         type="text"
                         wire:model="code"

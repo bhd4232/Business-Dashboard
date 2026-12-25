@@ -9,7 +9,7 @@
     $brandName = $resellerBrand ? ($order->reseller?->resellerStoreName() ?? '') : ($company['name'] ?? '');
     $hotline = $resellerBrand ? null : ($invoice['hotline'] ?? null);
     $parcelId = $booking?->provider_reference ?: $booking?->tracking_id;
-    $barcode = Code128::svg($order->order_number);
+    $barcode = Code128::svg($order->parcelBarcodeValue());
 @endphp
 <!DOCTYPE html>
 <html lang="en">

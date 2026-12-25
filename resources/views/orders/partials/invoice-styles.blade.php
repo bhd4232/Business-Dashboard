@@ -414,6 +414,7 @@
     .slip-ref .barcode svg {
         max-width: 220px;
         height: 36px;
+        width: auto; /* a short parcel ID stays against the right edge */
     }
 
     .slip-ref p {

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Models\Company;
+use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Order;
@@ -66,8 +67,28 @@ class CourierLotStickerTest extends TestCase
 
         $this->get(route('orders.lot-stickers', ['order' => $order]))->assertOk()
             ->assertSee('2/3')->assertSee('3/3')->assertDontSee('1/3')
-            ->assertSee('1424107')->assertSee($order->order_number)->assertSee('Lot Buyer');
-        $this->get(route('orders.print', ['order' => $order]))->assertOk()->assertSee('Lot: <strong>1/3</strong>', false);
+            ->assertSee('1424107')->assertSee($order->order_number)->assertSee('Lot Buyer')
+            // The courier scans the sticker, so the barcode is its own parcel ID.
+            ->assertSee('aria-label="1424107"', false)->assertDontSee('aria-label="'.$order->order_number.'"', false);
+        $this->get(route('orders.print', ['order' => $order]))->assertOk()->assertSee('Lot: <strong>1/3</strong>', false)
+            // The invoice keeps the invoice number; the cut slip on the parcel has the parcel ID.
+            ->assertSeeInOrder(['aria-label="'.$order->order_number.'"', 'id="courier-slip"', 'aria-label="1424107"'], false);
+    }
+
+    public function test_the_barcode_is_the_invoice_number_until_a_live_booking_has_a_parcel_id(): void
+    {
+        $order = $this->order();
+        $this->assertSame($order->order_number, $order->parcelBarcodeValue());
+
+        app(CourierService::class)->createManualBooking($order, []);
+        $this->assertSame($order->order_number, $order->fresh()->parcelBarcodeValue());
+
+        $booking = $order->fresh()->latestCourierBooking;
+        $booking->update(['provider_reference' => 'CN-7781']);
+        $this->assertSame('CN-7781', $order->fresh()->parcelBarcodeValue());
+
+        $booking->update(['status' => CourierBooking::STATUS_CANCELLED]);
+        $this->assertSame($order->order_number, $order->fresh()->parcelBarcodeValue());
     }
 
     public function test_nothing_typed_is_one_lot_with_no_sticker(): void

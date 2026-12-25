@@ -1,12 +1,22 @@
 # Update Notes
 
-## 2026-12-25 — `main` (v2.184.0) merged into the WhatsApp sales list branch, and the branch put on `main`
+## 2026-12-25 — `main` (v2.184.1) merged into the WhatsApp sales list branch, and the branch put on `main`
 
-Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 and v2.184.0 and the reseller audit fixes.
+Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.184.1, the reseller audit fixes and the parcel ID barcode.
 
 - Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,766 keys in each language, no duplicates). No code file conflicted.
-- Verification on the merged tree: full `php artisan test` (6449 passed, 2 skipped), `npm run build`.
+- Verification on the merged tree: full `php artisan test` (6451 passed, 2 skipped), `npm run build`.
 - Commit status: merged on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-25 — Parcel ID in the slip and sticker barcode
+
+Owner: the courier should be able to scan the sticker and print their own from it. Put the consignment ID in the sticker barcode. (No label or sticker call was found in the Steadfast API documentation that could be read; which value their scanner expects is not confirmed by Steadfast.)
+
+- `Order::parcelBarcodeValue()`: the live booking's `provider_reference`, else the invoice number. Used by the invoice cut slip and `orders/lot-stickers`.
+- `App\Support\ScannedOrder` (invoice number, else tracking code / parcel ID) is used by Scan parcels and Scan returns.
+- Verification: courier, scan, invoice, ⓘ, translation and time tests 475 passed. Full `php artisan test` (plain, no `--env`): 6419 tests, 2 skipped, 0 failed; `npm run build` OK. The downloaded invoice PDF prints no barcode at all (older limit of the PDF library, not changed here).
+- After merging the reseller audit fixes from `main`: full suite 6443 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
+- Commit status: on `main` (2026-12-25, with the owner's approval).
 
 ## 2026-12-24 — WhatsApp sales list: button icons and phone layout
 

@@ -4,8 +4,8 @@ namespace App\Support;
 
 /**
  * Dependency-free Code 128-B barcode renderer producing an inline SVG.
- * Used on printable invoices so the invoice number can be scanned by
- * courier handheld scanners.
+ * Used on printable invoices (the invoice number) and on parcel slips and lot
+ * stickers (the courier's parcel ID), for handheld and camera scanners.
  */
 class Code128
 {
