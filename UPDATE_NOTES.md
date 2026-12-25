@@ -19,7 +19,7 @@ Owner: audit the reseller module again in every detail: the company's own calcul
 **Waiting for the owner:** refunding a completed order paid in advance (nothing goes back and no charge is taken today); two orders of one plain customer share the address of the customer record; money from the withdrawable earnings that comes back when an order is lowered goes to the deposit, which cannot be withdrawn; a warning when the same transaction ID is used on two orders.
 
 Verification: the full suite in four parts: 6442 passed, 2 skipped, 0 failed (24 new tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`, one in `ChatOrderLinkTest`). `npm run build`.
-Commit status: committed on `claude/reseller-module-status-v9tobe`; not on `main` (the owner is asked).
+Commit status: committed on `claude/reseller-module-status-v9tobe` and pushed to `main` on 2026-12-25 with the owner's approval.
 
 ## 2026-12-24 — `main` (v2.183.1) merged into the reseller branch, and the branch put on `main`
 
