@@ -618,9 +618,9 @@ class Order extends Model
     }
 
     /**
-     * What the barcode on a parcel's slip and lot stickers holds: the courier's parcel (consignment) ID, so the
-     * courier can scan it (owner request 2026-12-25). Until there is a live booking with such an ID it is the
-     * invoice number. `ScannedOrder` reads both.
+     * What the barcode on a lot sticker holds: the courier's parcel (consignment) ID, so the courier can scan it
+     * (owner request 2026-12-25; the invoice and its cut slip keep the invoice number). Until there is a live
+     * booking with such an ID it is the invoice number. `ScannedOrder` reads both.
      */
     public function parcelBarcodeValue(): string
     {

@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-25 — The invoice keeps its own barcode
+
+Owner: the invoice stays as it was; only the sticker barcodes were to change.
+
+- `orders/partials/invoice.blade.php` and `invoice-styles.blade.php`: the cut slip's barcode is the invoice number again. `orders/lot-stickers` still encodes `Order::parcelBarcodeValue()`; both scan stations read either.
+- Consequence: a one-carton parcel has no barcode with the parcel ID, because it has no sticker.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-25 — Parcel ID in the slip and sticker barcode
 
 Owner: the courier should be able to scan the sticker and print their own from it. Put the consignment ID in the sticker barcode. (No label or sticker call was found in the Steadfast API documentation that could be read; which value their scanner expects is not confirmed by Steadfast.)

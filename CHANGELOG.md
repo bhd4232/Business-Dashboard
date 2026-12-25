@@ -2,6 +2,10 @@
 
 ### Changed
 
+- **The invoice and its cut slip are as before: their barcode is the invoice number (owner correction 2026-12-25).** Only the lot stickers (carton 2 onwards) carry the courier's parcel (consignment) ID. A one-carton parcel therefore has no parcel-ID barcode.
+
+### Changed
+
 - **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
 - **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
 

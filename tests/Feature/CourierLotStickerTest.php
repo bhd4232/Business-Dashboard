@@ -71,8 +71,9 @@ class CourierLotStickerTest extends TestCase
             // The courier scans the sticker, so the barcode is its own parcel ID.
             ->assertSee('aria-label="1424107"', false)->assertDontSee('aria-label="'.$order->order_number.'"', false);
         $this->get(route('orders.print', ['order' => $order]))->assertOk()->assertSee('Lot: <strong>1/3</strong>', false)
-            // The invoice keeps the invoice number; the cut slip on the parcel has the parcel ID.
-            ->assertSeeInOrder(['aria-label="'.$order->order_number.'"', 'id="courier-slip"', 'aria-label="1424107"'], false);
+            // The owner keeps the invoice as it was: it and its cut slip carry the invoice number.
+            ->assertSeeInOrder(['aria-label="'.$order->order_number.'"', 'id="courier-slip"', 'aria-label="'.$order->order_number.'"'], false)
+            ->assertDontSee('aria-label="1424107"', false);
     }
 
     public function test_the_barcode_is_the_invoice_number_until_a_live_booking_has_a_parcel_id(): void
