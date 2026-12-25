@@ -422,25 +422,14 @@ class StorefrontCheckoutService
 
             $this->assertStock($items);
 
-            $customer = Customer::matchOrRestore(fn (Builder $query) => $query->whereIn('phone', $this->policies->phoneVariants($data['phone'])))
-                ?? new Customer(['phone' => $data['phone']]);
-
-            $customer->fill([
-                'name' => $data['name'],
-                'email' => $data['email'] ?? $customer->email,
-                'address' => $data['address'],
-                'customer_type' => $customer->customer_type ?: 'regular',
-                'customer_source' => 'website',
-                'opening_balance' => $customer->opening_balance ?? 0,
-                'is_active' => true,
-            ]);
-            $customer->save();
+            // A record somebody signs in with is never changed by what an order form typed (OrderBuyerService).
+            [$customer, $typed] = app(OrderBuyerService::class)->resolve($data, signedInId: $data['signed_in_customer_id'] ?? null);
 
             $order = Order::query()->create([
                 'storefront_setting_id' => $setting?->recordedSiteId(),
                 'customer_id' => $customer->getKey(),
                 'reseller_customer_id' => $cart?->orderResellerId($company, $items),
-                'customer_name' => $customer->name,
+                ...$typed,
                 'order_date' => now()->toDateString(),
                 // Set from the coupon redemption below, once the items
                 // (and with them the reseller's margin) exist.

@@ -10,6 +10,7 @@ use App\Models\CustomerRiskProfile;
 use App\Models\CustomerRiskReview;
 use App\Models\FraudCheck;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
@@ -43,7 +44,7 @@ class CustomerRiskService
         if ($order && $customer->orders()->whereKeyNot($order->getKey())->count() === 0 && (float) $order->due_amount >= $settings->int('high_cod_amount')) {
             $factors['high_cod_first_order'] = ['deduction' => $settings->int('high_cod_first_order_deduction'), 'message' => 'First order has a high COD amount.'];
         }
-        if (mb_strlen(trim((string) ($order?->customer?->address ?? $customer->address))) < 10) {
+        if (mb_strlen(trim((string) ($order?->deliveryAddress() ?? $customer->address))) < 10) {
             $factors['incomplete_address'] = ['deduction' => $settings->int('incomplete_address_deduction'), 'message' => 'Address appears incomplete.'];
         }
         if ($order && $this->hasRecentDuplicate($order)) {
@@ -99,7 +100,8 @@ class CustomerRiskService
             'risk_level' => $profile->risk_level,
             'factors' => $profile->factors,
             'is_blacklisted' => $profile->is_blacklisted,
-            'checked_by' => Auth::id(),
+            // Staff only: a reseller signed in to their portal is not a user of ours.
+            'checked_by' => Auth::user() instanceof User ? Auth::id() : null,
         ]);
     }
 

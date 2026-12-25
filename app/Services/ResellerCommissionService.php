@@ -9,6 +9,7 @@ use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerPayoutRequest;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -73,6 +74,11 @@ class ResellerCommissionService
 
     public function statusFor(Order $order): string
     {
+        // An order in Trash is not a sale, so it earns nobody anything until it is restored.
+        if ($order->trashed()) {
+            return ResellerCommission::STATUS_CANCELLED;
+        }
+
         if (in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true)) {
             return ResellerCommission::STATUS_CANCELLED;
         }
@@ -93,14 +99,25 @@ class ResellerCommissionService
      */
     public function requestPayout(Customer $reseller, float $amount, string $method, string $accountDetails): ?ResellerPayoutRequest
     {
-        return Cache::lock('reseller-payout:'.$reseller->getKey(), 10)->block(5, function () use ($reseller, $amount, $method, $accountDetails): ?ResellerPayoutRequest {
+        $amount = round($amount, 2);
+
+        // Never a zero or negative request: a negative one would add to the balance.
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return Cache::lock('reseller-payout:'.$reseller->getKey(), 10)->block(5, fn (): ?ResellerPayoutRequest => DB::transaction(function () use ($reseller, $amount, $method, $accountDetails): ?ResellerPayoutRequest {
+            // The lock every other change of this balance takes (an order paid from it, a cancelled one), taken
+            // first, so the balance read below is the newest one.
+            Customer::withoutGlobalScopes()->lockForUpdate()->find($reseller->getKey());
+
             if ($amount > $this->balances($reseller)['available']) {
                 return null;
             }
 
             $request = ResellerPayoutRequest::query()->create([
                 'customer_id' => $reseller->getKey(),
-                'amount' => round($amount, 2),
+                'amount' => $amount,
                 'method' => $method,
                 'account_details' => $accountDetails,
                 'status' => ResellerPayoutRequest::STATUS_REQUESTED,
@@ -110,7 +127,7 @@ class ResellerCommissionService
             app(ResellerPayoutService::class)->openVoucher($request);
 
             return $request;
-        });
+        }));
     }
 
     /**

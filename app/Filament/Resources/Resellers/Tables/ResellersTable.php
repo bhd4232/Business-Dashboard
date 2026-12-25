@@ -25,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 
 class ResellersTable
 {
@@ -130,7 +131,7 @@ class ResellersTable
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->button()
                     ->color('primary')
-                    ->visible(fn (Customer $record): bool => $record->reseller_status === 'pending')
+                    ->visible(fn (Customer $record): bool => $record->reseller_status === 'pending' && self::mayDecide())
                     ->action(function (Customer $record): void {
                         $record->ensureResellerSlug();
                         $record->reseller_status = 'approved';
@@ -143,7 +144,7 @@ class ResellersTable
                     ->iconButton()
                     ->color('danger')
                     ->tooltip(__('Reject'))
-                    ->visible(fn (Customer $record): bool => $record->reseller_status !== 'rejected')
+                    ->visible(fn (Customer $record): bool => $record->reseller_status !== 'rejected' && self::mayDecide())
                     ->requiresConfirmation()
                     ->schema([
                         Textarea::make('reseller_rejection_reason')
@@ -179,6 +180,7 @@ class ResellersTable
                         ->label(__('Approve selected'))
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')
+                        ->visible(fn (): bool => self::mayDecide())
                         ->action(function (Collection $records): void {
                             $records->each(function (Customer $record): void {
                                 $record->ensureResellerSlug();
@@ -192,6 +194,7 @@ class ResellersTable
                     BulkAction::make('setLevel')
                         ->label(__('Set level'))
                         ->icon(Heroicon::OutlinedTrophy)
+                        ->visible(fn (): bool => self::mayDecide())
                         ->schema([
                             Select::make('reseller_level_id')
                                 ->label(__('Reseller level'))
@@ -218,9 +221,11 @@ class ResellersTable
                         ->label(__('Reject selected'))
                         ->icon(Heroicon::OutlinedXCircle)
                         ->color('danger')
+                        ->visible(fn (): bool => self::mayDecide())
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
-                            $records->each->update(['reseller_status' => 'rejected']);
+                            // No reason is asked here, so an older one is not shown to them again.
+                            $records->each->update(['reseller_status' => 'rejected', 'reseller_rejection_reason' => null]);
 
                             Notification::make()->title(__('Resellers rejected'))->success()->send();
                         })
@@ -228,5 +233,11 @@ class ResellersTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** Approving, rejecting and giving a level change a reseller: staff who may only look at customers cannot (as in the staff app). */
+    private static function mayDecide(): bool
+    {
+        return Auth::user()?->canPerformModelAbility('update', Customer::class) ?? false;
     }
 }

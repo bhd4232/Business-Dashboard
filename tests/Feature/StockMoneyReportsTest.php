@@ -249,7 +249,7 @@ class StockMoneyReportsTest extends TestCase
         [$byCategory, $byAccount] = $report->breakdowns($filters);
         $this->assertSame(['Rent', 'Tea'], array_column($byCategory->rows, 'name'));
         $this->assertSame([77.8, 22.2], array_column($byCategory->rows, 'share'));
-        $this->assertSame(['name' => 'Cash box', 'count' => 4, 'business' => 900.0, 'supplier' => 500.0, 'total' => 1400.0], $byAccount->rows[0]);
+        $this->assertSame(['name' => 'Cash box', 'count' => 4, 'business' => 900.0, 'supplier' => 500.0, 'resellers' => 0.0, 'total' => 1400.0], $byAccount->rows[0]);
 
         [$categoryChart, $trend] = $report->charts($filters);
         $this->assertSame([700.0, 200.0], $categoryChart->series[0]['data']);

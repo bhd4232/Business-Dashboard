@@ -41,10 +41,24 @@ class ResellerOrderImportService
         $rows = $this->rows($contents);
         $once = 'reseller-order-import:'.$reseller->getKey().':'.hash('sha256', $contents);
 
-        if (Cache::has($once)) {
+        // Claimed before anything is made, in one step: of two clicks at once only one goes on.
+        if (! Cache::add($once, true, now()->addMinutes(10))) {
             $this->fail([__('This file was just imported. Look at your orders before sending it again.')]);
         }
 
+        try {
+            return $this->create($reseller, $rows);
+        } catch (\Throwable $exception) {
+            // Nothing was imported, so the corrected (or the same) file may be sent again.
+            Cache::forget($once);
+
+            throw $exception;
+        }
+    }
+
+    /** @param  array<int, array<string, string>>  $rows */
+    protected function create(Customer $reseller, array $rows): int
+    {
         [$orders, $errors] = $this->plan($reseller, $rows);
 
         if ($errors !== []) {
@@ -64,8 +78,6 @@ class ResellerOrderImportService
                 }
             }
         });
-
-        Cache::put($once, true, now()->addMinutes(10));
 
         return count($orders);
     }

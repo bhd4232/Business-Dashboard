@@ -74,6 +74,8 @@ class CheckoutController extends Controller
         [$company, $setting] = $this->domainStorefront($request);
         $items = $this->cart->items($company);
         $data = $this->validatedCheckout($request, $setting);
+        // Only the person signed in may have their own record updated by this form (OrderBuyerService).
+        $data['signed_in_customer_id'] = auth('customer')->id();
 
         $outcome = $this->checkout->process(
             $company,

@@ -5,6 +5,33 @@
 - **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
 - **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
 
+### Security
+
+- **An order form never changes the account of somebody who signs in (reseller audit 2026-12-24).** An order placed with the phone number of a reseller or a registered customer still goes to that person, but their name, e-mail, address and sign-in stay as they are; the name and address typed are kept on the order itself (new column `orders.delivery_address`), and the courier, the invoice, the order lists and the success page use them. The same rule holds for the store checkout, the website API, the order API, WooCommerce, offer pages and orders a reseller types. A signed-in person's own order still updates their own name and address.
+- **Registering a customer account no longer keeps an e-mail that was on the record before,** and a piece of a phone number no longer finds somebody: numbers are compared on their last 10 digits, in any spelling.
+- **A reseller who is switched off ("Active" off) is really off:** their store, subdomain and own domain close, their portal files cannot be opened, and applying again or an order with their number does not switch them back on. What they earned stays theirs.
+- **Approving, rejecting and giving a level to resellers now needs the permission to change sales records,** as in the staff app. Staff who may only look no longer see these buttons.
+- **A reseller's staff login** needs a phone number no account has in any spelling, follows the store's password rule, and is signed out everywhere when its password changes. An owner can no longer set the password of a former staff member who has become a reseller.
+- **The open reseller application form and the withdrawal form take at most 10 tries a minute.**
+
+### Fixed
+
+- **A cancelled order that had been paid from the reseller's earnings and then lowered gave back more than it took.** Every part now comes back once.
+- **A reseller's profit was counted twice in the company's profit:** once with the order that earned it and again as an expense when the withdrawal was paid. The Sales, Profit and Business summary reports leave the withdrawal out of "Other expenses" and say so; the Expenses report shows it apart as "Paid to resellers". Accounts and the ledger are unchanged. **Net profit of earlier periods with paid withdrawals is therefore higher than it was shown before.**
+- **A team leader's share is a cost in the company's profit** (no effect while the team program is off).
+- **An order in Trash no longer leaves its profit in the reseller's withdrawable balance;** restoring the order brings it back.
+- **A running order paid from the reseller's balance cannot go to Trash before it is cancelled,** so the money is not lost. The reason is shown.
+- **A withdrawal of zero or a negative amount is refused** in the shared service too, and every change of a reseller's balance now waits for the one before it (two clicks or two tabs at once).
+- **A reseller can no longer lower a price below the discount staff gave on that order,** which made the store pay for the discount.
+- **The same CSV order file sent twice at once is imported once.**
+- **The reseller's Profit report and customer list count every delivered order** (also one the courier delivered that is not yet marked completed), and the report has a "Return cost" column that is taken off the net profit. "Waiting for delivery" on the dashboard no longer counts completed orders.
+- **Rejecting several resellers at once no longer shows them an old rejection reason.**
+- **A chat order link used the customer's old address** when a known customer typed a new one; the parcel now goes to the address typed on the form.
+
+### Technical Notes
+
+- Reseller audit 2026-12-24: new `App\Services\OrderBuyerService` (who an order belongs to), `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`, `Customer::hasSignIn()` / `isReseller()` / `scopeOpenStores()`, `ResellerOwnCourierService::openBalance()`, `App\Support\ResellerPayoutExpenses`. `Customer::isApprovedReseller()` now also needs `is_active`. Migration `2026_12_24_120000_add_delivery_address_to_orders_table`. Tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`.
+
 ## [2.184.0] - 2026-12-24
 
 **Release type:** Minor Feature Update

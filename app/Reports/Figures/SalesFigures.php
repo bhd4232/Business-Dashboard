@@ -14,9 +14,11 @@ use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
+use App\Models\ResellerTeamCommission;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\DivisionResolver;
+use App\Support\ResellerPayoutExpenses;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -29,11 +31,11 @@ use Illuminate\Support\Collection;
  * - sales = what the orders that count were billed (confirmed, processing, completed);
  * - revenue = product lines + delivery + packaging − discount (VAT is not income);
  * - cost of the sales = product cost at the time of sale + the order's own costs (courier, COD, extra
- *   parcels, samples) + the reseller's commission;
+ *   parcels, samples) + the reseller's commission (and their team leader's share);
  * - loss on returned / cancelled orders = their costs, less a return charge taken back from a reseller,
  *   plus goods a customer sent back damaged;
  * - other expenses = Expenses of the period, without those paid for a supplier (they are settled in the
- *   supplier's account);
+ *   supplier's account) and without a reseller's withdrawal (their profit is already in the cost of the sales);
  * - net profit = revenue − cost of the sales − other expenses − loss.
  *
  * Orders are picked by their order date.
@@ -132,7 +134,7 @@ final class SalesFigures
                 'orders.id', 'orders.order_number', 'orders.order_date', 'orders.status', 'orders.delivery_status',
                 'orders.delivery_method', 'orders.source', 'orders.shipping_zone', 'orders.customer_id',
                 'orders.reseller_customer_id', 'orders.subtotal', 'orders.discount', 'orders.vat', 'orders.shipping_fee',
-                'orders.packaging_fee', 'orders.total_amount', 'orders.paid_amount', 'orders.due_amount', 'orders.note',
+                'orders.packaging_fee', 'orders.total_amount', 'orders.paid_amount', 'orders.due_amount', 'orders.note', 'orders.delivery_address',
             ]);
 
         $lines = OrderItem::query()
@@ -158,6 +160,15 @@ final class SalesFigures
             ->toBase()
             ->groupBy('order_id')
             ->selectRaw('order_id, sum(amount) as amount')
+            ->pluck('amount', 'order_id');
+
+        // The team leader's part of an order is paid by the company too (a part staff decided not to pay is not).
+        $teamShares = ResellerTeamCommission::query()
+            ->whereIn('order_id', $ids)
+            ->where('status', '!=', ResellerCommission::STATUS_CANCELLED)
+            ->toBase()
+            ->groupBy('order_id')
+            ->selectRaw('order_id, sum(amount - forfeited_amount) as amount')
             ->pluck('amount', 'order_id');
 
         $this->customers = Customer::query()
@@ -194,7 +205,7 @@ final class SalesFigures
 
             $revenue = (float) ($line->subtotal ?? 0) + (float) $row->shipping_fee + (float) $row->packaging_fee - (float) $row->discount;
             $cogs = (float) ($line->cogs ?? 0);
-            $commission = (float) ($commissions[$row->id] ?? 0);
+            $commission = (float) ($commissions[$row->id] ?? 0) + (float) ($teamShares[$row->id] ?? 0);
             $accounted = in_array($status, Order::ACCOUNTED_STATUSES, true);
             $region = $this->region($resolver, $booking?->recipient_address, $row);
 
@@ -295,6 +306,7 @@ final class SalesFigures
             'gross_profit' => $gross,
             'expenses' => $expenses,
             'supplier_expenses' => $this->supplierExpenseTotal(),
+            'reseller_payouts' => $this->resellerPayoutTotal(),
             'lost_cost' => $lostCost,
             'return_recovered' => $recovered,
             'damaged_value' => $damaged,
@@ -372,7 +384,7 @@ final class SalesFigures
         return in_array($order['status'], [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true);
     }
 
-    /** Business expenses of the period: everything except what was paid for a supplier. */
+    /** Business expenses of the period: everything except what was paid for a supplier or as a reseller's profit. */
     public function expenseTotal(): float
     {
         return round((float) $this->businessExpenses()->sum('amount'), 2);
@@ -382,6 +394,12 @@ final class SalesFigures
     public function supplierExpenseTotal(): float
     {
         return round((float) $this->allExpenses()->filter(fn (object $expense): bool => $this->isSupplierExpense($expense))->sum('amount'), 2);
+    }
+
+    /** Resellers' withdrawals paid in the period: their profit is already a cost of the orders that earned it. */
+    public function resellerPayoutTotal(): float
+    {
+        return round((float) $this->allExpenses()->filter(fn (object $expense): bool => (bool) $expense->reseller_payout)->sum('amount'), 2);
     }
 
     /** @return array<int, array{name: string, amount: float, count: int}> */
@@ -618,12 +636,12 @@ final class SalesFigures
             ->whereDate('orders.order_date', '<=', $this->to->toDateString());
     }
 
-    /** @return array{division: ?string, district: ?string} from the courier's address, the customer's, or the order note */
+    /** @return array{division: ?string, district: ?string} from the courier's address, the order's own, the customer's, or the order note */
     private function region(DivisionResolver $resolver, ?string $bookingAddress, object $order): array
     {
         $note = preg_match('/Delivery address:\s*(.+)/u', (string) $order->note, $match) ? $match[1] : null;
 
-        foreach ([$bookingAddress, $this->customers[$order->customer_id]['address'] ?? null, $note] as $address) {
+        foreach ([$bookingAddress, $order->delivery_address, $this->customers[$order->customer_id]['address'] ?? null, $note] as $address) {
             $region = $resolver->resolve($address);
 
             if ($region['district'] !== null) {
@@ -701,17 +719,26 @@ final class SalesFigures
     /** @return Collection<int, object> */
     private function allExpenses(): Collection
     {
-        return $this->expenses ??= Expense::query()
+        if ($this->expenses !== null) {
+            return $this->expenses;
+        }
+
+        $payouts = ResellerPayoutExpenses::ids();
+
+        return $this->expenses = Expense::query()
             ->whereDate('expense_date', '>=', $this->from->toDateString())
             ->whereDate('expense_date', '<=', $this->to->toDateString())
             ->toBase()
-            ->get(['amount', 'expense_category_id', 'expense_date', 'supplier_id', 'supplier_cost_type']);
+            ->get(['id', 'amount', 'expense_category_id', 'expense_date', 'supplier_id', 'supplier_cost_type'])
+            ->each(function (object $expense) use ($payouts): void {
+                $expense->reseller_payout = isset($payouts[(int) $expense->id]);
+            });
     }
 
     /** @return Collection<int, object> */
     private function businessExpenses(): Collection
     {
-        return $this->allExpenses()->reject(fn (object $expense): bool => $this->isSupplierExpense($expense))->values();
+        return $this->allExpenses()->reject(fn (object $expense): bool => $this->isSupplierExpense($expense) || $expense->reseller_payout)->values();
     }
 
     private function isSupplierExpense(object $expense): bool

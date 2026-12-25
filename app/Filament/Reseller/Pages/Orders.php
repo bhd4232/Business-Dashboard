@@ -150,9 +150,9 @@ class Orders extends Page implements HasTable
                     fputcsv($out, CsvSafe::row([
                         $order->order_number,
                         $order->order_date?->toDateString(),
-                        $order->customer?->name,
+                        $order->deliveryName(),
                         $order->customer?->phone,
-                        $order->customer?->address,
+                        $order->deliveryAddress(),
                         $order->items->map(fn ($item): string => trim(($item->product?->name ?? '').' x'.$item->quantity))->implode('; '),
                         $order->buyerTotal(),
                         $order->status,
@@ -449,6 +449,7 @@ class Orders extends Page implements HasTable
                 // The buyer's address stays on the table's data (the detail sheet shows it) but not as a column on the boards.
                 TextColumn::make('customer.address')
                     ->label(__('Address'))
+                    ->state(fn (Order $record): ?string => $record->deliveryAddress())
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('items_count')

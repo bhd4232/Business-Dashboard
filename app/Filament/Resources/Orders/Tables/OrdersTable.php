@@ -507,7 +507,8 @@ class OrdersTable
                         // A returned or refunded order is never trashed (OrderResource::canDelete()); it is skipped and reported.
                         ->authorizeIndividualRecords(fn (Order $record): bool => OrderResource::canDelete($record))
                         ->modalHeading(__('Move selected orders to trash?'))
-                        ->modalDescription(__('The selected orders will leave the active order list and remain available in Trash until they are permanently deleted. Returned and refunded orders cannot be moved to trash.'))
+                        ->modalDescription(fn (): string => __('The selected orders will leave the active order list and remain available in Trash until they are permanently deleted. Returned and refunded orders cannot be moved to trash.')
+                            .(app(CompanyContext::class)->company()?->reseller_module_enabled ? ' '.__('An order paid from a reseller\'s balance is cancelled first, so the money goes back to the reseller.') : ''))
                         ->modalSubmitActionLabel(__('Move to trash'))
                         ->successNotificationTitle(__('Selected orders moved to trash')),
                 ]),
@@ -1037,7 +1038,7 @@ class OrdersTable
     protected static function customerSubline(Order $record): ?HtmlString
     {
         $phone = $record->customer?->phone;
-        $address = $record->customer?->address;
+        $address = $record->deliveryAddress();
         $level = $record->latestFraudCheck?->risk_level;
         $highRisk = in_array($level, ['high', 'blacklisted'], true);
 

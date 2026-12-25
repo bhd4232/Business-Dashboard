@@ -36,12 +36,12 @@ class ListStaleResellerAddresses extends Command
                 ->each(function (Order $order) use ($company, &$rows): void {
                     $typed = preg_match('/^Delivery address: (.*)$/m', (string) $order->note, $found) === 1 ? trim($found[1]) : '';
 
-                    if ($typed === '' || self::same($typed, (string) $order->customer?->address)) {
+                    if ($typed === '' || self::same($typed, (string) $order->deliveryAddress())) {
                         return;
                     }
 
                     $rows[] = [$company->name, $order->order_number, LocalTime::date($order->order_date), $order->status,
-                        $order->latestCourierBooking?->status ?? 'not booked', $typed, (string) $order->customer?->address];
+                        $order->latestCourierBooking?->status ?? 'not booked', $typed, (string) $order->deliveryAddress()];
                 });
         }
 

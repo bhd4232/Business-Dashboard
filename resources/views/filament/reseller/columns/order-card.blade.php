@@ -42,7 +42,7 @@
             <x-filament::icon icon="heroicon-o-user" class="h-5 w-5" />
         </span>
         <div class="min-w-0">
-            <div class="truncate font-semibold">{{ $record->customer?->name ?? $record->customer_name ?? '—' }}</div>
+            <div class="truncate font-semibold">{{ $record->deliveryName() ?? '—' }}</div>
             <div class="truncate text-sm text-gray-500 dark:text-gray-400">
                 {{ $record->customer?->phone ?? '—' }} · {{ trans_choice(':count item|:count items', (int) $record->items_count, ['count' => (int) $record->items_count]) }}
             </div>

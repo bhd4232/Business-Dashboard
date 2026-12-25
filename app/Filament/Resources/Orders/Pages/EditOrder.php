@@ -10,6 +10,7 @@ use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
 use App\Filament\Resources\Orders\Pages\Concerns\SummarisesOrderForm;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
 use App\Models\CourierProvider;
+use App\Models\Order;
 use App\Services\CourierService;
 use App\Services\OrderPaidAmountService;
 use App\Services\ResellerOrderAssignmentService;
@@ -19,6 +20,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 
@@ -234,7 +236,15 @@ class EditOrder extends EditRecord
             // A returned or refunded order is never trashed (owner decision 2026-10-15).
             DeleteAction::make()
                 ->modalDescription(__('This order will be moved to Trash. You can restore it, or delete it permanently, from the Trash button on the Orders list. Its stock and customer balance effects are released until it is restored.'))
-                ->visible(fn (): bool => $this->getRecord()->canBeMovedToTrash()),
+                ->visible(fn (): bool => $this->getRecord()->canBeMovedToTrash())
+                // Paid from the reseller's balance: say why, instead of a button that is not there.
+                ->authorize(fn (): bool => Auth::user()?->canDeleteSensitiveRecords() ?? false)
+                ->before(function (DeleteAction $action): void {
+                    if ($this->getRecord()->holdsResellerBalance()) {
+                        Notification::make()->danger()->persistent()->title(__('Not deleted'))->body(Order::resellerBalanceTrashMessage())->send();
+                        $action->halt();
+                    }
+                }),
         ];
     }
 

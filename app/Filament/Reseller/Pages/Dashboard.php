@@ -168,6 +168,8 @@ class Dashboard extends Page
     {
         return $this->reseller()->resellerOrders()
             ->whereIn('status', Order::ACCOUNTED_STATUSES)
+            // Completed without a courier booking (own courier, handed over in person) is delivered too.
+            ->where('status', '!=', Order::STATUS_COMPLETED)
             ->whereNotIn('delivery_status', [
                 CourierBooking::STATUS_DELIVERED,
                 CourierBooking::STATUS_RETURNED,

@@ -25,7 +25,7 @@
                 <svg class="h-8 w-8" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
             </div>
             <p class="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--storefront-accent)]">{{ __('Order placed') }}</p>
-            <h1 class="mp-page-title mt-2">{{ __('Thank you, :name.', ['name' => $customer?->name]) }}</h1>
+            <h1 class="mp-page-title mt-2">{{ __('Thank you, :name.', ['name' => $order->deliveryName()]) }}</h1>
             <p class="mt-3 text-sm mp-muted">
                 {{ __('Order :number has been received. Our team will review and confirm it shortly.', ['number' => $order->order_number]) }}
             </p>
@@ -87,16 +87,16 @@
             <aside class="mp-panel" aria-labelledby="mp-success-delivery">
                 <h2 id="mp-success-delivery" class="text-base font-bold">{{ __('Delivery details') }}</h2>
                 <dl class="mt-4 grid gap-3 text-sm">
-                    <div><dt class="text-xs mp-muted">{{ __('Name') }}</dt><dd class="mt-0.5 font-semibold">{{ $customer?->name }}</dd></div>
+                    <div><dt class="text-xs mp-muted">{{ __('Name') }}</dt><dd class="mt-0.5 font-semibold">{{ $order->deliveryName() }}</dd></div>
                     <div><dt class="text-xs mp-muted">{{ __('Phone') }}</dt><dd class="mt-0.5 font-semibold">{{ $customer?->phone }}</dd></div>
-                    @if ($customer?->email)
-                        <div><dt class="text-xs mp-muted">{{ __('Email') }}</dt><dd class="mt-0.5 break-all font-semibold">{{ $customer->email }}</dd></div>
+                    @if ($order->buyerEmail())
+                        <div><dt class="text-xs mp-muted">{{ __('Email') }}</dt><dd class="mt-0.5 break-all font-semibold">{{ $order->buyerEmail() }}</dd></div>
                     @endif
                     <div><dt class="text-xs mp-muted">{{ __('Delivery area') }}</dt><dd class="mt-0.5 font-semibold">{{ $areaLabel }}</dd></div>
                     @if ($deliveryTime)
                         <div data-order-delivery-time><dt class="text-xs mp-muted">{{ __('Delivery time') }}</dt><dd class="mt-0.5 font-semibold">{{ $deliveryTime }}</dd></div>
                     @endif
-                    <div><dt class="text-xs mp-muted">{{ __('Address') }}</dt><dd class="mt-0.5 leading-5">{{ $customer?->address }}</dd></div>
+                    <div><dt class="text-xs mp-muted">{{ __('Address') }}</dt><dd class="mt-0.5 leading-5">{{ $order->deliveryAddress() }}</dd></div>
                 </dl>
             </aside>
         </div>

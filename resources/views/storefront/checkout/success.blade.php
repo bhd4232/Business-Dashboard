@@ -21,7 +21,7 @@
             <svg class="h-8 w-8" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
         </div>
         <p class="mt-6 text-xs font-semibold uppercase tracking-wider text-[var(--storefront-brand)]">{{ __('Order submitted') }}</p>
-        <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Thank you, :name.', ['name' => $order->customer?->name]) }}</h1>
+        <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Thank you, :name.', ['name' => $order->deliveryName()]) }}</h1>
         <p class="storefront-page-copy mx-auto mt-3">{{ __('Order') }} <span class="font-semibold text-gray-950 dark:text-white">{{ $order->order_number }}</span> {{ __('has been received. Our team will review and confirm it shortly.') }}</p>
 
         <div class="mt-8 grid gap-4 text-left md:grid-cols-[minmax(0,1fr)_280px]">
@@ -50,11 +50,11 @@
             <aside class="rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-white/10 dark:bg-white/[0.03]">
                 <h2 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Customer & delivery') }}</h2>
                 <dl class="mt-4 space-y-3 text-sm">
-                    <div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Name') }}</dt><dd class="mt-1 font-medium">{{ $order->customer?->name }}</dd></div>
+                    <div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Name') }}</dt><dd class="mt-1 font-medium">{{ $order->deliveryName() }}</dd></div>
                     <div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Phone') }}</dt><dd class="mt-1 font-medium">{{ $order->customer?->phone }}</dd></div>
-                    @if ($order->customer?->email)<div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Email') }}</dt><dd class="mt-1 break-all font-medium">{{ $order->customer->email }}</dd></div>@endif
+                    @if ($order->buyerEmail())<div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Email') }}</dt><dd class="mt-1 break-all font-medium">{{ $order->buyerEmail() }}</dd></div>@endif
                     <div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Delivery area') }}</dt><dd class="mt-1 font-medium">{{ $order->shipping_zone === 'inside' ? __('Inside Dhaka') : __('Outside Dhaka') }}</dd></div>
-                    <div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Address') }}</dt><dd class="mt-1 leading-5">{{ $order->customer?->address }}</dd></div>
+                    <div><dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('Address') }}</dt><dd class="mt-1 leading-5">{{ $order->deliveryAddress() }}</dd></div>
                 </dl>
             </aside>
         </div>
