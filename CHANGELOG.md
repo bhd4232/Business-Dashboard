@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.184.1] - 2026-12-25
+
+**Release type:** Security Update
+
 ### Security
 
 - **An order form never changes the account of somebody who signs in (reseller audit 2026-12-24).** An order placed with the phone number of a reseller or a registered customer still goes to that person, but their name, e-mail, address and sign-in stay as they are; the name and address typed are kept on the order itself (new column `orders.delivery_address`), and the courier, the invoice, the order lists and the success page use them. The same rule holds for the store checkout, the website API, the order API, WooCommerce, offer pages and orders a reseller types. A signed-in person's own order still updates their own name and address.
@@ -26,7 +30,6 @@
 ### Technical Notes
 
 - Reseller audit 2026-12-24: new `App\Services\OrderBuyerService` (who an order belongs to), `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`, `Customer::hasSignIn()` / `isReseller()` / `scopeOpenStores()`, `ResellerOwnCourierService::openBalance()`, `App\Support\ResellerPayoutExpenses`. `Customer::isApprovedReseller()` now also needs `is_active`. Migration `2026_12_24_120000_add_delivery_address_to_orders_table`. Tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`.
-
 ## [2.184.0] - 2026-12-24
 
 **Release type:** Minor Feature Update
