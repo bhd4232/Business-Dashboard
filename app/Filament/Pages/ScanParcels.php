@@ -12,14 +12,15 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use App\Support\Lang;
+use App\Support\ScannedOrder;
 
 /**
  * Scan parcels (16_AI_INBOX_CONTROL_PLANE_PLAN.md §4.8): scan or type invoice
- * numbers, then move the whole batch to one stage. Every order goes through
+ * numbers or courier parcel IDs, then move the whole batch to one stage. Every order goes through
  * OrderStatusWorkflowService, so each allowed transition and each status
  * log still applies; an order that cannot make the move is skipped with the
  * reason. A USB scanner types the number and presses Enter; a phone camera
- * reads the barcode printed on the invoice.
+ * reads the barcode on the invoice, the parcel slip or a lot sticker.
  */
 class ScanParcels extends Page
 {
@@ -80,7 +81,7 @@ class ScanParcels extends Page
             return;
         }
 
-        $order = Order::query()->whereRaw('LOWER(order_number) = ?', [mb_strtolower($code)])->first();
+        $order = ScannedOrder::find($code);
         if (! $order) {
             Notification::make()->title(__('No order has the number :number.', ['number' => $code]))->danger()->send();
 

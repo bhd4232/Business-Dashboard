@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\ScanParcels;
 use App\Models\Company;
+use App\Models\CourierBooking;
+use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
@@ -52,6 +54,21 @@ class ScanParcelsTest extends TestCase
         $this->assertSame('shipping', $first->fresh()->workflowStage());
         $this->assertSame('shipping', $second->fresh()->workflowStage());
         $this->assertSame(1, $first->fresh()->statusTransitions()->count());
+    }
+
+    public function test_the_couriers_parcel_id_or_tracking_code_on_the_slip_finds_the_order(): void
+    {
+        $booked = $this->order();
+        $tracked = $this->order();
+        $provider = CourierProvider::query()->create(['company_id' => $this->company->id, 'name' => 'Steadfast', 'slug' => 'steadfast', 'driver' => CourierProvider::DRIVER_STEADFAST, 'credentials' => [], 'settings' => [], 'is_active' => true]);
+        foreach ([[$booked, 'TRK-1', '1424107'], [$tracked, 'TRK-2', '1424108']] as [$order, $tracking, $parcel]) {
+            CourierBooking::query()->create(['company_id' => $this->company->id, 'courier_provider_id' => $provider->id, 'order_id' => $order->id, 'tracking_id' => $tracking, 'provider_reference' => $parcel, 'recipient_name' => 'Rina', 'cod_amount' => 0, 'status' => CourierBooking::STATUS_BOOKED]);
+        }
+
+        Livewire::test(ScanParcels::class)
+            ->set('code', '1424107')->call('scan')
+            ->set('code', 'TRK-2')->call('scan')
+            ->assertSet('ids', [$tracked->id, $booked->id]);
     }
 
     public function test_an_unknown_or_repeated_number_is_not_added(): void

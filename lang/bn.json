@@ -11735,5 +11735,6 @@
     "Coupon :code": "কুপন :code",
     "Coupon code": "কুপন কোড",
     "Apply coupon": "কুপন লাগান",
-    ":count orders today": "আজ :countটি অর্ডার"
+    ":count orders today": "আজ :countটি অর্ডার",
+    "Invoice number or parcel ID": "ইনভয়েস নম্বর বা পার্সেল আইডি"
 }

@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-25 — Parcel ID in the slip and sticker barcode
+
+Owner: the courier should be able to scan the sticker and print their own from it. Put the consignment ID in the sticker barcode. (No label or sticker call was found in the Steadfast API documentation that could be read; which value their scanner expects is not confirmed by Steadfast.)
+
+- `Order::parcelBarcodeValue()`: the live booking's `provider_reference`, else the invoice number. Used by the invoice cut slip and `orders/lot-stickers`.
+- `App\Support\ScannedOrder` (invoice number, else tracking code / parcel ID) is used by Scan parcels and Scan returns.
+- Verification: courier, scan, invoice, ⓘ, translation and time tests 475 passed. The full suite was still running when this was committed.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2026-12-24 — `main` (v2.183.1) merged into the reseller branch, and the branch put on `main`
 
 Owner: put the branch on `main`, then audit the reseller module again (money, company accounts, security).

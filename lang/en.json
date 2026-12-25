@@ -11735,5 +11735,6 @@
     "Coupon :code": "Coupon :code",
     "Coupon code": "Coupon code",
     "Apply coupon": "Apply coupon",
-    ":count orders today": ":count orders today"
+    ":count orders today": ":count orders today",
+    "Invoice number or parcel ID": "Invoice number or parcel ID"
 }
