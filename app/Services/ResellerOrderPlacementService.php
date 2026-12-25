@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Support\MoneyFormatter;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -63,10 +64,16 @@ class ResellerOrderPlacementService
     public function basePrice(Customer $reseller, Product $product, ?ProductVariant $variant = null): ?float
     {
         if ($product->has_variants) {
-            return $variant?->resellerCost($this->costPerUnit($reseller));
+            return $variant?->resellerCost(ResellerBuyingRate::for($reseller));
         }
 
-        return ResellerPricing::basePrice($product, $this->costPerUnit($reseller));
+        return ResellerPricing::basePrice($product, ResellerBuyingRate::for($reseller));
+    }
+
+    /** Of basePrice(), the part that is the reseller's team leader's (null when there is none). Kept on the order line, never shown to the reseller. */
+    protected function teamShare(Customer $reseller, Product $product, ?ProductVariant $variant): ?float
+    {
+        return ResellerPricing::teamShare($product, $variant, ResellerBuyingRate::for($reseller));
     }
 
     /**
@@ -209,7 +216,10 @@ class ResellerOrderPlacementService
         }
 
         return DB::transaction(function () use ($reseller, $buyer, $quote, $ownCourier, $zeroCondition, $fromBalance): Order {
-            $customer = $this->buyer($buyer);
+            // First of all, so every balance read below is the newest one (one change of a reseller's balance at a time).
+            Customer::withoutGlobalScopes()->lockForUpdate()->find($reseller->getKey());
+
+            [$customer, $typed] = $this->buyer($buyer);
             $payment = match (true) {
                 $zeroCondition !== null => 'Payment method: Zero condition (paid in advance by the reseller, nothing to collect)',
                 $ownCourier !== null => 'Payment method: Full advance by the reseller (reseller\'s own courier)',
@@ -223,7 +233,7 @@ class ResellerOrderPlacementService
                 'reseller_zero_condition' => $zeroCondition !== null,
                 'reseller_courier_name' => filled($ownCourier['courier_name'] ?? null) ? trim($ownCourier['courier_name']) : null,
                 'reseller_parcel_id' => $ownCourier !== null ? trim($ownCourier['parcel_id']) : null,
-                'customer_name' => $customer->name,
+                ...$typed,
                 'order_date' => now()->toDateString(),
                 'discount' => 0,
                 'vat' => $quote['vat'],
@@ -250,6 +260,7 @@ class ResellerOrderPlacementService
                     'unit_price' => $item['unit_price'],
                     'unit_cost' => ($item['variant']?->cost_price ?? $item['product']->cost_price) ?? 0,
                     'reseller_base_price' => $item['reseller_base_price'],
+                    'reseller_team_share' => $item['team_share'],
                     'reseller_retail_price' => $item['retail_price'] ?? null,
                 ]);
             }
@@ -404,7 +415,10 @@ class ResellerOrderPlacementService
         $courierService = app(ResellerOwnCourierService::class);
 
         return DB::transaction(function () use ($reseller, $order, $buyer, $lines, $courier, $payment, $courierService, $method): Order {
+            // The order, then the reseller: the same order as a cancellation takes them, so the two never wait for each
+            // other. Both before anything is read, so every balance below is the newest one.
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            Customer::withoutGlobalScopes()->lockForUpdate()->find($reseller->getKey());
 
             if (! $courierService->canEdit($order)) {
                 throw ValidationException::withMessages(['data.items' => __('This order can no longer be changed: the store has already booked the courier or packed the parcel.')]);
@@ -426,7 +440,7 @@ class ResellerOrderPlacementService
                 throw ValidationException::withMessages($errors);
             }
 
-            $customer = $this->buyer($buyer);
+            [$customer, $typed] = $this->buyer($buyer);
             $phoneChanged = (int) $customer->getKey() !== (int) $order->customer_id;
             $address = str_replace(["\r", "\n"], ' ', trim($buyer['address']));
             $note = preg_replace('/^Delivery address: .*$/m', 'Delivery address: '.$address, (string) $order->note, 1);
@@ -453,7 +467,7 @@ class ResellerOrderPlacementService
 
             $order->forceFill([
                 'customer_id' => $customer->getKey(),
-                'customer_name' => $customer->name,
+                ...$typed,
                 'packaging_fee' => $plan['packaging_fee'],
                 'vat' => $plan['vat'],
                 'shipping_fee' => $plan['shipping_fee'],
@@ -476,7 +490,8 @@ class ResellerOrderPlacementService
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'reseller_retail_price' => $line['retail_price'],
-                ] + (array_key_exists('new_base', $line) ? ['reseller_base_price' => $line['new_base']] : []))->save();
+                ] + (array_key_exists('new_base', $line) ? ['reseller_base_price' => $line['new_base']] : [])
+                    + (array_key_exists('new_share', $line) ? ['reseller_team_share' => $line['new_share']] : []))->save();
             }
 
             foreach ($plan['new'] as $line) {
@@ -489,6 +504,7 @@ class ResellerOrderPlacementService
                     'unit_price' => $line['unit_price'],
                     'unit_cost' => ($line['variant']?->cost_price ?? $line['product']->cost_price) ?? 0,
                     'reseller_base_price' => $line['base_price'],
+                    'reseller_team_share' => $line['team_share'],
                     'reseller_retail_price' => $line['retail_price'],
                 ]);
             }
@@ -647,7 +663,7 @@ class ResellerOrderPlacementService
                     }
 
                     $retail = null;
-                    $baseOut = ['base' => $base];
+                    $baseOut = ['base' => $base, 'share' => $base === null ? null : $this->teamShare($reseller, $item->product, $item->productVariant)];
                 } else {
                     // The reseller's own price: never below the base price it was sold at. A product with no base price keeps its price.
                     $base = $item->reseller_base_price !== null ? (float) $item->reseller_base_price : null;
@@ -662,7 +678,8 @@ class ResellerOrderPlacementService
                     $retail = null;
                 }
 
-                $kept[(int) $item->getKey()] = ['item' => $item, 'quantity' => $quantity, 'unit_price' => $unit, 'retail_price' => $retail, 'index' => $index] + ($baseOut !== false ? ['new_base' => $baseOut['base']] : []);
+                $kept[(int) $item->getKey()] = ['item' => $item, 'quantity' => $quantity, 'unit_price' => $unit, 'retail_price' => $retail, 'index' => $index] + ($baseOut !== false ? ['new_base' => $baseOut['base']] : [])
+                    + ($baseOut !== false && array_key_exists('share', $baseOut) ? ['new_share' => $baseOut['share']] : []);
 
                 continue;
             }
@@ -730,7 +747,7 @@ class ResellerOrderPlacementService
                     continue;
                 }
 
-                $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $storePrice, 'base_price' => null, 'retail_price' => $price, 'index' => $index];
+                $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $storePrice, 'base_price' => null, 'team_share' => $this->teamShare($reseller, $product, $variant), 'retail_price' => $price, 'index' => $index];
 
                 continue;
             }
@@ -743,7 +760,7 @@ class ResellerOrderPlacementService
                 continue;
             }
 
-            $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $price, 'base_price' => $base, 'retail_price' => null, 'index' => $index];
+            $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $price, 'base_price' => $base, 'team_share' => $this->teamShare($reseller, $product, $variant), 'retail_price' => null, 'index' => $index];
         }
 
         $removed = $existing->except(collect($lines)->pluck('item_id')->filter()->map(fn ($id): int => (int) $id)->all());
@@ -791,6 +808,7 @@ class ResellerOrderPlacementService
                 ? (($base = array_key_exists('new_base', $line) ? $line['new_base'] : $line['item']->reseller_base_price) === null ? 0.0 : ($line['unit_price'] - (float) $base) * $line['quantity'])
                 : ($line['base_price'] === null ? 0.0 : ($line['unit_price'] - $line['base_price']) * $line['quantity']),
         ]);
+        $this->assertDiscountFits($order, $existing, $prepaid ? null : round($final->sum('commission'), 2));
         $subtotal = round($final->sum('subtotal'), 2);
         $pieces = (int) $final->sum('quantity');
         $vat = $setting->vatAmountForItems($final);
@@ -807,7 +825,7 @@ class ResellerOrderPlacementService
         } else {
             // The store delivers: the delivery charge follows the address and the weight of what is on the order.
             $packaging = 0.0;
-            $address ??= (string) ($order->customer?->address ?? '');
+            $address ??= (string) $order->deliveryAddress();
             $area = $this->deliveryAreas->resolve($address, $setting);
             $shipping = (float) $this->delivery->quote($final, $area, $setting)['fee'];
         }
@@ -837,6 +855,32 @@ class ResellerOrderPlacementService
             'credit_now' => $prepaid ? max(0.0, round($courier->verifiedAmount($order) - $total, 2)) : ($wasPrepaid ? $courier->verifiedAmount($order) : 0.0),
             'method' => $method,
         ];
+    }
+
+    /**
+     * A discount on the order is the reseller's own and comes off their profit, never off what the store gets
+     * (owner rule 2026-11-16). So an edit may not lower the profit below the discount the order already has.
+     *
+     * @param  \Illuminate\Support\Collection<int, OrderItem>  $existing
+     */
+    protected function assertDiscountFits(Order $order, \Illuminate\Support\Collection $existing, ?float $profit): void
+    {
+        $discount = round((float) $order->discount, 2);
+
+        if ($discount <= 0 || $profit === null || $profit >= $discount) {
+            return;
+        }
+
+        $before = round($existing->sum(fn (OrderItem $item): float => $item->reseller_base_price === null
+            ? 0.0
+            : ((float) $item->unit_price - (float) $item->reseller_base_price) * (int) $item->quantity), 2);
+
+        if ($profit < $before) {
+            throw ValidationException::withMessages(['data.items' => __('This order has a discount of :discount, but your profit on it would be only :profit. Raise your price, or contact the store about the discount.', [
+                'discount' => MoneyFormatter::number($discount),
+                'profit' => MoneyFormatter::number($profit),
+            ])]);
+        }
     }
 
     /**
@@ -936,6 +980,7 @@ class ResellerOrderPlacementService
                     'quantity' => $quantity,
                     'unit_price' => $storePrice,
                     'reseller_base_price' => null,
+                    'team_share' => $this->teamShare($reseller, $product, $variant),
                     'retail_price' => $retail,
                     'subtotal' => round($storePrice * $quantity, 2),
                 ]);
@@ -967,6 +1012,7 @@ class ResellerOrderPlacementService
                 'quantity' => $quantity,
                 'unit_price' => $price,
                 'reseller_base_price' => $base,
+                'team_share' => $this->teamShare($reseller, $product, $variant),
                 'subtotal' => round($price * $quantity, 2),
             ]);
         }
@@ -982,41 +1028,24 @@ class ResellerOrderPlacementService
         return $items;
     }
 
-    protected function costPerUnit(Customer $reseller): float
-    {
-        return (float) ($reseller->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
-    }
-
     /**
      * The buyer's customer record, found by phone like the storefront
-     * checkout does. A phone that already belongs to a reseller account only
-     * receives the order -- the reseller's own name and address are left alone.
+     * checkout does. A phone that belongs to somebody who signs in (a
+     * reseller, a registered customer) only receives the order: their record
+     * is left alone and the name and address typed stay on the order.
      *
      * @param  array{name: string, phone: string, address: string}  $buyer
+     * @return array{0: Customer, 1: array{customer_name: ?string, delivery_address: ?string}}
      */
-    protected function buyer(array $buyer): Customer
+    protected function buyer(array $buyer): array
     {
         $phone = trim($buyer['phone']);
         $phone = $this->checkoutPolicies->normalizeLocalPhone($phone) ?: $phone;
 
-        $customer = Customer::query()
-            ->whereIn('phone', $this->checkoutPolicies->phoneVariants($phone))
-            ->first() ?? new Customer(['phone' => $phone]);
-
-        if ($customer->exists && filled($customer->reseller_status)) {
-            return $customer;
-        }
-
-        $customer->fill([
-            'name' => $buyer['name'],
-            'address' => $buyer['address'],
-            'customer_type' => $customer->customer_type ?: 'regular',
-            'customer_source' => $customer->customer_source ?: 'other',
-            'opening_balance' => $customer->opening_balance ?? 0,
-            'is_active' => true,
-        ]);
-        $customer->save();
-
-        return $customer;
+        return app(OrderBuyerService::class)->resolve(
+            ['name' => $buyer['name'], 'phone' => $phone, 'address' => $buyer['address']],
+            source: 'other',
+            restamp: false,
+        );
     }
 }

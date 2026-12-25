@@ -35,7 +35,7 @@ class Customers extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 13;
 
     protected string $view = 'filament.reseller.pages.customers';
 
@@ -65,7 +65,7 @@ class Customers extends Page implements HasTable
                     ->with('items')])
                 ->withCount([
                     'orders as own_orders_count' => $own,
-                    'orders as own_completed_count' => fn (Builder $query): Builder => $own($query)->where('status', Order::STATUS_COMPLETED),
+                    'orders as own_completed_count' => fn (Builder $query): Builder => $own($query)->delivered(),
                     'orders as own_returned_count' => fn (Builder $query): Builder => $own($query)->where('status', Order::STATUS_RETURNED),
                     'orders as own_cancelled_count' => fn (Builder $query): Builder => $own($query)->where('status', Order::STATUS_CANCELLED),
                 ])

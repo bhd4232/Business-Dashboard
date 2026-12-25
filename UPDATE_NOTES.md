@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-25 — `main` (v2.184.0) merged into the WhatsApp sales list branch, and the branch put on `main`
+
+Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 and v2.184.0 and the reseller audit fixes.
+
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,766 keys in each language, no duplicates). No code file conflicted.
+- Verification on the merged tree: full `php artisan test` (6449 passed, 2 skipped), `npm run build`.
+- Commit status: merged on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
 ## 2026-12-24 — WhatsApp sales list: button icons and phone layout
 
 Owner saw the screen: fix the phone layout, add an icon to each button and fit the four of them.
@@ -8,7 +16,7 @@ Owner saw the screen: fix the phone layout, add an icon to each button and fit t
 - `resources/css/filament/admin/theme.css` (`.zz-sales-list-page`): the buttons sit two by two, in one row only when the table is at least 80rem wide; the reply status wraps instead of being cut on a narrow phone.
 - Cause of the cut button: the shared list style keeps a row's buttons on one line, and on a phone the fourth ran past the card. The earlier phone check only measured page overflow and missed it.
 - Verification: buttons measured in Bangla and English at 320, 360, 390, 768, 1024, 1280, 1366 and 1920 px (none cut; at 768 and 1024 the table scrolls sideways to reach them); `npm run build`; full `php artisan test`.
-- Commit status: on branch `claude/inspiring-volta-pi4kz4`, not on `main` (waiting for the owner's approval).
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
 
 ## 2026-12-24 — CRM → WhatsApp sales list
 
@@ -19,7 +27,299 @@ Owner: put the large WhatsApp (QR) chat archive to use; chose a sales list with 
 - Rules used: one row per number (last 10 digits) over all of the company's WhatsApp chats; "waiting" = the last message (notes aside) is the customer's; an order counts unless cancelled, returned or refunded (the To chase rule), matched by phone or by the chat's linked customer; opted-out people (also in Trash) and chats with no number are left out; old buyers default to 90 days; a contacted person comes back when they write again. Messenger chats are not included.
 - Not done: suppliers' and staff members' numbers are listed too if they chat on these channels; no automatic count of which product is asked about most (there is a word search instead).
 - Verification: `WhatsAppSalesListTest` (10) on SQLite and on MySQL 8.4; timed on MySQL with 30,000 chats and 300,000 messages (about 0.3 to 1 s a query); screen looked at in Bangla and English at 1366 and 360 px; full `php artisan test` (plain, no `--env`): 6313 passed, 2 skipped, 0 failed, and the translation, ⓘ, release-note and sales-list tests again on the final tree (after the v2.183.0 release commit). No frontend asset changed, so no `npm run build`.
-- Commit status: on branch `claude/inspiring-volta-pi4kz4`, not on `main` (waiting for the owner's approval).
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — Reseller audit: money, the company's books and security (fixes)
+
+Owner: audit the reseller module again in every detail: the company's own calculations, the reseller's, that both agree, and security.
+
+**What was wrong and is fixed**
+- Security: an order form could change the name, e-mail and address of an existing account by its phone number. Now it never does (`OrderBuyerService`; the typed name and address stay on the order). `register()` does not adopt an old e-mail; phone matching is on the last 10 digits.
+- Money: too much came back when an order paid from the earnings was lowered and then cancelled; a paid withdrawal was a second cost in the company's profit; Trash kept a reseller's profit and lost a balance payment; a negative withdrawal; a price lowered below the order's discount.
+- Access: a switched-off reseller's store and files, approving / rejecting without the permission, a reseller's staff logins, limits on two open forms.
+- Smaller: the CSV file imported twice, delivered orders and return cost in the reseller's Profit report, "Waiting for delivery", an old rejection reason, a new address typed on a chat order link.
+
+**Important files:** `app/Services/OrderBuyerService.php`, `app/Support/ResellerPayoutExpenses.php`, `app/Models/{Order,Customer}.php`, `app/Services/{ResellerOwnCourierService,ResellerCommissionService,ResellerOrderPlacementService,CustomerAccountService,ResellerOrderImportService,ProductTrashService}.php`, `app/Reports/Figures/{SalesFigures,ProfitStatement}.php`, `app/Reports/Definitions/ExpensesReport.php`, `app/Filament/Resources/Resellers/Tables/ResellersTable.php`, `app/Filament/Reseller/Pages/{Team,ProfitReport,Dashboard}.php`, `routes/web.php`. Migration: `orders.delivery_address` (nullable text).
+
+**To know after the deploy**
+- Net profit of earlier periods with paid reseller withdrawals is shown higher than before (the withdrawal is no longer taken off twice). No stored amount changes.
+- Resellers with "Active" off lose their public store from now on (before, only their portal was closed).
+
+**Waiting for the owner:** refunding a completed order paid in advance (nothing goes back and no charge is taken today); two orders of one plain customer share the address of the customer record; money from the withdrawable earnings that comes back when an order is lowered goes to the deposit, which cannot be withdrawn; a warning when the same transaction ID is used on two orders.
+
+Verification: the full suite in four parts: 6442 passed, 2 skipped, 0 failed (24 new tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`, one in `ChatOrderLinkTest`). `npm run build`.
+Commit status: committed on `claude/reseller-module-status-v9tobe` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — `main` (v2.183.1) merged into the reseller branch, and the branch put on `main`
+
+Owner: put the branch on `main`, then audit the reseller module again (money, company accounts, security).
+
+- Only the release notes and the two language files conflicted; every line and every translation of both sides is kept. `main` brought no migration; the branch adds ten.
+- The team leader program goes out switched off (Reseller Settings → Team).
+- Once on the server after the deploy: `php artisan reseller:check-addresses` (lists open orders to check, changes nothing).
+
+Verification: the full suite in four parts on the merged code: 6418 passed, 2 skipped, 0 failed. `npm run build`. The GitHub check "MySQL migrations" was green for the branch before this merge, and the merge adds no migration.
+Commit status: committed on `claude/reseller-module-status-v9tobe` and pushed to `main` on 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — `main` (v2.182.0) merged into the reseller branch
+
+Owner: merge `main` into the branch, do not push to `main` yet. Where both sides had built the same thing, `main`'s version is kept and the branch's extras sit on top (owner's answer).
+
+- Invoice print: `main`'s (**Print invoice** on the order row, `/portal/orders/{order}/print`, staff may use it; a cancelled order can be printed). The branch's second button, controller and route are gone.
+- Tracking: `main`'s Google Analytics and Meta Pixel fields; the TikTok Pixel, completed-order events, consent wait and link preview from the branch added to them. One partial (`storefront/partials/reseller-analytics`), so no pixel starts twice; it now runs on the Market Hub theme too. The branch's migration `2026_12_23_130000` adds only the TikTok and link preview columns.
+- The team leader's page is **Referral team** (`Pages/ReferralTeam.php`); `main`'s **My team** (staff logins) is unchanged.
+- Menu numbers made unique again across both sides' portal pages.
+- Found while merging: staff logins saw cost and profit on the order sheet, the phone order card, Create order and Edit order although only the desktop column hid them. Hidden now.
+- The repo's rules applied to what `main` brought (step 4 of the merge rule): 80 missing translations added to both language files; the coupon, expense and store page deletes ask for the name first.
+- Seen on screenshots of the merged pages and fixed: ISO dates and a Latin count on two dashboard cards; row buttons covering the profit column on Orders.
+- Open: those three still delete for good (no Trash). Giving them Trash needs three migrations and Trash views; not done without the owner's word.
+
+Verification: the full suite in four parts on the merged code: 6379 passed, 2 skipped, 0 failed; after the last two dashboard card fixes the translation, ⓘ, time and module guards and the dashboard tests ran again (55 passed). `npm run build`. Migrations on a throwaway MySQL 8.0, first `main`'s set and then the branch's ten on top: none failed, none pending (CI uses 8.4). Dashboard, Products, Orders, Create order and My Store looked at in Bangla in a browser.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Two sets of terms: reseller and reseller team
+
+Reason: the owner wants the team terms to appear only for someone registering through a team leader's link or code, and asked for both sets of terms to be written.
+
+- Reseller terms (everyone) and reseller team terms (team applicants only). One tick; for a team applicant its words name both, each opening its own pop-up.
+- Standard text for both in `App\Support\ResellerTerms`, used while Reseller Settings holds none. The return charge and the advance-paid orders are named only while the company uses them. The reseller guide shows the same reseller terms.
+- New column `storefront_settings.reseller_team_member_rules` (migration `2026_12_24_090000`), edited in Reseller Settings → Team; "Edit the standard terms" fills an empty list, for both sets.
+- Lines in the standard text that the system does not enforce by itself, for the owner to keep or drop: honest selling, use of customers' information, password care, that the store may change the terms.
+
+Verification: full suite in four parts: 6345 passed, 2 skipped, 0 failed. The form and both pop-ups were opened in a real browser in Bangla (360 px) and English (900 px). `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Application form: no notice box, one tick for the terms
+
+Reason: the owner does not want the message box under the reseller application form; only a tick for the terms and conditions, with the terms readable in a pop-up.
+
+- The box "You are joining the team of <store>" is gone. A link or a code still puts the applicant in that leader's team.
+- New tick "I agree to the terms and conditions", required. The words open a pop-up with the rules written in Reseller Settings (the list the reseller guide shows). While none are written, four lines that describe what the system enforces stand in (two of them only when a return charge is set). An applicant joining a team also reads that the team's price may be higher and the leader cannot be changed.
+- Not changed: the older short application form on a company storefront (`/reseller`) has no tick.
+
+Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `resources/views/filament/reseller/pages/partials/reseller-terms.blade.php`, `app/Models/StorefrontSetting.php` (`resellerRules()`), `lang/en.json`, `lang/bn.json`.
+
+Verification: full suite in four parts: 6339 passed, 2 skipped, 2 failed; both were older tests that looked for the old setting text or sent the form without the tick, and both pass after the update. The form and the pop-up were opened in a real browser in Bangla (360 px) and English (900 px): the words open the pop-up without ticking the box, Close closes it, the box ticks. `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — A leader's link or code joins the team without a question
+
+Reason: the owner does not want two choices ("join this team" / "apply on my own") on the reseller application form. Who opens a leader's link, or types a leader's code, belongs to that leader.
+
+- The question is gone. The form shows one line, "You are joining the team of <store>", with the notice that the team's price may be higher and the leader cannot be changed later; no percentage.
+- Emptying the code box after a link puts the link's code back. Another leader's code may still replace it, and the last link opened counts (30 days, a setting).
+- Without a link or a code nothing about a team is shown and the applicant has no leader.
+
+Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `app/Services/ResellerReferralService.php`, `tests/Feature/ResellerTeamReferralTest.php`.
+
+Verification: the full suite: 6340 passed, 2 skipped, 0 failed. The form was looked at in Bangla and English at 360 and 900 px, with and without a link.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Reseller work checked together with v2.181.2 from `main`
+
+`origin/main` (nine commits: Steadfast carton count, courier rates per parcel, backup memory limit) was merged into the branch. Only `CHANGELOG.md` and `UPDATE_NOTES.md` conflicted; both sides' notes are kept.
+
+Verification: the full suite on the merged code: 6338 passed, 2 skipped, 1 failed by chance (`ResellerCommissionTest` looked for "550" anywhere on a page and found it in the random form token; 120 more loads showed it nowhere else, and the test now leaves the token out). `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Free row space on `storefront_settings` (MySQL check green again)
+
+Reason: the GitHub check "MySQL migrations" failed on this branch, and on `main` since 2026-12-19 (SQLSTATE 1118, row size too large). The forward migrations worked; the check's step that takes `2026_12_11_200350` back needs about 13 KB of free row space and 9.4 KB were left.
+
+- New migration `2026_12_23_080000_free_more_row_space_on_storefront_settings`: `logo`, `logo_dark`, `favicon`, `og_image`, `banner_image_mobile` and `reseller_banner_image` become `text`. No index or default is involved.
+- This branch's own `reseller_guide_video_url` and `reseller_guide_payout_time` are `text` from the start (that migration has never been on `main`).
+- A new text column on this table should be `text`, not `string`.
+
+Verification: on a throwaway MySQL 8.0 the check's steps pass, and a database at `main`'s state with saved pictures gets the branch's nine migrations, back and forth, with the same values. `StorefrontMigrationsRerun|MigrationIdentifier|ResellerGuide|ResellerSettings` pass. GitHub runs the check on MySQL 8.4 after the push.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Team leader program, step 4: staff control, ledger page, nightly check
+
+Reason: the last step of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; its menu items, columns and tabs stay hidden until it is turned on or somebody has applied.
+
+- Blocking needs a reason, which the reseller page shows. A block puts the leader's own share on hold and nothing else: members' prices and the leader's own profit stay as they are. Held shares wait until staff decide; there is no automatic decision.
+- The program follows the plan with three differences: the nightly check does not recalculate a line from the percentage (the percentage is not stored, only the share per piece); a delivered share that does not match is reported and never rewritten; the preview uses all resellers' delivered orders, because no team exists before the program is on.
+- "Worth a look" marks only show staff a coincidence (same withdrawal account, address or internet address). Internet addresses are kept as a keyed hash only and never shown.
+- A leader with members or shares cannot be deleted for good.
+- Resellers list on a phone: a long store address now wraps instead of pushing the card out of the screen.
+- The phone app's code is unchanged: the staff API sends `team_leader_name`, `team_leader_status` and `team_size`, which the app ignores until it draws them.
+
+Important files: `app/Services/ResellerTeam{Review,Reconcile,Impact}Service.php`, `app/Console/Commands/ReconcileResellerTeams.php`, `app/Filament/Resources/ResellerTeamCommissions/`, `app/Filament/Resources/Resellers/{Actions/TeamLeaderActions,RelationManagers/TeamMembersRelationManager,RelationManagers/TeamSharesRelationManager,Support/ResellerTeamViewData}.php`, `app/Filament/Pages/ResellerSettings.php`, `bootstrap/app.php` (03:10 every night), the migration `2026_12_24_110000_*`.
+
+Verification: the full suite, run in four parallel parts: 6316 passed, 2 skipped, 15 failed only because the parts shared one fake storage folder; the nine files concerned pass in full with a separate folder per part (`TEST_TOKEN=<n> php artisan test --filter=...`). New: `ResellerTeamAdminTest`, `ResellerTeamReconcileTest`. `npm run build`; staff pages looked at in screenshots at 360 and 1280 px. Not tried on a real server or phone.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Team leader program, steps 2 and 3: applying, referral links, "My team"
+
+Reason: the next steps of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; while it is off the application form, the portal and the prices are as before.
+
+- A leader's link is `https://reseller.<domain>/portal/join/<code>`. It stores the code in a cookie (30 days by default, the last link wins) and opens the application form. A wrong, blocked or other company's code opens the same form and says nothing.
+- The applicant reads whose team they join and that the team's price may be higher; no percentage is shown (the question asked here at first was removed the same day, see above). Only a new applicant can join a team, and the leader cannot be changed later.
+- Clicks are counted once per visitor and day. The visitor's address is kept only as a keyed hash; link previews and robots are not counted.
+- A member of a team who wants to lead cannot be approved until "What a leader pays on their own purchases" is filled in, because the owner has not confirmed that number yet (plan §14).
+- Staff who open the portal as a reseller cannot accept the leader rules for them.
+- `Order::scopeDelivered()` is the one meaning of "delivered and not returned" for this program.
+
+Important files: `app/Services/{ResellerReferralService,ResellerTeamLeaderService,ResellerTeamOverviewService}.php`, `app/Http/Controllers/Reseller/ResellerJoinController.php`, `app/Filament/Reseller/Pages/{Team,Auth/Apply}.php`, `app/Filament/Resources/ResellerTeamApplications/`, `app/Filament/Pages/ResellerSettings.php`.
+
+Verification: `ResellerTeamReferralTest`, `ResellerTeamLeaderApplicationTest`, `ResellerTeamPortalTest` (the last one reads every portal page, both CSV files, product and order details and the bell of a member and finds no company price); the reseller portal, store, settings, report and guard tests; `npm run build`; screenshots at 360 and 1280 px. The full suite runs at the end of the last step.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Team leader program, step 1: the team price and the leader's share
+
+Reason: owner's design of 2026-12-18 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`). The program is off for every company (`storefront_settings.reseller_team_enabled`), so no price or balance changes until it is turned on.
+
+- A team member's cost = (wholesale rate + cost per unit) + team rate, rounded half up once per piece. The difference is the leader's, kept per piece in `order_items.reseller_team_share` and booked per order in `reseller_team_commissions` (waiting, payable on delivery, cancelled on return).
+- The leader's share can be withdrawn together with their own profit; Balance statement has a line for it. A block holds only what is still in the balance, newest orders first.
+- Two differences from the plan text, both simpler and written back into the plan: the share is stored per order line and per ledger row (no rate or leader columns on `orders`), and a product added to an old order uses today's team rate, as it uses today's wholesale price.
+- The ERP's own order profit and profit report are unchanged: as before they do not subtract what a reseller earns (it is booked when it is withdrawn), and the leader's share is treated the same way.
+
+Important files: `app/Support/ResellerBuyingRate.php`, `app/Services/{ResellerTeamService,ResellerPricing,ResellerCommissionService,ResellerOrderPlacementService,ResellerOrderAssignmentService}.php`, `app/Models/{Customer,OrderItem,ResellerTeamCommission}.php`, the migration.
+
+Verification: affected reseller, storefront, trash and translation tests pass (about 1700); the full suite runs at the end of the last step.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit leftovers: pixel events, price notice, old addresses
+
+- Reseller pixels were checked against Google's GA4 event reference and TikTok's help pages: GA4's purchase now carries `items` and a products-only value, TikTok's event is `Purchase`. Meta's page was not checked, and nothing was sent to the real platforms from here.
+- "A product in your store changed price" now follows what the reseller really pays (rate field, lowest wholesale tier, or a variation's own price).
+- `php artisan reseller:check-addresses` lists the open reseller orders to correct after the wrong-address bug. Run it once on the server after the release, before booking those parcels.
+
+Important files: `app/Support/ResellerPixels.php`, `checkout/partials/success-meta-events.blade.php`, `app/Models/{Product,ProductVariant}.php`, `app/Console/Commands/ListStaleResellerAddresses.php`.
+
+Verification: the changed tests plus `LocalTime|InfoTip|ProductVariant|ResellerPortalProducts` pass (32 + 16 + 159).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit work checked together with v2.181.1 from `main`
+
+`origin/main` (v2.181.1, "Pay from reseller balance" on every reseller order) was merged into the branch so both sets of reseller changes are tested together. Conflicts were only in the notes, the codebase map and the two translation files; both sides are kept.
+
+Verification: `npm run build` passes; full `php artisan test` on the merged code: 6259 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: bulk order upload, low stock mark, training links
+
+The last three items of the audit report (team leader / referral stays unbuilt until the owner confirms the plan).
+
+- Orders from a CSV are drafts like any portal order; stock is checked row by row as on Create order, not summed across the file.
+- The same file sent again within ten minutes is refused, so a double tap does not double the orders.
+- Training links: only web addresses are saved and shown. The section is empty until the store adds links.
+
+Important files: `app/Services/ResellerOrderImportService.php`, `app/Filament/Reseller/Pages/{Orders,Products,Dashboard}.php`, `app/Filament/Pages/ResellerSettings.php`, the migration, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `ResellerOrderImport|ResellerPortal|ResellerOrder|TranslationParity|InfoTip|LocalTime|MultiCompany` 346 passed; `ResellerPortal|ResellerSettings|ResellerGuide|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany|CompanyClone|SiteType|NextjsSetting` 333 passed. The full suite runs next.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: reseller store pixels and link preview
+
+My Store has two new (closed) sections. Pixel ids are checked against the platform's shape before they are written into the store page. Company tracking is unchanged; events it already sends reach the reseller's Meta pixel too. Without company tracking the reseller's pixels get page views and purchases only.
+
+The Meta / Google / TikTok snippets were written from knowledge; the vendors' current documentation was not checked (the docs service refused), and nothing was sent to the real platforms from here. After release, check once with each platform's test tool.
+
+Important files: `app/Support/ResellerPixels.php`, `resources/views/storefront/partials/{meta-pixel,reseller-pixels}.blade.php`, `checkout/partials/success-meta-events.blade.php`, both storefront layouts, `app/Filament/Reseller/Pages/MyStore.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerStore|ResellerPortalAccount|MarketHub|Storefront|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany'` 911 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: reseller self-service, and a wrong-address bug
+
+Added: invoice in the reseller's store name, buyer autofill from the reseller's own earlier orders, business name / amounts / SMS choice on Profile.
+
+**Bug found while testing (already on `main`):** on a reseller portal order for a phone number that already had a customer record, the typed name and address were not saved to that record (only to the order note), and courier booking reads the record. Fixed in `ResellerOrderPlacementService::buyer()`; a buyer in Trash is now restored instead of duplicated. **Action for the owner:** for reseller orders that are still open, check the "Delivery address" line of the order note against the customer's address before booking.
+
+Important files: `app/Services/ResellerOrderPlacementService.php`, `app/Http/Controllers/Reseller/ResellerOrderInvoiceController.php`, `app/Filament/Reseller/Pages/{CreateOrder,Profile}.php`, `app/Services/{OrderStatusSmsService,ResellerNotificationService}.php`, the migration.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|OrderStatusSms|MultiCompany|MigrationIdentifier|SupportChat|Trash'` 1166 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: statement filters and downloads
+
+Balance statement: From / Until / Type filters, "Download CSV" and "Download PDF" (Bangla font). The balance on each line stays the real balance, so a filtered list agrees with the full one. Earnings: "Download CSV" of the filtered list.
+
+Important files: `app/Filament/Reseller/Pages/Statement.php`, `Earnings.php`, `app/Services/ResellerBalanceStatementService.php`, `resources/views/reseller/statement-pdf.blade.php`.
+
+Verification: `php artisan test --filter='ResellerBalanceVoucherTest|ResellerPortalPagesRedesign|ResellerPortalAccount|TranslationParity|InfoTip|LocalTime'` 187 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: reseller notifications and out-of-stock notice
+
+Owner request (Bangla): "do the audit tasks". The notification items of the audit.
+
+- Turned-down application or withdrawal: SMS (if the company's gateway works) and bell, with the reason staff wrote; "not stated" when they wrote none. Only a pending application counts; switching off an approved reseller sends nothing new.
+- Returned / cancelled order: bell only, after the money has moved, with the return charge or the credit and the deposit left. Orders staff cancel and orders the reseller's own buyer refuses read the same.
+- Changed wholesale rate: bell only to resellers who have the product in their store. Only the wholesale rate field (product or variation) triggers it, not wholesale tier prices.
+- Out of stock: a notice on the dashboard, not a message.
+
+Important files: `app/Services/ResellerNotificationService.php`, `app/Models/{Customer,Order,Product,ProductVariant,ResellerPayoutRequest}.php`, `app/Filament/Reseller/Pages/Dashboard.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerNotificationsTest|ResellerPortalDashboard|ResellerAppAlerts|ResellerReturnCharge|TranslationParity|InfoTip|LocalTime|MultiCompany'` 195 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: trust and marketing parts of the landing page
+
+Owner request (Bangla): "do the audit tasks". This is the landing page part of the audit.
+
+Nothing shows until the owner adds it (Resellers → Reseller Settings → Reseller guide page): video link, "How long a payout takes", "What resellers say", and the switches "Show reseller and delivery numbers" and "Show reseller levels" (both off). No figure, review or time was made up. WhatsApp / Call appear wherever the company already has those numbers. The audit's "no hidden charge" badge was not added: it is a claim for the owner to write (the introduction or a rule).
+
+Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `app/Filament/Pages/ResellerSettings.php`, `app/Models/StorefrontSetting.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|ResellerPortalDashboard|ResellerSettings|MultiCompany|MigrationIdentifier'` (one test had matched random digits on the page and was fixed; dashboard tests 35 passed, the rest passed); `npm run build`; phone width checked in Chromium.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Landing page: the return cost is the reseller's
+
+Owner request (Bangla): when a parcel comes back the reseller bears the return cost, as the system already does; show it properly on the landing page.
+
+What changed: a dedicated block and question on the landing page, matching `ResellerOwnCourierService::chargeReturn()` / `creditReturn()` and `Customer::resellerReturnCharge()`; the calculator takes returned orders and the charge (pre-filled only while "Show money figures on the guide" is on). With the charge set to 0 nothing about a charge is claimed.
+
+For the owner to check: the amount appears only with "Show money figures on the guide" switched on (Resellers → Reseller Settings). On a returned **own-courier** order the system takes the return charge and gives back nothing of what was paid in advance; the landing page does not state this either way, pending the owner's confirmation that it is intended.
+
+Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|SupportChat'` (172 passed); `npm run build`; block and calculator checked in Chromium at 1366 and 360.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Reseller step 2: landing calculator, Zero condition, captions, sorting, popular products
+
+Owner request (Bangla, 2026-12-23): "start step 2".
+
+What changed:
+- Landing page: a profit calculator (plain subtraction of what the visitor types; no assumed figures) and a "Zero condition" card, shown only when the company offers reseller own courier.
+- Portal Products: "Copy caption" (name, short description cut at 300 characters, the reseller's price or price range, store link) for products in their store; sort by name / most profit / newest. "Most profit" is profit per piece at the reseller's price (the suggested one while they have set none; a variable product counts its best variation). It is worked out in PHP over the filtered list, 200 products at a time.
+- Portal Dashboard: "Popular in the store". Counts every accounted order of the company (other resellers' included) from the last 30 days; shows names, pictures and order only. Cached 30 minutes per company.
+- `Products::$search` is now kept in the address (`?search=`), so the dashboard can open one product.
+
+Important files: `resources/views/reseller/guide.blade.php`, `resources/css/reseller-landing.css`, `app/Filament/Reseller/Pages/Products.php`, `.../Dashboard.php` and their views, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|SupportChat|MultiCompany'` (845 passed, 2 failed: a test fixture that oversold its stock and one assertion that the new popular list changes on purpose; both fixed), then `--filter='ResellerPortalDashboard|TranslationParity|InfoTip'` (146 passed); `npm run build`; the landing calculator and the Products row checked in Chromium at phone width. The full suite was still running when this was committed; its result is added when it finishes.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — A rejected reseller can sign in, see the reason and apply again
+
+Owner decision (Bangla, 2026-12-23): "yes, let a rejected reseller sign in".
+
+What changed:
+- `Customer::canAccessPanel()` admits `rejected` (still needs an active account, the right company and the reseller module). The Dashboard shows only the status page; "Apply again" is a page action there, because the public application form sends a signed-in person back to the portal.
+- The reason now has its own column, `customers.reseller_rejection_reason`. Before, the status page printed `reseller_note`, which also holds the applicant's own note and staff notes. Nothing was copied from it, so **resellers rejected before this release show no reason** unless staff add one (Resellers → Edit → Rejection reason).
+- Kept closed for a rejected applicant: every other portal page, the overview widgets, voucher PDFs, the guide, the bottom bar and the support chat (the status page has WhatsApp and Call).
+- Password reset by SMS now works for them (it follows who may sign in). Staff's "set password" / "send reset link" actions are unchanged (pending and approved only).
+
+Important files: `app/Models/Customer.php`, `app/Filament/Reseller/Pages/Dashboard.php`, `resources/views/filament/reseller/pages/dashboard.blade.php`, `app/Filament/Reseller/Concerns/GuardsApprovedResellerWidget.php`, `app/Filament/Resources/Resellers/*`, `app/Http/Controllers/Api/MobileApp/OfficeResellersController.php`, the migration `2026_12_23_090000_...`.
+
+Verification: `php artisan test --filter='ResellerPortalTest|ResellerResourceTest|ResellerPortalPasswordResetTest|MobileAppEmailResellersApiTest|TranslationParity|InfoTip|ResellerAppAlerts|ResellerPortalDashboard|ResellerSelfService|ResellerBalanceVoucher|LocalTime'` passed; the full suite is run after Step 2 (below).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Inventory Value counted pooled stock more than once
+
+Reason: with all companies shown, the "Inventory Value" account added a stock pool's goods once for every member, because each member's `stock` column holds the pool-wide total.
+
+- `app/Services/AccountBalanceService.php`: in the all-companies view only, one simple product per pool is counted: the pool's source product, else its first member. Per-company figures are unchanged.
+- `tests/Feature/StockPoolTest.php`: two tests (two pools across two companies; source not there).
+- `PROJECT_GUIDE.md`: the Inventory Value formula.
+- Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
+- Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed. After merging `origin/main` (reports redesign and v2.183.0): full `php artisan test` 6305 passed, 2 skipped, 0 failed; `npm run build` passes.
+- This closes the known limit listed under the Reports module redesign below.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
 
 ## 2026-12-24 — Reports module redesign
 
@@ -137,6 +437,47 @@ Important files: `app/Services/ResellerOwnCourierService.php`, `app/Filament/Res
 
 Verification: `ResellerBalanceVoucherTest` passes (27). `npm run build` passes. Full `php artisan test` after merging `origin/main`: 6220 passed, 6 skipped, 2 failed -- `OrderSummaryCardPdfTest` and `OrderVariationsTest` need the Imagick PHP extension, which this container does not have; neither touches this change.
 Commit status: committed on `feature/reseller-balance-pay`, `origin/main` (v2.181.0) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
+
+## 2026-12-23 — Reseller dashboard crash in the Step 1 quick fixes, fixed before release
+
+Owner request (Bangla): check Antigravity's work on `feature/reseller-portal-quick-fixes` and say whether the next tasks can be continued here. Its note said the tests could not be run there; running them showed 18 failing reseller tests and a server error on the dashboard (`Undefined variable $announcement`).
+
+Cause: two inline `@php($support = $this->supportLinks())` lines in `resources/views/filament/reseller/pages/dashboard.blade.php` were paired by Blade with the next `@endphp`, swallowing the markup and code between them. Fixed by writing both as `@php ... @endphp` blocks.
+
+Found in the same Step 1: a **rejected** reseller could not sign in, so its rejected screen was never reached; the owner decided on it the same day (entry above).
+
+Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix). Full `php artisan test`: 6204 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); on `main` since 2026-12-24.
+
+## 2026-12-22 — Reseller portal Step 1 quick fixes
+
+Owner request (Bangla, 2026-12-22): fix Step 1 from the reseller portal audit and push to a feature branch.
+
+What changed:
+- `app/Filament/Reseller/Pages/Products.php`: fixed `withoutWholesaleRate()` to check explicit `reseller_wholesale_rate` (> 0) alongside `tier_prices` on simple products, and to verify active variants on variable products have a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback).
+- `app/Filament/Reseller/Pages/Dashboard.php` & `resources/views/filament/reseller/pages/dashboard.blade.php`: added `company-address` to `firstSteps()` (matching `ResellerStoreSetup::mandatory()`), added `supportLinks()` using `PhoneLinks` + configured company phone/WhatsApp + guide URL for pending/rejected status views (plus `Apply again` on rejected), made recent order rows link to `Orders?search=<order_number>`, and switched `greeting()`, `kpis()`, and `bestSellers()` to `LocalTime::now()`.
+- `app/Filament/Reseller/Pages/Orders.php` & `resources/views/filament/reseller/pages/orders.blade.php`: added `#[Url] ?string $search` filter on `order_number` (escaped LIKE) with `clearSearch()` and a removable chip above the table.
+- `app/Filament/Reseller/Widgets/CommissionTrend.php` & `app/Filament/Reseller/Pages/Vouchers.php`: switched `CommissionTrend` to `LocalTime::now()` and `Vouchers` created-at column to `LocalTime::dateTimeFormat()`.
+- Unique `$navigationSort` across all 12 portal pages: `Dashboard` (1), `CreateOrder` (2), `Orders` (3), `FraudChecker` (4), `Products` (5), `Earnings` (6), `Withdrawals` (7), `PayoutAccounts` (8), `Statement` (9), `Vouchers` (10), `MyStore` (11), `Profile` (12).
+- `app/Providers/Filament/ResellerPanelProvider.php`: added `guideButton('earnings')` hooks on `Statement` and `Vouchers`, and included both URLs in the `Earnings` mobile bottom nav `also` list.
+- `app/Models/Customer.php`: updated stale `ApplicationStatus` comment in `canAccessPanel()` (kept `rejected` blocked as enforced by `ResellerPortalTest`).
+- `resources/support-chat/reseller-portal.txt`: updated to document `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods, notifications bell, Guide button, PWA app install, and `My Store` look/company details.
+- `lang/en.json` & `lang/bn.json`: added 4 new bilingual keys (`Add your company address`, `Shown on your store's About us and Privacy policy pages.`, `Apply again`, `Showing order :order`).
+- Tests updated/added: `tests/Feature/ResellerPortalDashboardExtrasTest.php`, `tests/Feature/ResellerPortalGuideTest.php`, `tests/Feature/ResellerPortalBottomNavTest.php`, `tests/Feature/ResellerPortalProductsTest.php`.
+
+Needs Bangla review: the 4 newly added keys in `lang/bn.json`.
+
+Verification:
+- `php -l` passed on all 17 touched PHP/Blade/test files.
+- Translation parity script: 11,017 keys matched, 0 placeholder mismatches.
+- `php scripts/info-tip-audit.php` on both edited Blade views: 0 items.
+- LocalTime guard regex check on touched files: 0 issues.
+- Reseller `$navigationSort` uniqueness check: 1–12, 0 duplicates.
+- Note: `php artisan test` could not be executed in this VM because `vendor/` is not installed and the VM runs PHP 8.3.6 without `ext-imagick` while `composer.json` requires PHP `^8.4` and `ext-imagick`. Verify full test suite in CI on the pushed branch.
+
+Commit status: ready to commit and push on `feature/reseller-portal-quick-fixes` (do not merge to `main` without owner approval).
 
 ## 2026-12-20 - Disk clean-up: expired cache, compiled views, leftover uploads, old sessions and logs; low-disk alert
 

@@ -73,17 +73,25 @@ class ResellerResourceTest extends TestCase
         $superAdmin = $this->superAdmin();
         $applicant = $this->applicant($company);
         app(CompanyContext::class)->set($company);
+        $applicant->update(['reseller_note' => 'Please approve me soon.']);
 
         $this->actingAs($superAdmin);
 
         Livewire::test(ListResellers::class)
             ->mountTableAction('reject', $applicant)
-            ->setTableActionData(['reseller_note' => 'Could not verify the business address.'])
+            ->assertTableActionDataSet(['reseller_rejection_reason' => null])
+            ->setTableActionData(['reseller_rejection_reason' => 'Could not verify the business address.'])
             ->callMountedTableAction();
 
         $applicant->refresh();
         $this->assertSame('rejected', $applicant->reseller_status);
-        $this->assertSame('Could not verify the business address.', $applicant->reseller_note);
+        $this->assertSame('Could not verify the business address.', $applicant->reseller_rejection_reason);
+        $this->assertSame('Please approve me soon.', $applicant->reseller_note, 'the applicant\'s own note stays as it was');
+
+        // Approving later drops the old reason.
+        $applicant->update(['reseller_status' => 'approved']);
+        $this->assertNull($applicant->fresh()->reseller_rejection_reason);
+        $applicant->update(['reseller_status' => 'rejected']);
 
         // Still stays out of the Customers list -- rejected is not "none".
         $this->assertFalse(

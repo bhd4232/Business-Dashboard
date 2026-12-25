@@ -18,8 +18,8 @@ use Illuminate\Support\Collection;
  *
  * The money rules are those of AccountBalanceService::inventoryValue() (the Inventory Value account): a simple
  * product is pieces x its cost price, a product with variations is every active variation's pieces x its own cost
- * price (or the product's). The one difference: when more than one company is shown at once, the stock of a stock
- * pool is one physical stock, so it is listed and counted once.
+ * price (or the product's). When more than one company is shown at once, the stock of a stock pool is one physical
+ * stock, so it is listed and counted once, here and in the account.
  */
 final class StockFigures
 {

@@ -53,9 +53,9 @@
         $company = [...$company, 'email' => null, 'address' => null];
     }
     $invoiceDate = optional($order->order_date)->format($company['date_format'] ?? 'd M Y');
-    $customerName = $order->customer?->name ?? $order->customer_name;
+    $customerName = $order->deliveryName();
     $customerPhone = $order->customer?->phone;
-    $customerAddress = $order->customer?->address;
+    $customerAddress = $order->deliveryAddress();
     // A column nobody filled in is not printed (owner rule 2026-11-01: a field that is empty is hidden, a filled one shows).
     $showImages = (bool) ($invoice['show_images'] ?? true) && $order->items->contains(fn ($item): bool => filled($item->product?->image));
     $showWeight = (bool) ($invoice['show_weight'] ?? true) && $order->items->contains(fn ($item): bool => (bool) $item->unitWeightKg());

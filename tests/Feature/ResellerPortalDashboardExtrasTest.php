@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\ResellerSettings;
 use App\Filament\Reseller\Pages\Dashboard;
+use App\Filament\Reseller\Pages\Products;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Order;
@@ -98,24 +99,58 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         $this->assertSame('Eid holiday: no delivery 20-22 June.', $setting->reseller_announcement);
     }
 
+    public function test_training_links_written_in_reseller_settings_show_on_the_dashboard(): void
+    {
+        [$company, $reseller, $setting] = $this->setUpCompany('training.example.test');
+        $this->assertStringNotContainsString('data-reseller-training', $this->html($company, $reseller));
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $company->getKey()]);
+        app(CompanyContext::class)->set($company);
+
+        // Only a web address is taken.
+        Livewire::test(ResellerSettings::class)
+            ->set('data.reseller_training_links', [['title' => 'Bad', 'url' => 'javascript://%0aalert(1)']])
+            ->call('save')
+            ->assertHasErrors();
+        Livewire::test(ResellerSettings::class)
+            ->set('data.reseller_training_links', [['title' => 'How to sell', 'url' => 'https://example.test/how-to-sell']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([['title' => 'How to sell', 'url' => 'https://example.test/how-to-sell']], $setting->fresh()->reseller_training_links);
+        $html = $this->html($company, $reseller->fresh());
+        $this->assertStringContainsString('data-reseller-training', $html);
+        $this->assertStringContainsString('How to sell', $html);
+
+        // Anything else that got into the column is never linked.
+        $setting->forceFill(['reseller_training_links' => [['title' => 'Old', 'url' => 'javascript:alert(1)']]])->save();
+        $this->assertSame([], $this->page($company, $reseller->fresh())->trainingLinks());
+    }
+
     public function test_the_checklist_marks_each_step_done_from_the_resellers_own_records(): void
     {
         [$company, $reseller] = $this->setUpCompany('steps.example.test');
         [$other] = [$this->makeReseller($company, 'Other Reseller')];
 
         $steps = fn (): array => collect($this->page($company, $reseller->fresh())->firstSteps())->pluck('done', 'key')->all();
-        $this->assertSame(['store-name' => false, 'header' => false, 'footer' => false, 'look' => false, 'products' => false, 'payout-account' => false, 'first-order' => false], $steps());
+        $expectedEmpty = ['store-name' => false, 'header' => false, 'footer' => false, 'company-address' => false, 'look' => false, 'products' => false, 'payout-account' => false, 'first-order' => false];
+        $this->assertSame($expectedEmpty, $steps());
 
         // Another reseller's records never tick this reseller's steps.
         $otherProduct = $this->product($company, 'Other product');
         ResellerProduct::query()->create(['customer_id' => $other->getKey(), 'product_id' => $otherProduct->getKey(), 'price' => 300, 'is_active' => true]);
         ResellerPayoutAccount::query()->create(['company_id' => $company->getKey(), 'customer_id' => $other->getKey(), 'method' => 'bkash', 'account_details' => '01711111111', 'is_default' => true]);
         $this->sell($company, $other, 'OTHER-1', Order::STATUS_CONFIRMED, '2026-10-14', $otherProduct, 1);
-        $this->assertSame(['store-name' => false, 'header' => false, 'footer' => false, 'look' => false, 'products' => false, 'payout-account' => false, 'first-order' => false], $steps());
+        $this->assertSame($expectedEmpty, $steps());
 
         $reseller->forceFill(['reseller_store_name' => 'My Shop'])->save();
         $this->assertTrue($steps()['store-name']);
         $this->assertFalse($steps()['header']); // the header needs the logo too
+
+        $reseller->forceFill(['reseller_company_address' => 'House 10, Dhaka'])->save();
+        $this->assertTrue($steps()['company-address']);
 
         $product = $this->product($company, 'My product');
         $pick = ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'price' => 300, 'is_active' => false]);
@@ -136,20 +171,21 @@ class ResellerPortalDashboardExtrasTest extends TestCase
 
         $html = $this->html($company, $reseller);
         $this->assertStringContainsString('data-reseller-first-steps', $html);
-        foreach (['store-name', 'header', 'footer', 'look', 'products', 'payout-account', 'first-order'] as $key) {
+        foreach (['store-name', 'header', 'footer', 'company-address', 'look', 'products', 'payout-account', 'first-order'] as $key) {
             $this->assertStringContainsString('data-first-step="'.$key.'"', $html);
         }
-        $this->assertStringContainsString('0 of 7 steps done', $html);
+        $this->assertStringContainsString('0 of 8 steps done', $html);
 
         $reseller->forceFill(['reseller_store_name' => 'My Shop'])->save();
         $product = $this->product($company, 'My product');
         ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'price' => 300, 'is_active' => true]);
         ResellerPayoutAccount::query()->create(['company_id' => $company->getKey(), 'customer_id' => $reseller->getKey(), 'method' => 'bkash', 'account_details' => '01711111111', 'is_default' => true]);
-        $this->assertStringContainsString('3 of 7 steps done', $this->html($company, $reseller->fresh()));
+        $this->assertStringContainsString('3 of 8 steps done', $this->html($company, $reseller->fresh()));
 
         $this->sell($company, $reseller, 'MINE-1', Order::STATUS_CONFIRMED, '2026-10-14', $product, 1);
         $reseller->forceFill([
             'reseller_logo' => 'logo.png', 'reseller_about' => 'About us text', 'reseller_whatsapp' => '01711111111',
+            'reseller_company_address' => 'House 10, Dhaka',
             'reseller_banner_image' => 'b.png', 'reseller_welcome_text' => 'Hello', 'reseller_brand_color' => '#112233',
         ])->save();
         $this->assertStringNotContainsString('data-reseller-first-steps', $this->html($company, $reseller->fresh()));
@@ -202,6 +238,87 @@ class ResellerPortalDashboardExtrasTest extends TestCase
         $best = $this->page($company, $reseller)->bestSellers();
         $this->assertCount(5, $best);
         $this->assertSame(['Item 7', 'Item 6', 'Item 5', 'Item 4', 'Item 3'], array_column($best, 'name'));
+    }
+
+    public function test_the_store_wide_best_sellers_list_sellable_products_in_order_without_any_quantity(): void
+    {
+        Carbon::setTestNow('2026-10-15 10:00:00');
+        [$company, $reseller] = $this->setUpCompany('store-best.example.test');
+        $other = $this->makeReseller($company, 'Other Reseller');
+        $rated = fn (string $name): Product => tap($this->product($company, $name), fn (Product $p) => $p->forceFill(['tier_prices' => [['min_qty' => 1, 'price' => 150]]])->saveQuietly());
+        $cap = $rated('Cap');
+        $shirt = $rated('Shirt');
+        $hidden = tap($rated('Hidden Jar'), fn (Product $p) => $p->forceFill(['is_active' => false])->saveQuietly());
+        $unrated = $this->product($company, 'No Rate Tray');
+
+        // Sold by someone else: it counts, and nobody is named.
+        $this->sell($company, $other, 'S-1', Order::STATUS_COMPLETED, '2026-10-10', $shirt, 3);
+        $this->sell($company, $other, 'S-2', Order::STATUS_CONFIRMED, '2026-10-11', $cap, 977);
+        $this->sell($company, $other, 'S-3', Order::STATUS_COMPLETED, '2026-10-11', $hidden, 999);
+        $this->sell($company, $other, 'S-4', Order::STATUS_COMPLETED, '2026-10-11', $unrated, 998);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $cap->getKey(), 'is_active' => true]);
+
+        $best = $this->page($company, $reseller)->storeBestSellers();
+
+        $this->assertSame(['Cap', 'Shirt'], array_column($best, 'name'));
+        $this->assertSame([true, false], array_column($best, 'inStore'));
+        $this->assertStringContainsString('search='.$cap->sku, $best[0]['url']);
+        $this->assertArrayNotHasKey('pieces', $best[0]);
+
+        $html = $this->html($company, $reseller);
+        // Only the list's own words: ids and checksums elsewhere on the page are random digits.
+        $this->assertSame(1, preg_match('/data-reseller-store-best-sellers.*?<\/ol>/s', $html, $list));
+        $words = strip_tags($list[0]);
+        $this->assertStringNotContainsString('977', $words);
+        $this->assertStringNotContainsString('piece', $words);
+        $this->assertStringNotContainsString('Other Reseller', $html);
+    }
+
+    public function test_the_store_wide_best_sellers_stay_inside_the_company_and_are_for_approved_resellers(): void
+    {
+        Carbon::setTestNow('2026-10-15 10:00:00');
+        [$company, $reseller] = $this->setUpCompany('store-own.example.test');
+        [$elsewhere, $rival] = $this->setUpCompany('store-elsewhere.example.test');
+        $theirs = tap($this->product($elsewhere, 'Elsewhere Lamp'), fn (Product $p) => $p->forceFill(['tier_prices' => [['min_qty' => 1, 'price' => 150]]])->saveQuietly());
+        $this->sell($elsewhere, $rival, 'E-1', Order::STATUS_COMPLETED, '2026-10-12', $theirs, 5);
+
+        $this->assertSame([], $this->page($company, $reseller)->storeBestSellers());
+
+        $reseller->forceFill(['reseller_status' => 'pending'])->saveQuietly();
+        $this->assertSame([], $this->page($company, $reseller)->storeBestSellers());
+    }
+
+    public function test_a_product_in_the_resellers_store_that_ran_out_is_named(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('store-stock.example.test');
+        $gone = $this->product($company, 'Finished Fan');
+        $here = $this->product($company, 'Plenty Fan');
+        $this->product($company, 'Not Picked');
+        foreach ([$gone, $here] as $product) {
+            ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true]);
+        }
+        $this->assertStringNotContainsString('data-reseller-sold-out', $this->html($company, $reseller));
+
+        app(CompanyContext::class)->set($company);
+        StockMovement::query()->create(['product_id' => $gone->getKey(), 'type' => 'sale', 'quantity' => -1000]);
+
+        $this->assertSame(['Finished Fan'], $this->page($company, $reseller)->soldOutInStore());
+        $this->assertStringContainsString('data-reseller-sold-out', $this->html($company, $reseller));
+    }
+
+    public function test_a_link_to_one_product_opens_the_products_page_already_searched(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('store-link.example.test');
+        $this->product($company, 'Cap');
+        $shirt = $this->product($company, 'Shirt');
+        app(CompanyContext::class)->set($company);
+        Filament::setCurrentPanel(Filament::getPanel('reseller'));
+        $this->actingAs($reseller, 'customer');
+
+        Livewire::withQueryParams(['search' => $shirt->sku])->test(Products::class)
+            ->assertSet('search', $shirt->sku)
+            ->assertSee('Shirt')
+            ->assertDontSee('data-product-row="'.($shirt->getKey() - 1).'"', false);
     }
 
     /** @return array{0: Company, 1: Customer, 2: StorefrontSetting} */

@@ -598,7 +598,7 @@ class Company extends Model
             ->withoutTrashed()
             ->where('reseller_custom_domain', $host)
             ->whereNotNull('reseller_custom_domain_verified_at')
-            ->where('reseller_status', 'approved')
+            ->openStores()
             ->first();
 
         if (! $reseller) {

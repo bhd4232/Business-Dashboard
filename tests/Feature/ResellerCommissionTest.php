@@ -101,10 +101,13 @@ class ResellerCommissionTest extends TestCase
     {
         [, , $product] = $this->setUpStore('plain-visitor.example.test', resellerPrice: 550);
 
-        $this->get('http://plain-visitor.example.test/product/'.$product->slug)
+        $page = $this->get('http://plain-visitor.example.test/product/'.$product->slug)
             ->assertOk()
-            ->assertDontSee('550')
-            ->assertSee('Wholesale pricing');
+            ->assertSee('Wholesale pricing')
+            ->getContent();
+
+        // The form token is random and now and then holds these digits itself.
+        $this->assertStringNotContainsString('550', str_replace(session()->token(), '', $page));
     }
 
     public function test_a_blank_reseller_price_sells_at_the_suggested_normal_price(): void

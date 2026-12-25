@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerBalanceVoucher;
 use App\Support\InfoTip;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -32,7 +33,7 @@ class Vouchers extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.reseller.pages.vouchers';
 
@@ -81,7 +82,7 @@ class Vouchers extends Page implements HasTable
                     ->visibleFrom('md'),
                 TextColumn::make('created_at')
                     ->label(__('Date'))
-                    ->dateTime('d M Y, h:i A')
+                    ->dateTime(LocalTime::dateTimeFormat())
                     ->sortable()
                     ->visibleFrom('md'),
                 TextColumn::make('product_amount')

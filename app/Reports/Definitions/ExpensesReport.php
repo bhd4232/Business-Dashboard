@@ -15,6 +15,7 @@ use App\Reports\ReportFilters;
 use App\Reports\ReportMetric;
 use App\Services\ReportService;
 use App\Support\LocalTime;
+use App\Support\ResellerPayoutExpenses;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -22,6 +23,9 @@ class ExpensesReport extends ReportDefinition
 {
     /** @var array<string, Collection<int, object>> */
     private array $expenses = [];
+
+    /** @var array<int, true>|null */
+    private ?array $resellerPayouts = null;
 
     public function key(): string
     {
@@ -81,13 +85,20 @@ class ExpensesReport extends ReportDefinition
                 ->hint(__('Shipping and ad costs paid on a supplier\'s behalf. They are deducted from what we owe the supplier, so they are not business expenses.')),
             ReportMetric::money('total', __('All expenses'), round((float) $all->sum('amount'), 2))
                 ->icon('heroicon-o-banknotes')
-                ->hint(__('Business expenses and supplier costs together: all money paid out as expenses.')),
+                ->hint(__('Business expenses, supplier costs and resellers\' withdrawals together: all money paid out as expenses.')),
             ReportMetric::number('count', __('Expense entries'), $all->count())
                 ->icon('heroicon-o-list-bullet'),
             ReportMetric::money('daily', __('Average per day'), round($spent / $this->days($filters), 2))
                 ->icon('heroicon-o-calendar-days')
                 ->hint(__('Business expenses divided by the days of the period, up to today.')),
         ];
+
+        if (($resellers = $this->paidToResellers($filters)) > 0) {
+            array_splice($metrics, 2, 0, [ReportMetric::money('resellers', __('Paid to resellers'), $resellers)
+                ->icon('heroicon-o-user-group')
+                ->tone('info')
+                ->hint(__('Withdrawals of the resellers\' profit. That profit is already a cost of the orders that earned it, so it is not a business expense a second time.'))]);
+        }
 
         if ($biggest !== null) {
             $metrics[] = ReportMetric::money('biggest_category', __('Biggest category'), $biggest['amount'])
@@ -141,10 +152,11 @@ class ExpensesReport extends ReportDefinition
                     ReportColumn::number('count', __('Entries'))->sum(),
                     ReportColumn::money('business', __('Business expenses'))->sum(),
                     ReportColumn::money('supplier', __('Paid for suppliers'))->sum(),
+                    ...($this->paidToResellers($filters) > 0 ? [ReportColumn::money('resellers', __('Paid to resellers'))->sum()] : []),
                     ReportColumn::money('total', __('Total'))->sum(),
                 ])
                 ->rows($this->byAccount($filters))
-                ->hint(__('All money paid out of each account, business expenses and supplier costs together.'))
+                ->hint(__('All money paid out of each account: business expenses, supplier costs and resellers\' withdrawals together.'))
                 ->bar('total'),
         ];
     }
@@ -196,13 +208,27 @@ class ExpensesReport extends ReportDefinition
             ->whereDate('expense_date', '>=', $filters->from->toDateString())
             ->whereDate('expense_date', '<=', $filters->to->toDateString())
             ->toBase()
-            ->get(['amount', 'expense_date', 'expense_category_id', 'account_id', 'supplier_id', 'supplier_cost_type']);
+            ->get(['id', 'amount', 'expense_date', 'expense_category_id', 'account_id', 'supplier_id', 'supplier_cost_type'])
+            ->each(function (object $expense): void {
+                $expense->reseller_payout = isset($this->resellerPayouts()[(int) $expense->id]);
+            });
     }
 
-    /** @return Collection<int, object> everything except what was paid for a supplier (the same rule as the Sales report) */
+    /** @return Collection<int, object> everything except what was paid for a supplier or as a reseller's profit (the same rule as the Sales report) */
     private function business(ReportFilters $filters): Collection
     {
-        return $this->expenses($filters)->reject(fn (object $expense): bool => $this->isSupplierExpense($expense))->values();
+        return $this->expenses($filters)->reject(fn (object $expense): bool => $this->isSupplierExpense($expense) || $expense->reseller_payout)->values();
+    }
+
+    /** @return array<int, true> the expenses that are a reseller's withdrawal */
+    private function resellerPayouts(): array
+    {
+        return $this->resellerPayouts ??= ResellerPayoutExpenses::ids();
+    }
+
+    private function paidToResellers(ReportFilters $filters): float
+    {
+        return round((float) $this->expenses($filters)->filter(fn (object $expense): bool => (bool) $expense->reseller_payout)->sum('amount'), 2);
     }
 
     private function isSupplierExpense(object $expense): bool
@@ -231,7 +257,7 @@ class ExpensesReport extends ReportDefinition
             ->values();
     }
 
-    /** @return Collection<int, array{name: string, count: int, business: float, supplier: float, total: float}> */
+    /** @return Collection<int, array{name: string, count: int, business: float, supplier: float, resellers: float, total: float}> */
     private function byAccount(ReportFilters $filters): Collection
     {
         $all = $this->expenses($filters);
@@ -243,13 +269,15 @@ class ExpensesReport extends ReportDefinition
             ->groupBy(fn (object $expense): int => (int) $expense->account_id)
             ->map(function (Collection $set, int $account) use ($names): array {
                 $supplier = round((float) $set->filter(fn (object $expense): bool => $this->isSupplierExpense($expense))->sum('amount'), 2);
+                $resellers = round((float) $set->filter(fn (object $expense): bool => (bool) $expense->reseller_payout)->sum('amount'), 2);
                 $total = round((float) $set->sum('amount'), 2);
 
                 return [
                     'name' => (string) ($names[$account] ?? __('No account')),
                     'count' => $set->count(),
-                    'business' => round($total - $supplier, 2),
+                    'business' => round($total - $supplier - $resellers, 2),
                     'supplier' => $supplier,
+                    'resellers' => $resellers,
                     'total' => $total,
                 ];
             })

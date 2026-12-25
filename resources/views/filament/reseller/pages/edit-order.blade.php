@@ -68,7 +68,9 @@
                             <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your customer\'s price (on their invoice)') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['customer_total'], $currency) }}</dd></div>
                         @else
                             <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20"><dt>{{ __('Customer pays on delivery') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['total'], $currency) }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your profit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</dd></div>
+                            @unless ($this->isStaff())
+                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your profit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</dd></div>
+                            @endunless
                         @endif
                     </dl>
                 </x-filament::section>

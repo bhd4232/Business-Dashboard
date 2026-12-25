@@ -35,7 +35,7 @@ class ResellerAdminInfoTipTest extends TestCase
                 'The smallest amount a reseller can request to withdraw from their delivered-order profit.',
                 'What resellers pay and can withdraw. Nothing here is shown on the public storefront.',
                 'The text under the guide\'s heading. Leave blank for the standard introduction.',
-                'Your own rules, shown in this order under "Rules and regulations".',
+                'Your reseller terms and conditions, in this order.',
                 'A notice every approved reseller sees at the top of their dashboard',
                 'Write the text of each SMS a reseller gets, or leave a box empty to send the built-in text shown in grey.',
                 'Only active manual (send-money / bank) methods from the store\'s Payment Methods list.',

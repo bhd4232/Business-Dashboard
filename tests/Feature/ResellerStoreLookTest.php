@@ -146,6 +146,40 @@ class ResellerStoreLookTest extends TestCase
         $this->get('http://look-banner.example.test/products')->assertOk()->assertDontSee('Welcome to my shop')->assertDontSee('#AA2200', false);
     }
 
+    public function test_a_resellers_pixels_and_link_preview_apply_to_their_own_store_only(): void
+    {
+        [$company, $reseller] = $this->shop('look-pixels.example.test');
+        $this->pick($reseller, $this->product($company, 'Lamp'));
+        $this->asPortal($company, $reseller);
+
+        // Only an id of the right shape is taken: it goes into a script.
+        Livewire::test(MyStore::class)
+            ->fillForm(['reseller_meta_pixel_id' => "1');alert(1)//", 'reseller_ga_measurement_id' => 'UA-12', 'reseller_tiktok_pixel_id' => 'x<y'])
+            ->call('save')
+            ->assertHasFormErrors(['reseller_meta_pixel_id', 'reseller_ga_measurement_id', 'reseller_tiktok_pixel_id']);
+
+        Livewire::test(MyStore::class)
+            ->fillForm([
+                'reseller_meta_pixel_id' => ' 123456789012345 ', 'reseller_ga_measurement_id' => 'G-ABC123XYZ', 'reseller_tiktok_pixel_id' => 'C4ABCDEF1234567890',
+                'reseller_share_text' => 'Gadgets from Look Shop',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $reseller->refresh()->forceFill(['reseller_share_image' => 'share.png'])->save();
+        $this->assertSame('123456789012345', $reseller->reseller_meta_pixel_id);
+        auth('customer')->logout();
+
+        $this->get('http://look-pixels.example.test/store/look-shop')->assertOk()
+            ->assertSee("fbq('init', '123456789012345')", false)
+            ->assertSee('gtag/js?id=G-ABC123XYZ', false)
+            ->assertSee("ttq.load('C4ABCDEF1234567890')", false)
+            ->assertSee('property="og:description" content="Gadgets from Look Shop"', false)
+            ->assertSee('share.png', false);
+
+        $this->get('http://look-pixels.example.test/products')->assertOk()
+            ->assertDontSee('123456789012345', false)->assertDontSee('G-ABC123XYZ', false)->assertDontSee('C4ABCDEF1234567890', false);
+    }
+
     protected function shop(string $domain): array
     {
         $company = Company::query()->create([

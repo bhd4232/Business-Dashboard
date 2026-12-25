@@ -62,16 +62,21 @@ class ResellerPayoutRequest extends Model
 
     protected static function booted(): void
     {
-        // The "your withdrawal was paid" SMS (wording set in Reseller Settings; empty = not sent).
+        // The reseller hears when their withdrawal is paid or turned down (SMS and the portal's bell).
         static::updated(function (ResellerPayoutRequest $request): void {
-            if ($request->wasChanged('status') && $request->status === self::STATUS_PAID) {
-                $reseller = Customer::withoutGlobalScopes()->find($request->customer_id);
+            if (! $request->wasChanged('status')) {
+                return;
+            }
 
-                if ($reseller) {
-                    app(ResellerNotificationService::class)->notify(
-                        ResellerNotificationService::EVENT_PAYOUT_PAID, $reseller, (int) $request->getKey(), 'payout-'.$request->getKey(),
-                    );
-                }
+            $event = match ($request->status) {
+                self::STATUS_PAID => ResellerNotificationService::EVENT_PAYOUT_PAID,
+                self::STATUS_REJECTED => ResellerNotificationService::EVENT_PAYOUT_REJECTED,
+                default => null,
+            };
+            $reseller = $event === null ? null : Customer::withoutGlobalScopes()->find($request->customer_id);
+
+            if ($reseller) {
+                app(ResellerNotificationService::class)->notify($event, $reseller, (int) $request->getKey(), $event.'-'.$request->getKey());
             }
         });
     }
