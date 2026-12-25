@@ -4,15 +4,18 @@
 
 - **CRM → WhatsApp sales list (owner request 2026-12-24).** One row for each customer number that has chatted on any WhatsApp channel (Cloud API, Business app or QR-linked): whether our reply is still owed, orders and last order date, and when someone was last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30 / 60 / 90 / 180 / 365 days; 90 to start with), with filters for how recent the last message is and for words in the customer's messages. Each row has Open inbox, Call, WhatsApp and Mark contacted (the same marks as To chase; a marked person comes back when they write again, not when we do). Cancelled, returned and refunded orders do not count; opted-out customers and chats without a phone number are left out. Nothing is sent from the page. **Download CSV** (needs CRM Inbox: Reply and Manage) gives the shown rows, with the numbers in the country-code form a Meta Custom Audience takes. Each row has four buttons with icons (Open inbox, Call, WhatsApp, Mark contacted); they sit two by two, so none is cut off on a phone, and in one row on a very wide screen.
 
-### Changed
-
-- **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
-- **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
-
 ### Technical Notes
 
 - `ChatSalesListService` works the list out with one query (the newest chat of each number, compared by its last 10 digits); no migration. The last-message lookup forces the `(conversation_id, sent_at)` index: with table statistics not yet refreshed after a bulk load, MySQL read the whole message table for every row and the page did not load. Measured on MySQL 8.4 with 30,000 chats and 300,000 messages: about 0.3 to 1 second a query.
 
+## [2.184.2] - 2026-12-25
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
+- **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
 ## [2.184.1] - 2026-12-25
 
 **Release type:** Security Update

@@ -1,8 +1,8 @@
 # Update Notes
 
-## 2026-12-25 — `main` (v2.184.1) merged into the WhatsApp sales list branch, and the branch put on `main`
+## 2026-12-25 — `main` (v2.184.2) merged into the WhatsApp sales list branch, and the branch put on `main`
 
-Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.184.1, the reseller audit fixes and the parcel ID barcode.
+Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.184.2, the reseller audit fixes and the parcel ID barcode.
 
 - Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,766 keys in each language, no duplicates). No code file conflicted.
 - Verification on the merged tree: full `php artisan test` (6451 passed, 2 skipped), `npm run build`.
