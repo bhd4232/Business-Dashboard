@@ -17,6 +17,7 @@ Owner: give the surplus back to the earnings, warn about the same transaction ID
 **Not in this change:** the IMS mobile app's order list does not show the mark yet; orders typed by staff, from chat and from WooCommerce are marked but not stopped.
 
 Verification: the full suite in four parts: 6466 passed, 2 skipped, 1 failed (`UserTrashTest`: the new column `orders.duplicate_checked_by` was not in `UserTrashService::RECORD_COLUMNS`); added, and the Trash tests (322) and the new tests pass. 22 new tests in `DuplicateOrderTest` and `PaymentTransactionCheckTest`, more in `ResellerAuditFixesTest`; the 22 and all migrations also pass on a throwaway MySQL 8.0. `npm run build`. Order list, order page, payments and the portal looked at on desktop and phone.
+After merging `main` (v2.184.2 and the product page report): full suite 6474 passed, 2 skipped, 0 failed; build OK; the GitHub check "MySQL migrations" green.
 Commit status: committed on `claude/reseller-module-status-v9tobe`; not on `main` yet (waiting for the owner's approval).
 
 ## 2026-12-24 — The product's report on the product page
