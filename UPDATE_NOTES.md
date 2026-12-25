@@ -7,7 +7,8 @@ Owner: the courier should be able to scan the sticker and print their own from i
 - `Order::parcelBarcodeValue()`: the live booking's `provider_reference`, else the invoice number. Used by the invoice cut slip and `orders/lot-stickers`.
 - `App\Support\ScannedOrder` (invoice number, else tracking code / parcel ID) is used by Scan parcels and Scan returns.
 - Verification: courier, scan, invoice, ⓘ, translation and time tests 475 passed. Full `php artisan test` (plain, no `--env`): 6419 tests, 2 skipped, 0 failed; `npm run build` OK. The downloaded invoice PDF prints no barcode at all (older limit of the PDF library, not changed here).
-- Commit status: on the feature branch, not on `main` yet.
+- After merging the reseller audit fixes from `main`: full suite 6443 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
+- Commit status: on `main` (2026-12-25, with the owner's approval).
 
 ## 2026-12-24 — Reseller audit: money, the company's books and security (fixes)
 
