@@ -1,10 +1,13 @@
 ## [Unreleased]
 
+## [2.184.2] - 2026-12-25
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
 - **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
-
 ## [2.184.1] - 2026-12-25
 
 **Release type:** Security Update
