@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Reports\Figures\ProductFigures;
+use App\Reports\Figures\ProductHistory;
 use App\Reports\Figures\SalesFigures;
 use App\Reports\ReportBreakdown;
 use App\Reports\ReportChart;
@@ -160,6 +161,13 @@ class ProductReport extends ReportDefinition
                 ->hint(__('The stock on hand now. It does not depend on the chosen dates.')),
         ];
 
+        if (ProductHistory::canSeePurchases()) {
+            $metrics[] = ReportMetric::number('coming', __('Pieces coming'), ProductHistory::comingPieces($product->getKey()))
+                ->icon('heroicon-o-truck')
+                ->tone('info')
+                ->hint(__('Pieces bought and not received yet. It does not depend on the chosen dates.'));
+        }
+
         if (! User::currentCanSeeCostPrice()) {
             return $metrics;
         }
@@ -287,6 +295,12 @@ class ProductReport extends ReportDefinition
             ])
             ->rows($this->channels($lines))
             ->bar('amount');
+
+        $purchases = ProductHistory::purchases($product->getKey(), $filters->from, $filters->to);
+
+        if ($purchases !== null) {
+            $breakdowns[] = $purchases;
+        }
 
         return $breakdowns;
     }

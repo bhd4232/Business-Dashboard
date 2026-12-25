@@ -19,6 +19,26 @@ Owner: give the surplus back to the earnings, warn about the same transaction ID
 Verification: the full suite in four parts: 6466 passed, 2 skipped, 1 failed (`UserTrashTest`: the new column `orders.duplicate_checked_by` was not in `UserTrashService::RECORD_COLUMNS`); added, and the Trash tests (322) and the new tests pass. 22 new tests in `DuplicateOrderTest` and `PaymentTransactionCheckTest`, more in `ResellerAuditFixesTest`; the 22 and all migrations also pass on a throwaway MySQL 8.0. `npm run build`. Order list, order page, payments and the portal looked at on desktop and phone.
 Commit status: committed on `claude/reseller-module-status-v9tobe`; not on `main` yet (waiting for the owner's approval).
 
+## 2026-12-24 — The product's report on the product page
+
+Owner request: opening a product should show its whole report there (not only behind a button), with the latest 10 orders and everything about that product's stock and sales, and PDF / Excel / CSV.
+
+What changed:
+- New widget `ProductReportPanel` on the product view page, built from the Product report's own cards, charts and tables, so the page, the report and the files cannot disagree. Default period: all time (from the first order or purchase of the product), with the report's quick date buttons.
+- Latest 10 orders (any status, with a link to the order) for people who may see orders.
+- Purchases of the product (stage, ordered, received, coming; buy price, cost per piece and amount only with "See cost price") for people who may see purchases. The same table and a "Pieces coming" card are now in the Product report and its files.
+- "Who bought it" shows 15 customers on the page and adds up the rest in one line; the report and files list them all.
+- Only the orders that hold the product are read, not every order of the period.
+- The product page's own cards already show current stock and stock value, so those two are not repeated in the summary.
+
+Important files: `app/Filament/Resources/Products/Widgets/ProductReportPanel.php`, `app/Reports/Figures/ProductHistory.php`, `app/Reports/ReportSections.php` (cards and grouped tables, moved out of `Reports.php` so both pages use them), `app/Reports/Definitions/ProductReport.php`, `app/Reports/Figures/{ProductFigures,SalesFigures}.php`, `app/Filament/Resources/Products/{ProductResource.php,Schemas/ProductInfolist.php}`, `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ProductPageReportTest.php`. No migration.
+
+Verification: report, product, translation, tooltip, timezone, module-guard, company-isolation and cost-price tests 360 passed, 1 skipped; `npm run build` passes; screens checked in a browser at 1440 and 390 pixels in Bangla on a throwaway database with sample data, and the PDF, Excel and CSV buttons downloaded. Full `php artisan test` (no `--env`) on the committed code: 6311 passed, 2 skipped, 0 failed.
+
+Merged with `main` up to v2.184.2 (reseller module, parcel barcode), both sides' entries kept. Full `php artisan test` with v2.184.1 and the parcel barcode merged: 6447 passed, 2 skipped, 0 failed; `npm run build` passes. The v2.184.2 commit changes version numbers and the changelog only; after it the release, translation, report and product tests were run again.
+
+Commit status: on branch `feature/product-page-report`; goes to `main` on 2026-12-25 with the owner's approval.
+
 ## 2026-12-25 — Parcel ID in the slip and sticker barcode
 
 Owner: the courier should be able to scan the sticker and print their own from it. Put the consignment ID in the sticker barcode. (No label or sticker call was found in the Steadfast API documentation that could be read; which value their scanner expects is not confirmed by Steadfast.)

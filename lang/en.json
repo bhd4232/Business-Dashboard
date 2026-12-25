@@ -11777,5 +11777,16 @@
     "The same buyer also ordered the same product on this day:": "The same buyer also ordered the same product on this day:",
     "Call the buyer before you send it. Cancel the extra one, or press \"Not a duplicate\".": "Call the buyer before you send it. Cancel the extra one, or press \"Not a duplicate\".",
     "You already placed this same order today, so we kept that one and did not make a second order. To order more, change the quantity or contact us.": "You already placed this same order today, so we kept that one and did not make a second order. To order more, change the quantity or contact us.",
-    "Also on: :orders": "Also on: :orders"
+    "Also on: :orders": "Also on: :orders",
+    "Pieces coming": "Pieces coming",
+    "Pieces bought and not received yet. It does not depend on the chosen dates.": "Pieces bought and not received yet. It does not depend on the chosen dates.",
+    "Latest 10 orders": "Latest 10 orders",
+    "Coming": "Coming",
+    "Buy price": "Buy price",
+    "Landed cost per piece": "Landed cost per piece",
+    "Sales summary": "Sales summary",
+    "Sales over time": "Sales over time",
+    "No orders with this product yet.": "No orders with this product yet.",
+    "No purchases of this product in this period.": "No purchases of this product in this period.",
+    "Other customers (:count)": "Other customers (:count)"
 }

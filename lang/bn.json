@@ -11777,5 +11777,16 @@
     "The same buyer also ordered the same product on this day:": "একই ক্রেতা এই দিনেই একই পণ্য আরও অর্ডার করেছেন:",
     "Call the buyer before you send it. Cancel the extra one, or press \"Not a duplicate\".": "পাঠানোর আগে ক্রেতাকে ফোন করুন। বাড়তি অর্ডারটি বাতিল করুন, অথবা \"ডুপ্লিকেট নয়\" চাপুন।",
     "You already placed this same order today, so we kept that one and did not make a second order. To order more, change the quantity or contact us.": "এই একই অর্ডার আপনি আজ আগেই করেছেন, তাই সেটিই রাখা হয়েছে, নতুন কোনো অর্ডার হয়নি। আরও নিতে চাইলে পরিমাণ বদলান অথবা আমাদের সাথে যোগাযোগ করুন।",
-    "Also on: :orders": "আরও আছে: :orders"
+    "Also on: :orders": "আরও আছে: :orders",
+    "Pieces coming": "আসছে (পিস)",
+    "Pieces bought and not received yet. It does not depend on the chosen dates.": "কেনা হয়েছে কিন্তু এখনো হাতে আসেনি এমন পিস। বেছে নেওয়া তারিখের ওপর এটা নির্ভর করে না।",
+    "Latest 10 orders": "সর্বশেষ ১০টি অর্ডার",
+    "Coming": "আসছে",
+    "Buy price": "কেনা দাম",
+    "Landed cost per piece": "প্রতি পিসে মোট খরচসহ দাম",
+    "Sales summary": "বিক্রির সারাংশ",
+    "Sales over time": "সময় অনুযায়ী বিক্রি",
+    "No orders with this product yet.": "এই প্রোডাক্টে এখনো কোনো অর্ডার নেই।",
+    "No purchases of this product in this period.": "এই সময়ে এই প্রোডাক্টের কোনো ক্রয় নেই।",
+    "Other customers (:count)": "অন্য কাস্টমার (:count জন)"
 }

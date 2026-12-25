@@ -5,11 +5,8 @@
 - **Orders that look like duplicates are marked red (owner request 2026-12-25).** Same buyer (same customer or same name), same day, at least one same product: the row is red in the Orders list and in the reseller's Orders page, with the number of the other order, and a red "Possible duplicates" tab with a count shows them together. The order's page names the other order with a link. "Not a duplicate" takes the mark off; it comes back only when yet another one is placed. The mark goes by itself when one of them is cancelled. A reseller sees and compares only their own orders. Nuport history and Trade challans are not compared.
 - **The same order is not taken twice.** On the website, in a reseller's store and on an offer page, an order sent again on the same day (same phone, name, address, products, quantities and coupon, first one still open) gives back the first order with a note, also on a double click. A new transaction ID and online payments always make their own order, so no money is lost from sight. A reseller placing a second order today for the same phone number and product is asked first and ticks "This is a separate order"; a CSV file and an incomplete order are refused with the reason.
 - **Warning when one transaction ID is on more than one payment (owner request 2026-12-25).** In Storefront Payments (red ID, the other order's number, a filter), in both "verify payment" windows and on the order's page; a cancelled order is named as cancelled. A reseller typing an ID they already used on another order is told so. It is a warning only: nothing is refused.
-
-### Changed
-
-- **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
-- **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
+- **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
+- The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
 
 ### Fixed
 
@@ -21,6 +18,14 @@
 - Storefront API: `POST /checkout` answers `200` with `repeated: true` and the earlier order when the same order is sent again; a new order carries `repeated: false`.
 - `ResellerOrderPlacementService::place()` has a `separate` argument. `ResellerOwnCourierService::surplusToEarnings()` raises `earnings_returned` of the order's vouchers and shrinks its earnings payment.
 
+## [2.184.2] - 2026-12-25
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
+- **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
 ## [2.184.1] - 2026-12-25
 
 **Release type:** Security Update

@@ -14,6 +14,8 @@ use App\Filament\Resources\Products\RelationManagers\StockMovementsRelationManag
 use App\Filament\Resources\Products\Schemas\ProductForm;
 use App\Filament\Resources\Products\Schemas\ProductInfolist;
 use App\Filament\Resources\Products\Tables\ProductsTable;
+use App\Filament\Resources\Products\Widgets\ProductReportPanel;
+use App\Filament\Resources\Products\Widgets\ProductStatsOverview;
 use App\Models\Product;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -51,6 +53,14 @@ class ProductResource extends Resource
     public static function table(Table $table): Table
     {
         return ProductsTable::configure($table);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [
+            ProductStatsOverview::class,
+            ProductReportPanel::class,
+        ];
     }
 
     public static function getRelations(): array
