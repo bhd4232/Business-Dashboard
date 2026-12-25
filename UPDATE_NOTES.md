@@ -16,7 +16,7 @@ Important files: `app/Filament/Resources/Products/Widgets/ProductReportPanel.php
 
 Verification: report, product, translation, tooltip, timezone, module-guard, company-isolation and cost-price tests 360 passed, 1 skipped; `npm run build` passes; screens checked in a browser at 1440 and 390 pixels in Bangla on a throwaway database with sample data, and the PDF, Excel and CSV buttons downloaded. Full `php artisan test` (no `--env`) on the committed code: 6311 passed, 2 skipped, 0 failed.
 
-Merged with `main` at v2.184.0 (reseller module) and v2.184.1 (parcel barcode), both sides' entries kept. With v2.184.0 merged: full `php artisan test` 6445 passed, 2 skipped, 0 failed; `npm run build` passes.
+Merged with `main` up to v2.184.2 (reseller module, parcel barcode), both sides' entries kept. Full `php artisan test` with v2.184.1 and the parcel barcode merged: 6447 passed, 2 skipped, 0 failed; `npm run build` passes. The v2.184.2 commit changes version numbers and the changelog only; after it the release, translation, report and product tests were run again.
 
 Commit status: on branch `feature/product-page-report`; goes to `main` on 2026-12-25 with the owner's approval.
 

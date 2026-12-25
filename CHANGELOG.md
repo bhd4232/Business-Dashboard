@@ -5,11 +5,14 @@
 - **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
 - The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
 
+## [2.184.2] - 2026-12-25
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
 - **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
-
 ## [2.184.1] - 2026-12-25
 
 **Release type:** Security Update
