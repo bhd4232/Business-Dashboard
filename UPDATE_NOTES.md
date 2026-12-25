@@ -10,7 +10,7 @@ Owner (Bangla): "fix this" — the Connect WhatsApp App page did not catch Meta'
 - **The owner sets in the Meta app:** webhook callback `/webhooks/meta`; fields `messages`, `history`, `smb_app_state_sync`, `smb_message_echoes`, `account_update`; the ERP's domain under Facebook Login for Business → Settings.
 - **Not handled:** `account_update` (number disconnected from the phone) is accepted and ignored; photos and files in imported history arrive as empty placeholders.
 - **A greyed-out number in Meta's window** is not explained by this bug for certain. It may already be connected from an earlier attempt (on the phone: Settings → Account → Business Platform → Disconnect), or the Meta app may lack the approval above.
-Verification: `EmbeddedSignupTest`, `CoexistenceSyncTest` and related filters (292 passed); the page driven in a browser with a stand-in for Meta's SDK; screens looked at in Bangla at 1366 px and 360 px. Not tried against Meta's live service.
+Verification: full suite 5568 passed, 2 skipped (including `EmbeddedSignupTest` and `CoexistenceSyncTest`); the page driven in a browser with a stand-in for Meta's SDK; screens looked at in Bangla at 1366 px and 360 px. Not tried against Meta's live service.
 Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
 
 ## 2026-12-23 — Replies and AI auto-reply on the QR-linked WhatsApp number, paced by the bridge
