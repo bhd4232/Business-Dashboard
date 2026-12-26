@@ -10,7 +10,7 @@ Last part of the approved redesign's forms: Integrations had about 130 fields in
 
 Important files: `app/Filament/Pages/Integrations.php`, `resources/views/filament/pages/integrations.blade.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/IntegrationsCardsTest.php`.
 
-Verification: related tests pass; all seven cards opened in a browser in Bangla at 1366 pixels, and at 360 pixels including the phone Save bar. The full test suite was still running when this was committed.
+Verification: related tests pass; all seven cards opened in a browser in Bangla at 1366 pixels, and at 360 pixels including the phone Save bar. The full test suite then passed on that commit (6485, 2 skipped).
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
