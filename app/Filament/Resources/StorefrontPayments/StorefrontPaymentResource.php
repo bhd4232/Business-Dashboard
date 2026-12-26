@@ -8,20 +8,25 @@ use App\Filament\Resources\StorefrontPayments\Pages\ListStorefrontPayments;
 use App\Models\Customer;
 use App\Models\OrderPayment;
 use App\Models\StorefrontPayment;
+use App\Services\PaymentTransactionCheckService;
 use App\Services\StorefrontPaymentService;
 use App\Support\PaymentGatewayCheckFailed;
+use App\Support\TableRowFacts;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use App\Support\Lang;
 
@@ -91,7 +96,13 @@ class StorefrontPaymentResource extends Resource
                     ->label(__('Method / sender')),
                 TextColumn::make('transaction_id')
                     ->label(__('Transaction ID'))
-                    ->searchable(),
+                    ->searchable()
+                    // The same ID on another payment too (owner request 2026-12-25): marked, with where it is.
+                    ->color(fn (StorefrontPayment $record, $livewire): ?string => static::repeatedTransaction($record, $livewire) !== null ? 'danger' : null)
+                    ->icon(fn (StorefrontPayment $record, $livewire): ?Heroicon => static::repeatedTransaction($record, $livewire) !== null ? Heroicon::OutlinedExclamationTriangle : null)
+                    // info-tip:keep (live mark: the other orders with this transaction ID)
+                    ->description(fn (StorefrontPayment $record, $livewire): ?string => ($orders = static::repeatedTransaction($record, $livewire)) === null ? null : __('Also on: :orders', ['orders' => $orders]))
+                    ->wrap(),
                 TextColumn::make('status')
                     ->badge()
                     ->state(fn (StorefrontPayment $record): string => static::needsOrder($record) && $record->status === StorefrontPayment::STATUS_COMPLETED
@@ -120,6 +131,9 @@ class StorefrontPaymentResource extends Resource
                         ->where('status', StorefrontPayment::STATUS_COMPLETED)
                         ->whereNull('order_id')
                         ->whereIn('purpose', [StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE, StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY])),
+                Filter::make('repeated_transaction')
+                    ->label(__('Same transaction ID on more than one payment'))
+                    ->query(fn (Builder $query): Builder => app(PaymentTransactionCheckService::class)->onlyRepeated($query)),
                 SelectFilter::make('gateway')->options([
                     'manual' => __('Manual'),
                     'manual_bkash' => __('bKash (Manual, legacy)'),
@@ -186,6 +200,7 @@ class StorefrontPaymentResource extends Resource
                     ]))
                     ->fillForm(fn (StorefrontPayment $record): array => ['amount_received' => (float) $record->amount])
                     ->schema([
+                        static::repeatedTransactionCallout(fn (StorefrontPayment $record): ?string => app(PaymentTransactionCheckService::class)->warning($record)),
                         TextInput::make('amount_received')
                             ->label(__('Amount received'))
                             ->numeric()
@@ -230,6 +245,27 @@ class StorefrontPaymentResource extends Resource
                         Notification::make()->title(__('Payment rejected.'))->warning()->send();
                     }),
             ]);
+    }
+
+    /** Where else this payment's transaction ID is, read once for the whole page of the list. */
+    public static function repeatedTransaction(StorefrontPayment $record, ?object $livewire = null): ?string
+    {
+        $check = app(PaymentTransactionCheckService::class);
+
+        return $check->ordersOf($record, TableRowFacts::get('repeated-transaction', $record, $livewire, fn (Collection $payments): array => $check->othersOf($payments)));
+    }
+
+    /**
+     * The red note at the top of a "verify this payment" window when its transaction ID is on another payment too.
+     *
+     * @param  Closure  $warning  gives the text, or null when there is nothing to warn about
+     */
+    public static function repeatedTransactionCallout(Closure $warning): Callout
+    {
+        return Callout::make(__('Transaction ID used more than once'))
+            ->status('danger')
+            ->description($warning)
+            ->visible(fn (Callout $component): bool => filled($component->evaluate($warning)));
     }
 
     /** A checkout payment whose order is not made yet. */

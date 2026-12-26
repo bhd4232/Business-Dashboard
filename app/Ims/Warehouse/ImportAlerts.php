@@ -64,11 +64,12 @@ class ImportAlerts
         $atPortSince = null;
         $daysAtPort = 0;
         if (in_array($status, OfficeWarehouseController::AT_PORT_STATUSES, true)) {
-            $arrived = $purchase->statusTransitions()
+            $arrived = ($purchase->statusTransitions()
                 ->where('to_status', Purchase::STATUS_CHITTAGONG_ARRIVED)
                 ->latest('id')
-                ->value('created_at')
-                ?? $purchase->statusTransitions()->whereIn('to_status', OfficeWarehouseController::AT_PORT_STATUSES)->oldest('id')->value('created_at');
+                ->first()
+                ?? $purchase->statusTransitions()->whereIn('to_status', OfficeWarehouseController::AT_PORT_STATUSES)->oldest('id')->first())
+                ?->happenedAt();
 
             if ($arrived !== null) {
                 $atPortSince = CarbonImmutable::parse($arrived)->startOfDay();

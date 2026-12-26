@@ -3,7 +3,7 @@
         <x-filament::section
             class="zz-connect-wa-card"
             icon="heroicon-o-key"
-            :heading="\App\Support\InfoTip::heading(__('Meta App Credentials'), __('One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly.'))"
+            :heading="\App\Support\InfoTip::heading(__('Meta App Credentials'), __('One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly.').' '.__('In that app, set the webhook callback URL to :url and add this site under Facebook Login for Business → Settings.', ['url' => url('/webhooks/meta')]))"
             compact
         >
             <div class="zz-connect-wa-fields">
@@ -90,11 +90,23 @@
                     class="zz-connect-wa-number"
                     x-data="{
                         ready: false,
+                        _signupData: null,
+                        _signupEvent: null,
                         init() {
-                            window.fbAsyncInit = () => {
+                            const start = () => {
                                 FB.init({ appId: @js($settings['app_id']), autoLogAppEvents: true, xfbml: true, version: @js($settings['graph_api_version']) });
                                 this.ready = true;
                             };
+
+                            // The panel is a single-page app: once the SDK is loaded
+                            // it does not call fbAsyncInit again.
+                            if (window.FB) {
+                                start();
+
+                                return;
+                            }
+
+                            window.fbAsyncInit = start;
 
                             if (! document.getElementById('facebook-jssdk')) {
                                 const script = document.createElement('script');
@@ -104,43 +116,46 @@
                                 script.defer = true;
                                 document.body.appendChild(script);
                             }
+                        },
+                        onMetaMessage(event) {
+                            // Meta may answer from www., web. or m.facebook.com
+                            // (web.facebook.com is common in Bangladesh), so accept
+                            // any https facebook.com host, not one exact origin.
+                            let originHost = '';
 
-                            window.addEventListener('message', (event) => {
-                                // Meta may answer from www., web. or m.facebook.com
-                                // (web.facebook.com is common in Bangladesh), so accept
-                                // any https facebook.com host, not one exact origin.
-                                let originHost = '';
+                            try {
+                                const origin = new URL(event.origin);
+                                originHost = origin.protocol === 'https:' ? origin.hostname : '';
+                            } catch (error) {
+                                return;
+                            }
 
-                                try {
-                                    const origin = new URL(event.origin);
-                                    originHost = origin.protocol === 'https:' ? origin.hostname : '';
-                                } catch (error) {
-                                    return;
-                                }
+                            if (! (originHost === 'facebook.com' || originHost.endsWith('.facebook.com')) || typeof event.data !== 'string') {
+                                return;
+                            }
 
-                                if (! (originHost === 'facebook.com' || originHost.endsWith('.facebook.com')) || typeof event.data !== 'string') {
-                                    return;
-                                }
+                            let payload;
 
-                                let payload;
+                            try {
+                                payload = JSON.parse(event.data);
+                            } catch (error) {
+                                return;
+                            }
 
-                                try {
-                                    payload = JSON.parse(event.data);
-                                } catch (error) {
-                                    return;
-                                }
+                            if (payload.type !== 'WA_EMBEDDED_SIGNUP') {
+                                return;
+                            }
 
-                                if (payload.type !== 'WA_EMBEDDED_SIGNUP') {
-                                    return;
-                                }
+                            const data = payload.data ?? {};
 
-                                // A number already on the WhatsApp Business app finishes with
-                                // the last of these, which carries no phone_number_id.
-                                if (['FINISH', 'FINISH_ONLY_WABA', 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'].includes(payload.event)) {
-                                    this._signupData = payload.data ?? {};
-                                    this._signupEvent = payload.event;
-                                }
-                            });
+                            // A number already on the WhatsApp Business app finishes with
+                            // the last of these, which carries no phone_number_id.
+                            if (['FINISH', 'FINISH_ONLY_WABA', 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'].includes(payload.event)) {
+                                this._signupData = data;
+                                this._signupEvent = payload.event;
+                            } else if (payload.event === 'CANCEL' || payload.event === 'ERROR') {
+                                $wire.reportSignupProblem(data.current_step ?? null, data.error_message ?? null, data.error_code ? String(data.error_code) : null, data.session_id ?? null);
+                            }
                         },
                         launch() {
                             this._signupData = null;
@@ -157,7 +172,7 @@
                                 // this callback; wait up to 5 seconds for it.
                                 let waited = 0;
                                 const submit = () => {
-                                    if (! this._signupData?.waba_id && waited < 5000) {
+                                    if (! this._signupData && waited < 5000) {
                                         waited += 250;
                                         setTimeout(submit, 250);
 
@@ -168,7 +183,7 @@
 
                                     $wire.completeEmbeddedSignup(
                                         code,
-                                        data.waba_id ?? '',
+                                        data.waba_id ?? data.messaging_account_ids?.[0] ?? '',
                                         data.phone_number_id ?? '',
                                         data.business_name ?? null,
                                         this._signupEvent ?? null,
@@ -184,6 +199,7 @@
                             });
                         },
                     }"
+                    x-on:message.window="onMetaMessage($event)"
                 >
                     <x-filament::badge color="success" icon="heroicon-m-check-circle">{{ __('Ready to connect') }}</x-filament::badge>
                     <x-filament::button x-on:click="launch()" x-bind:disabled="! ready" icon="heroicon-m-chat-bubble-left-right">
@@ -192,5 +208,51 @@
                 </div>
             @endif
         </x-filament::section>
+
+        @if ($businessAppChannels->isNotEmpty())
+            <x-filament::section
+                class="zz-connect-wa-card"
+                icon="heroicon-o-arrow-path"
+                :heading="\App\Support\InfoTip::heading(__('Connected numbers'), __('Meta gives 24 hours after connecting to ask for the contacts and the chat history, and accepts each only once.'))"
+                compact
+            >
+                <div class="space-y-3">
+                    @foreach ($businessAppChannels as $channel)
+                        @php
+                            $sync = $channel->businessAppSync();
+                            $pending = $channel->pendingBusinessAppSyncSteps();
+                            $expired = $channel->businessAppSyncExpired();
+                            $contactsPending = in_array('smb_app_state_sync', $pending, true);
+                            [$historyColor, $historyLabel] = match (true) {
+                                filled($sync['history_declined_at'] ?? null) => ['gray', __('History sharing is off on the phone')],
+                                in_array('history', $pending, true) => ['warning', __('History not requested')],
+                                is_numeric($sync['history_progress'] ?? null) => ['success', __('History :percent% received', ['percent' => $sync['history_progress']])],
+                                default => ['success', __('History requested')],
+                            };
+                        @endphp
+                        <div class="zz-connect-wa-number" wire:key="business-app-{{ $channel->getKey() }}">
+                            <span class="text-sm font-medium">{{ collect([$channel->display_name, $sync['display_phone_number'] ?? null])->filter()->implode(' · ') }}</span>
+                            <x-filament::badge :color="$contactsPending ? 'warning' : 'success'">
+                                {{ $contactsPending ? __('Contacts not requested') : __('Contacts requested') }}
+                            </x-filament::badge>
+                            <x-filament::badge :color="$historyColor">{{ $historyLabel }}</x-filament::badge>
+                            @if ($pending !== [] && ! $expired)
+                                <x-filament::button size="sm" color="warning" icon="heroicon-m-arrow-path" wire:click="requestSync({{ $channel->getKey() }})" wire:loading.attr="disabled">
+                                    {{ __('Request sync') }}
+                                </x-filament::button>
+                            @endif
+                        </div>
+                        @if ($expired)
+                            <x-filament::callout
+                                color="danger"
+                                icon="heroicon-o-clock"
+                                :heading="__('The 24 hours to sync have passed')"
+                                :description="__('Disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform), then connect it again.')"
+                            />
+                        @endif
+                    @endforeach
+                </div>
+            </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

@@ -226,6 +226,7 @@ Route::prefix('v1/app')
             Route::get('purchases', [MobileAppOfficeInventoryController::class, 'purchases']);
             Route::get('purchases/{company}/{purchase}', [MobileAppOfficeInventoryController::class, 'purchaseShow'])->whereNumber(['company', 'purchase']);
             Route::post('purchases/{company}/{purchase}/advance', [MobileAppOfficeInventoryController::class, 'purchaseAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+            Route::post('purchases/{company}/{purchase}/step-date', [MobileAppOfficeInventoryController::class, 'purchaseStepDate'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::get('suppliers', [MobileAppOfficeInventoryController::class, 'suppliers']);
 
             // ERP Products (inventory.view / inventory.create / inventory.update; independent of ims.office.access).
@@ -305,6 +306,7 @@ Route::prefix('v1/app')
             Route::post('warehouse/imports/{company}', [MobileAppOfficeWarehouseController::class, 'importStore'])->whereNumber('company')->middleware('throttle:20,1');
             Route::get('warehouse/imports/{company}/{purchase}', [MobileAppOfficeWarehouseController::class, 'importShow'])->whereNumber(['company', 'purchase']);
             Route::post('warehouse/imports/{company}/{purchase}/advance', [MobileAppOfficeWarehouseController::class, 'importAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
+            Route::post('warehouse/imports/{company}/{purchase}/step-date', [MobileAppOfficeWarehouseController::class, 'importStepDate'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::post('warehouse/imports/{company}/{purchase}/logistics', [MobileAppOfficeWarehouseController::class, 'importLogistics'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
             Route::get('warehouse/imports/{company}/{purchase}/documents/{type}', [MobileAppOfficeWarehouseController::class, 'importDocument'])->whereNumber(['company', 'purchase'])->whereIn('type', ['pi', 'ci', 'pl']);
             Route::post('warehouse/imports/{company}/{purchase}/transport-mode', [MobileAppOfficeWarehouseController::class, 'importTransportMode'])->whereNumber(['company', 'purchase'])->middleware('throttle:30,1');
@@ -366,6 +368,7 @@ Route::prefix('v1/app')
                 Route::post('imports/{company}/suppliers', [MobileAppOfficeTradeImportController::class, 'supplierStore'])->whereNumber('company')->middleware('throttle:60,1');
                 Route::get('imports/{company}/{purchase}', [MobileAppOfficeTradeImportController::class, 'import'])->whereNumber(['company', 'purchase']);
                 Route::post('imports/{company}/{purchase}/advance', [MobileAppOfficeTradeImportController::class, 'importAdvance'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
+                Route::post('imports/{company}/{purchase}/step-date', [MobileAppOfficeTradeImportController::class, 'importStepDate'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
                 Route::post('imports/{company}/{purchase}/arrived', [MobileAppOfficeTradeImportController::class, 'importArrived'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
                 Route::post('imports/{company}/{purchase}/logistics', [MobileAppOfficeTradeImportController::class, 'importLogistics'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');
                 Route::post('imports/{company}/{purchase}/transport-mode', [MobileAppOfficeTradeImportController::class, 'importTransportMode'])->whereNumber(['company', 'purchase'])->middleware('throttle:60,1');

@@ -8,6 +8,7 @@ use App\Jobs\SyncWhatsAppWebContactsJob;
 use App\Models\ConversationChannel;
 use App\Services\CompanyContext;
 use App\Services\WhatsAppWeb\WhatsAppWebArchiveService;
+use App\Services\WhatsAppWeb\WhatsAppWebSender;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +47,8 @@ class WhatsAppWebWebhookController extends Controller
                 array_values(array_filter((array) ($data['contacts'] ?? []), 'is_array')),
             ),
             'history' => $this->applyHistoryProgress($channel, $data),
+            'send_status' => $this->within($channel, fn () => app(WhatsAppWebSender::class)->applyStatus($channel, $data)),
+            'send_paused' => $this->within($channel, fn () => app(WhatsAppWebSender::class)->applyPause($channel, (string) ($data['reason'] ?? ''))),
             default => null,
         };
 
@@ -107,6 +110,18 @@ class WhatsAppWebWebhookController extends Controller
         dispatch($job);
     }
 
+    protected function within(ConversationChannel $channel, callable $task): void
+    {
+        $context = app(CompanyContext::class);
+        $context->set($channel->company);
+
+        try {
+            $task();
+        } finally {
+            $context->clear();
+        }
+    }
+
     protected function channel(int $id): ConversationChannel
     {
         return ConversationChannel::withoutGlobalScopes()->withoutTrashed()
@@ -139,6 +154,11 @@ class WhatsAppWebWebhookController extends Controller
         }
 
         $channel->forceFill($updates)->saveQuietly();
+
+        // Sending stops with the connection and stays stopped until a super admin turns it on again.
+        if (in_array($status, ['logged_out', 'banned', 'replaced'], true)) {
+            $this->within($channel, fn () => app(WhatsAppWebSender::class)->applyPause($channel, $status));
+        }
 
         if (in_array($status, ['logged_out', 'banned', 'replaced', 'error'], true)) {
             $channel->recordDiagnosticError(

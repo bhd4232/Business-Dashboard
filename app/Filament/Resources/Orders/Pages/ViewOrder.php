@@ -10,6 +10,7 @@ use App\Filament\Resources\Orders\Actions\PayFromResellerBalanceAction;
 use App\Filament\Resources\Orders\Actions\PutReturnedGoodsBackInStockAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
+use App\Filament\Resources\StorefrontPayments\StorefrontPaymentResource;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\CustomerRiskProfile;
@@ -21,7 +22,9 @@ use App\Services\CompanyContext;
 use App\Services\CourierService;
 use App\Services\CustomerCreditService;
 use App\Services\CustomerRiskService;
+use App\Services\DuplicateOrderService;
 use App\Services\OrderSummaryCardService;
+use App\Services\PaymentTransactionCheckService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ShortShipmentService;
@@ -41,6 +44,7 @@ use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
@@ -138,6 +142,20 @@ class ViewOrder extends ViewRecord
                 ->values()
                 ->all(),
         )->extraAttributes(['class' => 'zz-ov-relations']);
+    }
+
+    /** @var Collection<int, Order>|null worked out once per request */
+    protected ?Collection $duplicates = null;
+
+    /** @return Collection<int, Order> the orders this one looks like (same buyer, day and product) */
+    public function duplicateOrders(): Collection
+    {
+        return $this->duplicates ??= app(DuplicateOrderService::class)->othersOfOne($this->record);
+    }
+
+    public function canMarkNotDuplicate(): bool
+    {
+        return (bool) auth()->user()?->canPerformModelAbility('update', $this->record);
     }
 
     /**
@@ -267,6 +285,18 @@ class ViewOrder extends ViewRecord
                     $this->record->refresh();
                 }),
             $this->courierAmountAction(),
+            Action::make('notDuplicate')
+                ->label(__('Not a duplicate'))
+                ->icon('heroicon-o-check')
+                ->color('gray')
+                ->visible(fn (): bool => $this->canMarkNotDuplicate() && $this->duplicateOrders()->isNotEmpty())
+                ->requiresConfirmation()
+                ->modalDescription(fn (): string => __('The mark is taken off this order and off :orders. It comes back only if the same buyer orders the same product again that day.', ['orders' => $this->duplicateOrders()->pluck('order_number')->implode(', ')]))
+                ->action(function (): void {
+                    app(DuplicateOrderService::class)->markSeparate($this->record, auth()->id());
+                    $this->duplicates = null;
+                    Notification::make()->success()->title(__('Marked as a separate order'))->send();
+                }),
             Action::make('courierLots')
                 ->label(__('Number of lots'))
                 ->icon('heroicon-o-squares-2x2')
@@ -674,6 +704,7 @@ class ViewOrder extends ViewRecord
                 })
                 ->fillForm(fn (): array => ['amount_received' => (float) $pendingPayment()?->amount])
                 ->schema([
+                    StorefrontPaymentResource::repeatedTransactionCallout(fn (): ?string => ($payment = $pendingPayment()) ? app(PaymentTransactionCheckService::class)->warning($payment) : null),
                     // What really arrived; anything above the order's total goes
                     // to the reseller's deposit (owner rule, 2026-10-06).
                     TextInput::make('amount_received')

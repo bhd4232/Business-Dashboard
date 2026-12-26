@@ -73,6 +73,8 @@
     </div>
 
     <div class="zz-ov-body">
+        @include('filament.orders.warnings', ['box' => 'zz-ov-card zz-ov-alert', 'icon' => 'zz-ov-i'])
+
         @if ($codMismatch !== '')
             <div class="zz-ov-card zz-ov-alert">
                 <x-filament::icon icon="heroicon-o-exclamation-triangle" class="zz-ov-i" />
@@ -145,6 +147,9 @@
                     <div><span>{{ __('Advance payment') }}</span><b>{{ ResellerOwnCourierService::paymentStateLabels()[$ownCourier->paymentState($order)] ?? $ownCourier->paymentState($order) }}</b></div>
                     @if ($ownCourier->outstandingAmount($order) > 0)
                         <div><span>{{ __('Still to receive') }}</span><b>{{ $money($ownCourier->outstandingAmount($order)) }}</b></div>
+                    @endif
+                    @if ($ownCourier->earningsReturnedFrom($order) > 0)
+                        <div><span>{{ __('Given back to the reseller\'s earnings') }}</span><b>{{ $money($ownCourier->earningsReturnedFrom($order)) }}</b></div>
                     @endif
                     @if ($ownCourier->creditedFrom($order) > 0)
                         <div><span>{{ __('Added to the reseller\'s deposit') }}</span><b>{{ $money($ownCourier->creditedFrom($order)) }}</b></div>

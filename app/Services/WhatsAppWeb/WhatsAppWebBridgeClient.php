@@ -45,6 +45,31 @@ class WhatsAppWebBridgeClient
         return $this->call($channel, fn (PendingRequest $http): Response => $http->delete($this->sessionPath($channel)));
     }
 
+    /**
+     * Hands one message to the bridge's send queue.
+     *
+     * @param  array<string, mixed>  $message  id, to, type, text, media_url, limits
+     * @return string|null Null when queued, else the bridge's reason code.
+     */
+    public function sendMessage(ConversationChannel $channel, array $message): ?string
+    {
+        $response = $this->send($channel, fn (PendingRequest $http): Response => $http->post($this->sessionPath($channel).'/messages', $message));
+
+        if ($response->status() === 409) {
+            return (string) ($response->json('error') ?: 'paused');
+        }
+
+        $this->decode($response);
+
+        return null;
+    }
+
+    /** Lets the bridge send again after it paused itself. */
+    public function resumeSending(ConversationChannel $channel): array
+    {
+        return $this->call($channel, fn (PendingRequest $http): Response => $http->post($this->sessionPath($channel).'/resume'));
+    }
+
     protected function call(ConversationChannel $channel, callable $request): array
     {
         return $this->decode($this->send($channel, $request));

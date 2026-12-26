@@ -4,8 +4,10 @@
         $metaTracking = app(\App\Services\StorefrontMetaTrackingService::class);
     @endphp
     @php
-        $companyPurchase = ! isset($previewSlug) && $metaTracking->shouldFireBrowserPurchase($setting, $order, request());
-        $resellerPixels = isset($previewSlug) ? ['meta' => null, 'ga4' => null, 'tiktok' => null] : \App\Support\ResellerPixels::forRequest($setting, request());
+        // The order was already there: its purchase was counted the first time.
+        $repeated = session()->has(\App\Support\StorefrontOrderSuccessPage::REPEATED);
+        $companyPurchase = ! $repeated && ! isset($previewSlug) && $metaTracking->shouldFireBrowserPurchase($setting, $order, request());
+        $resellerPixels = $repeated || isset($previewSlug) ? ['meta' => null, 'ga4' => null, 'tiktok' => null] : \App\Support\ResellerPixels::forRequest($setting, request());
         $resellerSale = array_filter($resellerPixels) ? \App\Support\ResellerPixels::purchase($order) : [];
     @endphp
     @if (array_filter($resellerPixels))

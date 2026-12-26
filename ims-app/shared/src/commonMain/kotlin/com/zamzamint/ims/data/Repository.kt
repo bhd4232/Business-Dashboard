@@ -318,9 +318,15 @@ class Repository {
     suspend fun purchase(session: Session, company: Long, id: Long): PurchaseDetail =
         if (session.sample) SampleData.purchaseDetail else call { it.purchase(company, id) }
 
-    suspend fun advancePurchase(session: Session, company: Long, id: Long, status: String, note: String?): PurchaseDetail {
+    suspend fun advancePurchase(session: Session, company: Long, id: Long, status: String, note: String?, date: String? = null, withoutBankCopy: Boolean = false): PurchaseDetail {
         if (session.sample) throw AppException(AppError.NoServer)
-        return call { it.advancePurchase(company, id, AdvancePurchaseRequest(status, note?.trim()?.ifBlank { null })) }
+        return call { it.advancePurchase(company, id, AdvancePurchaseRequest(status, note?.trim()?.ifBlank { null }, date, true.takeIf { withoutBankCopy })) }
+    }
+
+    /** Corrects the day and note of a step already done (owner 2026-12-26). */
+    suspend fun correctPurchaseStep(session: Session, company: Long, id: Long, step: String, date: String, note: String?): PurchaseDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.correctPurchaseStep(company, id, AdvancePurchaseRequest(step, note?.trim()?.ifBlank { null }, date)) }
     }
 
     suspend fun suppliers(session: Session, q: String): List<SupplierRow> =
@@ -1154,9 +1160,13 @@ class Repository {
         if (session.sample) TradeImport(SampleData.warehouseImportDetail(id), TradeImportExtra())
         else tradeImportOf(call { it.tradeImport(companyId, id) })
 
-    suspend fun advanceTradeImport(session: Session, companyId: Long, id: Long, status: String, note: String?): TradeImport =
+    suspend fun advanceTradeImport(session: Session, companyId: Long, id: Long, status: String, note: String?, date: String? = null, withoutBankCopy: Boolean = false): TradeImport =
         if (session.sample) sampleRefused()
-        else tradeImportOf(call { it.tradeImportAdvance(companyId, id, AdvancePurchaseRequest(status, note?.trim()?.takeIf { n -> n.isNotBlank() })) })
+        else tradeImportOf(call { it.tradeImportAdvance(companyId, id, AdvancePurchaseRequest(status, note?.trim()?.takeIf { n -> n.isNotBlank() }, date, true.takeIf { withoutBankCopy })) })
+
+    suspend fun correctTradeImportStep(session: Session, companyId: Long, id: Long, step: String, date: String, note: String?): TradeImport =
+        if (session.sample) sampleRefused()
+        else tradeImportOf(call { it.tradeImportStepDate(companyId, id, AdvancePurchaseRequest(step, note?.trim()?.takeIf { n -> n.isNotBlank() }, date)) })
 
     suspend fun tradeImportArrived(session: Session, companyId: Long, id: Long): TradeImport =
         if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportArrived(companyId, id) })
@@ -1333,9 +1343,13 @@ class Repository {
     suspend fun warehouseImport(session: Session, company: Long, id: Long): WarehouseImportDetail =
         if (session.sample) SampleData.warehouseImportDetail(id) else call { it.warehouseImport(company, id) }
 
-    suspend fun advanceWarehouseImport(session: Session, company: Long, id: Long, status: String, note: String? = null): WarehouseImportDetail =
+    suspend fun advanceWarehouseImport(session: Session, company: Long, id: Long, status: String, note: String? = null, date: String? = null, withoutBankCopy: Boolean = false): WarehouseImportDetail =
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
-        else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() })) }
+        else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() }, date, true.takeIf { withoutBankCopy })) }
+
+    suspend fun correctWarehouseImportStep(session: Session, company: Long, id: Long, step: String, date: String, note: String?): WarehouseImportDetail =
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
+        else call { it.correctWarehouseImportStep(company, id, AdvancePurchaseRequest(step, note?.takeIf { s -> s.isNotBlank() }, date)) }
 
     suspend fun updateWarehouseImportLogistics(session: Session, company: Long, id: Long, body: UpdateImportLogisticsRequest): WarehouseImportDetail =
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))

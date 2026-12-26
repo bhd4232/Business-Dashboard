@@ -387,7 +387,7 @@ class ResellerVariationOrderTest extends TestCase
         ], $lines, $ownCourier ? [
             'courier_name' => 'Pathao', 'parcel_id' => 'PATHAO-'.Str::random(5),
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX-'.Str::random(5),
-        ] : null);
+        ] : null, separate: true);
     }
 
     /** @return array<string, array<int, string>> */

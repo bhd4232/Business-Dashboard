@@ -23,6 +23,7 @@
         <p class="mt-6 text-xs font-semibold uppercase tracking-wider text-[var(--storefront-brand)]">{{ __('Order submitted') }}</p>
         <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{{ __('Thank you, :name.', ['name' => $order->deliveryName()]) }}</h1>
         <p class="storefront-page-copy mx-auto mt-3">{{ __('Order') }} <span class="font-semibold text-gray-950 dark:text-white">{{ $order->order_number }}</span> {{ __('has been received. Our team will review and confirm it shortly.') }}</p>
+        @include('storefront.partials.order-repeated')
 
         <div class="mt-8 grid gap-4 text-left md:grid-cols-[minmax(0,1fr)_280px]">
             <div class="rounded-xl border border-gray-200 bg-white p-6 dark:border-white/10 dark:bg-white/5">

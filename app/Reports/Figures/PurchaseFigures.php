@@ -381,7 +381,7 @@ class PurchaseFigures
     /** When the purchase was marked received, else when its shipment arrived; blank when neither is recorded. */
     private function receivedDate(Purchase $purchase): ?CarbonInterface
     {
-        return $purchase->statusTransitions->max('created_at')
+        return $purchase->statusTransitions->map(fn ($transition) => $transition->happenedAt())->max()
             ?? $purchase->shipments->max('received_at');
     }
 }
