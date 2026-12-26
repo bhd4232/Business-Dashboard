@@ -714,6 +714,14 @@ class Inbox extends Page
         $this->forgetInboxComputedProperties();
     }
 
+    /** Undoes a customer's "stop", for example when it was not meant that way. */
+    public function allowMessagesAgain(): void
+    {
+        $this->authorizeInboxManagement();
+        $this->selectedConversation?->forceFill(['opted_out_at' => null])->saveQuietly();
+        $this->forgetInboxComputedProperties();
+    }
+
     /** "I'll handle this one": assign the chat to me and keep it with the team. */
     public function claimConversation(): void
     {

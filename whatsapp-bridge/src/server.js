@@ -5,8 +5,9 @@ import http from 'node:http'
 import path from 'node:path'
 import pino from 'pino'
 import { describeBrowser, resolveBrowser } from './browser.js'
+import { isPersonalChat } from './normalize.js'
 import { Session } from './session.js'
-import { parseAllowedHosts, validWebhookUrl } from './webhook-url.js'
+import { parseAllowedHosts, validMediaUrl, validWebhookUrl } from './webhook-url.js'
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' })
 const port = Number(process.env.PORT ?? 3100)
@@ -15,6 +16,7 @@ const dataDir = path.resolve(process.env.DATA_DIR ?? './data')
 const allowedWebhookHosts = parseAllowedHosts(process.env.ALLOWED_WEBHOOK_HOSTS)
 const maxMediaBytes = Number(process.env.MAX_MEDIA_MB ?? 64) * 1024 * 1024
 const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/
+const MESSAGE_ID = /^[A-Z0-9]{16,40}$/
 
 if (apiKey.length < 24) {
   logger.fatal('BRIDGE_API_KEY must be set to a random value of at least 24 characters.')
@@ -66,6 +68,15 @@ async function readJson (request) {
   return raw === '' ? {} : JSON.parse(raw)
 }
 
+function validMessage (body) {
+  const text = typeof body.text === 'string' ? body.text : ''
+
+  return MESSAGE_ID.test(String(body.id ?? '')) &&
+    isPersonalChat(body.to) &&
+    text.length <= 4096 &&
+    ((body.type === 'text' && text.trim() !== '') || (body.type === 'image' && validMediaUrl(body.media_url, allowedWebhookHosts)))
+}
+
 const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? '/', 'http://bridge.local')
@@ -79,13 +90,44 @@ const server = http.createServer(async (request, response) => {
       return send(response, 401, { error: 'Unauthorized' })
     }
 
-    const match = url.pathname.match(/^\/sessions\/([^/]+)$/)
+    const match = url.pathname.match(/^\/sessions\/([^/]+)(?:\/(messages|resume))?$/)
 
     if (!match || !SESSION_ID.test(match[1])) {
       return send(response, 404, { error: 'Not found' })
     }
 
     const id = match[1]
+    const action = match[2]
+
+    if (action) {
+      const session = sessions.get(id)
+
+      if (request.method !== 'POST') {
+        return send(response, 405, { error: 'Method not allowed' })
+      }
+
+      if (!session?.config) {
+        return send(response, 404, { error: 'Unknown session' })
+      }
+
+      if (action === 'resume') {
+        await session.sender.resume()
+
+        return send(response, 200, session.snapshot())
+      }
+
+      const body = await readJson(request)
+
+      if (!validMessage(body)) {
+        return send(response, 422, { error: 'invalid_message' })
+      }
+
+      const queued = await session.sender.enqueue(body)
+
+      return queued.ok
+        ? send(response, 202, { status: 'queued', position: queued.position })
+        : send(response, 409, { error: queued.reason })
+    }
 
     if (request.method === 'PUT') {
       const body = await readJson(request)
@@ -158,6 +200,7 @@ function shutdown () {
     session.stopping = true
     session.events.stop()
     session.media.stop()
+    session.sender.stop()
     session.closeSocket()
   })
   server.close(() => process.exit(0))

@@ -23,3 +23,16 @@ export function validWebhookUrl (value, allowedHosts = []) {
     return false
   }
 }
+
+// A photo the bridge is asked to send: https from anywhere (product photos may
+// sit on another host), plain http only from the ERP's own listed host.
+export function validMediaUrl (value, allowedHosts = []) {
+  try {
+    const url = new URL(String(value))
+
+    return url.protocol === 'https:' ||
+      (url.protocol === 'http:' && [...allowedHosts, 'localhost', '127.0.0.1'].includes(url.hostname.toLowerCase()))
+  } catch {
+    return false
+  }
+}

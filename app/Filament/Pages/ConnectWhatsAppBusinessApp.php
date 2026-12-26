@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
 use App\Models\Company;
+use App\Models\ConversationChannel;
 use App\Services\CompanyContext;
 use App\Services\Meta\EmbeddedSignupService;
 use App\Services\Meta\EmbeddedSignupSettingsService;
@@ -13,7 +14,10 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class ConnectWhatsAppBusinessApp extends Page
 {
@@ -115,7 +119,7 @@ class ConnectWhatsAppBusinessApp extends Page
         $signup = app(EmbeddedSignupService::class);
 
         try {
-            $channel = $signup->complete($company, $code, $wabaId, $phoneNumberId, $businessName);
+            $channel = $signup->complete($company, $code, $wabaId, $phoneNumberId, $businessName, $isBusinessApp);
         } catch (MetaGraphException $exception) {
             Notification::make()->title(__('Could not complete the connection'))->danger()->body($exception->getMessage())->send();
 
@@ -138,7 +142,7 @@ class ConnectWhatsAppBusinessApp extends Page
         } catch (MetaGraphException $exception) {
             Notification::make()
                 ->title(__('Number linked, but the history sync was not requested'))
-                ->body(__('To try again, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Meta accepts this request only within 24 hours of connecting. Error: :error', ['error' => $exception->getMessage()]))
+                ->body(e(__('Press Request sync under Connected numbers within 24 hours of connecting. After that, disconnect the number in the WhatsApp Business app (Settings → Account → Business Platform) and connect it here again. Error: :error', ['error' => $exception->getMessage()])))
                 ->warning()
                 ->persistent()
                 ->send();
@@ -151,6 +155,81 @@ class ConnectWhatsAppBusinessApp extends Page
             ->body(__('Number linked (:id). Contacts and up to 180 days of chat history will sync in over the next few minutes.', ['id' => $channel->external_id]))
             ->success()
             ->send();
+    }
+
+    /** The "Request sync" button: for a connection whose contacts or history were not asked for. */
+    public function requestSync(int $channelId): void
+    {
+        $channel = $this->businessAppChannels()->firstWhere('id', $channelId);
+        abort_unless($channel instanceof ConversationChannel, 404);
+
+        try {
+            app(EmbeddedSignupService::class)->syncBusinessAppData($channel);
+        } catch (MetaGraphException $exception) {
+            Notification::make()->title(__('The sync did not start'))->body(e($exception->getMessage()))->danger()->persistent()->send();
+
+            return;
+        }
+
+        Notification::make()->title(__('Sync requested. Contacts and chats arrive over the next few minutes.'))->success()->send();
+    }
+
+    /**
+     * Meta's window was closed early or showed an error. What Meta said is put on
+     * screen: it is the only clue to why a number could not be connected.
+     */
+    public function reportSignupProblem(?string $step = null, ?string $message = null, ?string $errorCode = null, ?string $sessionId = null): void
+    {
+        [$step, $message, $errorCode, $sessionId] = array_map(
+            fn (?string $value): ?string => filled($value) ? Str::limit(trim($value), 300) : null,
+            [$step, $message, $errorCode, $sessionId],
+        );
+
+        Log::warning('WhatsApp Business App signup did not finish.', [
+            'company_id' => $this->company()?->getKey(),
+            'step' => $step,
+            'error' => $message,
+            'error_code' => $errorCode,
+            'meta_session_id' => $sessionId,
+        ]);
+
+        $details = array_filter([
+            $message,
+            $step ? __('Stopped at step: :step', ['step' => $step]) : null,
+            $errorCode ? __('Error code: :code', ['code' => $errorCode]) : null,
+            $sessionId ? __('Session ID: :id', ['id' => $sessionId]) : null,
+        ]);
+
+        Notification::make()
+            ->title(__('Meta\'s window closed before finishing'))
+            ->body(e(implode(' · ', $details)))
+            ->warning()
+            ->persistent()
+            ->send();
+    }
+
+    /** @return Collection<int, ConversationChannel> numbers already on the Business app that were connected here */
+    protected function businessAppChannels(): Collection
+    {
+        $company = $this->company();
+
+        if ($company === null) {
+            return collect();
+        }
+
+        return ConversationChannel::withoutGlobalScopes()->withoutTrashed()
+            ->where('company_id', $company->getKey())
+            ->where('provider', 'whatsapp')
+            ->where('connection_type', 'coexistence')
+            ->whereNotNull('business_app_sync')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
+    {
+        return ['businessAppChannels' => $this->businessAppChannels()];
     }
 
     /** Falls back to the default company when "All Companies" is selected. */

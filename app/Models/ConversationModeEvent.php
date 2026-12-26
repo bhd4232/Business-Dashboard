@@ -19,6 +19,7 @@ class ConversationModeEvent extends Model
         'auto_revert' => 'Auto-revert',
         'staff_reply' => 'Answered',
         'page_reply' => 'Page inbox',
+        'phone_reply' => 'Answered from the phone',
         'dot_command' => 'Dot command',
         'bulk' => 'Bulk',
     ];

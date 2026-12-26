@@ -11,9 +11,13 @@ use App\Models\WhatsAppContact;
 use App\Services\CompanyContext;
 use App\Services\WhatsAppWeb\WhatsAppWebBridgeClient;
 use App\Services\WhatsAppWeb\WhatsAppWebBridgeException;
+use App\Services\WhatsAppWeb\WhatsAppWebSender;
 use App\Services\WhatsAppWeb\WhatsAppWebSettingsService;
 use App\Support\InfoTip;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -28,6 +32,8 @@ use Illuminate\Support\Str;
  * archives every chat (full history + live) into the ERP. The archive is
  * independent of WhatsApp: logging out, deleting the channel or the number
  * being banned never removes archived conversations, messages or contacts.
+ * Replies from the ERP are off for a number until a super admin turns them on
+ * and accepts the risk (docs/whatsapp-web-rules.md).
  */
 class WhatsAppWebLogin extends Page
 {
@@ -60,7 +66,7 @@ class WhatsAppWebLogin extends Page
     {
         return InfoTip::heading(
             __('WhatsApp Web Login (QR)'),
-            __('Link a WhatsApp Business number by QR. Chats are archived into the CRM Inbox; the connection is read-only.'),
+            __('Link a WhatsApp Business number by QR. Chats are archived into the CRM Inbox. The connection is read-only until you turn replies on for a number.'),
         );
     }
 
@@ -97,6 +103,138 @@ class WhatsAppWebLogin extends Page
         $this->fillSettings($service, $company->fresh());
 
         Notification::make()->title(__('WhatsApp Web bridge settings saved'))->success()->send();
+    }
+
+    public function enableRepliesAction(): Action
+    {
+        return Action::make('enableReplies')
+            ->label(__('Turn on replies from the ERP'))
+            ->icon(Heroicon::OutlinedChatBubbleLeftRight)
+            ->size('sm')
+            ->modalHeading(__('Turn on replies from the ERP?'))
+            ->modalDescription(__('WhatsApp does not allow this kind of connection. The limits here lower the chance of trouble but cannot remove it: the number can be restricted or banned, and a banned number may never come back.'))
+            ->modalSubmitActionLabel(__('Turn on'))
+            ->schema([
+                Checkbox::make('accept')
+                    ->label(__('I understand that this number can be restricted or permanently banned, and I accept that risk.'))
+                    ->accepted()
+                    ->validationMessages(['accepted' => __('Tick the box to turn replies on.')]),
+            ])
+            ->action(fn (array $arguments) => $this->changeSending(
+                (int) $arguments['channel'],
+                fn (WhatsAppWebSender $sender, ConversationChannel $channel) => $sender->turnOn($channel, Auth::user()),
+                __('Replies from the ERP are on'),
+            ));
+    }
+
+    public function disableRepliesAction(): Action
+    {
+        return Action::make('disableReplies')
+            ->label(__('Turn off replies'))
+            ->icon(Heroicon::OutlinedPauseCircle)
+            ->color('gray')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('Turn off replies from the ERP?'))
+            ->modalDescription(__('The number goes back to read-only, including the AI auto-reply.'))
+            ->action(fn (array $arguments) => $this->changeSending(
+                (int) $arguments['channel'],
+                fn (WhatsAppWebSender $sender, ConversationChannel $channel) => $sender->turnOff($channel),
+                __('Replies from the ERP are off'),
+            ));
+    }
+
+    public function enableAiAction(): Action
+    {
+        return Action::make('enableAi')
+            ->label(__('Turn on AI auto-reply'))
+            ->icon(Heroicon::OutlinedSparkles)
+            ->color('gray')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('Turn on AI auto-reply for this number?'))
+            ->modalDescription(__('The AI answers customers who write to this number, within 24 hours of their message and within the sending limits. It never writes first. Automatic replies on this connection add to the risk of a ban. The AI agent itself is set up in Integrations → Auto Messaging.'))
+            ->action(fn (array $arguments) => $this->changeSending(
+                (int) $arguments['channel'],
+                fn (WhatsAppWebSender $sender, ConversationChannel $channel) => $channel->web_send_enabled
+                    ? $channel->forceFill(['web_ai_enabled' => true])->save()
+                    : null,
+                __('AI auto-reply is on'),
+            ));
+    }
+
+    public function disableAiAction(): Action
+    {
+        return Action::make('disableAi')
+            ->label(__('Turn off AI auto-reply'))
+            ->icon(Heroicon::OutlinedSparkles)
+            ->color('gray')
+            ->size('sm')
+            ->action(fn (array $arguments) => $this->changeSending(
+                (int) $arguments['channel'],
+                fn (WhatsAppWebSender $sender, ConversationChannel $channel) => $channel->forceFill(['web_ai_enabled' => false])->save(),
+                __('AI auto-reply is off'),
+            ));
+    }
+
+    public function resumeSendingAction(): Action
+    {
+        return Action::make('resumeSending')
+            ->label(__('Resume sending'))
+            ->icon(Heroicon::OutlinedPlayCircle)
+            ->color('warning')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('Resume sending?'))
+            ->modalDescription(__('First find out why it stopped. If WhatsApp warned or restricted the number, wait some days: sending again too soon is how a number gets banned.'))
+            ->action(fn (array $arguments) => $this->changeSending(
+                (int) $arguments['channel'],
+                fn (WhatsAppWebSender $sender, ConversationChannel $channel) => $sender->resume($channel),
+                __('Sending resumed'),
+            ));
+    }
+
+    public function sendLimitsAction(): Action
+    {
+        return Action::make('sendLimits')
+            ->label(__('Sending limits'))
+            ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+            ->color('gray')
+            ->size('sm')
+            ->modalHeading(__('Sending limits'))
+            ->fillForm(fn (array $arguments): array => $this->findChannel((int) $arguments['channel'])->webSendLimits())
+            ->schema(collect([
+                'gap_seconds' => [__('Seconds between messages'), __('The shortest pause between two messages. Between different customers the pause is up to twice this.')],
+                'per_hour' => [__('Messages per hour'), __('More than this waits for the next hour.')],
+                'per_day' => [__('Messages per day'), __('More than this waits for the next day. A message that waits over 30 minutes is not sent.')],
+            ])->map(fn (array $text, string $key) => TextInput::make($key)
+                ->label($text[0])
+                ->infoTip($text[1])
+                ->integer()
+                ->minValue(ConversationChannel::WEB_SEND_LIMITS[$key][0])
+                ->maxValue(ConversationChannel::WEB_SEND_LIMITS[$key][1])
+                ->required())->values()->all())
+            ->action(fn (array $data, array $arguments) => $this->changeSending(
+                (int) $arguments['channel'],
+                fn (WhatsAppWebSender $sender, ConversationChannel $channel) => $channel->forceFill(['web_send_limits' => array_map('intval', $data)])->save(),
+                __('Sending limits saved'),
+            ));
+    }
+
+    protected function changeSending(int $channelId, callable $change, string $done): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $channel = $this->findChannel($channelId);
+
+        try {
+            $change(app(WhatsAppWebSender::class), $channel);
+        } catch (WhatsAppWebBridgeException $exception) {
+            Notification::make()->title(__('Could not reach the bridge'))->body($exception->getMessage())->danger()->send();
+
+            return;
+        }
+
+        Notification::make()->title($done)->success()->send();
     }
 
     /** Creates a new archive channel and asks the bridge for a QR code. */

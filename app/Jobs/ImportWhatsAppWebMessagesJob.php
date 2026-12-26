@@ -12,7 +12,8 @@ use Illuminate\Foundation\Queue\Queueable;
  * Archives one batch of messages (history backfill or live) pushed by the
  * whatsapp-bridge. Queued because a full-history sync can be tens of
  * thousands of messages; idempotent, so retries and duplicate deliveries
- * are harmless. Like ImportConversationHistoryJob it never triggers the AI.
+ * are harmless. History never triggers the AI; a new live message may, on a
+ * number whose AI switch is on (WhatsAppWebArchiveService::afterLiveMessage).
  */
 class ImportWhatsAppWebMessagesJob implements ShouldQueue
 {
@@ -34,6 +35,9 @@ class ImportWhatsAppWebMessagesJob implements ShouldQueue
             $stored = 0;
 
             foreach ($this->messages as $item) {
+                // An AI job run inline (sync queue) for the previous message clears the company context.
+                $context->set($channel->company);
+
                 if (is_array($item) && $archive->storeMessage($channel, $item, $this->history)) {
                     $stored++;
                 }
