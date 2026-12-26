@@ -12,7 +12,7 @@ Owner request: after the menu, do the next part of the redesign. This is the hom
 
 Important files: `app/Filament/Pages/{Dashboard,AllFigures}.php`, `app/Filament/Widgets/{HomeSummary,HomeTodo,BusinessOverview,SalesPurchaseTrend}.php`, `app/Filament/Resources/Orders/{Support/OrderListData,Tables/OrdersTable}.php`, `app/Services/ReportService.php`, `app/Support/Menu/AdminMenu.php`, `tests/Feature/HomePageTest.php`.
 
-Verification: screens checked at 1366 and 360 pixels in Bangla on a throwaway database with sample orders, the to-do row clicked through to its list; no CSS or JS changed. Order, dashboard, menu, translation and ⓘ tests: 997 passed, 1 failed (a test still expecting the old "every draft" link; updated, then passing). The full `php artisan test` run was still going when this was committed.
+Verification: screens checked at 1366 and 360 pixels in Bangla on a throwaway database with sample orders, the to-do row clicked through to its list; no CSS or JS changed. Order, dashboard, menu, translation and ⓘ tests: 997 passed, 1 failed (a test still expecting the old "every draft" link; updated, then passing). Full `php artisan test`: 6471 passed, 2 skipped, 2 failed: the two tests that expected the old home page's customer-due and low-stock tables. They now check the Customer Due card with its pop-up and the low-stock to-do row; those files rerun: passing.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
