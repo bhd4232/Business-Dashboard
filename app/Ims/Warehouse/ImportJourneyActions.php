@@ -19,6 +19,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -93,12 +94,16 @@ class ImportJourneyActions
     {
         $status = (string) $request->input('status', '');
         $note = $request->input('note');
+        $date = $request->input('date');
 
         if (! array_key_exists($status, Purchase::STATUSES)) {
             return $this->refused(__('Please select a valid purchase status.'));
         }
         if ($note !== null && (! is_string($note) || mb_strlen($note) > 300)) {
             return $this->refused(__('Note may not be greater than 300 characters.'));
+        }
+        if (filled($date) && (! is_string($date) || Validator::make(['date' => $date], ['date' => 'date_format:Y-m-d'])->fails())) {
+            return $this->refused(__('Please choose a valid date.'));
         }
 
         $record = Purchase::query()->findOrFail($purchase);
@@ -109,12 +114,43 @@ class ImportJourneyActions
         }
 
         try {
-            $this->purchaseWorkflow->transition($record, $status, filled($note) ? trim($note) : null);
+            $this->purchaseWorkflow->transition($record, $status, filled($note) ? trim($note) : null, filled($date) ? $date : null);
         } catch (ValidationException $exception) {
             return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not update purchase status.'));
         }
 
         return $this->fresh($company, $user, $record, $can);
+    }
+
+    /** Corrects the day and note of a finished step (owner request 2026-12-26), through PurchaseWorkflowService. */
+    public function correctStep(Request $request, Company $company, User $user, int $purchase, ImportPermissions $can): JsonResponse
+    {
+        $record = Purchase::query()->findOrFail($purchase);
+        $refusal = $this->correctStepRefusal($request, $record);
+
+        return $refusal !== null ? $this->refused($refusal) : $this->fresh($company, $user, $record, $can);
+    }
+
+    /** Applies the request's `status` (the step), `date` and `note`; the reason when refused. */
+    public function correctStepRefusal(Request $request, Purchase $purchase): ?string
+    {
+        $note = $request->input('note');
+        $date = $request->input('date');
+
+        if ($note !== null && (! is_string($note) || mb_strlen($note) > 500)) {
+            return __('Note may not be greater than 500 characters.');
+        }
+        if (! is_string($date) || Validator::make(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->fails()) {
+            return __('Please choose a valid date.');
+        }
+
+        try {
+            $this->purchaseWorkflow->correctStep($purchase, (string) $request->input('status', ''), $date, filled($note) ? trim($note) : null);
+        } catch (ValidationException $exception) {
+            return collect($exception->errors())->flatten()->first() ?? __('The date could not be saved.');
+        }
+
+        return null;
     }
 
     /** The shipment details: the purchase's ports, the shipment + container, and the linked LC file's. */
@@ -614,11 +650,7 @@ class ImportJourneyActions
         $tradeOpen = $user->hasPermission('trade.lc') && $company->tradePortalIsOn();
         $showLc = $lcFile !== null && $tradeOpen;
 
-        /** @var array<string, PurchaseStatusTransition> $latestByStep */
-        $latestByStep = [];
-        foreach ($purchase->statusTransitions->sortBy('id') as $transition) {
-            $latestByStep[(string) $transition->to_status] = $transition;
-        }
+        $latestByStep = $purchase->latestStepTransitions();
 
         return [
             ...$this->companyKeys($company),
@@ -683,8 +715,9 @@ class ImportJourneyActions
                 'label' => __(Purchase::STATUSES[$s] ?? ucfirst($s)),
             ], $allowed)),
             'shipment_statuses' => $this->choiceList(Shipment::STATUSES),
-            'flow' => array_values(array_map(function (string $step, int $idx) use ($flowIndex, $latestByStep): array {
+            'flow' => array_values(array_map(function (string $step, int $idx) use ($purchase, $canUpdate, $flowIndex, $latestByStep): array {
                 $t = $latestByStep[$step] ?? null;
+                $day = $purchase->stepDate($step);
 
                 return [
                     'step_number' => $idx + 1,
@@ -693,14 +726,17 @@ class ImportJourneyActions
                     'done' => $flowIndex !== false && $idx <= $flowIndex,
                     'current' => $flowIndex !== false && $idx === $flowIndex,
                     'changed_by' => $t?->changedBy?->name,
-                    'changed_at' => $t?->created_at?->toDateTimeString(),
+                    'changed_at' => $t ? $this->stepTime($t) : $day,
+                    // The step's day, to fill the date box when it is corrected.
+                    'date' => $day,
+                    'can_edit' => $canUpdate && $purchase->hasReachedStep($step),
                     'note' => $t?->note,
                     // Which papers belong to this step (PI, LC / TT, factory documents, PL).
                     'papers' => self::STEP_PAPERS[$step] ?? [],
                 ];
             }, $flow, array_keys($flow))),
             'history' => $purchase->statusTransitions
-                ->sortByDesc('id')
+                ->sortByDesc(fn (PurchaseStatusTransition $t): array => [$t->happenedAt()?->getTimestamp() ?? 0, $t->getKey()])
                 ->values()
                 ->map(fn (PurchaseStatusTransition $t): array => [
                     'id' => (int) $t->getKey(),
@@ -710,7 +746,7 @@ class ImportJourneyActions
                     'to_label' => __(Purchase::STATUSES[$t->to_status] ?? ucfirst((string) $t->to_status)),
                     'note' => $t->note,
                     'changed_by' => $t->changedBy?->name,
-                    'created_at' => $t->created_at?->toDateTimeString(),
+                    'created_at' => $this->stepTime($t),
                 ])->all(),
             'documents' => array_values(array_map(function (string $type) use ($purchase): array {
                 $missing = $this->documentMissingReason($purchase, $type);
@@ -848,6 +884,14 @@ class ImportJourneyActions
     }
 
     // ------------------------------------------------------------------ Helpers
+
+    /** The step's date and time for the app; a back-dated step has its date only. */
+    protected function stepTime(PurchaseStatusTransition $transition): ?string
+    {
+        return $transition->isBackDated()
+            ? $transition->happened_on->toDateString()
+            : $transition->created_at?->toDateTimeString();
+    }
 
     protected function fresh(Company $company, User $user, Purchase $record, ImportPermissions $can): JsonResponse
     {

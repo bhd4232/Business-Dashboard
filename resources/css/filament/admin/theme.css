@@ -4555,6 +4555,10 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-pv-step-done .zz-pv-stepdot { opacity: 1; }
 .zz-pv-step-current { color: var(--pv-ink, #18181b); border-color: currentColor; font-weight: 700; }
 .zz-pv-step-current .zz-pv-stepdot { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+.zz-pv-step-edit { cursor: pointer; }
+.zz-pv-step-edit:hover, .zz-pv-step-edit:focus-visible { background: color-mix(in srgb, currentColor 8%, var(--pv-surface)); }
+.zz-pv-stepdate { font-weight: 400; opacity: 0.75; }
+.zz-pv-stepedit { width: 0.85rem; height: 0.85rem; opacity: 0.6; }
 .zz-pv-history { margin-top: 0.75rem; }
 .zz-pv-history summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--pv-ink2); }
 .zz-pv-history .zz-pv-kv { margin-top: 0.5rem; }

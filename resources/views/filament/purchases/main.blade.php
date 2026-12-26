@@ -1,17 +1,33 @@
 {{-- Purchase page, main column (owner request 2026-11-05): items, China to BD costs, costs after arrival. The shipments table sits right after this block, the note last. --}}
 @php
     $d = $getLivewire()->purchaseView();
+    $record = $getLivewire()->getRecord();
+    $canEditSteps = $record->status !== \App\Models\Purchase::STATUS_CANCELLED
+        && \App\Filament\Resources\Purchases\PurchaseResource::canEdit($record);
 @endphp
 
 <div class="zz-pv-stack">
     <section class="zz-pv-card">
-        <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-map" class="zz-pv-i" /></span>{{ __('Import progress') }}<span class="zz-pv-sp"></span><span class="zz-pv-muted zz-pv-small">{{ __(':warehouse warehouse', ['warehouse' => $d['warehouse'] ?? '—']) }}</span></h3>
+        <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-map" class="zz-pv-i" /></span>{{ __('Import progress') }}@if ($canEditSteps)<x-info-tip :text="__('Press a finished step to correct its date or note.')" />@endif<span class="zz-pv-sp"></span><span class="zz-pv-muted zz-pv-small">{{ __(':warehouse warehouse', ['warehouse' => $d['warehouse'] ?? '—']) }}</span></h3>
 
         <ol class="zz-pv-flow">
             @foreach ($d['flow'] as $step)
-                <li class="zz-pv-step zz-pv-step-{{ $step['state'] }}">
-                    <span class="zz-pv-stepdot" aria-hidden="true"></span>
-                    <span>{{ $step['label'] }}</span>
+                @php($editable = $canEditSteps && $step['state'] !== 'pending')
+                <li>
+                    @if ($editable)
+                        <button type="button" class="zz-pv-step zz-pv-step-{{ $step['state'] }} zz-pv-step-edit" wire:click="mountAction('editStep', { step: '{{ $step['status'] }}' })" aria-label="{{ __('Edit the date: :step', ['step' => $step['label']]) }}">
+                    @else
+                        <span class="zz-pv-step zz-pv-step-{{ $step['state'] }}">
+                    @endif
+                        <span class="zz-pv-stepdot" aria-hidden="true"></span>
+                        <span>{{ $step['label'] }}</span>
+                        @if ($step['date'])<span class="zz-pv-stepdate">{{ $step['date'] }}</span>@endif
+                        @if ($editable)<x-filament::icon icon="heroicon-o-pencil-square" class="zz-pv-stepedit" />@endif
+                    @if ($editable)
+                        </button>
+                    @else
+                        </span>
+                    @endif
                 </li>
             @endforeach
         </ol>

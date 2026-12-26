@@ -2,11 +2,11 @@
 
 ## 2026-12-26 — `main` merged into the WhatsApp QR reply branch, and the branch put on `main`
 
-Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) and the duplicate-order work since the branch last merged it, and cut v2.187.0 while it was being verified.
+Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) the duplicate-order work and the purchase step dates since the branch last merged it, and cut v2.187.0 while it was being verified.
 
 - After that release commit was merged, this branch's notes were moved back under `[Unreleased]`, so the deploy gives them the next version.
-- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,894 keys in each language file).
-- Verification on the merged tree: full `php artisan test` (6510 passed, 2 skipped), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,902 keys in each language file).
+- Verification on the merged tree: the whole test suite (6520 passed, 2 skipped; run as four parallel `php artisan test` parts, with `BackupRestoreTest`, which puts the app into maintenance mode, on its own), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
 - After the deploy: redeploy `whatsapp-bridge`, then follow the owner's steps under 2026-12-23 below.
 - Commit status: merged on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
 
@@ -56,6 +56,37 @@ Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not c
 - Check on the owner's data: the channel's **Connection type** on the Conversation Channels page. "WhatsApp Web (QR login archive)" means this fix is the whole answer. "WhatsApp Business App (Coexistence)" means it really goes through Meta (Embedded Signup): then the banner is correct and the Meta app needs the `messages`, `smb_message_echoes`, `smb_app_state_sync` and `history` webhook fields subscribed and **Test & Subscribe** pressed on the channel.
 Verification: `WhatsAppWebArchiveTest` 37 passed (2 new: QR channel gets no banner, fails without the fix; Coexistence channel without inbound still gets it).
 Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — Correct the date of a purchase step already done
+
+Owner: steps entered late all carry the day they were typed in (bought and picked up can be 5 to 7 days apart), and there was no way to change it.
+
+**What changed**
+- Purchase page: each finished step shows its date and opens a pop-up (date, note). Today or earlier.
+- The shipment / container day filled in by that step moves with it; a different day typed by hand on the shipment stays.
+- The app's server side is ready (`…/step-date`, `date` / `can_edit` on each step); the app screens do not have the button yet.
+
+**Not in this change:** the purchase's own date (top of the page) is still changed from Edit; the stock ledger keeps the time the goods were entered; the order of the step dates is not checked.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/Purchase.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `resources/views/filament/purchases/main.blade.php`, `routes/api.php`.
+
+Verification: only this work was tested, at the owner's request — 159 tests (purchase pages, step dates, the three app purchase / import APIs, translation, info-tip and time guards) passed; a date changed and saved in a real browser in Bangla on a throwaway database. The full suite had not finished when it went to `main`: the owner asked to merge at once.
+Commit status: on `main` (2026-12-26, with the owner's approval).
+
+## 2026-12-26 — A date field in the purchase step pop-ups
+
+Owner: the steps after the factory purchase need a place to set the date; today's date was being put in by itself.
+
+**What changed**
+- The "Move to …" pop-up has a Date field (today to start with, earlier allowed, later refused): web purchase page and the three app pop-ups.
+- The picked day is used by the status history, shipment shipped / received, container arrival, days at the port and the received day in reports.
+
+**Not in this change:** the stock ledger keeps the time the goods were entered; a step already done cannot have its date changed; the app's "Goods arrived" button still uses today.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/{Purchase,PurchaseStatusTransition}.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync,ImportAlerts}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `app/Reports/Figures/PurchaseFigures.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/…`, migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table`.
+
+Verification: full `php artisan test` (6486 passed, 2 skipped, 0 failed), `npm run build`, and the GitHub builds "Android (IMS App)" and "MySQL migrations" green on the branch. 6 new tests in `PurchaseStepDateTest` incl. the pop-up left at today (the date limit first refused it, fixed), more in `MobileAppWarehouseJourneyTest`. The pop-up and its calendar looked at in Bangla on a throwaway database.
+Commit status: on `main` (2026-12-26, with the owner's approval). The app gets the field with its next release.
 
 ## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
 

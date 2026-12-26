@@ -1040,7 +1040,7 @@ Purchase behavior:
 - Purchases list now uses the compact card language: four live KPIs, phase tabs, phone cards and a Restore-first Trash; the approved view/create wizard/edit form and money rules are unchanged.
 - The Dashboard's **Purchases in progress** card counts purchases that have left Draft and are still walking the eight-step flow; its drilldown lists supplier, status, warehouse and amount.
 - The import flow has eight steps after Draft: **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**. `draft` and `cancelled` remain outside the eight steps.
-- The View Purchase page has **Move to :status** for the next step, an optional note, and a status history. Steps cannot be skipped.
+- The View Purchase page has **Move to :status** for the next step, an optional note, and a status history. Steps cannot be skipped. The pop-up (web and app) also has a **Date**: today to start with, an earlier day allowed, a later one refused (2026-12-26). It is stored in `purchase_status_transitions.happened_on` and used by the history, the shipment / container dates, the days at the port and the received day in reports; `php artisan test --filter=PurchaseStepDate`. A finished step in "Import progress" shows its date and opens a pop-up to correct the date and note (`PurchaseWorkflowService::correctStep()`, audit-logged; the app has the `…/step-date` endpoints, not yet the button).
 - Stock increases only when purchase status is `received`, and it is booked into the purchase's warehouse.
 - Draft, in-progress and cancelled purchases do not affect product stock.
 - Cancelling a received purchase removes related purchase stock movements.

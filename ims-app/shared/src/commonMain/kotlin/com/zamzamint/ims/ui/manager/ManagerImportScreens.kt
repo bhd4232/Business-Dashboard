@@ -673,8 +673,8 @@ private fun ImportBody(
     }
 
     if (moving) {
-        MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, onSignedOut, onDismiss = { moving = false }) { status, note ->
-            changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note))
+        MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, onSignedOut, onDismiss = { moving = false }) { status, note, date ->
+            changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note, date))
         }
     }
     if (arriving) {
@@ -828,17 +828,19 @@ internal fun PaperRow(
     }
 }
 
-/** "Move to the next step" (or another step the journey allows, such as cancel), with a note. */
+/** "Move to the next step" (or another step the journey allows, such as cancel), with its date and a note. */
 @Composable
-private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?) -> Unit) {
+private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?, String?) -> Unit) {
     var status by remember { mutableStateOf(next ?: options.firstOrNull()?.key) }
     var note by remember { mutableStateOf("") }
+    val today = remember { LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     val action = rememberMgrAction(onSignedOut)
     MgrDialog(
         title = stringResource(R.string.mgr_change_step), saveLabel = stringResource(R.string.mgr_save), canSave = status != null,
         busy = action.busy, error = action.error, onDismiss = onDismiss,
         danger = status == "cancelled",
-        onSave = { status?.let { s -> action.run({ save(s, note.trim().ifBlank { null }) }) { onDismiss() } } },
+        onSave = { status?.let { s -> action.run({ save(s, note.trim().ifBlank { null }, date.takeIf { it != today && s != "cancelled" }) }) { onDismiss() } } },
     ) {
         options.forEach { o ->
             Row(
@@ -846,6 +848,7 @@ private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: ()
                     .clickable { status = o.key }.padding(horizontal = 12.dp, vertical = 10.dp),
             ) { Text(o.label, style = staffText(13.5.sp, if (o.key == status) FontWeight.SemiBold else FontWeight.Medium)) }
         }
+        if (status != "cancelled") MgrDateField(date, { date = it }, stringResource(R.string.mgr_date))
         MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
     }
 }
