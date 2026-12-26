@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-26 — The "Docker image" GitHub check fixed
+
+Owner: the workflow failed on every branch, `main` included. Keep the nginx rule, fix the smoke test.
+
+**Cause:** the test wrote `/app/public/probe.php` and asked for it over HTTP; `docker/nginx.conf` runs only `index.php`, so it answered 404.
+
+**What changed**
+- The probe is now `/tmp/probe.php`, asked from PHP-FPM over FastCGI (`cgi-fcgi` in a helper `alpine` container on the web container's network). It still proves `APP_ENV`, `session.upload_progress.enabled` off and PHP 8.4.
+- New checks: a `.php` file in the web root and in `public/storage` is answered with 404, neither run nor sent as text.
+
+**Important files:** `.github/workflows/docker-image.yml`, `CHANGELOG.md`. No app code, no change to the image or nginx.
+
+Verification: the web and worker smoke steps, taken from the workflow file, pass against a locally built image (sandbox only: built without `imagick` and without the IPv6 `listen` line, which this sandbox cannot provide). The web step fails, as it should, on four broken images: nginx running any `.php`, nginx sending it as text, `upload_progress` on, wrong `APP_ENV`. Full `php artisan test`: still running at the time of this commit.
+Commit status: on `claude/beautiful-sagan-76klf6`; not on `main`.
+
 ## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
 
 Owner: give the surplus back to the earnings, warn about the same transaction ID, stop duplicate orders (same name, same day, the same order several times) and highlight in the order list the ones that still come in.

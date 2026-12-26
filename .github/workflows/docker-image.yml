@@ -85,11 +85,25 @@ jobs:
           curl -fsS http://127.0.0.1:8080/health.html
           echo
           curl -fsS -o /dev/null -w 'laravel /up -> %{http_code}\n' http://127.0.0.1:8080/up
-          docker exec erp sh -c "echo '<?php echo getenv(\"APP_ENV\"), \"|\", ini_get(\"session.upload_progress.enabled\"), \"|\", PHP_VERSION;' > /app/public/probe.php"
-          probe=$(curl -fsS http://127.0.0.1:8080/probe.php)
+          # What PHP-FPM itself sees, asked over FastCGI: nginx runs only /index.php
+          # (docker/nginx.conf), so the probe cannot be a web page. cgi-fcgi runs in a
+          # helper container on the web container's network, where FPM listens.
+          docker exec erp sh -c "echo '<?php echo \"fpm-probe|\", getenv(\"APP_ENV\"), \"|\", ini_get(\"session.upload_progress.enabled\"), \"|\", PHP_VERSION;' > /tmp/probe.php"
+          probe=$(docker run --rm --network container:erp -e SCRIPT_FILENAME=/tmp/probe.php -e REQUEST_METHOD=GET \
+            alpine sh -c 'apk add -q --no-cache fcgi >&2 && cgi-fcgi -bind -connect 127.0.0.1:9000')
           echo "probe: $probe"
-          docker exec erp rm /app/public/probe.php
-          case "$probe" in production\|0\|8.4.*) ;; *) echo "FPM does not see the container environment or the ini overrides"; exit 1;; esac
+          case "$probe" in *'fpm-probe|production|0|8.4.'*) ;; *) echo "FPM does not see the container environment or the ini overrides"; exit 1;; esac
+          # The same file in the web root or among the uploads must be refused:
+          # neither run nor sent as text (both would show "fpm-probe").
+          for path in probe.php storage/probe.php; do
+            docker exec erp cp /tmp/probe.php "/app/public/$path"
+            code=$(curl -sS -o "$RUNNER_TEMP/refused.html" -w '%{http_code}' "http://127.0.0.1:8080/$path")
+            echo "/$path -> $code"
+            docker exec erp rm "/app/public/$path"
+            if [ "$code" != 404 ] || grep -q 'fpm-probe' "$RUNNER_TEMP/refused.html"; then
+              echo "nginx must refuse every .php file except index.php"; exit 1
+            fi
+          done
           docker exec erp gosu www-data sh -c 'touch /app/storage/logs/probe.log && echo "storage is writable by the web user"'
           docker exec erp sh -c 'ps -eo user,args | grep -E "php-fpm|nginx" | grep -v grep'
 

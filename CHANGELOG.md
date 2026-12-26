@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- **The GitHub check "Docker image" passes again.** Its smoke test asked for a `probe.php` file over HTTP, which `docker/nginx.conf` refuses on purpose (only `index.php` runs), so it got a 404 on every branch. The test now asks PHP-FPM directly (FastCGI, from a helper container on the web container's network) for `APP_ENV`, `session.upload_progress.enabled` and the PHP version, and also checks that a `.php` file in the web root or among the uploads is answered with 404, neither run nor sent as text. The nginx rule and the production image are unchanged.
+
 ## [2.187.0] - 2026-12-26
 
 **Release type:** Minor Feature Update
