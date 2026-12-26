@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.189.0] - 2026-12-26
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -13,7 +15,6 @@
 ### Technical Notes
 
 - The advance endpoints (`…/office/purchases|warehouse/imports|trade/imports/{company}/{purchase}/advance`) take `without_bank_copy` (boolean). Without it they still answer 422 at factory pickup, so an older app keeps working and only cannot skip. The Inventory purchase payload now has `needs_bank_copy`.
-
 ## [2.188.0] - 2026-12-26
 
 **Release type:** Minor Feature Update
