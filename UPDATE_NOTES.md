@@ -9,7 +9,7 @@ Preparation for putting the redesign live; `main` was 36 commits ahead (up to v2
 
 Important files: the four above, `StorefrontPaymentResource.php`.
 
-Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped). `main` then gained the stock check report (3 commits); it was merged the same way and the suite run again.
+Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped). `main` then gained the stock check report (3 commits); it was merged the same way and the suite passed again (6555, 2 skipped). The v2.190.0 release commit (version and changelog only) was merged after that.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

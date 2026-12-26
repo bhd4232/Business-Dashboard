@@ -17,7 +17,6 @@
 
 ### Added
 
-- **Stock check on the product page and in the Product report, with its PDF and Excel (owner request 2026-12-26).** It shows why units sold and current stock do not add up to what was bought: how the current stock came about, units sold next to the pieces really taken out of stock per channel, the orders that were never taken out of stock, and orders that may be entered twice. No figure or stock is changed.
 - **The top-bar search also finds pages** by their name or their part, in Bangla or English, and **Ctrl+K / ⌘K** puts the cursor in it.
 
 ### Fixed
@@ -32,6 +31,13 @@
 - `main` (v2.189.1) merged into the redesign. The Transaction ID column stays open on the payments list, because `main` now marks a repeated ID there; the 30 language keys that only named old menu paths stay removed.
 - The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.
 
+## [2.190.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Stock check on the product page and in the Product report, with its PDF and Excel (owner request 2026-12-26).** It shows why units sold and current stock do not add up to what was bought: how the current stock came about, units sold next to the pieces really taken out of stock per channel, the orders that were never taken out of stock, and orders that may be entered twice. No figure or stock is changed.
 ## [2.189.1] - 2026-12-26
 
 **Release type:** Maintenance Update
