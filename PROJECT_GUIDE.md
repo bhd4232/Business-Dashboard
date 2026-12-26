@@ -1306,13 +1306,15 @@ Reports page (redesigned 2026-12-24):
 app/Filament/Pages/Reports.php
 resources/views/filament/pages/reports.blade.php
 app/Reports/            (ReportDefinition, ReportColumn, ReportMetric, ReportChart, ReportBreakdown, ReportFilters,
-                         DatePresets, ReportRegistry, Definitions/*, Figures/*)
+                         DatePresets, ReportRegistry, ReportSections, Definitions/*, Figures/*)
 app/Livewire/Reports/ReportChartWidget.php
 app/Support/DivisionResolver.php       (division and district from the delivery address)
 app/Services/ReportService.php          (dashboard queries and the shared sales/purchase/expense queries)
 app/Services/ReportExportService.php   (CSV, Excel, PDF and print data)
 resources/views/reports/{pdf,print}.blade.php
 ```
+
+The product view page also shows the Product report of that product (`app/Filament/Resources/Products/Widgets/ProductReportPanel.php`): cards, charts, latest 10 orders, the purchases it came in on and who bought it, for all time or a quick period, with the same PDF / Excel / CSV files. It draws with `app/Reports/ReportSections.php`, which the Reports page uses too.
 
 Each report is one `ReportDefinition` class listed in `ReportRegistry`. The screen, CSV (UTF-8 BOM), Excel (openspout, with a second sheet for the grouped tables), PDF (mPDF) and the printable page all read the same definition, so they cannot differ. To add a report: write the definition, add it to `ReportRegistry`, add its labels to `lang/en.json` and `lang/bn.json` (column and card names must be unique within a report).
 
@@ -1321,7 +1323,7 @@ A definition gives columns and rows, and may add: `metrics()` (cards, one of the
 Available reports (`report_type`):
 
 - Overview: `summary` (sales, costs, profit or loss, orders, purchases, money in and out, what is owed and in stock)
-- Sales: `sales`, `product` (one product: units, sales, profit, buyers), `product-sales`, `profit`, `customer-dues`
+- Sales: `sales`, `product` (one product: units, sales, profit, buyers, purchases), `product-sales`, `profit`, `customer-dues`
 - Purchasing: `purchases`, `supplier-dues`
 - Inventory: `stock`, `low-stock`
 - Accounts: `expenses`, `ledger`
@@ -1379,6 +1381,13 @@ Audit behavior:
 - Sensitive user fields are not stored in audit payloads.
 
 ### Lead/CRM Module
+
+#### WhatsApp sales list (2026-12-24)
+
+- **CRM → WhatsApp sales list** (`/admin/crm/whatsapp-sales-list`) turns the chats of every WhatsApp channel (Cloud API, Business app, QR-linked) into a list of whom to call: one row per customer number with who wrote last, orders, last order date and when they were last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30-365 days, 90 by default); filters for how recent the last message is and for words in the customer's messages.
+- Rules: numbers are compared by their last 10 digits; cancelled, returned and refunded orders do not count; opted-out leads and customers (also in Trash) and chats with no phone number are left out; Messenger chats are not listed. "Mark contacted" uses the same `chase_marks` as CRM → To chase; a marked person comes back only when they write again.
+- Nothing is sent from the page and the chat archive is not changed (`docs/whatsapp-web-rules.md`). `crm.view` opens it; `crm.manage` marks people and downloads the CSV (numbers with country code).
+- Code: `app/Services/Crm/ChatSalesListService.php`, `app/Filament/Pages/WhatsAppSalesList.php`. Tests: `WhatsAppSalesListTest`.
 
 #### Sales automation implementation (2026-09-10)
 

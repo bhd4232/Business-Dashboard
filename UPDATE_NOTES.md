@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-26 — `main` (v2.186.0) merged into the WhatsApp QR reply branch, and the branch put on `main`
+
+Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) since the branch last merged it.
+
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,866 keys in each language file).
+- Verification on the merged tree: full `php artisan test` (6486 passed, 2 skipped), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
+- After the deploy: redeploy `whatsapp-bridge`, then follow the owner's steps under 2026-12-23 below.
+- Commit status: merged on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
 ## 2026-12-25 — Connect WhatsApp App: retry for the one-time syncs, and Meta's error on screen
 
 Owner (Bangla): "fix this" — the Connect WhatsApp App page did not catch Meta's success message. `main` already had that fix from 2026-12-23 (below), done in another session; this adds what it did not cover and keeps its behaviour and tests.
@@ -10,7 +19,7 @@ Owner (Bangla): "fix this" — the Connect WhatsApp App page did not catch Meta'
 - **Not handled:** `account_update` (number disconnected from the phone) is accepted and ignored; photos and files in imported history arrive as empty placeholders.
 - **A greyed-out number in Meta's window** is not explained by this for certain. It may already be connected from an earlier attempt (on the phone: Settings → Account → Business Platform), or the Meta app may not yet be approved as a Tech Provider or Solution Partner.
 Verification: full suite 6470 passed, 2 skipped on the merged tree (`main` at 78fd5d4c); `npm run build`; the page driven in a browser with a stand-in for Meta's SDK; looked at in Bangla at 1366 px and 360 px. Not tried against Meta's live service.
-Commit status: committed on `ccr-0ee48860-ck52qv` with `origin/main` merged into the branch; not merged into `main`.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-23 — Replies and AI auto-reply on the QR-linked WhatsApp number, paced by the bridge
 
@@ -25,7 +34,7 @@ Owner (Bangla): Coexistence does not work (Business-app numbers are greyed out i
 - **Seen, not fixed:** the Connect WhatsApp App (Coexistence) page handles only Meta's `FINISH` events, not `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`, and needs a phone number id that event does not send. (Fixed on `main` the same day by another session.)
 - **`main` was merged into this branch on 2026-12-25** (see the entry above).
 Verification: bridge `npm test` 39 passed; `--filter='WhatsApp|InboxPage|InfoTip|TranslationParity|AiWholesale'` 246 passed; Pint passes on the new and changed files that had no earlier warnings; screens looked at in Bangla at 1366 px and 360 px against a stand-in bridge (no real number was used). The full suite, started before the last small edits (covered by the filtered run above), ended with 5556 passed, 2 skipped, 1 failed: `UserTrashTest`, because `conversation_channels.web_send_accepted_by` was not listed. Fixed by adding it to `UserTrashService::RECORD_COLUMNS` (`--filter=Trash` passes). The full suite has not been run again since.
-Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-23 — Inbox AI: wholesale flow (MOQ, which-and-how-many, WhatsApp product photos)
 
@@ -35,7 +44,7 @@ Owner (Bangla) asked for an auto-reply agent on the connected WhatsApp number th
 - **The owner sets:** MOQ 12 on each wholesale product (Products → MOQ), Proactive follow-up questions on, the new photo switch on.
 - **Not built:** learning the writing style from past chats (the agent's sentences are fixed server phrases today; editable phrases with suggestions from the team's chats is the next step), a follow-up for a customer who goes silent after "which and how many", the greeting to earlier buyers, and anything on a QR-linked number (`docs/whatsapp-web-rules.md` rule 4 forbids AI replies and follow-ups there; changing it is the owner's decision).
 Verification: `AiWholesaleFlowTest` (4 passed); full suite 5542 passed, 2 skipped.
-Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-05 — Inbox: no Cloud API webhook warning on a QR-linked WhatsApp channel
 
@@ -45,7 +54,35 @@ Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not c
 - Not changed: the red "This channel needs attention" callout (shows a channel's `last_error`) is unchanged for every channel type.
 - Check on the owner's data: the channel's **Connection type** on the Conversation Channels page. "WhatsApp Web (QR login archive)" means this fix is the whole answer. "WhatsApp Business App (Coexistence)" means it really goes through Meta (Embedded Signup): then the banner is correct and the Meta app needs the `messages`, `smb_message_echoes`, `smb_app_state_sync` and `history` webhook fields subscribed and **Test & Subscribe** pressed on the channel.
 Verification: `WhatsAppWebArchiveTest` 37 passed (2 new: QR channel gets no banner, fails without the fix; Coexistence channel without inbound still gets it).
-Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
+
+Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.
+
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,766 keys in each language, no duplicates). No code file conflicted.
+- Verification on the merged tree: full `php artisan test` (6457 passed, 2 skipped), `npm run build`.
+- Commit status: merged on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — The product's report on the product page
+
+Owner request: opening a product should show its whole report there (not only behind a button), with the latest 10 orders and everything about that product's stock and sales, and PDF / Excel / CSV.
+
+What changed:
+- New widget `ProductReportPanel` on the product view page, built from the Product report's own cards, charts and tables, so the page, the report and the files cannot disagree. Default period: all time (from the first order or purchase of the product), with the report's quick date buttons.
+- Latest 10 orders (any status, with a link to the order) for people who may see orders.
+- Purchases of the product (stage, ordered, received, coming; buy price, cost per piece and amount only with "See cost price") for people who may see purchases. The same table and a "Pieces coming" card are now in the Product report and its files.
+- "Who bought it" shows 15 customers on the page and adds up the rest in one line; the report and files list them all.
+- Only the orders that hold the product are read, not every order of the period.
+- The product page's own cards already show current stock and stock value, so those two are not repeated in the summary.
+
+Important files: `app/Filament/Resources/Products/Widgets/ProductReportPanel.php`, `app/Reports/Figures/ProductHistory.php`, `app/Reports/ReportSections.php` (cards and grouped tables, moved out of `Reports.php` so both pages use them), `app/Reports/Definitions/ProductReport.php`, `app/Reports/Figures/{ProductFigures,SalesFigures}.php`, `app/Filament/Resources/Products/{ProductResource.php,Schemas/ProductInfolist.php}`, `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ProductPageReportTest.php`. No migration.
+
+Verification: report, product, translation, tooltip, timezone, module-guard, company-isolation and cost-price tests 360 passed, 1 skipped; `npm run build` passes; screens checked in a browser at 1440 and 390 pixels in Bangla on a throwaway database with sample data, and the PDF, Excel and CSV buttons downloaded. Full `php artisan test` (no `--env`) on the committed code: 6311 passed, 2 skipped, 0 failed.
+
+Merged with `main` up to v2.184.2 (reseller module, parcel barcode), both sides' entries kept. Full `php artisan test` with v2.184.1 and the parcel barcode merged: 6447 passed, 2 skipped, 0 failed; `npm run build` passes. The v2.184.2 commit changes version numbers and the changelog only; after it the release, translation, report and product tests were run again.
+
+Commit status: on branch `feature/product-page-report`; goes to `main` on 2026-12-25 with the owner's approval.
 
 ## 2026-12-25 — Parcel ID in the slip and sticker barcode
 
@@ -56,6 +93,27 @@ Owner: the courier should be able to scan the sticker and print their own from i
 - Verification: courier, scan, invoice, ⓘ, translation and time tests 475 passed. Full `php artisan test` (plain, no `--env`): 6419 tests, 2 skipped, 0 failed; `npm run build` OK. The downloaded invoice PDF prints no barcode at all (older limit of the PDF library, not changed here).
 - After merging the reseller audit fixes from `main`: full suite 6443 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
 - Commit status: on `main` (2026-12-25, with the owner's approval).
+
+## 2026-12-24 — WhatsApp sales list: button icons and phone layout
+
+Owner saw the screen: fix the phone layout, add an icon to each button and fit the four of them.
+
+- `app/Filament/Pages/WhatsAppSalesList.php`: an icon on each row button.
+- `resources/css/filament/admin/theme.css` (`.zz-sales-list-page`): the buttons sit two by two, in one row only when the table is at least 80rem wide; the reply status wraps instead of being cut on a narrow phone.
+- Cause of the cut button: the shared list style keeps a row's buttons on one line, and on a phone the fourth ran past the card. The earlier phone check only measured page overflow and missed it.
+- Verification: buttons measured in Bangla and English at 320, 360, 390, 768, 1024, 1280, 1366 and 1920 px (none cut; at 768 and 1024 the table scrolls sideways to reach them); `npm run build`; full `php artisan test`.
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — CRM → WhatsApp sales list
+
+Owner: put the large WhatsApp (QR) chat archive to use; chose a sales list with CSV download.
+
+- New page `app/Filament/Pages/WhatsAppSalesList.php` (`/admin/crm/whatsapp-sales-list`), service `app/Services/Crm/ChatSalesListService.php`, view `resources/views/filament/pages/whats-app-sales-list.blade.php`; strings in `lang/en.json` / `lang/bn.json`; no migration. `crm.view` opens it, `crm.manage` marks people and downloads.
+- Nothing is sent and the archive is only read (`docs/whatsapp-web-rules.md`).
+- Rules used: one row per number (last 10 digits) over all of the company's WhatsApp chats; "waiting" = the last message (notes aside) is the customer's; an order counts unless cancelled, returned or refunded (the To chase rule), matched by phone or by the chat's linked customer; opted-out people (also in Trash) and chats with no number are left out; old buyers default to 90 days; a contacted person comes back when they write again. Messenger chats are not included.
+- Not done: suppliers' and staff members' numbers are listed too if they chat on these channels; no automatic count of which product is asked about most (there is a word search instead).
+- Verification: `WhatsAppSalesListTest` (10) on SQLite and on MySQL 8.4; timed on MySQL with 30,000 chats and 300,000 messages (about 0.3 to 1 s a query); screen looked at in Bangla and English at 1366 and 360 px; full `php artisan test` (plain, no `--env`): 6313 passed, 2 skipped, 0 failed, and the translation, ⓘ, release-note and sales-list tests again on the final tree (after the v2.183.0 release commit). No frontend asset changed, so no `npm run build`.
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
 
 ## 2026-12-24 — Reseller audit: money, the company's books and security (fixes)
 

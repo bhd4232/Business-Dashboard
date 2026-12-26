@@ -11,6 +11,25 @@
 
 - **The Inbox no longer says "Inbound setup is not complete" for a WhatsApp number linked by QR code.** Owner report 2026-12-05 (a WhatsApp Business **app** number linked through WhatsApp Web / QR, status "Connected", still showed "Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe"). That help is for the Meta Cloud API (webhook callback and `messages` field); a QR-linked channel has no Meta webhook, so it can never be "Inbound confirmed" and the warning stayed forever. The banner is now shown only for Cloud API / Coexistence channels; a QR channel's own state is still shown by its status chip and on the WhatsApp Web login page. `resources/views/filament/pages/inbox.blade.php`.
 
+## [2.186.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **CRM → WhatsApp sales list (owner request 2026-12-24).** One row for each customer number that has chatted on any WhatsApp channel (Cloud API, Business app or QR-linked): whether our reply is still owed, orders and last order date, and when someone was last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30 / 60 / 90 / 180 / 365 days; 90 to start with), with filters for how recent the last message is and for words in the customer's messages. Each row has Open inbox, Call, WhatsApp and Mark contacted (the same marks as To chase; a marked person comes back when they write again, not when we do). Cancelled, returned and refunded orders do not count; opted-out customers and chats without a phone number are left out. Nothing is sent from the page. **Download CSV** (needs CRM Inbox: Reply and Manage) gives the shown rows, with the numbers in the country-code form a Meta Custom Audience takes. Each row has four buttons with icons (Open inbox, Call, WhatsApp, Mark contacted); they sit two by two, so none is cut off on a phone, and in one row on a very wide screen.
+
+### Technical Notes
+
+- `ChatSalesListService` works the list out with one query (the newest chat of each number, compared by its last 10 digits); no migration. The last-message lookup forces the `(conversation_id, sent_at)` index: with table statistics not yet refreshed after a bulk load, MySQL read the whole message table for every row and the page did not load. Measured on MySQL 8.4 with 30,000 chats and 300,000 messages: about 0.3 to 1 second a query.
+## [2.185.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
+- The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
 ## [2.184.2] - 2026-12-25
 
 **Release type:** Patch/Fix Update
