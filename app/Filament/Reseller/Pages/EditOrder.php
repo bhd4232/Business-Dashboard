@@ -3,6 +3,7 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
+use App\Filament\Reseller\Support\TransactionIdHint;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -330,10 +331,8 @@ class EditOrder extends Page
                     ]),
 
                 Section::make(__('Lower total'))
-                    // info-tip:keep (live money value: the exact amount that goes to the deposit)
-                    ->description(fn (): string => __('The new total is lower. :amount goes to your deposit. It can pay your other orders but cannot be withdrawn.', [
-                        'amount' => MoneyFormatter::screenCurrency((float) ($this->summary()['credit_now'] ?? 0), $this->currency()),
-                    ]))
+                    // info-tip:keep (live money value: the exact amount that goes to the earnings and to the deposit)
+                    ->description(fn (): string => $this->lowerTotalText())
                     ->visible(fn (): bool => ($this->summary()['credit_now'] ?? 0) > 0)
                     ->schema([]),
 
@@ -361,7 +360,7 @@ class EditOrder extends Page
                             ->required(fn (Get $get): bool => $owesExtra() && $get('payment_method_id') !== ResellerOwnCourierService::ONLINE)
                             ->visible(fn (Get $get): bool => $get('payment_method_id') !== ResellerOwnCourierService::ONLINE)
                             ->maxLength(40),
-                        TextInput::make('transaction_id')
+                        TransactionIdHint::on(TextInput::make('transaction_id'), $this->reseller(), $this->order())
                             ->label(__('Transaction ID'))
                             ->required(fn (Get $get): bool => $owesExtra() && $get('payment_method_id') !== ResellerOwnCourierService::ONLINE)
                             ->visible(fn (Get $get): bool => $get('payment_method_id') !== ResellerOwnCourierService::ONLINE)
@@ -414,6 +413,21 @@ class EditOrder extends Page
         $this->summaryCache = ['key' => $key, 'summary' => $summary];
 
         return $summary;
+    }
+
+    /** Where the money of a lowered order goes: back to the earnings it was paid from, the rest to the deposit. */
+    protected function lowerTotalText(): string
+    {
+        $summary = $this->summary() ?? [];
+        $earnings = (float) ($summary['credit_earnings'] ?? 0);
+        $deposit = round((float) ($summary['credit_now'] ?? 0) - $earnings, 2);
+        $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $this->currency());
+
+        return match (true) {
+            $earnings <= 0 => __('The new total is lower. :amount goes to your deposit. It can pay your other orders but cannot be withdrawn.', ['amount' => $money($deposit)]),
+            $deposit <= 0 => __('The new total is lower. :amount goes back to your earnings.', ['amount' => $money($earnings)]),
+            default => __('The new total is lower. :earnings goes back to your earnings and :deposit goes to your deposit. The deposit can pay your other orders but cannot be withdrawn.', ['earnings' => $money($earnings), 'deposit' => $money($deposit)]),
+        };
     }
 
     public function save(): void

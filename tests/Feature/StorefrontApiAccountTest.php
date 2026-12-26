@@ -460,7 +460,7 @@ class StorefrontApiAccountTest extends TestCase
         $this->api('GET', '/account/activity', [], $token)->assertOk()->assertJsonPath('data.0.type', StorefrontCustomerActivity::TYPE_ORDER_PLACED);
 
         // A bad or missing token never blocks an order and records nothing extra.
-        $this->placeOrder(['phone' => '01712345678'], 'expired-token')->assertCreated();
+        $this->placeOrder(['phone' => '01712345678', 'address' => 'Another road, Dhaka'], 'expired-token')->assertCreated();
         $this->assertSame(1, StorefrontCustomerActivity::query()->where('type', StorefrontCustomerActivity::TYPE_ORDER_PLACED)->count());
     }
 

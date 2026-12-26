@@ -18,6 +18,7 @@ use App\Services\StorefrontDeliveryAreaResolver;
 use App\Services\StorefrontDeliveryService;
 use App\Services\StorefrontMetaTrackingService;
 use App\Services\StorefrontPaymentService;
+use App\Support\StorefrontOrderSuccessPage;
 use App\Support\StorefrontThemeRegistry;
 use App\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
@@ -99,7 +100,12 @@ class CheckoutController extends Controller
         $successUrl = $this->signedSuccessUrl($order);
         $customer = auth('customer')->user();
 
-        if ($customer instanceof Customer && $customer->getKey() === $order->customer_id) {
+        // Told once, on the page they land on: this is the order they already had, not a second one.
+        if ($outcome->repeated) {
+            session()->flash(StorefrontOrderSuccessPage::REPEATED);
+        }
+
+        if (! $outcome->repeated && $customer instanceof Customer && $customer->getKey() === $order->customer_id) {
             $this->activities->record(
                 $customer,
                 StorefrontCustomerActivity::TYPE_ORDER_PLACED,

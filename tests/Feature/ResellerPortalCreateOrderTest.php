@@ -361,7 +361,7 @@ class ResellerPortalCreateOrderTest extends TestCase
     {
         return app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], $lines);
+        ], $lines, separate: true);
     }
 
     public function test_a_sold_out_product_is_hidden_and_cannot_be_ordered_and_a_big_quantity_shows_a_warning(): void

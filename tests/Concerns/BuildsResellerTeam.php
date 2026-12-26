@@ -97,6 +97,7 @@ trait BuildsResellerTeam
             [['product_id' => $product->getKey(), 'quantity' => $quantity, 'price' => $price]],
             $method === 'own' ? $payment + ['courier_name' => 'Pathao', 'parcel_id' => 'P-'.Str::random(8)] : null,
             $method === 'zero' ? $payment : null,
+            separate: true,
         )->fresh();
     }
 

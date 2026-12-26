@@ -62,6 +62,7 @@ class OrderInfolist
         return $record->resellerAdvancePayments
             ->map(fn (StorefrontPayment $payment): string => match (true) {
                 $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2)]),
+                $payment->gateway === ResellerOwnCourierService::GATEWAY_EARNINGS => __(':amount from the reseller\'s earnings', ['amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2)]),
                 app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
                     'amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2),
                     'gateway' => Lang::map(ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway],
@@ -214,6 +215,11 @@ class OrderInfolist
                             ->listWithLineBreaks()
                             ->placeholder('-')
                             ->columnSpan(2),
+                        TextEntry::make('reseller_earnings_returned')
+                            ->label(__('Given back to the reseller\'s earnings'))
+                            ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->earningsReturnedFrom($record))
+                            ->numeric(decimalPlaces: 2)
+                            ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->earningsReturnedFrom($record) > 0),
                         TextEntry::make('reseller_deposit_credited')
                             ->label(__('Added to the reseller\'s deposit'))
                             ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->creditedFrom($record))

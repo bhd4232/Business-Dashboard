@@ -84,6 +84,8 @@ class UserTrashService
         'order_payments' => ['received_by'],
         'order_samples' => ['recorded_by'],
         'order_status_transitions' => ['changed_by'],
+        // Who said an order is not a duplicate (owner request 2026-12-25).
+        'orders' => ['duplicate_checked_by'],
         'purchase_attachments' => ['uploaded_by'],
         'purchase_status_transitions' => ['changed_by'],
         'supplier_import_tokens' => ['user_id'],

@@ -94,8 +94,9 @@ class StorefrontCheckoutPolicyTest extends TestCase
         $this->post('http://policy-limit.example.test/checkout', $this->checkoutData())
             ->assertRedirectContains('/checkout/success/');
 
+        // Sent to another address: the very same order again would only hand back the first one.
         $this->addToCart($company, $product);
-        $this->post('http://policy-limit.example.test/checkout', $this->checkoutData())
+        $this->post('http://policy-limit.example.test/checkout', [...$this->checkoutData(), 'address' => 'Another road, Dhaka'])
             ->assertSessionHasErrors('checkout');
 
         $this->assertSame(1, Order::withoutGlobalScopes()->count());

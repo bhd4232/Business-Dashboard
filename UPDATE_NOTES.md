@@ -1,11 +1,11 @@
 # Update Notes
 
-## 2026-12-26 — `main` (v2.186.0) merged into the WhatsApp QR reply branch, and the branch put on `main`
+## 2026-12-26 — `main` merged into the WhatsApp QR reply branch, and the branch put on `main`
 
-Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) since the branch last merged it.
+Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) and the duplicate-order work since the branch last merged it.
 
 - Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,866 keys in each language file).
-- Verification on the merged tree: full `php artisan test` (6486 passed, 2 skipped), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
+- Verification on the merged tree: full `php artisan test` (6510 passed, 2 skipped), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
 - After the deploy: redeploy `whatsapp-bridge`, then follow the owner's steps under 2026-12-23 below.
 - Commit status: merged on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
 
@@ -55,6 +55,27 @@ Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not c
 - Check on the owner's data: the channel's **Connection type** on the Conversation Channels page. "WhatsApp Web (QR login archive)" means this fix is the whole answer. "WhatsApp Business App (Coexistence)" means it really goes through Meta (Embedded Signup): then the banner is correct and the Meta app needs the `messages`, `smb_message_echoes`, `smb_app_state_sync` and `history` webhook fields subscribed and **Test & Subscribe** pressed on the channel.
 Verification: `WhatsAppWebArchiveTest` 37 passed (2 new: QR channel gets no banner, fails without the fix; Coexistence channel without inbound still gets it).
 Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
+
+Owner: give the surplus back to the earnings, warn about the same transaction ID, stop duplicate orders (same name, same day, the same order several times) and highlight in the order list the ones that still come in.
+
+**What changed**
+- A lowered prepaid order: what was paid from the earnings goes back to the earnings, the rest to the deposit as before.
+- One transaction ID on more than one payment: a red warning in Storefront Payments, both verify windows and the order's page; the reseller is told while typing. Capitals and spaces do not matter, rejected payments do not count, another company is never named.
+- The same order again on the same day is not made a second time (website, reseller store, offer page, website API); the reseller portal asks first. A double click is held by a lock per phone number.
+- What only looks like a duplicate (same customer or name, same day, one same product) is marked red in the Orders list, on the order's page and in the reseller's Orders page, with a tab / chip and "Not a duplicate".
+
+**Rules used (the owner can change them):** a new transaction ID or an online payment always makes its own order; a different address, quantity, name or coupon is a new order, only marked; the marks look back 60 days.
+
+**Important files:** `app/Services/{DuplicateOrderService,PaymentTransactionCheckService,StorefrontCheckoutService,ResellerOrderPlacementService,ResellerOwnCourierService}.php`, `app/Support/TableRowFacts.php`, `app/Http/Controllers/Storefront/{CheckoutController,OfferCheckoutController}.php`, `app/Http/Controllers/Api/V1/StorefrontCheckoutController.php`, `app/Filament/Resources/Orders/{Pages/ListOrders,Pages/ViewOrder,Tables/OrdersTable}.php`, `app/Filament/Resources/StorefrontPayments/StorefrontPaymentResource.php`, `app/Filament/Reseller/Pages/{CreateOrder,EditOrder,Orders}.php`, `app/Filament/Reseller/Support/TransactionIdHint.php`, `resources/views/filament/orders/warnings.blade.php`, `resources/views/storefront/partials/order-repeated.blade.php`, migration `2026_12_25_100000_add_duplicate_check_to_orders_table`.
+
+**Not in this change:** the IMS mobile app's order list does not show the mark yet; orders typed by staff, from chat and from WooCommerce are marked but not stopped.
+
+Verification: the full suite in four parts: 6466 passed, 2 skipped, 1 failed (`UserTrashTest`: the new column `orders.duplicate_checked_by` was not in `UserTrashService::RECORD_COLUMNS`); added, and the Trash tests (322) and the new tests pass. 22 new tests in `DuplicateOrderTest` and `PaymentTransactionCheckTest`, more in `ResellerAuditFixesTest`; the 22 and all migrations also pass on a throwaway MySQL 8.0. `npm run build`. Order list, order page, payments and the portal looked at on desktop and phone.
+After merging `main` (v2.184.2 and the product page report): full suite 6474 passed, 2 skipped, 0 failed; build OK; the GitHub check "MySQL migrations" green.
+After merging `main` (v2.186.0, the WhatsApp sales list): full suite 6484 passed, 2 skipped, 0 failed; `npm run build` OK.
+Commit status: on `main` (2026-12-26, with the owner's approval).
 
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 

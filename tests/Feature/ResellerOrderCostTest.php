@@ -181,7 +181,7 @@ class ResellerOrderCostTest extends TestCase
     {
         return app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01877886233', 'address' => 'Gazipur, Sreepur, MC Bazar', 'note' => null,
-        ], $lines);
+        ], $lines, separate: true);
     }
 
     protected function product(string $name, float $price, array $extra): Product

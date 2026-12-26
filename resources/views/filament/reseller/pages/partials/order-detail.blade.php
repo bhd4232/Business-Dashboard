@@ -197,9 +197,6 @@
                 @if ((float) $order->packaging_fee > 0)
                     <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->packaging_fee, $currency) }}</span></div>
                 @endif
-                @if ($showMoney && ($credited = $courier->creditedFrom($order)) > 0)
-                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Added to your deposit') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($credited, $currency) }}</span></div>
-                @endif
                 @if ($outstanding > 0 && $order->status !== Order::STATUS_CANCELLED)
                     <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Still to send') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($outstanding, $currency) }}</span></div>
                 @endif
@@ -219,6 +216,18 @@
                         {{-- info-tip:keep (state of this order: some lines have no recorded cost) --}}
                         <p class="text-xs text-warning-700 dark:text-warning-400" data-missing-cost>{{ __('The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.') }}</p>
                     @endif
+                @endif
+            @endif
+
+            @if ($showMoney && $order->isResellerPrepaid())
+                @php
+                    $balances = app(ResellerOwnCourierService::class);
+                @endphp
+                @if (($toEarnings = $balances->earningsReturnedFrom($order)) > 0)
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Back to your earnings') }}</span><span class="tabular-nums" data-order-to-earnings>{{ MoneyFormatter::screenCurrency($toEarnings, $currency) }}</span></div>
+                @endif
+                @if (($credited = $balances->creditedFrom($order)) > 0)
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Added to your deposit') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($credited, $currency) }}</span></div>
                 @endif
             @endif
 
@@ -261,7 +270,7 @@
                 @foreach ($order->resellerAdvancePayments as $payment)
                     <div class="flex items-center justify-between gap-3 py-3">
                         <div class="min-w-0">
-                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]]) : $payment->transaction_id) }}</div>
+                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : ($payment->gateway === ResellerOwnCourierService::GATEWAY_EARNINGS ? __('From your earnings') : (isset(\App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]]) : $payment->transaction_id)) }}</div>
                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $paymentStatuses[$payment->status] ?? $payment->status }}</div>
                         </div>
                         <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($payment->amount, $currency) }}</div>

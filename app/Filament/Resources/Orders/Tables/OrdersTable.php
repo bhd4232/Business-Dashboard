@@ -17,8 +17,10 @@ use App\Services\CompanyContext;
 use App\Services\CourierManager;
 use App\Services\CourierService;
 use App\Services\CustomerRiskService;
+use App\Services\DuplicateOrderService;
 use App\Services\OrderStatusWorkflowService;
 use App\Support\PhoneLinks;
+use App\Support\TableRowFacts;
 use App\Support\TypeToConfirmDelete;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -62,7 +64,11 @@ class OrdersTable
                 TextColumn::make('order_number')
                     ->label(__('Invoice'))
                     ->weight('bold')
-                    ->description(fn (Order $record): string => trim(($record->order_date?->localFormat('d M') ?? '').' · '.(__(Lang::map(Order::SOURCES)[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
+                    ->description(fn (Order $record, $livewire): HtmlString => new HtmlString(
+                        e(trim(($record->order_date?->localFormat('d M') ?? '').' · '.(__(Lang::map(Order::SOURCES)[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
+                        // The same buyer ordered the same product that day (owner request 2026-12-25).
+                        .DuplicateOrderService::mark(self::duplicatesOf($record, $livewire), 'zz-ol-dup-chip')
+                    ))
                     ->searchable()
                     ->sortable(),
 
@@ -311,6 +317,7 @@ class OrdersTable
                 ->icon('heroicon-m-bars-3-bottom-left')
                 ->color('gray')
                 ->extraAttributes(['class' => 'zz-ol-quick']))
+            ->recordClasses(fn (Order $record, $livewire): ?string => self::duplicatesOf($record, $livewire) === null ? null : 'zz-ol-dup')
             ->recordActionsColumnLabel(__('Action'))
             ->recordActions([
                 // One button that says what to do next (design, owner request 2026-11-06): Book courier while the
@@ -381,6 +388,18 @@ class OrdersTable
                     ViewAction::make(),
                     EditAction::make(),
                     ChangeOrderWorkflowAction::make(),
+                    Action::make('notDuplicate')
+                        ->label(__('Not a duplicate'))
+                        ->icon('heroicon-o-check')
+                        ->visible(fn (Order $record, $livewire): bool => self::duplicatesOf($record, $livewire) !== null && (bool) auth()->user()?->canPerformModelAbility('update', $record))
+                        ->requiresConfirmation()
+                        ->modalDescription(fn (Order $record): string => __('The mark is taken off this order and off :orders. It comes back only if the same buyer orders the same product again that day.', ['orders' => app(DuplicateOrderService::class)->othersOfOne($record)->pluck('order_number')->implode(', ')]))
+                        ->action(function (Order $record, $livewire): void {
+                            app(DuplicateOrderService::class)->markSeparate($record, auth()->id());
+                            // The page's rows were read before the click: read them again, so the mark goes at once.
+                            $livewire->flushCachedTableRecords();
+                            Notification::make()->success()->title(__('Marked as a separate order'))->send();
+                        }),
                     // "Mark …": a bare green "Delivered" button next to a freshly
                     // booked order read like its status (owner report 2026-10-06).
                     Action::make('markDelivered')
@@ -571,6 +590,12 @@ class OrdersTable
      *
      * @param  array<string, string>  $options
      */
+    /** @return Collection<int, Order>|null the orders $record looks like; one look for the whole page of the list */
+    protected static function duplicatesOf(Order $record, ?object $livewire): ?Collection
+    {
+        return TableRowFacts::get('duplicate-orders', $record, $livewire, fn (Collection $orders): array => app(DuplicateOrderService::class)->othersOf($orders));
+    }
+
     protected static function quickFilter(string $filter, string $label, array $options): ActionGroup
     {
         $current = fn ($livewire): ?string => filled($value = data_get($livewire->tableFilters, $filter.'.value')) ? (string) $value : null;
