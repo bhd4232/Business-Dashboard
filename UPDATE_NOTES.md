@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
+
+Reason: the owner pressed Approve on a verified withdrawal and "Paid from (fund source)" offered nothing, although the accounts are there.
+
+- Cause: that picker listed rows of `fund_sources`. The Fund Sources page is retired; every other picker already uses `FundSourceSelect`, which lists the money accounts and makes the account's fund source on first use. This one was missed.
+- `ResellerPayoutRequestResource` uses `FundSourceSelect`, narrowed to the request's company (new optional company argument there and on `FundSource::moneyAccountOptions()`). The service refuses another company's fund source.
+- Second fault found while testing: a refused approval ("This expense would make the account balance negative.") left the chosen account on the voucher. `ResellerPayoutService::completeAndApprove()` does both in one transaction; the request list and the Vouchers list use it.
+- Unchanged: the category picker (as the owner asked), and that a voucher which already has an account and category is approved without asking.
+- Tests: `ResellerPayoutVoucherTest` (three new), `ResellerCommissionTest`. No new strings, no migration.
+
+Commit status: on branch `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-12-26 — Stock check: units sold against current stock
 
 Reason: the owner saw a product whose units sold plus current stock are far more than the pieces it ever had.

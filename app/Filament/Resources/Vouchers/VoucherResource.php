@@ -340,8 +340,7 @@ class VoucherResource extends Resource
                             : [])
                         ->action(function (Voucher $record, array $data): void {
                             try {
-                                app(ResellerPayoutService::class)->completeApprovalDetails($record, $data);
-                                app(VoucherService::class)->approve($record->refresh(), Auth::user());
+                                app(ResellerPayoutService::class)->completeAndApprove($record, $data, Auth::user());
                                 Notification::make()->title(__('Voucher approved.'))->success()->send();
                             } catch (ValidationException $exception) {
                                 Notification::make()->title(__('Could not approve voucher'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();

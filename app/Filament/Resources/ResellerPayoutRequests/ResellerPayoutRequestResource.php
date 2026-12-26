@@ -4,10 +4,10 @@ namespace App\Filament\Resources\ResellerPayoutRequests;
 
 use App\Filament\Clusters\Resellers;
 use App\Filament\Concerns\HasGuardedNavigationBadge;
+use App\Filament\Forms\Components\FundSourceSelect;
 use App\Filament\Resources\ResellerPayoutRequests\Pages\ListResellerPayoutRequests;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ExpenseCategory;
-use App\Models\FundSource;
 use App\Models\ResellerPayoutRequest;
 use App\Models\Voucher;
 use App\Filament\Resources\Vouchers\VoucherResource;
@@ -148,7 +148,7 @@ class ResellerPayoutRequestResource extends Resource
                     // A request with its payout voucher is paid by verifying and approving that voucher (the two actions below).
                     ->visible(fn (ResellerPayoutRequest $record): bool => in_array($record->status, [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED], true) && static::canManage() && ! $record->voucher)
                     ->modalDescription(__('A pending debit voucher is created in Finance for this amount. It is booked as an expense once approved in Vouchers.'))
-                    ->schema([
+                    ->schema(fn (ResellerPayoutRequest $record): array => [
                         Section::make(__('Payment'))
                             ->icon('heroicon-o-banknotes')
                             ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -157,16 +157,14 @@ class ResellerPayoutRequestResource extends Resource
                                     ->label(__('Payment reference (transaction ID)'))
                                     ->required()
                                     ->maxLength(255),
-                                Select::make('fund_source_id')
+                                FundSourceSelect::make('fund_source_id', (int) $record->company_id)
                                     ->label(__('Paid from (fund source)'))
-                                    ->options(fn (): array => FundSource::query()->where('is_active', true)->whereNotNull('account_id')->orderBy('name')->pluck('name', 'id')->all())
-                                    ->default(fn (): ?int => static::lastPaidVoucher()?->fund_source_id)
-                                    ->searchable()
+                                    ->default(fn (): ?int => static::lastPaidVoucher((int) $record->company_id)?->fund_source_id)
                                     ->required(),
                                 Select::make('expense_category_id')
                                     ->label(__('Expense category'))
                                     ->options(fn (): array => ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
-                                    ->default(fn (): ?int => static::lastPaidVoucher()?->expense_category_id)
+                                    ->default(fn (): ?int => static::lastPaidVoucher((int) $record->company_id)?->expense_category_id)
                                     ->searchable()
                                     ->required(),
                                 Textarea::make('admin_note')->label(__('Note'))->rows(2)->columnSpanFull(),
@@ -326,11 +324,9 @@ class ResellerPayoutRequestResource extends Resource
         $fields = [];
 
         if (blank($voucher->account_id)) {
-            $fields[] = Select::make('fund_source_id')
+            $fields[] = FundSourceSelect::make('fund_source_id', (int) $voucher->company_id)
                 ->label(__('Paid from (fund source)'))
-                ->options(fn (): array => FundSource::query()->where('is_active', true)->whereNotNull('account_id')->orderBy('name')->pluck('name', 'id')->all())
-                ->default(fn (): ?int => static::lastPaidVoucher()?->fund_source_id)
-                ->searchable()
+                ->default(fn (): ?int => static::lastPaidVoucher((int) $voucher->company_id)?->fund_source_id)
                 ->required();
         }
 
@@ -338,7 +334,7 @@ class ResellerPayoutRequestResource extends Resource
             $fields[] = Select::make('expense_category_id')
                 ->label(__('Expense category'))
                 ->options(fn (): array => ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
-                ->default(fn (): ?int => static::lastPaidVoucher()?->expense_category_id)
+                ->default(fn (): ?int => static::lastPaidVoucher((int) $voucher->company_id)?->expense_category_id)
                 ->searchable()
                 ->required();
         }
@@ -347,9 +343,10 @@ class ResellerPayoutRequestResource extends Resource
     }
 
     /** Pre-fills the fund source/category with whatever was used last time. */
-    protected static function lastPaidVoucher(): ?Voucher
+    protected static function lastPaidVoucher(int $companyId): ?Voucher
     {
         return ResellerPayoutRequest::query()
+            ->where('company_id', $companyId)
             ->whereNotNull('voucher_id')
             ->latest('paid_at')
             ->first()

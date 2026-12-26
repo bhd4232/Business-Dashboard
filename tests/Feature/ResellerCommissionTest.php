@@ -218,7 +218,7 @@ class ResellerCommissionTest extends TestCase
             ->assertCanSeeTableRecords([$paid, $rejected])
             ->callTableAction('markPaid', $paid, data: [
                 'payment_reference' => 'TRX123',
-                'fund_source_id' => $fundSource->id,
+                'fund_source_id' => $account->id,
                 'expense_category_id' => $category->id,
             ])
             ->assertHasNoTableActionErrors()

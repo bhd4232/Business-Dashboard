@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+**Release type:** Patch Update
+
+### Fixed
+
+- **Reseller withdrawals: "Paid from (fund source)" lists the money accounts again (owner report 2026-12-26).** The list in "Approve and pay" was empty although bKash, Nagad and bank accounts exist: this one picker still read the old Fund Sources table, whose page is retired. It now lists the active cash, bank and mobile banking accounts of the request's company (Finance → Accounts), in "Approve and pay", "Mark paid" and the Vouchers list's Approve. An account of another company is neither listed nor accepted.
+- **A refused approval no longer keeps the chosen account.** Choosing an account without enough money saved it on the voucher although the approval failed, so no other account could be chosen. Choosing and approving now succeed or fail together.
+- "Expense category" and the account a pop-up starts with now come from the last payout of the same company.
+
 ## [2.190.0] - 2026-12-26
 
 **Release type:** Minor Feature Update
