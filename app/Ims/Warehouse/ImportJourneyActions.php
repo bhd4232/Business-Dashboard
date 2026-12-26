@@ -19,6 +19,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -93,12 +94,16 @@ class ImportJourneyActions
     {
         $status = (string) $request->input('status', '');
         $note = $request->input('note');
+        $date = $request->input('date');
 
         if (! array_key_exists($status, Purchase::STATUSES)) {
             return $this->refused(__('Please select a valid purchase status.'));
         }
         if ($note !== null && (! is_string($note) || mb_strlen($note) > 300)) {
             return $this->refused(__('Note may not be greater than 300 characters.'));
+        }
+        if (filled($date) && (! is_string($date) || Validator::make(['date' => $date], ['date' => 'date_format:Y-m-d'])->fails())) {
+            return $this->refused(__('Please choose a valid date.'));
         }
 
         $record = Purchase::query()->findOrFail($purchase);
@@ -109,7 +114,7 @@ class ImportJourneyActions
         }
 
         try {
-            $this->purchaseWorkflow->transition($record, $status, filled($note) ? trim($note) : null);
+            $this->purchaseWorkflow->transition($record, $status, filled($note) ? trim($note) : null, filled($date) ? $date : null);
         } catch (ValidationException $exception) {
             return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not update purchase status.'));
         }
@@ -693,7 +698,7 @@ class ImportJourneyActions
                     'done' => $flowIndex !== false && $idx <= $flowIndex,
                     'current' => $flowIndex !== false && $idx === $flowIndex,
                     'changed_by' => $t?->changedBy?->name,
-                    'changed_at' => $t?->created_at?->toDateTimeString(),
+                    'changed_at' => $t ? $this->stepTime($t) : null,
                     'note' => $t?->note,
                     // Which papers belong to this step (PI, LC / TT, factory documents, PL).
                     'papers' => self::STEP_PAPERS[$step] ?? [],
@@ -710,7 +715,7 @@ class ImportJourneyActions
                     'to_label' => __(Purchase::STATUSES[$t->to_status] ?? ucfirst((string) $t->to_status)),
                     'note' => $t->note,
                     'changed_by' => $t->changedBy?->name,
-                    'created_at' => $t->created_at?->toDateTimeString(),
+                    'created_at' => $this->stepTime($t),
                 ])->all(),
             'documents' => array_values(array_map(function (string $type) use ($purchase): array {
                 $missing = $this->documentMissingReason($purchase, $type);
@@ -848,6 +853,14 @@ class ImportJourneyActions
     }
 
     // ------------------------------------------------------------------ Helpers
+
+    /** The step's date and time for the app; a back-dated step has its date only. */
+    protected function stepTime(PurchaseStatusTransition $transition): ?string
+    {
+        return $transition->isBackDated()
+            ? $transition->happened_on->toDateString()
+            : $transition->created_at?->toDateTimeString();
+    }
 
     protected function fresh(Company $company, User $user, Purchase $record, ImportPermissions $can): JsonResponse
     {

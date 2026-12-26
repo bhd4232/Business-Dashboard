@@ -483,7 +483,7 @@ fun PurchasesScreen(
 fun PurchaseDetailScreen(
     session: Session,
     load: suspend () -> PurchaseDetail,
-    onAdvance: suspend (status: String, note: String?) -> PurchaseDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?) -> PurchaseDetail,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -576,8 +576,8 @@ fun PurchaseDetailScreen(
                 AdvancePurchaseDialog(
                     options = p.allowedTransitions,
                     onDismiss = { showAdvance = false },
-                    onConfirm = { status, note ->
-                        live = onAdvance(status, note)
+                    onConfirm = { status, note, date ->
+                        live = onAdvance(status, note, date)
                         showAdvance = false
                         reload++
                     },
@@ -787,11 +787,13 @@ private fun TransferStockDialog(
 private fun AdvancePurchaseDialog(
     options: List<Choice>,
     onDismiss: () -> Unit,
-    onConfirm: suspend (status: String, note: String?) -> Unit,
+    onConfirm: suspend (status: String, note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(options.firstOrNull()) }
     var note by remember { mutableStateOf("") }
+    val today = remember { com.zamzamint.ims.platform.time.LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
@@ -807,6 +809,14 @@ private fun AdvancePurchaseDialog(
                         Text(opt.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
                     }
                 }
+                if (selected?.key != "cancelled") {
+                    com.zamzamint.ims.ui.components.PickDateField(
+                        value = date,
+                        onChange = { date = it },
+                        label = stringResource(R.string.mgr_date),
+                        max = com.zamzamint.ims.platform.time.LocalDate.now(),
+                    )
+                }
                 OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.order_payment_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 ErrorLine(error?.let { errorText(it) })
             }
@@ -816,7 +826,7 @@ private fun AdvancePurchaseDialog(
                 val chosen = selected ?: return@TextButton
                 busy = true; error = null
                 scope.launch {
-                    runCatching { onConfirm(chosen.key, note) }
+                    runCatching { onConfirm(chosen.key, note, date.takeIf { it != today && chosen.key != "cancelled" }) }
                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
                     busy = false
                 }

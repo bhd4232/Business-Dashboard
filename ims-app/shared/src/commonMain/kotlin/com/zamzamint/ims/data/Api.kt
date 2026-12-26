@@ -3613,7 +3613,7 @@ data class PurchaseDetail(
 )
 
 @Serializable
-data class AdvancePurchaseRequest(val status: String, val note: String? = null)
+data class AdvancePurchaseRequest(val status: String, val note: String? = null, val date: String? = null)
 
 @Serializable
 data class SupplierRow(

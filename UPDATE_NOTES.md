@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-26 — A date field in the purchase step pop-ups
+
+Owner: the steps after the factory purchase need a place to set the date; today's date was being put in by itself.
+
+**What changed**
+- The "Move to …" pop-up has a Date field (today to start with, earlier allowed, later refused): web purchase page and the three app pop-ups.
+- The picked day is used by the status history, shipment shipped / received, container arrival, days at the port and the received day in reports.
+
+**Not in this change:** the stock ledger keeps the time the goods were entered; a step already done cannot have its date changed; the app's "Goods arrived" button still uses today.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/{Purchase,PurchaseStatusTransition}.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync,ImportAlerts}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `app/Reports/Figures/PurchaseFigures.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/…`, migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table`.
+
+Verification: 5 new tests in `PurchaseStepDateTest`, more in `MobileAppWarehouseJourneyTest`; the purchase, app warehouse and page tests pass (55). The pop-up and its calendar looked at in Bangla on a throwaway database. The full suite and the GitHub builds run before `main`.
+Commit status: on `claude/wonderful-planck-li886q`; the owner approved putting it on `main` once the tests pass (2026-12-26).
+
 ## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
 
 Owner: give the surplus back to the earnings, warn about the same transaction ID, stop duplicate orders (same name, same day, the same order several times) and highlight in the order list the ones that still come in.

@@ -11804,5 +11804,7 @@
     "Hide people already contacted": "Hide people already contacted",
     "Undo contacted": "Undo contacted",
     "Never ordered": "Never ordered",
-    "Old buyers": "Old buyers"
+    "Old buyers": "Old buyers",
+    "The date cannot be after today.": "The date cannot be after today.",
+    "Please choose a valid date.": "Please choose a valid date."
 }

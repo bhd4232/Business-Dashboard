@@ -336,6 +336,7 @@ class OfficeInventoryController extends Controller
             $data = $request->validate([
                 'status' => ['required', 'string', Rule::in(array_keys(Purchase::STATUSES))],
                 'note' => ['nullable', 'string', 'max:300'],
+                'date' => ['nullable', 'date_format:Y-m-d'],
             ]);
 
             $record = Purchase::query()->findOrFail($purchase);
@@ -350,7 +351,7 @@ class OfficeInventoryController extends Controller
             }
 
             try {
-                $this->purchaseWorkflow->transition($record, (string) $data['status'], $data['note'] ?? null);
+                $this->purchaseWorkflow->transition($record, (string) $data['status'], $data['note'] ?? null, $data['date'] ?? null);
             } catch (ValidationException $exception) {
                 return response()->json([
                     'ok' => false,

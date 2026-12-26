@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Added
+
+- **Each step of a purchase now takes the day it really happened (owner request 2026-12-26).** The "Move to …" pop-up on the purchase page, and the same pop-up in the app (Warehouse, Inventory purchase, Manager imports), has a Date field. It starts at today; an earlier day can be picked, a later one cannot. The status history, the shipment's shipped / received day, the container's arrival day, the days at the port and the received day in reports use that day.
+
+### Technical Notes
+
+- Migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table` (`purchase_status_transitions.happened_on`; rows from before keep using `created_at`). `PurchaseWorkflowService::transition()` takes an optional `$date`; `ImportTrackerSync::afterPurchaseStep()` now gets the step's date. The advance endpoints (`office/purchases/…/advance`, `office/warehouse/imports/…/advance`, `office/trade/imports/…/advance`) take an optional `date` (Y-m-d); an app without it gets today. A back-dated step's `changed_at` / history `created_at` is the date only.
+
 ## [2.187.0] - 2026-12-26
 
 **Release type:** Minor Feature Update

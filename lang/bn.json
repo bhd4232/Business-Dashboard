@@ -11804,5 +11804,7 @@
     "Hide people already contacted": "যোগাযোগ হয়ে গেছে এমনদের লুকান",
     "Undo contacted": "যোগাযোগ চিহ্ন সরান",
     "Never ordered": "কখনো অর্ডার করেননি",
-    "Old buyers": "পুরনো ক্রেতা"
+    "Old buyers": "পুরনো ক্রেতা",
+    "The date cannot be after today.": "আজকের পরের তারিখ দেওয়া যাবে না।",
+    "Please choose a valid date.": "সঠিক তারিখ দিন।"
 }

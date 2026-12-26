@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-26, branch `claude/wonderful-planck-li886q` (`purchase_status_transitions.happened_on`: the day picked in the step pop-up, `PurchaseStatusTransition::happenedAt()`; `PurchaseWorkflowService::transition()` takes the date)
 > Last checked: 2026-12-24, branch `feature/product-page-report` (product view page shows `Widgets/ProductReportPanel`; see "Reports module" in accounts-finance.md)
 > Last checked: 2026-12-18, branch `claude/dazzling-bohr-8pn3aq` (`product_variants.translations`: a variation's Bangla name, `ProductVariant::websiteLabel()`, product form *Bangla name of this variation*)
 > Last checked: 2026-12-17 (product weight: `ProductViewData` variant weights + `kg()`, `ProductCsvService` `weight_kg` column, mobile `OfficeProductsController` `weight_kg`; `Order::totalWeightKg()` / `courierWeightKg()` feed Pathao / RedX bookings)
@@ -52,7 +53,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Models/ProductVariant.php` | Product variant entity storing distinct SKUs, attribute sets, and variant-level stock. |
 | `app/Models/Warehouse.php` | Physical warehouse master (`name`, `code`, address/contact, `is_default`, `is_active`); default moves atomically, Main Warehouse is created with every company, and a warehouse used by purchases/orders/stock history (or the default) cannot be deleted. |
 | `app/Models/ProductVariantWarehouseStock.php` | Per-variation, per-warehouse stock counter (`product_variant_id` + `warehouse_id` unique); a variation's own `stock` stays the company total. |
-| `app/Models/PurchaseStatusTransition.php` | One purchase import milestone row (from/to status, scoped company, user, note) drawn as the purchase status history. |
+| `app/Models/PurchaseStatusTransition.php` | One purchase import milestone row (from/to status, the day it happened `happened_on`, scoped company, user, note) drawn as the purchase status history; `happenedAt()` falls back to `created_at`. |
 | `app/Models/SupplierImport.php` | A product page captured by the paired Alibaba/1688 extension (`payload`, source, `status`, created purchase). |
 | `app/Models/SupplierImportToken.php` | Pairing code / long token pair for the extension (HMAC code hash, SHA-256 token hash, expiry, last use). |
 | `app/Models/SupplierImportMedia.php` | Private image/video the extension uploaded when the marketplace CDN blocked the ERP; attached to a capture and copied into product media on import. |

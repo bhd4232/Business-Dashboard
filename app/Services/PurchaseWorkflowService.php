@@ -9,6 +9,8 @@ use App\Models\PurchaseItem;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Support\LocalTime;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,10 +20,19 @@ class PurchaseWorkflowService
     /**
      * Move a purchase one step along the eight-step import flow (or cancel
      * it). The Purchase model records the history row; only Received books
-     * stock, through sync().
+     * stock, through sync(). $date (Y-m-d) is the day the step really happened,
+     * today when not given.
      */
-    public function transition(Purchase $purchase, string $status, ?string $note = null): void
+    public function transition(Purchase $purchase, string $status, ?string $note = null, ?string $date = null): void
     {
+        $date = filled($date) ? Carbon::parse($date)->toDateString() : LocalTime::today();
+
+        if ($date > LocalTime::today()) {
+            throw ValidationException::withMessages([
+                'date' => __('The date cannot be after today.'),
+            ]);
+        }
+
         if (! array_key_exists($status, Purchase::STATUSES)) {
             throw ValidationException::withMessages([
                 'status' => __('Please select a valid purchase status.'),
@@ -47,10 +58,11 @@ class PurchaseWorkflowService
 
         $purchase->statusTransitionNote = $note;
         $purchase->statusTransitionSource = 'workflow';
+        $purchase->statusTransitionDate = $date;
         $purchase->update(['status' => $status]);
 
         // One tap keeps the LC stage, the shipment and the container in step (owner 2026-12-10).
-        app(ImportTrackerSync::class)->afterPurchaseStep($purchase);
+        app(ImportTrackerSync::class)->afterPurchaseStep($purchase, $date);
     }
 
     /**

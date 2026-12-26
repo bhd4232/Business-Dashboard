@@ -1575,7 +1575,7 @@ private fun NewItemDialog(
 fun WarehouseImportDetailScreen(
     session: Session,
     load: suspend () -> WarehouseImportDetail,
-    onAdvance: suspend (status: String, note: String?) -> WarehouseImportDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?) -> WarehouseImportDetail,
     onUpdateLogistics: suspend (UpdateImportLogisticsRequest) -> WarehouseImportDetail,
     onCreateLcForPurchase: suspend (CreateWarehouseLcRequest) -> WarehouseLcDetail,
     onDownloadDoc: suspend (type: String) -> com.zamzamint.ims.data.DocFile,
@@ -1770,8 +1770,8 @@ fun WarehouseImportDetailScreen(
                     target = target,
                     isFinalReceive = target.key == "received",
                     onDismiss = { confirmAdvance = null },
-                    onConfirm = { note ->
-                        onAdvance(target.key, note)
+                    onConfirm = { note, date ->
+                        onAdvance(target.key, note, date)
                         confirmAdvance = null
                         focusedStep = null
                         reload++
@@ -1884,7 +1884,7 @@ fun WarehouseImportDetailScreen(
                 CancelImportDialog(
                     onDismiss = { confirmCancel = false },
                     onConfirm = {
-                        onAdvance("cancelled", null)
+                        onAdvance("cancelled", null, null)
                         confirmCancel = false
                         reload++
                     },
@@ -2929,11 +2929,13 @@ private fun AdvanceImportDialog(
     target: Choice,
     isFinalReceive: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: suspend (note: String?) -> Unit,
+    onConfirm: suspend (note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf("") }
+    val today = remember { com.zamzamint.ims.platform.time.LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
 
@@ -2943,6 +2945,12 @@ private fun AdvanceImportDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(if (isFinalReceive) R.string.wh_advance_received_warn else R.string.wh_advance_milestone_note))
+                com.zamzamint.ims.ui.components.PickDateField(
+                    value = date,
+                    onChange = { date = it },
+                    label = stringResource(R.string.mgr_date),
+                    max = com.zamzamint.ims.platform.time.LocalDate.now(),
+                )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
@@ -2961,7 +2969,7 @@ private fun AdvanceImportDialog(
                     busy = true
                     error = null
                     scope.launch {
-                        runCatching { onConfirm(note.trim().takeIf { it.isNotBlank() }) }
+                        runCatching { onConfirm(note.trim().takeIf { it.isNotBlank() }, date.takeIf { it != today }) }
                             .onFailure {
                                 if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
                                 else error = it

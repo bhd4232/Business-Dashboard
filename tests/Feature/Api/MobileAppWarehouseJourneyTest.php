@@ -66,7 +66,12 @@ class MobileAppWarehouseJourneyTest extends TestCase
         $id = (int) $created->json('id');
         $advance = fn (string $status) => $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/advance", ['status' => $status], $h);
 
-        $advance(Purchase::STATUS_FACTORY_PICKUP)->assertOk()->assertJsonPath('needs_bank_copy', true);
+        // Owner 2026-12-26: a step takes the day it happened; a back-dated one shows the day only.
+        $moveUrl = "/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/advance";
+        $this->postJson($moveUrl, ['status' => Purchase::STATUS_FACTORY_PICKUP, 'date' => now()->addDay()->toDateString()], $h)->assertStatus(422);
+        $this->postJson($moveUrl, ['status' => Purchase::STATUS_FACTORY_PICKUP, 'date' => 'soon'], $h)->assertStatus(422);
+        $this->postJson($moveUrl, ['status' => Purchase::STATUS_FACTORY_PICKUP, 'date' => now()->subDays(3)->toDateString()], $h)
+            ->assertOk()->assertJsonPath('flow.1.changed_at', now()->subDays(3)->toDateString())->assertJsonPath('needs_bank_copy', true);
         // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
         $advance(Purchase::STATUS_CHINA_AIRPORT_SHIPPED)->assertStatus(422);
         $this->post("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/attachments", [

@@ -33,8 +33,8 @@ class ImportTrackerSync
     /** The LC stage an uploaded bank LC copy means. */
     public const LC_COPY_STAGE = 'lc_opened';
 
-    /** After a purchase moved to its current step. */
-    public function afterPurchaseStep(Purchase $purchase): void
+    /** After a purchase moved to its current step, which happened on $date (Y-m-d). */
+    public function afterPurchaseStep(Purchase $purchase, string $date): void
     {
         $targets = self::STEP_TARGETS[$purchase->status] ?? null;
 
@@ -48,16 +48,14 @@ class ImportTrackerSync
             $this->moveLcForward($file, $lcStage);
         }
 
-        $today = now()->toDateString();
-
         foreach ($purchase->shipments()->with('container')->get() as $shipment) {
             if ($shipmentStatus !== null && $this->isAhead(Shipment::STATUSES, (string) $shipment->status, $shipmentStatus)) {
                 $changes = ['status' => $shipmentStatus];
                 if ($shipmentStatus === 'in_transit' && $shipment->shipped_at === null) {
-                    $changes['shipped_at'] = $today;
+                    $changes['shipped_at'] = $date;
                 }
                 if ($shipmentStatus === 'received' && $shipment->received_at === null) {
-                    $changes['received_at'] = $today;
+                    $changes['received_at'] = $date;
                 }
                 $shipment->update($changes);
             }
@@ -67,7 +65,7 @@ class ImportTrackerSync
                 && $this->isAhead(Container::STATUSES, (string) $container->status, $containerStatus)) {
                 $changes = ['status' => $containerStatus];
                 if (in_array($containerStatus, ['customs', 'released'], true) && $container->actual_arrival === null) {
-                    $changes['actual_arrival'] = $today;
+                    $changes['actual_arrival'] = $date;
                 }
                 $container->update($changes);
             }

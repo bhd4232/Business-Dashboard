@@ -155,7 +155,9 @@ class PurchaseViewData
                 ->map(fn ($transition): array => [
                     'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
                     'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
-                    'when' => \App\Support\LocalTime::dateTime($transition->created_at),
+                    'when' => $transition->isBackDated()
+                        ? \App\Support\LocalTime::date($transition->happenedAt())
+                        : \App\Support\LocalTime::dateTime($transition->created_at),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

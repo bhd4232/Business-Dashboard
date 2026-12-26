@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\CompanySettingsService;
 use App\Services\PurchaseWorkflowService;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use App\Support\NumberToWords;
 use Illuminate\Database\Eloquent\Model;
@@ -265,6 +266,9 @@ class Purchase extends Model
 
     public string $statusTransitionSource = 'workflow';
 
+    /** The day (Y-m-d) the step really happened, when the person picked one; else today. */
+    public ?string $statusTransitionDate = null;
+
     public function isAir(): bool
     {
         return $this->transport_mode === self::MODE_AIR;
@@ -322,11 +326,13 @@ class Purchase extends Model
                 'changed_by' => Auth::id(),
                 'from_status' => $purchase->getRawOriginal('status'),
                 'to_status' => $purchase->status,
+                'happened_on' => $purchase->statusTransitionDate ?? LocalTime::today(),
                 'source' => $purchase->statusTransitionSource,
                 'note' => $purchase->statusTransitionNote,
             ]);
 
             $purchase->statusTransitionNote = null;
+            $purchase->statusTransitionDate = null;
         });
 
         static::saved(function (Purchase $purchase): void {
