@@ -17,7 +17,9 @@ Verification: `MobileAppQuotationsTest` 6 passed; related tests (translation, â“
 
 Needs Bangla review: none known.
 
-Commit status: on branch `feature/noor-solar-staff-quotations` (server part); the app screens follow on the same branch.
+App (same day): `ui/staff/StaffQuotations.kt` (list, one quotation, form), routes `quotations`, `quotations/new`, `quotations/{company}/{id}`, `.../edit` in `ImsApp.kt`, Staff home tile `StaffArea.Quotations` (first, shown with `AppUser.canOpenQuotations`), `Quote*` data classes and calls in `Api.kt`, `Repository.kt` (+ sample data), 70 new strings in English and Bangla, test `ApiJsonQuotationsTest`. Verification: `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` pass. Not yet tried on a phone.
+
+Commit status: on branch `feature/noor-solar-staff-quotations` (server part pushed first, then the app).
 
 ## 2026-12-25 â€” `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 

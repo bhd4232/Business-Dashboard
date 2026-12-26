@@ -28,7 +28,7 @@
 | 2 | "Only Noor Solar" = a company switch **Quotation portal** (`companies.quotation_portal_enabled`, Companies → edit), like the Trade Portal switch. Nothing is turned on by code: the owner (or Super Admin) switches it on for Noor Solar. `App\Services\QuotationPortalCompanies` lists the companies a person may open: switch on, active, and the person's own company (Super Admin: all with the switch on). | The ERP does not know which row is Noor Solar (its slug differs per install); no hidden company rule. |
 | 3 | Credentials only for Noor Solar = a normal staff account whose company list holds only Noor Solar, with a role that has the new permissions. Another company's quotation → 404. | Same as every staff account. |
 | 4 | New permissions: `quotations.access` (see quotations, open the PDF) and `quotations.manage` (register customers, make and edit quotations, change status). Bilingual labels in `User::PERMISSIONS`. A ready role is **not** created (owner makes it in Roles). | No invented roles. |
-| 5 | The app: a **Quotations** page inside the Staff portal (Staff look, no third design), shown when the sign-in payload's `quotation_companies` is not empty and the role has `quotations.access`. A person whose role holds only `quotations.*` lands on it (Staff portal, Quotations first). | Owner: "staff portal-এর মধ্যে". |
+| 5 | The app: a **Quotations** page inside the Staff portal (Staff look, no third design), shown when the sign-in payload's `quotation_companies` is not empty and the role has `quotations.access`. Quotations is the first tile of Staff home, so a person whose role holds only `quotations.*` finds it at once (they see no other tile). | Owner: "staff portal-এর মধ্যে". |
 | 6 | Customer registration = `Customer::matchOrRestore()` by phone in the company, else a new customer (name, phone, address, e-mail); `customer_type` = the quotation's price type when the customer is new. | ERP's own customer rules. |
 | 7 | Price suggestion (staff can change every price): **retail** = the variation's price, else the product's selling price; **wholesale** = the variation's wholesale rate (`resellerRate()`), for a product its wholesale tier for the quantity, else its reseller wholesale rate, else the selling price. | Existing ERP prices only — question 2 asks the owner to confirm. |
 | 8 | The PDF follows the old Noor Solar format (§1, last row), drawn by the ERP's own `QuotationPdfService` view (English, as dompdf cannot shape Bangla). The letterhead comes from the company (name, address, phone, e-mail, domain). | Owner: "website-এর format". |
@@ -57,9 +57,9 @@ Every endpoint checks `quotations.access` (writes: `quotations.manage`) and that
 
 ## 5. App (ZamZam One)
 
-- `ui/staff/StaffQuotations.kt`: list (search, status chips, retail/wholesale chip), detail (Bill to, details, lines, totals, status pills, PDF open/share), new/edit form (customer: search existing or new name + phone; reference; retail/wholesale; lines with product search, qty, unit, price; details; payment/delivery terms).
+- `ui/staff/StaffQuotations.kt`: list (company chips, search, status chips with counts, retail/wholesale chips), one quotation (total card, Bill to, details, lines, sub total / discount / total / in words, PDF open and share, Sent / Accepted / Not taken, Change while draft or sent), new / change form (old customer searched on the server, or a new one by name + mobile; reference; where the customer came from; retail / wholesale; items from the list or typed, quantity, unit, price — the server's suggested price fills in until staff type their own; needed by, payment, delivery, valid until, discount, details; Save as draft / Save as sent). The form shows no total of its own: totals are the server's, on the quotation page.
 - `Api.kt` / `Repository.kt` / sample data; EN + BN strings; JSON tests.
-- Entry: Staff home tile "Quotations" + More list; a quotation-only role opens Quotations first.
+- Entry: Staff home tile "Quotations" (first tile), shown with `AppUser.canOpenQuotations`. Sample mode: the sample staff user has a sample quotation company with clearly marked sample quotations; saving is refused in sample mode.
 
 ## 6. Open questions for the owner
 
@@ -72,5 +72,5 @@ Every endpoint checks `quotations.access` (writes: `quotations.manage`) and that
 ## 7. Status
 
 - [x] Server (migration, service, endpoints, web form fields, PDF, tests) — pushed 2026-12-26 on `feature/noor-solar-staff-quotations`. The CEO session can merge this branch and use §4 as written.
-- [ ] App screens
-- [ ] Docs
+- [x] App screens — `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` pass (`ApiJsonQuotationsTest`). Not yet tried on a real phone.
+- [x] Docs (CHANGELOG, UPDATE_NOTES, PROJECT_GUIDE, TRD, ARCHITECTURE, CONTEXT §6, codebase map)

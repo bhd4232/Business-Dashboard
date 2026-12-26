@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BarChart
@@ -121,6 +122,7 @@ enum class StaffArea {
     ImsCompanies,
     Websites,
     Scanner,
+    Quotations,
 }
 
 private data class ErpModuleTile(
@@ -405,6 +407,8 @@ private fun initials(name: String): String =
     name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
 
 private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
+    // Noor Solar quotations (owner 2026-12-26): first, so a quotation-only role finds it at once.
+    ErpModuleTile(StaffArea.Quotations, R.string.quote_tile, Icons.Outlined.Description, Tint.Lime, user.canOpenQuotations),
     ErpModuleTile(StaffArea.Orders, R.string.erp_orders_sales, Icons.Outlined.ShoppingCart, Tint.Lime, user.canSeeOrders()),
     ErpModuleTile(StaffArea.Courier, R.string.erp_courier, Icons.Outlined.LocalShipping, Tint.Sky, user.hasPermission("sales.view")),
     ErpModuleTile(StaffArea.Products, R.string.erp_products, Icons.Outlined.Inventory2, Tint.Mint, user.hasPermission("inventory.view")),
