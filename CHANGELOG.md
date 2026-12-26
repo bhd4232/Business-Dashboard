@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.188.0] - 2026-12-26
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -19,7 +21,6 @@
 
 - Migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table` (`purchase_status_transitions.happened_on`; rows from before keep using `created_at`). `PurchaseWorkflowService::transition()` takes an optional `$date`; `ImportTrackerSync::afterPurchaseStep()` now gets the step's date. The advance endpoints (`office/purchases/…/advance`, `office/warehouse/imports/…/advance`, `office/trade/imports/…/advance`) take an optional `date` (Y-m-d); an app without it gets today. A back-dated step's `changed_at` / history `created_at` is the date only.
 - **Correcting a step's date:** `PurchaseWorkflowService::correctStep()` (only a step already reached, not after today, logged in the audit log as `purchase.step_date_changed`); `ImportTrackerSync::afterStepDayCorrected()` moves the shipment / container day the step had filled in. New endpoints `…/step-date` next to the three advance endpoints; the step payloads carry `date` and `can_edit`. No migration.
-
 ## [2.187.0] - 2026-12-26
 
 **Release type:** Minor Feature Update
