@@ -17,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 class ChannelPartnerPayoutsRelationManager extends RelationManager
@@ -24,6 +25,11 @@ class ChannelPartnerPayoutsRelationManager extends RelationManager
     protected static string $relationship = 'channelPartnerPayouts';
 
     protected static ?string $title = 'Channel Partner Payout';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Channel Partner Payout');
+    }
 
     public function form(Schema $schema): Schema
     {

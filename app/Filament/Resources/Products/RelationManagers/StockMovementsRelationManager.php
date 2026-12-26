@@ -3,13 +3,19 @@
 namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Models\StockMovement;
+use App\Support\Lang;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 class StockMovementsRelationManager extends ProductLedgerRelationManager
 {
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Stock Movement History');
+    }
+
     public function ledgerCount(): int
     {
         return $this->getOwnerRecord()->stockMovements()->count();

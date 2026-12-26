@@ -36,6 +36,16 @@ class StorefrontComplaintResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'complaint_number';
 
+    public static function getModelLabel(): string
+    {
+        return __('storefront complaint');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('storefront complaints');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([

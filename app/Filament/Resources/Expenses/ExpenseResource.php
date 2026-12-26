@@ -36,6 +36,16 @@ class ExpenseResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    public static function getModelLabel(): string
+    {
+        return __('expense');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('expenses');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return ExpenseForm::configure($schema);

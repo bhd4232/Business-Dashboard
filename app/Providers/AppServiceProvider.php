@@ -424,6 +424,14 @@ class AppServiceProvider extends ServiceProvider
         \Filament\Tables\Filters\BaseFilter::configureUsing(fn (\Filament\Tables\Filters\BaseFilter $filter) => $filter->translateLabel());
         // An action's label built from its name ("Generate woocommerce webhook secret") is translated the same way.
         \Filament\Actions\Action::configureUsing(fn (\Filament\Actions\Action $action) => $action->translateLabel());
+        // A table that is not told what its records are called takes the model's name ("No order costs", "New order
+        // cost"): that name is translated too. A resource or relation manager that sets its own name still wins.
+        \Filament\Tables\Table::configureUsing(function (\Filament\Tables\Table $table): void {
+            $name = fn (): ?string => ($model = $table->getModel()) ? \Filament\Support\get_model_label($model) : null;
+
+            $table->modelLabel(fn (): ?string => ($one = $name()) ? __($one) : null);
+            $table->pluralModelLabel(fn (): ?string => ($one = $name()) ? __(\Illuminate\Support\Str::plural($one)) : null);
+        });
 
         // Every FileUpload gets a label-row "Remove" action so an image whose
         // preview is stuck loading (slow/failing media URL, offline webview)

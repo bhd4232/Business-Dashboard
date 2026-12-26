@@ -47,6 +47,16 @@ class UserResource extends Resource
         return $viewer instanceof User ? $query->visibleTo($viewer) : $query->whereRaw('1 = 0');
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('user');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('users');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return UserForm::configure($schema);

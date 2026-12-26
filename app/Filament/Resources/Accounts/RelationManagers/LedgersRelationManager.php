@@ -3,19 +3,25 @@
 namespace App\Filament\Resources\Accounts\RelationManagers;
 
 use App\Models\TransactionLedger;
+use App\Support\Lang;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 class LedgersRelationManager extends RelationManager
 {
     protected static string $relationship = 'ledgers';
 
     protected static ?string $title = 'Transaction History';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Transaction History');
+    }
 
     public function table(Table $table): Table
     {

@@ -56,6 +56,16 @@ class DocumentationArticleResource extends Resource
         return __('Documentation');
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('documentation article');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('documentation articles');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([

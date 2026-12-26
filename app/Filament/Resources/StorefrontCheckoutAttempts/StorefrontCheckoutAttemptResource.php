@@ -26,6 +26,16 @@ class StorefrontCheckoutAttemptResource extends Resource
 
     protected static ?int $navigationSort = 8;
 
+    public static function getModelLabel(): string
+    {
+        return __('storefront checkout attempt');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('storefront checkout attempts');
+    }
+
     public static function table(Table $table): Table
     {
         return $table

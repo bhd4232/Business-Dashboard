@@ -64,6 +64,16 @@ class VoucherResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'voucher_number';
 
+    public static function getModelLabel(): string
+    {
+        return __('voucher');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('vouchers');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([

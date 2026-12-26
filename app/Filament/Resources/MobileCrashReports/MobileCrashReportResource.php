@@ -38,6 +38,16 @@ class MobileCrashReportResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'exception_class';
 
+    public static function getModelLabel(): string
+    {
+        return __('mobile crash report');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('mobile crash reports');
+    }
+
     public static function canViewAny(): bool
     {
         return SchemaFacade::hasTable('mobile_crash_reports') && (Auth::user()?->isSuperAdmin() ?? false);

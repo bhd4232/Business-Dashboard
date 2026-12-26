@@ -21,6 +21,7 @@
 ### Fixed
 
 - Saving a product with the Cost Price left empty no longer fails with a server error; it is saved as 0.
+- **Record names are in Bangla on a Bangla screen (owner request 2026-12-26):** buttons, page titles, tabs and empty tables no longer read half-English ("নতুন product", "Cost Items"). English reads as before.
 - **Keyboard shortcuts work again in the admin panel** (for example Ctrl+S to save): the closed phone search sheet was taken for an open popup, so every shortcut was ignored.
 
 ### Technical Notes

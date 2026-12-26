@@ -32,6 +32,16 @@ class QuotationResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'quotation_number';
 
+    public static function getModelLabel(): string
+    {
+        return __('quotation');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('quotations');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return QuotationForm::configure($schema);

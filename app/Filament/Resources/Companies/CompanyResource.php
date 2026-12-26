@@ -60,6 +60,16 @@ class CompanyResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getModelLabel(): string
+    {
+        return __('company');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('companies');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([

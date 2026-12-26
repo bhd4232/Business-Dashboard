@@ -45,6 +45,16 @@ class CourierBookingResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'tracking_id';
 
+    public static function getModelLabel(): string
+    {
+        return __('courier booking');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('courier bookings');
+    }
+
     public static function table(Table $table): Table
     {
         return \App\Filament\Resources\CourierBookings\Tables\CourierBookingsTable::configure($table);

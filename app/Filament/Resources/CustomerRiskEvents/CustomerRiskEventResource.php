@@ -25,6 +25,16 @@ class CustomerRiskEventResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
+    public static function getModelLabel(): string
+    {
+        return __('customer risk event');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('customer risk events');
+    }
+
     public static function table(Table $table): Table
     {
         return $table

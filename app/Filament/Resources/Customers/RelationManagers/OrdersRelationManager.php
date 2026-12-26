@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Customers\RelationManagers;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -12,7 +13,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Every order this customer has placed with us, newest first: the date, what was in it, the stage it is in and
@@ -24,6 +25,11 @@ class OrdersRelationManager extends RelationManager
     protected static string $relationship = 'orders';
 
     protected static ?string $title = 'Order History';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Order History');
+    }
 
     public function isReadOnly(): bool
     {

@@ -27,6 +27,16 @@ class ShipmentResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('shipment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('shipments');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([

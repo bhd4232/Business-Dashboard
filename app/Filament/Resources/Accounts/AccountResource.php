@@ -39,6 +39,16 @@ class AccountResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getModelLabel(): string
+    {
+        return __('account');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('accounts');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return AccountForm::configure($schema);

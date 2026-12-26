@@ -3,16 +3,22 @@
 namespace App\Filament\Resources\Broadcasts\RelationManagers;
 
 use App\Models\BroadcastRecipient;
+use App\Support\Lang;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 class RecipientsRelationManager extends RelationManager
 {
     protected static string $relationship = 'recipients';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Recipients');
+    }
 
     public function table(Table $table): Table
     {

@@ -31,6 +31,16 @@ class StorefrontMetaEventResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('storefront meta event');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('storefront meta events');
+    }
+
     public static function table(Table $table): Table
     {
         return $table

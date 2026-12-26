@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Leads\RelationManagers;
 
 use App\Filament\Concerns\HasTrashView;
 use App\Models\LeadActivity;
+use App\Support\Lang;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -15,8 +16,8 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 class ActivitiesRelationManager extends RelationManager
 {
@@ -25,6 +26,11 @@ class ActivitiesRelationManager extends RelationManager
     protected static string $relationship = 'activities';
 
     protected static ?string $title = 'Follow-up Activities';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Follow-up Activities');
+    }
 
     public function form(Schema $schema): Schema
     {

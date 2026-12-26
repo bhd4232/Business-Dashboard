@@ -34,6 +34,16 @@ class PurchaseResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'purchase_number';
 
+    public static function getModelLabel(): string
+    {
+        return __('Purchase');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Purchases');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return PurchaseForm::configure($schema);

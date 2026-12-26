@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-12-26 — Record names in Bangla
+
+Filament builds "New …", "Create …" and "No … found" from the records' name, and 34 lists and most inner tabs had only the English model name.
+
+- The lists name their records in both languages; 16 tab titles are translated; every other table takes the translated model name from one place (`AppServiceProvider`).
+- "Incomplete checkouts" had no plural name and read "অসম্পূর্ণ চেকআউটs"; fixed.
+- English text is unchanged except "New Purchase" (capital P).
+- `tests/Feature/RecordNamesBanglaTest.php` fails when a new list or tab shows an English name.
+
+Important files: `app/Providers/AppServiceProvider.php`, the resources and relation managers under `app/Filament/Resources`, `lang/en.json`, `lang/bn.json`.
+
+Needs Bangla review (my wording, please correct anything that reads oddly): the new record names, e.g. লেনদেন, জামানতের কাগজ, টাকা তোলার নোটিশ, কথোপকথনের মোড বদল.
+
+Verification: new and language tests pass; product, supplier and user lists, the product form and its tabs looked at in Bangla in a browser. The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — Integrations as one card per service
 
 Last part of the approved redesign's forms: Integrations had about 130 fields in tabs inside tabs on one page.

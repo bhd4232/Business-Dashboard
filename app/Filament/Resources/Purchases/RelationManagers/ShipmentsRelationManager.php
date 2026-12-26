@@ -28,6 +28,11 @@ class ShipmentsRelationManager extends RelationManager
 
     protected static ?string $title = 'Shipment & Container Tracking';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Shipment & Container Tracking');
+    }
+
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         return SchemaFacade::hasTable('shipments')

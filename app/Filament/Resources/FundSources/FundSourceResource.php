@@ -36,6 +36,16 @@ class FundSourceResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('fund source');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('fund sources');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([

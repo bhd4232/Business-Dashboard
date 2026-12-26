@@ -9,10 +9,16 @@ use Filament\Actions\CreateAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class QuotationsRelationManager extends RelationManager
 {
     protected static string $relationship = 'quotations';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Quotations');
+    }
 
     public function table(Table $table): Table
     {

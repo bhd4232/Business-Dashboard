@@ -9,6 +9,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Every order placed through this reseller's storefront (Order::reseller(),
@@ -21,6 +22,11 @@ class OrdersRelationManager extends RelationManager
     protected static string $relationship = 'resellerOrders';
 
     protected static ?string $title = 'Store Orders';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Store Orders');
+    }
 
     public function table(Table $table): Table
     {

@@ -29,6 +29,16 @@ class BroadcastResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getModelLabel(): string
+    {
+        return __('broadcast');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('broadcasts');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return BroadcastForm::configure($schema);

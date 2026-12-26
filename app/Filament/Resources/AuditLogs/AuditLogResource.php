@@ -33,6 +33,16 @@ class AuditLogResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'action';
 
+    public static function getModelLabel(): string
+    {
+        return __('audit log');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('audit logs');
+    }
+
     public static function canCreate(): bool
     {
         return false;

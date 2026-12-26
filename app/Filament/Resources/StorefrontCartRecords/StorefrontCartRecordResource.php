@@ -30,6 +30,11 @@ class StorefrontCartRecordResource extends Resource
         return __('Incomplete checkout');
     }
 
+    public static function getPluralModelLabel(): string
+    {
+        return __('Incomplete checkouts');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
     protected static ?string $cluster = Storefront::class;

@@ -27,6 +27,16 @@ class ContainerResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('container');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('containers');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([

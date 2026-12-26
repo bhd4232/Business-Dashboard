@@ -7,6 +7,7 @@ use App\Support\CompanyMedia;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * All videos imported from a supplier page (the first is also the product's
@@ -14,6 +15,11 @@ use Filament\Tables\Table;
  */
 class ProductVideosRelationManager extends ProductLedgerRelationManager
 {
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Videos');
+    }
+
     public function ledgerCount(): int
     {
         return $this->getOwnerRecord()->videos()->count();

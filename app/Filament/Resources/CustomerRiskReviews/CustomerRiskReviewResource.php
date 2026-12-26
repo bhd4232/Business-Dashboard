@@ -32,6 +32,16 @@ class CustomerRiskReviewResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    public static function getModelLabel(): string
+    {
+        return __('customer risk review');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('customer risk reviews');
+    }
+
     public static function table(Table $table): Table
     {
         return $table

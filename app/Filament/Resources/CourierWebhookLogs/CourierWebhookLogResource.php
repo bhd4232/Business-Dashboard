@@ -31,6 +31,16 @@ class CourierWebhookLogResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('courier webhook log');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('courier webhook logs');
+    }
+
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([

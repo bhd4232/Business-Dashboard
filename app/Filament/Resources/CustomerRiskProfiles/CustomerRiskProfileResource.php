@@ -27,6 +27,16 @@ class CustomerRiskProfileResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getModelLabel(): string
+    {
+        return __('customer risk profile');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('customer risk profiles');
+    }
+
     public static function table(Table $table): Table
     {
         return $table->defaultSort('risk_score')->columns([

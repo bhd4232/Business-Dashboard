@@ -29,6 +29,16 @@ class CourierStatusLogResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('courier status log');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('courier status logs');
+    }
+
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([

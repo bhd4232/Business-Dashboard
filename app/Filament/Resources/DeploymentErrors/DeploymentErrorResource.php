@@ -47,6 +47,16 @@ class DeploymentErrorResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'source';
 
+    public static function getModelLabel(): string
+    {
+        return __('deployment error');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('deployment errors');
+    }
+
     public static function canViewAny(): bool
     {
         return SchemaFacade::hasTable('deployment_errors') && (Auth::user()?->isSuperAdmin() ?? false);

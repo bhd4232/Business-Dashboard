@@ -39,6 +39,16 @@ class StorefrontPaymentResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'invoice_id';
 
+    public static function getModelLabel(): string
+    {
+        return __('storefront payment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('storefront payments');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
