@@ -99,6 +99,28 @@ class MobileAppWarehouseJourneyTest extends TestCase
             ->assertJsonPath('items.0.step_index', 4);
     }
 
+    /** Owner request 2026-12-26: the day of a step already done can be corrected. */
+    public function test_the_day_of_a_finished_step_can_be_corrected(): void
+    {
+        $company = $this->company('Dates');
+        $h = $this->bearer($this->tokenFor($this->staffOf($company, 'super_admin')));
+        $purchase = $this->purchase($company, Purchase::STATUS_FACTORY_PICKUP);
+        $url = "/api/v1/app/office/warehouse/imports/{$company->id}/{$purchase->id}/step-date";
+        $weekAgo = now()->subWeek()->toDateString();
+
+        $this->postJson($url, ['status' => Purchase::STATUS_CHINA_PURCHASED], $h)->assertStatus(422);
+        $this->postJson($url, ['status' => Purchase::STATUS_CHINA_PURCHASED, 'date' => now()->addDay()->toDateString()], $h)->assertStatus(422);
+        $this->postJson($url, ['status' => Purchase::STATUS_CHITTAGONG_ARRIVED, 'date' => $weekAgo], $h)->assertStatus(422);
+        $this->postJson($url, ['status' => Purchase::STATUS_CHINA_PURCHASED, 'date' => $weekAgo, 'note' => 'Bought'], $h)->assertOk()
+            ->assertJsonPath('status', Purchase::STATUS_FACTORY_PICKUP)
+            ->assertJsonPath('flow.0.date', $weekAgo)
+            ->assertJsonPath('flow.0.changed_at', $weekAgo)
+            ->assertJsonPath('flow.0.note', 'Bought')
+            ->assertJsonPath('flow.0.can_edit', true)
+            ->assertJsonPath('flow.1.date', null)
+            ->assertJsonPath('flow.2.can_edit', false);
+    }
+
     public function test_sea_or_air_can_change_only_before_the_goods_leave_china(): void
     {
         $company = $this->company('Noor');

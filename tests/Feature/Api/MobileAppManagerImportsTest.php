@@ -262,6 +262,10 @@ class MobileAppManagerImportsTest extends TestCase
         $this->postJson("{$base}/advance", ['status' => 'china_port_shipped'], $this->headers)->assertStatus(422);
         $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', $this->bankPdf('MT700 Documentary Credit Beneficiary: HENGLI')), 'kind' => 'lc_copy'], $this->headers)->assertCreated();
         $this->postJson("{$base}/advance", ['status' => 'china_port_shipped', 'note' => 'ok'], $this->headers)->assertOk()->assertJsonPath('status', 'china_port_shipped');
+        // Owner 2026-12-26: the day of a step already done can be corrected.
+        $day = now()->subDays(5)->toDateString();
+        $this->postJson("{$base}/step-date", ['status' => 'factory_pickup', 'date' => $day, 'note' => 'ok'], $this->headers)->assertOk()
+            ->assertJsonPath('status', 'china_port_shipped')->assertJsonPath('flow.1.date', $day);
         // One tap moved the LC stage, the shipment and the container (ImportTrackerSync).
         $this->assertSame('on_vessel', $file->fresh()->stage);
         $this->assertSame('in_transit', $shipment->fresh()->status);

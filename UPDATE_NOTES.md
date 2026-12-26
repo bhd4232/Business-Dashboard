@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-26 — Correct the date of a purchase step already done
+
+Owner: steps entered late all carry the day they were typed in (bought and picked up can be 5 to 7 days apart), and there was no way to change it.
+
+**What changed**
+- Purchase page: each finished step shows its date and opens a pop-up (date, note). Today or earlier.
+- The shipment / container day filled in by that step moves with it; a different day typed by hand on the shipment stays.
+- The app's server side is ready (`…/step-date`, `date` / `can_edit` on each step); the app screens do not have the button yet.
+
+**Not in this change:** the purchase's own date (top of the page) is still changed from Edit; the stock ledger keeps the time the goods were entered; the order of the step dates is not checked.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/Purchase.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `resources/views/filament/purchases/main.blade.php`, `routes/api.php`.
+
+Verification: only this work was tested, at the owner's request — 159 tests (purchase pages, step dates, the three app purchase / import APIs, translation, info-tip and time guards) passed; a date changed and saved in a real browser in Bangla on a throwaway database. The full suite was not run for this change.
+Commit status: on `claude/wonderful-planck-li886q`, not on `main`.
+
 ## 2026-12-26 — A date field in the purchase step pop-ups
 
 Owner: the steps after the factory purchase need a place to set the date; today's date was being put in by itself.

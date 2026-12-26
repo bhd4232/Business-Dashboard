@@ -239,6 +239,53 @@ class ViewPurchase extends ViewRecord
             });
     }
 
+    /**
+     * Opened by pressing a finished step in "Import progress" (owner request 2026-12-26): the day it really
+     * happened and its note can be corrected.
+     */
+    public function editStepAction(): Action
+    {
+        $step = fn (array $arguments): string => (string) ($arguments['step'] ?? '');
+
+        return Action::make('editStep')
+            ->visible(fn (): bool => $this->getRecord()->status !== Purchase::STATUS_CANCELLED && PurchaseResource::canEdit($this->getRecord()))
+            ->modalHeading(fn (array $arguments): string => __('Edit the date: :step', [
+                'step' => __(Lang::map(Purchase::STATUSES)[$step($arguments)] ?? $step($arguments)),
+            ]))
+            ->fillForm(fn (array $arguments): array => [
+                'date' => $this->getRecord()->stepDate($step($arguments)),
+                'note' => ($this->getRecord()->latestStepTransitions()[$step($arguments)] ?? null)?->note,
+            ])
+            ->schema([
+                DatePicker::make('date')
+                    ->label(__('Date'))
+                    // End of the day: the picker's value carries a time, which a date-only limit would refuse.
+                    ->maxDate(LocalTime::now()->endOfDay())
+                    ->required(),
+                Textarea::make('note')
+                    ->label(__('Note'))
+                    ->rows(2)
+                    ->maxLength(500),
+            ])
+            ->modalSubmitActionLabel(__('Save'))
+            ->action(function (array $data, array $arguments) use ($step): void {
+                try {
+                    app(PurchaseWorkflowService::class)->correctStep($this->getRecord(), $step($arguments), (string) $data['date'], $data['note'] ?? null);
+                } catch (ValidationException $exception) {
+                    Notification::make()
+                        ->title(collect($exception->errors())->flatten()->first() ?? __('The date could not be saved.'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()->title(__('Date saved.'))->success()->send();
+                // The shipments table on the page may show the day too.
+                $this->reloadAfterStatusChange();
+            });
+    }
+
     /** At factory pickup with no LC or TT copy saved, the next step waits for it (shared with the app). */
     protected function needsBankCopy(): bool
     {

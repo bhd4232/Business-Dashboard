@@ -11806,5 +11806,11 @@
     "Never ordered": "কখনো অর্ডার করেননি",
     "Old buyers": "পুরনো ক্রেতা",
     "The date cannot be after today.": "আজকের পরের তারিখ দেওয়া যাবে না।",
-    "Please choose a valid date.": "সঠিক তারিখ দিন।"
+    "Please choose a valid date.": "সঠিক তারিখ দিন।",
+    "Only a finished step can be changed.": "শুধু শেষ হওয়া ধাপ বদলানো যায়।",
+    "Edit the date: :step": "তারিখ বদলান: :step",
+    "The date could not be saved.": "তারিখ সেভ করা যায়নি।",
+    "Date saved.": "তারিখ সেভ হয়েছে।",
+    "Press a finished step to correct its date or note.": "শেষ হওয়া যেকোনো ধাপে চাপ দিয়ে তার তারিখ বা নোট ঠিক করতে পারবেন।",
+    "Note may not be greater than 500 characters.": "নোট ৫০০ অক্ষরের বেশি হতে পারবে না।"
 }

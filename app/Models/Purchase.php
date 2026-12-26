@@ -356,6 +356,45 @@ class Purchase extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    /** True for the current step of the journey and every step before it; never for a draft or a cancelled purchase. */
+    public function hasReachedStep(string $step): bool
+    {
+        $flow = $this->flow();
+        $current = array_search($this->status, $flow, true);
+        $wanted = array_search($step, $flow, true);
+
+        return $current !== false && $wanted !== false && $wanted <= $current;
+    }
+
+    /**
+     * The last history row of each step, keyed by the step.
+     *
+     * @return array<string, PurchaseStatusTransition>
+     */
+    public function latestStepTransitions(): array
+    {
+        return $this->statusTransitions->sortBy('id')->keyBy('to_status')->all();
+    }
+
+    /**
+     * The day a finished step happened (Y-m-d), null when none is recorded. A purchase entered straight as
+     * "China purchased" has no history row for that step: its purchase date stands for it.
+     */
+    public function stepDate(string $step): ?string
+    {
+        if (! $this->hasReachedStep($step)) {
+            return null;
+        }
+
+        $transition = $this->latestStepTransitions()[$step] ?? null;
+
+        if ($transition !== null) {
+            return $transition->happenedAt()?->toDateString();
+        }
+
+        return $step === $this->flow()[0] ? $this->purchase_date?->toDateString() : null;
+    }
+
     public function statusTransitions(): HasMany
     {
         return $this->hasMany(PurchaseStatusTransition::class);

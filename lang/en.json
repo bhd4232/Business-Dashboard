@@ -11806,5 +11806,11 @@
     "Never ordered": "Never ordered",
     "Old buyers": "Old buyers",
     "The date cannot be after today.": "The date cannot be after today.",
-    "Please choose a valid date.": "Please choose a valid date."
+    "Please choose a valid date.": "Please choose a valid date.",
+    "Only a finished step can be changed.": "Only a finished step can be changed.",
+    "Edit the date: :step": "Edit the date: :step",
+    "The date could not be saved.": "The date could not be saved.",
+    "Date saved.": "Date saved.",
+    "Press a finished step to correct its date or note.": "Press a finished step to correct its date or note.",
+    "Note may not be greater than 500 characters.": "Note may not be greater than 500 characters."
 }

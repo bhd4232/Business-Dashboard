@@ -30,6 +30,15 @@ class ImportTrackerSync
         Purchase::STATUS_RECEIVED => ['cleared', 'received', 'released'],
     ];
 
+    /** Step => the shipment / container day that step fills in (see afterPurchaseStep()). */
+    public const STEP_DAYS = [
+        Purchase::STATUS_CHINA_PORT_SHIPPED => 'shipped_at',
+        Purchase::STATUS_CHINA_AIRPORT_SHIPPED => 'shipped_at',
+        Purchase::STATUS_CHITTAGONG_ARRIVED => 'actual_arrival',
+        Purchase::STATUS_DHAKA_AIRPORT_ARRIVED => 'actual_arrival',
+        Purchase::STATUS_RECEIVED => 'received_at',
+    ];
+
     /** The LC stage an uploaded bank LC copy means. */
     public const LC_COPY_STAGE = 'lc_opened';
 
@@ -68,6 +77,27 @@ class ImportTrackerSync
                     $changes['actual_arrival'] = $date;
                 }
                 $container->update($changes);
+            }
+        }
+    }
+
+    /**
+     * A finished step's day was corrected from $from to $to (Y-m-d): the day it had filled in on the
+     * shipment or container moves with it. Another day, typed by hand there, is left alone.
+     */
+    public function afterStepDayCorrected(Purchase $purchase, string $step, string $from, string $to): void
+    {
+        $column = self::STEP_DAYS[$step] ?? null;
+
+        if ($column === null || $from === $to) {
+            return;
+        }
+
+        foreach ($purchase->shipments()->with('container')->get() as $shipment) {
+            $record = $column === 'actual_arrival' ? $shipment->container : $shipment;
+
+            if ($record !== null && $record->{$column}?->toDateString() === $from) {
+                $record->update([$column => $to]);
             }
         }
     }

@@ -172,6 +172,16 @@ class MobileAppInventoryApiTest extends TestCase
 
         $this->assertSame(25, (int) $product->fresh()->stock);
 
+        // Owner 2026-12-26: the day of a step already done can be corrected.
+        $day = now()->subDays(6)->toDateString();
+        $this->postJson("/api/v1/app/office/purchases/{$company->id}/{$purchase->id}/step-date", [
+            'status' => Purchase::STATUS_FACTORY_PICKUP,
+            'date' => $day,
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('flow.1.date', $day)
+            ->assertJsonPath('flow.1.can_edit', true);
+
         $this->getJson('/api/v1/app/office/home', $this->bearer($token))
             ->assertOk()
             ->assertJsonPath('warehouse_in_stock', true)

@@ -122,6 +122,37 @@ class ImportJourneyActions
         return $this->fresh($company, $user, $record, $can);
     }
 
+    /** Corrects the day and note of a finished step (owner request 2026-12-26), through PurchaseWorkflowService. */
+    public function correctStep(Request $request, Company $company, User $user, int $purchase, ImportPermissions $can): JsonResponse
+    {
+        $record = Purchase::query()->findOrFail($purchase);
+        $refusal = $this->correctStepRefusal($request, $record);
+
+        return $refusal !== null ? $this->refused($refusal) : $this->fresh($company, $user, $record, $can);
+    }
+
+    /** Applies the request's `status` (the step), `date` and `note`; the reason when refused. */
+    public function correctStepRefusal(Request $request, Purchase $purchase): ?string
+    {
+        $note = $request->input('note');
+        $date = $request->input('date');
+
+        if ($note !== null && (! is_string($note) || mb_strlen($note) > 500)) {
+            return __('Note may not be greater than 500 characters.');
+        }
+        if (! is_string($date) || Validator::make(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->fails()) {
+            return __('Please choose a valid date.');
+        }
+
+        try {
+            $this->purchaseWorkflow->correctStep($purchase, (string) $request->input('status', ''), $date, filled($note) ? trim($note) : null);
+        } catch (ValidationException $exception) {
+            return collect($exception->errors())->flatten()->first() ?? __('The date could not be saved.');
+        }
+
+        return null;
+    }
+
     /** The shipment details: the purchase's ports, the shipment + container, and the linked LC file's. */
     public function logistics(Request $request, Company $company, User $user, int $purchase, ImportPermissions $can): JsonResponse
     {
@@ -619,11 +650,7 @@ class ImportJourneyActions
         $tradeOpen = $user->hasPermission('trade.lc') && $company->tradePortalIsOn();
         $showLc = $lcFile !== null && $tradeOpen;
 
-        /** @var array<string, PurchaseStatusTransition> $latestByStep */
-        $latestByStep = [];
-        foreach ($purchase->statusTransitions->sortBy('id') as $transition) {
-            $latestByStep[(string) $transition->to_status] = $transition;
-        }
+        $latestByStep = $purchase->latestStepTransitions();
 
         return [
             ...$this->companyKeys($company),
@@ -688,8 +715,9 @@ class ImportJourneyActions
                 'label' => __(Purchase::STATUSES[$s] ?? ucfirst($s)),
             ], $allowed)),
             'shipment_statuses' => $this->choiceList(Shipment::STATUSES),
-            'flow' => array_values(array_map(function (string $step, int $idx) use ($flowIndex, $latestByStep): array {
+            'flow' => array_values(array_map(function (string $step, int $idx) use ($purchase, $canUpdate, $flowIndex, $latestByStep): array {
                 $t = $latestByStep[$step] ?? null;
+                $day = $purchase->stepDate($step);
 
                 return [
                     'step_number' => $idx + 1,
@@ -698,14 +726,17 @@ class ImportJourneyActions
                     'done' => $flowIndex !== false && $idx <= $flowIndex,
                     'current' => $flowIndex !== false && $idx === $flowIndex,
                     'changed_by' => $t?->changedBy?->name,
-                    'changed_at' => $t ? $this->stepTime($t) : null,
+                    'changed_at' => $t ? $this->stepTime($t) : $day,
+                    // The step's day, to fill the date box when it is corrected.
+                    'date' => $day,
+                    'can_edit' => $canUpdate && $purchase->hasReachedStep($step),
                     'note' => $t?->note,
                     // Which papers belong to this step (PI, LC / TT, factory documents, PL).
                     'papers' => self::STEP_PAPERS[$step] ?? [],
                 ];
             }, $flow, array_keys($flow))),
             'history' => $purchase->statusTransitions
-                ->sortByDesc('id')
+                ->sortByDesc(fn (PurchaseStatusTransition $t): array => [$t->happenedAt()?->getTimestamp() ?? 0, $t->getKey()])
                 ->values()
                 ->map(fn (PurchaseStatusTransition $t): array => [
                     'id' => (int) $t->getKey(),

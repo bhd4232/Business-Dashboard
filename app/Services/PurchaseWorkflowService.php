@@ -12,6 +12,7 @@ use App\Models\Warehouse;
 use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,13 +26,7 @@ class PurchaseWorkflowService
      */
     public function transition(Purchase $purchase, string $status, ?string $note = null, ?string $date = null): void
     {
-        $date = filled($date) ? Carbon::parse($date)->toDateString() : LocalTime::today();
-
-        if ($date > LocalTime::today()) {
-            throw ValidationException::withMessages([
-                'date' => __('The date cannot be after today.'),
-            ]);
-        }
+        $date = $this->stepDay($date);
 
         if (! array_key_exists($status, Purchase::STATUSES)) {
             throw ValidationException::withMessages([
@@ -63,6 +58,67 @@ class PurchaseWorkflowService
 
         // One tap keeps the LC stage, the shipment and the container in step (owner 2026-12-10).
         app(ImportTrackerSync::class)->afterPurchaseStep($purchase, $date);
+    }
+
+    /**
+     * Correct the day, and the note, of a step that is already done (owner request 2026-12-26): a step entered
+     * late carries the day it was typed in. The step itself does not move; what it had filled in on the
+     * shipment or container moves with the day, and the audit log keeps the old values.
+     */
+    public function correctStep(Purchase $purchase, string $step, string $date, ?string $note = null): void
+    {
+        $date = $this->stepDay($date);
+
+        if (! $purchase->hasReachedStep($step)) {
+            throw ValidationException::withMessages([
+                'status' => __('Only a finished step can be changed.'),
+            ]);
+        }
+
+        DB::transaction(function () use ($purchase, $step, $date, $note): void {
+            $transition = $purchase->statusTransitions()->where('to_status', $step)->latest('id')->first();
+            $before = [
+                'step' => $step,
+                'date' => $transition?->happenedAt()?->toDateString(),
+                'note' => $transition?->note,
+            ];
+
+            if ($transition !== null) {
+                $transition->update(['happened_on' => $date, 'note' => $note]);
+            } else {
+                $purchase->statusTransitions()->create([
+                    'company_id' => $purchase->company_id,
+                    'changed_by' => Auth::id(),
+                    'from_status' => null,
+                    'to_status' => $step,
+                    'happened_on' => $date,
+                    'source' => 'workflow',
+                    'note' => $note,
+                ]);
+            }
+
+            $purchase->unsetRelation('statusTransitions');
+
+            if ($before['date'] !== null) {
+                app(ImportTrackerSync::class)->afterStepDayCorrected($purchase, $step, $before['date'], $date);
+            }
+
+            app(AuditLogService::class)->record('purchase.step_date_changed', $purchase, $before, ['step' => $step, 'date' => $date, 'note' => $note]);
+        });
+    }
+
+    /** The day a step happened (Y-m-d): today when not given, never after today. */
+    protected function stepDay(?string $date): string
+    {
+        $date = filled($date) ? Carbon::parse($date)->toDateString() : LocalTime::today();
+
+        if ($date > LocalTime::today()) {
+            throw ValidationException::withMessages([
+                'date' => __('The date cannot be after today.'),
+            ]);
+        }
+
+        return $date;
     }
 
     /**

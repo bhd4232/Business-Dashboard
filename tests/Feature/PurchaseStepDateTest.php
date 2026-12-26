@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\Purchases\Pages\ViewPurchase;
 use App\Filament\Resources\Purchases\Support\PurchaseViewData;
 use App\Ims\Warehouse\ImportAlerts;
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -101,6 +102,96 @@ class PurchaseStepDateTest extends TestCase
         }
 
         $this->assertSame('draft', $this->purchase->fresh()->status);
+    }
+
+    public function test_a_step_already_done_opens_with_its_day_and_saves_the_corrected_one(): void
+    {
+        $workflow = app(PurchaseWorkflowService::class);
+        $workflow->transition($this->purchase, Purchase::STATUS_CHINA_PURCHASED);
+        $workflow->transition($this->purchase, Purchase::STATUS_FACTORY_PICKUP, 'Loaded');
+        $step = ['step' => Purchase::STATUS_CHINA_PURCHASED];
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertSeeHtml("mountAction('editStep', { step: 'china_purchased' })")
+            ->assertDontSeeHtml("mountAction('editStep', { step: 'china_port_shipped' })")
+            ->mountAction('editStep', $step)
+            ->assertActionDataSet(fn (array $data): bool => str_starts_with((string) $data['date'], '2026-12-26'))
+            ->setActionData(['date' => '2026-12-19', 'note' => 'Bought at the fair'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $purchase = $this->purchase->fresh();
+        $this->assertSame('factory_pickup', $purchase->status, 'the purchase does not move');
+        $this->assertSame('2026-12-19', $purchase->stepDate('china_purchased'));
+        $this->assertSame('2026-12-26', $purchase->stepDate('factory_pickup'));
+        $this->assertSame(2, $purchase->statusTransitions()->count());
+
+        $view = PurchaseViewData::for($purchase);
+        $this->assertSame(LocalTime::date(Carbon::parse('2026-12-19')), $view['flow'][0]['date']);
+        $this->assertSame('Bought at the fair', $view['history'][0]['note']);
+
+        $log = AuditLog::query()->where('action', 'purchase.step_date_changed')->sole();
+        $this->assertSame('2026-12-26', $log->old_values['date']);
+        $this->assertSame('2026-12-19', $log->new_values['date']);
+    }
+
+    public function test_only_a_finished_step_takes_a_day_up_to_today(): void
+    {
+        $workflow = app(PurchaseWorkflowService::class);
+        $workflow->transition($this->purchase, Purchase::STATUS_CHINA_PURCHASED);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('editStep', ['date' => '2026-12-27'], ['step' => 'china_purchased'])
+            ->assertHasActionErrors(['date']);
+
+        foreach (['factory_pickup' => '2026-12-20', 'china_purchased' => '2026-12-27'] as $step => $day) {
+            try {
+                $workflow->correctStep($this->purchase, $step, $day);
+                $this->fail("{$step} on {$day} must be refused.");
+            } catch (ValidationException) {
+                $this->assertSame('2026-12-26', $this->purchase->fresh()->stepDate('china_purchased'));
+            }
+        }
+
+        $workflow->transition($this->purchase, Purchase::STATUS_CANCELLED);
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertActionHidden('editStep')
+            ->assertDontSeeHtml("mountAction('editStep'");
+    }
+
+    public function test_a_purchase_entered_as_bought_shows_its_purchase_date_and_can_be_corrected(): void
+    {
+        $bought = Purchase::query()->create(['supplier_id' => $this->purchase->supplier_id, 'status' => 'china_purchased', 'purchase_date' => '2026-12-10']);
+
+        $this->assertSame('2026-12-10', $bought->stepDate('china_purchased'));
+        $this->assertSame(0, $bought->statusTransitions()->count());
+
+        app(PurchaseWorkflowService::class)->correctStep($bought, 'china_purchased', '2026-12-08');
+
+        $this->assertSame('2026-12-08', $bought->fresh()->stepDate('china_purchased'));
+        $this->assertSame(1, $bought->statusTransitions()->count());
+        $this->assertSame('2026-12-10', $bought->fresh()->purchase_date->toDateString(), 'the purchase date is edited on the purchase itself');
+    }
+
+    public function test_the_shipment_day_follows_the_corrected_step_but_not_one_typed_by_hand(): void
+    {
+        $shipment = fn (string $tracking): Shipment => Shipment::query()->create([
+            'company_id' => $this->purchase->company_id, 'purchase_id' => $this->purchase->id,
+            'tracking_number' => $tracking, 'transport_mode' => 'sea', 'status' => 'booked',
+        ]);
+        $first = $shipment('TRK-1');
+        $second = $shipment('TRK-2');
+        $workflow = app(PurchaseWorkflowService::class);
+
+        foreach (['china_purchased', 'factory_pickup', 'china_port_shipped'] as $status) {
+            $workflow->transition($this->purchase, $status);
+        }
+        $second->update(['shipped_at' => '2026-12-11']);
+
+        $workflow->correctStep($this->purchase, 'china_port_shipped', '2026-12-15');
+
+        $this->assertSame('2026-12-15', $first->fresh()->shipped_at->toDateString());
+        $this->assertSame('2026-12-11', $second->fresh()->shipped_at->toDateString());
     }
 
     public function test_the_shipment_and_the_port_days_use_the_picked_day(): void
