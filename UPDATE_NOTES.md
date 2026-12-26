@@ -13,8 +13,8 @@ Owner: steps entered late all carry the day they were typed in (bought and picke
 
 **Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/Purchase.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `resources/views/filament/purchases/main.blade.php`, `routes/api.php`.
 
-Verification: only this work was tested, at the owner's request — 159 tests (purchase pages, step dates, the three app purchase / import APIs, translation, info-tip and time guards) passed; a date changed and saved in a real browser in Bangla on a throwaway database. The full suite was not run for this change.
-Commit status: on `claude/wonderful-planck-li886q`, not on `main`.
+Verification: only this work was tested, at the owner's request — 159 tests (purchase pages, step dates, the three app purchase / import APIs, translation, info-tip and time guards) passed; a date changed and saved in a real browser in Bangla on a throwaway database. The full suite had not finished when it went to `main`: the owner asked to merge at once.
+Commit status: on `main` (2026-12-26, with the owner's approval).
 
 ## 2026-12-26 — A date field in the purchase step pop-ups
 
