@@ -52,6 +52,9 @@ class ProductReportPanel extends Widget implements HasActions, HasSchemas
     /** Customers listed by name on the page; the files have them all. */
     private const BUYERS_SHOWN = 15;
 
+    /** Orders listed in a stock check table on the page; the PDF and Excel have them all. */
+    private const CHECK_ROWS_SHOWN = 15;
+
     /**
      * The report's cards as this page shows them: money first, so profit is in the first row. Current stock and
      * its value are not repeated: the product's own cards right above show them.
@@ -108,6 +111,16 @@ class ProductReportPanel extends Widget implements HasActions, HasSchemas
             }
         }
 
+        $breakdowns = $canReport ? collect($report->breakdowns($filters)) : collect();
+        $isStockCheck = fn (ReportBreakdown $breakdown): bool => str_starts_with($breakdown->key, 'stock_');
+
+        foreach ($breakdowns->filter($isStockCheck) as $breakdown) {
+            $sections[] = ReportSections::breakdown(
+                $breakdown->top(self::CHECK_ROWS_SHOWN, fn (int $others): string => __('Other orders (:count)', ['count' => BanglaDigits::numberFormat($others)])),
+                $filters,
+            );
+        }
+
         $orders = ProductHistory::latestOrders($this->productId);
 
         if ($orders !== null) {
@@ -121,7 +134,8 @@ class ProductReportPanel extends Widget implements HasActions, HasSchemas
         }
 
         if ($canReport) {
-            $others = collect($report->breakdowns($filters))
+            $others = $breakdowns
+                ->reject($isStockCheck)
                 ->reject(fn (ReportBreakdown $breakdown): bool => $breakdown->key === 'purchases' || $breakdown->isEmpty())
                 // Who bought it stays open; the rest is opened when wanted.
                 ->map(fn (ReportBreakdown $breakdown): ReportBreakdown => $breakdown->key === 'buyers'

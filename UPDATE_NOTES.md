@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-26 — Stock check: units sold against current stock
+
+Reason: the owner saw a product whose units sold plus current stock are far more than the pieces it ever had.
+
+- Cause in the code: units sold are read from the orders, current stock from the stock movements. Orders imported from Nuport count as sold but only leave stock through "Stock for imported orders". A sale that came in from two places has two different references, so nothing recognises it as one. The report itself reads each order line once. Which of these applies to the owner's product must be read from the new tables on the live data.
+- `app/Reports/Figures/ProductStockCheck.php` (new): four tables of all time, added to `ProductReport::breakdowns()` (screen, PDF, Excel) and shown by `ProductReportPanel` under the summary. Read only.
+- "Units sold" has an info text that says what it counts.
+- Verification: full suite run in four parts at the same time (6445 passed, 2 skipped, 13 failed); the 13 were file-storage tests in 9 test files disturbed by the parts sharing one test folder, and all of those files pass when run alone (243 passed with `ProductPageReportTest` and the translation test). Page, PDF and Excel checked in Bangla on a throwaway database with sample data, not on the live data.
+
+Commit status: on branch `feature/product-stock-check`, not on `main`.
+
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 
 Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.
