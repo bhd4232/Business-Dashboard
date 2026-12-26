@@ -1,5 +1,24 @@
 ## [Unreleased]
 
+### Changed
+
+- **The ERP's menu is rebuilt so that far less is on screen (owner request 2026-12-25).** The sidebar holds one entry for each of 13 parts of the work (Home; Inbox, Sales, Delivery, Products & stock, Purchasing; Accounts, Reports, Investors; Website, Marketing, Resellers; Settings), with no sub-menus. The pages of a part are tabs under the page title, the rarely used ones under **More**, and a tab with several pages has a second row. No page, address or permission changed: a role sees the same pages as before.
+- **Settings opens as one page of cards** (Company, Users & security, Connections, Chat & AI, Email, Delivery/resellers/investors, App & system, Help) instead of a long list.
+- **The mail set-up pages are under Settings → Email** and the mail inbox under Inbox → Email (they were CRM → Emails); the website's content screens are under Website → Content (they were Site → Website content). Help texts and messages that named an old menu path now name the new one, in Bangla and English.
+- **Phone bottom bar:** Home, Inbox, Sales and Menu (Products moved into Menu). Menu shows the parts as a grid of tiles; typing in it lists matching pages.
+
+### Added
+
+- **The top-bar search also finds pages** by their name or their part, in Bangla or English, and **Ctrl+K / ⌘K** puts the cursor in it.
+
+### Fixed
+
+- **Keyboard shortcuts work again in the admin panel** (for example Ctrl+S to save): the closed phone search sheet was taken for an open popup, so every shortcut was ignored.
+
+### Technical Notes
+
+- The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.
+
 ## [2.186.0] - 2026-12-25
 
 **Release type:** Minor Feature Update

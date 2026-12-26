@@ -222,7 +222,7 @@
         @endif
 
         <div
-            class="grid h-[calc(100dvh-9rem)] min-h-0 grid-cols-1 gap-[5px] transition-[grid-template-columns] duration-200 motion-reduce:transition-none"
+            class="zz-inbox-grid grid h-[calc(100dvh-9rem)] min-h-0 grid-cols-1 gap-[5px] transition-[grid-template-columns] duration-200 motion-reduce:transition-none"
             x-bind:style="conversationGridStyle()"
         >
             <div
@@ -1063,7 +1063,7 @@
                                     @empty
                                         {{-- info-tip:keep (empty state) --}}
                                         <p class="text-sm text-gray-500 dark:text-gray-400">
-                                            {{ __('No quick replies saved yet. Add some from CRM → Quick Replies.') }}
+                                            {{ __('No quick replies saved yet. Add some from Settings → Chat & AI → Quick Replies.') }}
                                         </p>
                                     @endforelse
                                 </x-filament::fieldset>

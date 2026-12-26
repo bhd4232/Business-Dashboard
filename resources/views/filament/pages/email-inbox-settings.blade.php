@@ -14,7 +14,7 @@
                 <x-filament::icon icon="heroicon-o-envelope" class="h-10 w-10 text-gray-400" aria-hidden="true" />
                 <h2 class="text-base font-semibold">{{ __('No mailbox yet') }}</h2>
                 {{-- info-tip:keep (empty state) --}}
-                <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">{{ __('A mailbox is an email address this company reads in CRM → Email. Add one with the button above, then connect it to Cloudflare Email Routing.') }}</p>
+                <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">{{ __('A mailbox is an email address this company reads in Inbox → Email. Add one with the button above, then connect it to Cloudflare Email Routing.') }}</p>
             </div>
         </x-filament::section>
     @else
@@ -124,7 +124,7 @@
                                 <li>{{ __('Workers & Pages → Create → Worker, name it erp-email-inbox, press Edit code, paste the code below, and Deploy.') }}</li>
                                 <li>{{ __('In the Worker\'s Settings → Variables and Secrets add INBOX_URL as a Secret (the forwarding address above) and FALLBACK as text (the verified fallback address).') }}</li>
                                 <li>{{ __('Email Routing → Routing rules → Custom addresses: the address :address → Send to a Worker → erp-email-inbox.', ['address' => $mailbox->address]) }}</li>
-                                <li>{{ __('Press "Send a test mail to this address" here, or write to it from another account. The mail appears in CRM → Email within seconds.') }}</li>
+                                <li>{{ __('Press "Send a test mail to this address" here, or write to it from another account. The mail appears in Inbox → Email within seconds.') }}</li>
                             </ol>
                             @php $script = $this->workerScript(); @endphp
                             @if ($script !== '')

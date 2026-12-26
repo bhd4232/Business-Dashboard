@@ -214,13 +214,13 @@
                                 @elseif (! $card['configured'])
                                     {{-- info-tip:keep (status of this courier) --}}
                                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                                        {{ __('Add this courier\'s login on Courier → Providers to include it in the check.') }}
+                                        {{ __('Add this courier\'s login on Settings → Delivery, resellers, investors → Providers to include it in the check.') }}
                                     </p>
                                     <a href="{{ \App\Filament\Resources\CourierProviders\CourierProviderResource::getUrl() }}" class="mt-2 inline-block text-sm font-medium text-primary-600 underline dark:text-primary-400">{{ __('Open Providers') }}</a>
                                 @else
                                     <p class="text-sm text-gray-500 dark:text-gray-400">
                                         {{ $storeData
-                                            ? __('The courier did not answer. Check its login on Courier → Providers, then refresh.')
+                                            ? __('The courier did not answer. Check its login on Settings → Delivery, resellers, investors → Providers, then refresh.')
                                             : __('The courier did not answer. Try again later.') }}
                                     </p>
                                 @endif

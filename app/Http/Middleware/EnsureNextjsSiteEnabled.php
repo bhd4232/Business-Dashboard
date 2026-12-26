@@ -30,7 +30,7 @@ class EnsureNextjsSiteEnabled
             return response()->json([
                 'ok' => false,
                 'error' => 'nextjs_site_disabled',
-                'hint' => 'Create a Next.js site in ERP → Site → Storefront Settings (Site type: Next.js) and turn on "Enable Next.js site API".',
+                'hint' => 'Create a Next.js site in ERP → Website → More → Site Theme (Site type: Next.js) and turn on "Enable Next.js site API".',
             ], 403);
         }
 

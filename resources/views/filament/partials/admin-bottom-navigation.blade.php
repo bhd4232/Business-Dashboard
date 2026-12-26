@@ -161,7 +161,7 @@
                 </div>
 
                 <div class="zz-bottom-rail" role="list">
-                    @foreach (['dashboard', 'orders', 'products'] as $key)
+                    @foreach (['dashboard', 'inbox', 'orders'] as $key)
                         @if ($tabs[$key]['visible'])
                             <div role="listitem">
                                 @include('filament.partials.admin-bottom-navigation-tab', ['key' => $key, 'tab' => $tabs[$key], 'active' => $activeTab === $key])
@@ -172,7 +172,7 @@
                     <button
                         type="button"
                         @class(['zz-bottom-tab', 'is-active' => $activeTab === 'more'])
-                        aria-label="{{ __('More') }}"
+                        aria-label="{{ __('Menu') }}"
                         aria-haspopup="dialog"
                         x-bind:aria-expanded="moreOpen"
                         x-on:click="openMore()"
@@ -181,7 +181,7 @@
                         <span class="zz-bottom-tab-icon">
                             <x-filament::icon icon="heroicon-o-squares-2x2" class="h-6 w-6" />
                         </span>
-                        <span class="zz-bottom-tab-label">{{ __('More') }}</span>
+                        <span class="zz-bottom-tab-label">{{ __('Menu') }}</span>
                     </button>
                 </div>
 
@@ -271,7 +271,7 @@
                 >
                     <x-filament::icon icon="heroicon-o-chevron-left" class="h-5 w-5" />
                 </button>
-                <h2 id="zz-more-sheet-title" x-text="moreItemLabel || moreGroupLabel || '{{ __('More') }}'">{{ __('More') }}</h2>
+                <h2 id="zz-more-sheet-title" x-text="moreItemLabel || moreGroupLabel || @js(__('All sections'))">{{ __('All sections') }}</h2>
                 <button type="button" class="zz-sheet-close" x-on:click="closeAll()" aria-label="{{ __('Close') }}">
                     <x-filament::icon icon="heroicon-o-x-mark" class="h-5 w-5" />
                 </button>
@@ -282,22 +282,38 @@
                 <input type="search" x-model="moreQuery" placeholder="{{ __('Search pages, reports, settings') }}" autocomplete="off">
             </label>
 
-            <div class="zz-more-list">
+            {{-- The sections, as on the computer's sidebar. Typing shows the matching pages themselves instead. --}}
+            <div class="zz-more-grid" x-show="moreGroup === null && moreItem === null && moreQuery === ''">
                 @foreach ($moreGroups as $group)
                     <button
                         type="button"
-                        class="zz-more-row"
+                        @class(['zz-more-tile', 'is-active' => $activeSection === $group['key']])
                         data-more-group="{{ $group['key'] }}"
                         data-more-label="{{ $group['label'] }}"
-                        data-search="{{ $group['search'] }}"
-                        x-show="moreGroup === null && moreItem === null && matches($el.dataset.search)"
                         x-on:click="openMoreGroup($el.dataset.moreGroup, $el.dataset.moreLabel)"
                     >
                         <span class="zz-more-icon"><x-filament::icon :icon="$group['icon']" class="h-5 w-5" /></span>
-                        <span class="zz-more-copy"><b>{{ $group['label'] }}</b></span>
-                        <span class="zz-more-count">{{ count($group['items']) }}</span>
-                        <x-filament::icon icon="heroicon-o-chevron-right" class="h-4 w-4" />
+                        <b>{{ $group['label'] }}</b>
+                        @if ($group['badge'])<span class="zz-more-badge">{{ $group['badge'] }}</span>@endif
                     </button>
+                @endforeach
+            </div>
+
+            <div class="zz-more-list" x-cloak x-show="moreGroup === null && moreItem === null && moreQuery !== ''">
+                @foreach ($morePages as $page)
+                    <a
+                        href="{{ $page['url'] }}"
+                        wire:navigate
+                        x-on:click="closeAll()"
+                        @class(['zz-more-row', 'is-active' => $page['active']])
+                        data-search="{{ $page['search'] }}"
+                        x-show="matches($el.dataset.search)"
+                        @if ($page['newTab']) target="_blank" rel="noopener" @endif
+                    >
+                        <span class="zz-more-icon"><x-filament::icon :icon="$page['icon']" class="h-5 w-5" /></span>
+                        <span class="zz-more-copy"><b>{{ $page['label'] }}</b><small>{{ $page['details'] }}</small></span>
+                        @if ($page['badge'])<span class="zz-more-badge">{{ $page['badge'] }}</span>@endif
+                    </a>
                 @endforeach
             </div>
 

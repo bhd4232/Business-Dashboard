@@ -146,7 +146,7 @@
                                 </button>
                             </li>
                         @empty
-                            <li class="zz-mail-hint">{{ __('No quick replies yet. Add them in CRM → Quick Replies.') }}</li>
+                            <li class="zz-mail-hint">{{ __('No quick replies yet. Add them in Settings → Chat & AI → Quick Replies.') }}</li>
                         @endforelse
                     </ul>
                 </div>

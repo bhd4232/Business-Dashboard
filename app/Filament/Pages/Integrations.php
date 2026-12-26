@@ -534,7 +534,7 @@ class Integrations extends Page
                     ? __('Already saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.'))
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
-            $fields[] = Toggle::make("{$prefix}review_mode")->label(__('Draft replies for staff review'))->infoTip(__('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.'));
+            $fields[] = Toggle::make("{$prefix}review_mode")->label(__('Draft replies for staff review'))->infoTip(__('Suggestions appear in Settings → Chat & AI → Sales automation. No automatic reply is sent in this mode.'));
             $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label(__('Proactive follow-up questions'))->infoTip(__('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.'));
             $fields[] = Toggle::make("{$prefix}objection_handling_enabled")->label(__('Handle mild price objections'))->infoTip(__('A mild "can you reduce it a bit?" message reaches the agent, which may restate value or ask a clarifying question — grounded in real catalog facts, never an invented discount. Off by default: any discount/bargaining language always hands off to a human.'));
             $fields[] = Toggle::make("{$prefix}cross_sell_enabled")->label(__('Suggest related products (cross-sell)'))->infoTip(__('Lets the agent offer one real same-category product alongside its answer. Off by default: the agent only discusses what the customer asked about.'));

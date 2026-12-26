@@ -402,7 +402,7 @@ class StorefrontCheckoutController extends Controller
         $onSite = $site !== null && $host === $site && strtolower($parts['scheme'] ?? '') === 'https';
 
         if (! $local && ! $onSite) {
-            throw ValidationException::withMessages([$field => 'The URL must be https and on the Next.js site domain set in ERP → Site → Storefront Settings → Next.js Site.']);
+            throw ValidationException::withMessages([$field => 'The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site.']);
         }
 
         return $url;

@@ -67,7 +67,7 @@ class AdminNavigationClustersTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_business_modules_use_native_collapsible_sidebar_submenus(): void
+    public function test_clusters_keep_their_addresses_and_permissions(): void
     {
         $components = [
             Storefront::class => [
@@ -143,53 +143,6 @@ class AdminNavigationClustersTest extends TestCase
         $this->assertSame('Stock Movement', StockMovementResource::getNavigationLabel());
     }
 
-    public function test_active_cluster_navigation_contains_authorized_child_items(): void
-    {
-        $admin = User::factory()->create([
-            'role' => 'super_admin',
-            'is_active' => true,
-        ]);
-        app(CompanyContext::class)->set($admin->defaultCompany());
-        $this->actingAs($admin);
-
-        $financeItem = Finance::getNavigationItems()[0];
-        $financeChildItems = collect($financeItem->getChildItems());
-        $childLabels = $financeChildItems
-            ->map(fn ($item): string => $item->getLabel())
-            ->all();
-
-        $this->assertContains('Vouchers', $childLabels);
-        $this->assertContains('Accounts', $childLabels);
-        $this->assertContains('Expenses', $childLabels);
-        $this->assertNotContains('Fund Sources', $childLabels);
-        $this->assertNotContains('Fund Transfers', $childLabels);
-        $this->assertSame('Finance', $financeItem->getLabel());
-        $this->assertNotNull($financeItem->getIcon());
-        $this->assertNull($financeItem->getUrl());
-        $this->assertSame('Finance', $financeItem->getExtraAttributes()['data-zz-sidebar-menu']);
-
-        foreach ($financeChildItems as $financeChildItem) {
-            $this->assertNull($financeChildItem->getGroup());
-            $this->assertNotNull($financeChildItem->getIcon());
-            $this->assertStringContainsString('zz-sidebar-child-item', $financeChildItem->getExtraAttributes()['class']);
-
-            $encodedIcon = $financeChildItem->getExtraAttributes()['data-zz-sidebar-icon'];
-            $iconMarkup = base64_decode($encodedIcon, strict: true);
-            $iconDocument = new \DOMDocument;
-
-            $this->assertIsString($iconMarkup);
-            $this->assertTrue(@$iconDocument->loadXML($iconMarkup));
-            $this->assertSame('svg', $iconDocument->documentElement->localName);
-            $this->assertStringContainsString('zz-sidebar-child-icon', $iconDocument->documentElement->getAttribute('class'));
-        }
-
-        $productModuleLabels = collect(Inventory::getNavigationItems()[0]->getChildItems())
-            ->map(fn ($item): string => $item->getLabel())
-            ->all();
-
-        $this->assertSame(['Products', 'Categories', 'Stock Movement', 'Shared Stock Pools', 'Warehouses', 'Stock desk', 'Stock by warehouse', 'Transfer history'], $productModuleLabels);
-    }
-
     public function test_storefront_cluster_uses_concise_site_navigation_labels(): void
     {
         $this->assertSame('Site', Storefront::getNavigationLabel());
@@ -218,7 +171,6 @@ class AdminNavigationClustersTest extends TestCase
             '/admin/inventory' => 'filament.admin.inventory.resources.products.index',
             '/admin/accounts' => 'filament.admin.finance.resources.accounts.index',
             '/admin/reports' => 'filament.admin.reports.pages.reports',
-            '/admin/settings' => 'filament.admin.settings.resources.users.index',
         ];
 
         foreach ($routes as $clusterUrl => $firstPageRoute) {
@@ -332,7 +284,7 @@ class AdminNavigationClustersTest extends TestCase
         $this->assertDatabaseCount('vouchers', 0);
     }
 
-    public function test_cluster_page_renders_filament_collapsible_sidebar_items(): void
+    public function test_the_sidebar_lists_sections_and_stays_collapsible(): void
     {
         $admin = User::factory()->create([
             'role' => 'super_admin',
@@ -343,17 +295,9 @@ class AdminNavigationClustersTest extends TestCase
             ->withSession(['current_company_id' => $admin->defaultCompany()->getKey()])
             ->get('/admin/sales/customers')
             ->assertOk()
-            ->assertSee('zz-sidebar-menu-parent', escape: false)
-            ->assertSee('zz-sidebar-submenu-open', escape: false)
-            ->assertSee('data-zz-sidebar-menu="Sales"', escape: false)
-            ->assertSee('zz-sidebar-child-item', escape: false)
-            ->assertSee('data-zz-sidebar-icon=', escape: false)
             ->assertSee('fi-body-has-sidebar-collapsible-on-desktop', escape: false)
             ->assertSee('zzHoverExpansionReady', escape: false)
-            ->assertSee('__zzCategoryIconSearchReady', escape: false)
-            ->assertSee('Customers')
-            ->assertSee('Orders')
-            ->assertSee('Customer Payments');
+            ->assertSee('__zzCategoryIconSearchReady', escape: false);
 
         $document = new \DOMDocument;
         @$document->loadHTML($response->getContent());
@@ -366,11 +310,11 @@ class AdminNavigationClustersTest extends TestCase
 
         $sidebarHtml = $document->saveHTML($sidebarNavigation);
 
-        $this->assertStringContainsString('Dashboard', $sidebarHtml);
-        $this->assertStringContainsString('data-zz-sidebar-menu="Sales"', $sidebarHtml);
-        $this->assertStringContainsString('Customers', $sidebarHtml);
-        $this->assertStringContainsString('Orders', $sidebarHtml);
-        $this->assertStringContainsString('Customer Payments', $sidebarHtml);
+        $this->assertStringContainsString('Home', $sidebarHtml);
+        $this->assertStringContainsString('Sales', $sidebarHtml);
+        // The section's pages are tabs on the page, not sidebar rows.
+        $this->assertStringNotContainsString('Customer Payments', $sidebarHtml);
+        $this->assertStringNotContainsString('Quotations', $sidebarHtml);
         $this->assertTrue(Filament::getPanel('admin')->isSidebarCollapsibleOnDesktop());
         $this->assertFalse(Filament::getPanel('admin')->isSidebarFullyCollapsibleOnDesktop());
     }
@@ -383,18 +327,6 @@ class AdminNavigationClustersTest extends TestCase
         ]);
 
         $this->actingAs($salesStaff)->get('/admin/purchasing')->assertForbidden();
-    }
-
-    public function test_settings_cluster_opens_the_page_available_to_non_admin_users(): void
-    {
-        $salesStaff = User::factory()->create([
-            'role' => 'sales_staff',
-            'is_active' => true,
-        ]);
-
-        $this->actingAs($salesStaff)
-            ->get('/admin/settings')
-            ->assertRedirect(route('filament.admin.settings.pages.release-notes'));
     }
 
     public function test_legacy_cluster_links_preserve_deep_paths_and_query_strings(): void

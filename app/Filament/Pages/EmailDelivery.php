@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
-use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Concerns\ManagesCompanySite;
 use App\Models\StorefrontSetting;
 use App\Services\AuditLogService;
@@ -32,7 +31,6 @@ use Livewire\Attributes\Locked;
  */
 class EmailDelivery extends Page
 {
-    use InEmailsMenu;
     use ManagesCompanySite;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaperAirplane;

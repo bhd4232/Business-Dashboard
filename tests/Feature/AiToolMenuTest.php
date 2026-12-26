@@ -14,6 +14,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CompanyContext;
+use App\Support\Menu\AdminMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -146,7 +147,7 @@ class AiToolMenuTest extends TestCase
         $this->actingAs($admin);
         app(CompanyContext::class)->set($company);
 
-        $labels = collect(AiTools::getNavigationItems()[0]->getChildItems())
+        $labels = collect(AdminMenu::sectionItems(AdminMenu::section('marketing')))
             ->map(fn ($item): string => (string) $item->getLabel())
             ->all();
 
@@ -155,7 +156,7 @@ class AiToolMenuTest extends TestCase
         $this->assertContains('Video Generation', $labels);
 
         foreach (['Image Providers', 'Video Providers', 'Prompt Enhancer', 'Smart Scan', 'Expense Scan', 'Image Governance'] as $moved) {
-            $this->assertNotContains($moved, $labels, "{$moved} must not be listed in the AI Tools menu.");
+            $this->assertNotContains($moved, $labels, "{$moved} must not be listed under Marketing.");
         }
     }
 

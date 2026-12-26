@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
 use App\Filament\Concerns\HasGuardedNavigationBadge;
-use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ComposesEmail;
 use App\Filament\Pages\Concerns\ManagesEmailConversation;
 use App\Filament\Pages\Concerns\SchedulesEmail;
@@ -45,7 +44,6 @@ class EmailInbox extends Page
 {
     use ComposesEmail;
     use HasGuardedNavigationBadge;
-    use InEmailsMenu;
     use ManagesEmailConversation;
     use SchedulesEmail;
     use SnoozesEmail;

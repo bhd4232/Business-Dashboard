@@ -48,7 +48,7 @@
 
 ### ধাপ ২: মেইল অ্যাপ মোড
 
-- `AdminPanelProvider` এখন `; wv` দিয়ে ওয়েবভিউ চেনে। সেখানে `ZamZamMail` চিনলে নেভিগেশন থেকে Emails গ্রুপ (`InEmailsMenu`) ছাড়া সব বাদ যাবে (সাইডবার, টপবার)।
+- `AdminPanelProvider` এখন `; wv` দিয়ে ওয়েবভিউ চেনে। সেখানে `ZamZamMail` চিনলে নেভিগেশন থেকে ইমেইলের পেজগুলো (`MailApp::PAGES`, `MailApp::navigation()`) ছাড়া সব বাদ যাবে (সাইডবার, টপবার)।
 - একটা middleware ইমেইলের পেজ, তাদের Livewire রুট আর `email-attachments.download` ছাড়া বাকি `/admin/*` আটকাবে। খোলা থাকবে: লগইন, লগআউট, প্রোফাইল, `/admin/company/switch`, `/admin/notifications/open`, `/admin/push-devices`, `/admin/app-updates/sync`। এগুলো আটকালে পুশ রেজিস্ট্রেশন ও নোটিফিকেশন ট্যাপ কাজ করবে না।
 - `ResilientBridgeWebViewClient`-এ বদল লাগবে না: অন্য ডোমেইনের লিংক Capacitor নিজেই ব্রাউজারে খোলে, আর একই ডোমেইনের ERP পেজ সার্ভারের middleware আটকায়।
 - কাস্টমার প্যানেল (`email-inbox-customer.blade.php`) থেকে অ্যাকশন বাটন বাদ, ERP পেজের লিংকগুলো শুধু লেখা, ফ্ল্যাগ দিয়ে ফেরানো যাবে।

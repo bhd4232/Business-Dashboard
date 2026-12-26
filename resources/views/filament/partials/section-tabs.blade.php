@@ -1,0 +1,46 @@
+{{-- The tabs of a menu section (App\Support\Menu\AdminMenu::tabsFor()): Filament's own tabs, "More" for the rest. --}}
+<div class="zz-section-tabs" data-zz-section-tabs>
+    @foreach ([['items' => $tabs, 'overflow' => $more, 'level' => 'section'], ['items' => $pages, 'overflow' => $morePages, 'level' => 'page']] as $row)
+        @if ($row['items'] !== [] || $row['overflow'] !== [])
+            <x-filament::tabs :contained="false" data-zz-tab-level="{{ $row['level'] }}">
+                @foreach ($row['items'] as $tab)
+                    <x-filament::tabs.item
+                        tag="a"
+                        :href="$tab['url']"
+                        :active="$tab['active']"
+                        :badge="$tab['badge']"
+                        :badge-color="$tab['badgeColor'] ?? null"
+                    >
+                        {{ $tab['label'] }}
+                    </x-filament::tabs.item>
+                @endforeach
+
+                @if ($row['overflow'] !== [])
+                    @php $current = collect($row['overflow'])->firstWhere('active', true); @endphp
+
+                    <x-filament::dropdown placement="bottom-start" teleport>
+                        <x-slot name="trigger">
+                            <x-filament::tabs.item :active="$current !== null" icon="heroicon-o-chevron-down" icon-position="after">
+                                {{ $current['label'] ?? __('More') }}
+                            </x-filament::tabs.item>
+                        </x-slot>
+
+                        <x-filament::dropdown.list>
+                            @foreach ($row['overflow'] as $link)
+                                <x-filament::dropdown.list.item
+                                    tag="a"
+                                    :href="$link['url']"
+                                    :badge="$link['badge']"
+                                    :badge-color="$link['badgeColor'] ?? null"
+                                    :color="$link['active'] ? 'primary' : 'gray'"
+                                >
+                                    {{ $link['label'] }}
+                                </x-filament::dropdown.list.item>
+                            @endforeach
+                        </x-filament::dropdown.list>
+                    </x-filament::dropdown>
+                @endif
+            </x-filament::tabs>
+        @endif
+    @endforeach
+</div>

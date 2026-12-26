@@ -53,7 +53,7 @@
     @if (! $trackingOn && $totals['sent'] > 0)
         <x-filament::section>
             @if ($provider->isAmazonSes())
-                <p class="text-sm">{{ __('Delivery tracking is off, so "Delivered", "Bounced" and "Marked as spam" cannot be counted. Turn it on in CRM → Emails → Amazon SES.') }}</p>
+                <p class="text-sm">{{ __('Delivery tracking is off, so "Delivered", "Bounced" and "Marked as spam" cannot be counted. Turn it on in Settings → Email → Amazon SES.') }}</p>
             @else
                 <p class="text-sm">{{ __(':provider does not report back what became of an email, so every email it accepted stays "Sent"; "Delivered", "Bounced" and "Marked as spam" are not counted.', ['provider' => $name]) }}</p>
             @endif

@@ -30,6 +30,7 @@ use App\Models\StorefrontTeamMember;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CompanyContext;
+use App\Support\Menu\AdminMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
@@ -38,7 +39,7 @@ use Tests\TestCase;
 
 /**
  * The admin screens the Tasneem Knit website's admin moved into (Tasneem move, step 2a): Verified reviews, Management
- * team, Guest-post requests and Redirects under Site → Website content, the gallery fields of a project and the
+ * team, Guest-post requests and Redirects in the Website section of the menu, the gallery fields of a project and the
  * parent category. Settings managers open and change them; only a Super Admin deletes, and the Gate says the same.
  */
 class TasneemWebsiteAdminScreensTest extends TestCase
@@ -354,10 +355,10 @@ class TasneemWebsiteAdminScreensTest extends TestCase
     }
 
     #[DataProvider('screens')]
-    public function test_the_screens_sit_under_website_content_of_the_site_menu(string $resource, string $model): void
+    public function test_the_screens_are_in_the_website_section_of_the_menu(string $resource, string $model): void
     {
         $this->assertSame(Storefront::class, $resource::getCluster());
-        $this->assertSame(__('Website Content'), $resource::clusterSubmenu());
+        $this->assertSame('website', AdminMenu::locate($resource)[0]->key);
     }
 
     public function test_a_settings_manager_sees_no_delete_on_the_redirect_list(): void

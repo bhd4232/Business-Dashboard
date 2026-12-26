@@ -144,7 +144,7 @@ class ImageProviderSettings extends Page
                 ->minValue(0)
                 ->step('0.0001')
                 ->default(0)
-                ->infoTip(__('Optional. Used only to estimate spend on the AI Tools → Image Governance usage dashboard — not billed.')),
+                ->infoTip(__('Optional. Used only to estimate spend on the Marketing → AI images → Image Governance usage dashboard — not billed.')),
             TextInput::make('base_url')
                 ->label(fn (Get $get): string => $get('api_format') === 'custom' ? 'Base URL (required)' : 'Base URL (optional)')
                 ->url()

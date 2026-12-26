@@ -76,7 +76,7 @@ class ImsSettings extends Page
                             'office' => (string) $this->company()->imsUrl('office'),
                         ])),
                     ])
-                    ->infoTip(__('A Super Admin changes the domain in the ERP: Investments → Investor Portal Settings.')),
+                    ->infoTip(__('A Super Admin changes the domain in the ERP: Settings → Delivery, resellers, investors → IMS domain settings.')),
                 Section::make(__('Which news goes how'))
                     ->infoTip(__('Every piece of news is always shown in the investor portal. Choose which also go by SMS and by e-mail. E-mail reaches only investors who have an e-mail address.'))
                     ->schema($channelRows),

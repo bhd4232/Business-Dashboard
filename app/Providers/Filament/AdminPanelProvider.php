@@ -6,6 +6,7 @@ use App\Filament\Auth\AdminLogin;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Filament\Resources\Investors\Pages\ListInvestors;
+use App\Filament\Search\AdminSearchProvider;
 use App\Filament\Widgets\BusinessOverview;
 use App\Filament\Widgets\CustomerDueNotifications;
 use App\Filament\Widgets\CustomerRiskAlerts;
@@ -29,6 +30,7 @@ use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ProductSetupService;
 use App\Support\MailApp;
+use App\Support\Menu\AdminMenu;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -78,11 +80,15 @@ class AdminPanelProvider extends PanelProvider
                 '*/admin/reports/export/*',
                 '*/admin/reports/supplier/*',
             ])
-            // ZamZam Mail (staff email app): the sidebar lists the email pages
-            // only. Every other request keeps Filament's own navigation.
-            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => MailApp::isRequest()
+            // The short menu: one entry per section, its pages as tabs on top
+            // (App\Support\Menu\AdminMenu). ZamZam Mail (staff email app)
+            // lists the email pages only.
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => MailApp::isRequest()
                 ? MailApp::navigation($builder)
-                : true)
+                : AdminMenu::navigation($builder))
+            // Ctrl/⌘ K opens the search box, which also finds pages by name.
+            ->globalSearch(AdminSearchProvider::class)
+            ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->collapsedSidebarWidth('4.5rem')
@@ -557,6 +563,20 @@ class AdminPanelProvider extends PanelProvider
                     fn (): string => Filament::auth()->check()
                         ? Blade::render('<livewire:admin-bottom-navigation />')
                         : '',
+                    '',
+                )),
+            )
+            // The section's tabs under the page title. Inside ModuleGuard, so a
+            // failure here leaves the page itself working.
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn (array $scopes): HtmlString => new HtmlString(ModuleGuard::run(
+                    'admin.menu.tabs',
+                    function () use ($scopes): string {
+                        $tabs = MailApp::isRequest() ? null : AdminMenu::tabsFor($scopes);
+
+                        return $tabs ? view('filament.partials.section-tabs', $tabs)->render() : '';
+                    },
                     '',
                 )),
             )

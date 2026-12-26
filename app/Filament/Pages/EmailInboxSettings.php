@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
-use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ManagesEmailRules;
 use App\Jobs\ImportImapMailJob;
 use App\Models\Company;
@@ -46,7 +45,6 @@ use Livewire\Attributes\Url;
  */
 class EmailInboxSettings extends Page
 {
-    use InEmailsMenu;
     use ManagesEmailRules;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
@@ -169,7 +167,7 @@ class EmailInboxSettings extends Page
                 ->icon(Heroicon::OutlinedPlus)
                 ->color('gray')
                 ->modalHeading(__('Add mailbox'))
-                ->modalDescription(__('A mailbox is an email address this company reads in CRM → Email.'))
+                ->modalDescription(__('A mailbox is an email address this company reads in Inbox → Email.'))
                 ->modalSubmitActionLabel(__('Add mailbox'))
                 ->schema(fn (): array => [
                     TextInput::make('name')->label(__('Name'))->required()->maxLength(120)->placeholder(__('ZamZam Gadget')),
@@ -405,7 +403,7 @@ class EmailInboxSettings extends Page
         $error = app(StorefrontNotificationService::class)->sendTestEmail($site, $mailbox->address);
 
         if ($error === null) {
-            Notification::make()->title(__('Test mail sent to :address. It should appear in CRM → Email in a few seconds.', ['address' => $mailbox->address]))->success()->send();
+            Notification::make()->title(__('Test mail sent to :address. It should appear in Inbox → Email in a few seconds.', ['address' => $mailbox->address]))->success()->send();
         } else {
             Notification::make()->title(__('The test mail was not sent: :reason', ['reason' => $error]))->danger()->send();
         }

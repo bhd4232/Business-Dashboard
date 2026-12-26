@@ -96,7 +96,7 @@ class ProductsTable
                     ->placeholder('—')
                     ->toggleable()
                     ->state(fn (Product $record): ?string => self::poolCompaniesLabel($record))
-                    ->tooltip(__('Stock is shared with these companies (Inventory → Shared Stock Pools)')),
+                    ->tooltip(__('Stock is shared with these companies (Products & stock → More → Shared Stock Pools)')),
 
                 TextColumn::make('status')
                     ->label(__('Status'))

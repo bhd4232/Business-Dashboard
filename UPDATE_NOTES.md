@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-12-26 — The ERP menu rebuilt: sections, tabs, a Settings page, page search
+
+Owner request: the app shows too many options; make it clean like enterprise apps. The owner saw a clickable mockup first, then asked to start the menu code.
+
+What changed:
+- `app/Support/Menu/AdminMenu.php` is now the one place that says what the menu shows. Sidebar: 13 sections without sub-menus. A section's pages are tabs under the page title (second row for a tab with several pages; rarely used ones under **More**). **Settings** is one page of cards. No page, URL or permission changed.
+- Phone bottom bar: Home, Inbox, Sales, Menu, "+". The Menu sheet shows the sections as tiles.
+- The top-bar and phone search also find pages; Ctrl+K / ⌘K opens the top-bar search.
+- Fixed on the way: the closed phone search sheet was counted as an open popup, so the panel ignored every keyboard shortcut.
+- The chat inbox and the mail page leave room for the tabs; on a phone the full-screen mail hides them.
+- 30 help texts and messages that named an old menu path now name the new one (both languages).
+- Not done in this step: the pages themselves are unchanged (dashboard, forms, lists); no pages were merged.
+- Differs from the mockup: the sidebar still rests icon-only and opens on hover, as before.
+
+Important files: `app/Support/Menu/`, `app/Filament/Search/AdminSearchProvider.php`, `app/Filament/Clusters/{NavigationCluster,Settings}.php`, `app/Livewire/AdminBottomNavigation.php`, `app/Providers/Filament/AdminPanelProvider.php`, `resources/views/filament/partials/{section-tabs,sidebar-navigation,admin-bottom-navigation}.blade.php`, `resources/views/filament/clusters/settings.blade.php`, `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminMenuTest.php`. No migration.
+
+Verification: screens checked in a browser at 1366 and 360 pixels in English and Bangla on a throwaway database; the menu and related tests passed (365, including translations and the tooltip guard); `npm run build` passes. The full `php artisan test` was still running when this was committed; its result is added in a follow-up commit.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main` (waits for the owner's approval).
+
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 
 Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.

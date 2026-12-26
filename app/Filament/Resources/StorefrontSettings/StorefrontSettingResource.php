@@ -969,7 +969,7 @@ class StorefrontSettingResource extends Resource
                         ->hintAction(static::selectFromMediaHubAction())
                         ->downloadable()
                         ->openable(),
-                    InfoTip::note(__('Homepage banners are managed in Storefront → Hero Slides (images, product links, scheduling, and mobile variants all live there).')),
+                    InfoTip::note(__('Homepage banners are managed in Website → Pages & banners → Hero Slides (images, product links, scheduling, and mobile variants all live there).')),
                     FileUpload::make('favicon')
                         ->label(__('Favicon'))
                         ->infoTip(__('Small square icon shown in the browser tab. Recommended: 64x64px or larger square PNG/ICO/SVG. If empty, the browser default is used.'))
@@ -994,7 +994,7 @@ class StorefrontSettingResource extends Resource
                 ->columnSpanFull()
                 ->infoTip(__('Controls shown on the one-page storefront checkout.'))
                 ->schema([
-                    InfoTip::note(__('The main checkout page\'s payment methods (Cash on Delivery, bKash, Nagad, and any other manual or online channel) are managed in Storefront → Payment Methods — add, reorder, enable/disable, or edit instructions for each one there. The fields below are still used only by the single-product Offer checkout pages.')),
+                    InfoTip::note(__('The main checkout page\'s payment methods (Cash on Delivery, bKash, Nagad, and any other manual or online channel) are managed in Website → More → Payment Methods — add, reorder, enable/disable, or edit instructions for each one there. The fields below are still used only by the single-product Offer checkout pages.')),
                     Toggle::make('cod_enabled')
                         ->label(__('Offer pages: enable Cash on Delivery'))
                         ->default(true),

@@ -187,7 +187,7 @@ class NextjsFooterStarterTest extends TestCase
                 Notification::make()
                     ->success()
                     ->title(__('Starter footer loaded'))
-                    ->body(__('Check the sections, then press Save changes. Not added, because no published page has that name: :links. Create the pages under Site → Pages, then add them to the footer.', [
+                    ->body(__('Check the sections, then press Save changes. Not added, because no published page has that name: :links. Create the pages under Website → Pages & banners → Pages, then add them to the footer.', [
                         'links' => 'Contact Us, Delivery Information, Return, Refund & Exchange, Terms and Conditions, Privacy Policy',
                     ])),
             );

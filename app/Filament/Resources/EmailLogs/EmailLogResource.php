@@ -177,7 +177,7 @@ class EmailLogResource extends Resource
      */
     public static function logNotice(): ?string
     {
-        return __('Sent means the mail server accepted the message, not that the inbox received it. With tracking switched on (CRM → Emails → Amazon SES) a message later turns into Delivered, Bounced or Marked as spam; until then bounces and spam-folder delivery are not tracked.');
+        return __('Sent means the mail server accepted the message, not that the inbox received it. With tracking switched on (Settings → Email → Amazon SES) a message later turns into Delivered, Bounced or Marked as spam; until then bounces and spam-folder delivery are not tracked.');
     }
 
     /** The reason in words, with the mail server's own answer when there is one. */

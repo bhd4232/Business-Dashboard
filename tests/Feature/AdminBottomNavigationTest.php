@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Inbox;
+use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -100,7 +102,7 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertStringNotContainsString('data-admin-bottom-nav', $html);
     }
 
-    public function test_tabs_link_to_dashboard_orders_products_and_more_in_the_right_order(): void
+    public function test_tabs_link_to_home_inbox_sales_and_menu_in_the_right_order(): void
     {
         $this->superAdmin();
 
@@ -108,8 +110,8 @@ class AdminBottomNavigationTest extends TestCase
 
         $links = [
             'dashboard' => Dashboard::getUrl(panel: 'admin'),
+            'inbox' => Inbox::getUrl(panel: 'admin'),
             'orders' => OrderResource::getUrl('index', panel: 'admin'),
-            'products' => ProductResource::getUrl('index', panel: 'admin'),
         ];
 
         foreach ($links as $key => $url) {
@@ -124,15 +126,15 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertMatchesRegularExpression('/<button[^>]*data-bottom-nav="quick-create"/s', $html);
 
         // The company sits at the left edge; then the four fixed destinations,
-        // then quick create at the right edge. More is the fourth destination.
+        // then quick create at the right edge. Menu is the fourth destination.
         $positions = array_map(
             fn (string $key): int|false => strpos($html, 'data-bottom-nav="'.$key.'"'),
-            ['company', 'dashboard', 'orders', 'products', 'more', 'quick-create'],
+            ['company', 'dashboard', 'inbox', 'orders', 'more', 'quick-create'],
         );
         $this->assertNotContains(false, $positions, 'Every destination should be drawn.');
         $sorted = $positions;
         sort($sorted);
-        $this->assertSame($sorted, $positions, 'The dock should run company, dashboard, orders, products, More, quick-create.');
+        $this->assertSame($sorted, $positions, 'The dock should run company, home, inbox, sales, menu, quick-create.');
     }
 
     public function test_the_tab_of_the_current_page_is_highlighted(): void
@@ -143,11 +145,12 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertMatchesRegularExpression('/aria-current="page"[^>]*data-bottom-nav="dashboard"/s', $dashboard);
         $this->assertDoesNotMatchRegularExpression('/aria-current="page"[^>]*data-bottom-nav="orders"/s', $dashboard);
 
-        $orders = $this->get(OrderResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/aria-current="page"[^>]*data-bottom-nav="orders"/s', $orders);
-        $this->assertDoesNotMatchRegularExpression('/aria-current="page"[^>]*data-bottom-nav="dashboard"/s', $orders);
+        // Every page of the Sales section marks Sales, not only the orders.
+        $customers = $this->get(CustomerResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/aria-current="page"[^>]*data-bottom-nav="orders"/s', $customers);
+        $this->assertDoesNotMatchRegularExpression('/aria-current="page"[^>]*data-bottom-nav="dashboard"/s', $customers);
 
-        // A page outside the four destinations makes More the current tab.
+        // A page outside the four destinations makes Menu the current tab.
         $documentation = $this->get('/admin/documentation')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/class="[^"]*is-active[^"]*"[^>]*data-bottom-nav="more"/s', $documentation);
     }
@@ -260,19 +263,21 @@ class AdminBottomNavigationTest extends TestCase
         }
     }
 
-    public function test_more_sheet_contains_the_navigation_groups_and_pages(): void
+    public function test_more_sheet_contains_the_menu_sections_and_their_pages(): void
     {
         $this->superAdmin();
 
         $html = $this->get('/admin')->assertOk()->getContent();
 
-        foreach (['Sales', 'Inventory', 'Finance', 'Settings'] as $group) {
-            $this->assertStringContainsString('data-more-group=', $html);
-            $this->assertStringContainsString($group, $html);
+        foreach (['sales', 'products', 'purchasing', 'accounts', 'settings'] as $section) {
+            $this->assertMatchesRegularExpression('/data-more-group="'.$section.'"/', $html);
         }
 
-        $this->assertStringContainsString('data-more-group=', $html);
         $this->assertStringContainsString('zz-more-sheet', $html);
+        $this->assertStringContainsString('zz-more-grid', $html);
+        // Pages inside a section, and the flat list the sheet's search box shows.
+        $this->assertStringContainsString('href="'.ProductResource::getUrl('index', panel: 'admin').'"', $html);
+        $this->assertStringContainsString('data-search="transfer history products &amp; stock"', $html);
     }
 
     public function test_app_errors_are_pinned_in_the_profile_menu_and_highlight_the_avatar(): void

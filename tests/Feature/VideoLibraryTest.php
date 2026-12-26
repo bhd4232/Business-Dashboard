@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Clusters\AiTools;
 use App\Filament\Pages\VideoGeneration;
 use App\Filament\Pages\VideoLibrary;
 use App\Jobs\SaveVideoToDriveJob;
@@ -13,6 +12,7 @@ use App\Services\BackupSettingsService;
 use App\Services\CompanyContext;
 use App\Services\VideoGeneration\VideoDriveExporter;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Support\Menu\AdminMenu;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -93,16 +93,15 @@ class VideoLibraryTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_library_is_listed_in_the_ai_tools_menu(): void
+    public function test_library_is_listed_with_the_ai_videos_of_the_menu(): void
     {
         $company = $this->company();
         $this->actingAs($this->user($company, 'super_admin'));
 
-        $labels = collect(AiTools::getNavigationItems()[0]->getChildItems())
-            ->map(fn ($item): string => (string) $item->getLabel())
-            ->all();
+        [, $tab] = AdminMenu::locate(VideoLibrary::class);
 
-        $this->assertContains('Video Library', $labels);
+        $this->assertSame('AI videos', $tab->label);
+        $this->assertArrayHasKey(VideoLibrary::class, AdminMenu::tabItems($tab));
     }
 
     public function test_it_lists_only_the_current_companys_videos_and_filters_favourites(): void

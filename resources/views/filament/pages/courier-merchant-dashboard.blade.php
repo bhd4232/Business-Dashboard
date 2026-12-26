@@ -9,7 +9,7 @@
                 <p class="text-sm">
                     {{ __('No courier providers configured for this company yet. Add one on') }}
                     <a href="{{ \App\Filament\Resources\CourierProviders\CourierProviderResource::getUrl() }}" class="underline font-medium">
-                        {{ __('Courier → Providers') }}
+                        {{ __('Settings → Delivery, resellers, investors → Providers') }}
                     </a>
                     {{ __('to enable balance, consignment, return, and payment data here.') }}
                 </p>
