@@ -285,17 +285,19 @@ class CompanyResource extends Resource
                     ->placeholder('-')
                     ->toggleable(),
                 IconColumn::make('domain_verified')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Domain Verified'))
                     ->boolean()
-                    ->sortable()
-                    ->toggleable(),
+                    ->sortable(),
                 TextColumn::make('invoice_prefix')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->searchable(),
                 ColorColumn::make('dashboard_color')
-                    ->label(__('Color'))
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label(__('Color')),
                 TextColumn::make('currency')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge(),
                 TextColumn::make('timezone')
                     ->toggleable(isToggledHiddenByDefault: true),

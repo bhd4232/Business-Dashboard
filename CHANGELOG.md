@@ -10,6 +10,7 @@
 - The home cards, their pop-up lists, the courier and risk cards are now in Bangla too.
 - **The product form is four tabs (approved mockup, 2026-12-26):** Basic Information, Photos and variations, Website, Other. Everything a new product needs is on the first tab; a mistake on another tab opens that tab by itself. No field was removed. On a phone the tabs wrap so all four are in view.
 - **A list page shows one main button (approved mockup, 2026-12-26):** the "New" button stays; import, export, sample file, Trash and the rest are under the "⋯" button beside it. Reports keeps PDF, with Excel, Print and CSV under "⋯". Nothing was removed; on a phone the page menu is as before.
+- **Long lists open with fewer columns (approved mockup, 2026-12-26):** Products shows photo, name, SKU, sale price, stock and status; Companies, the customer blacklist and risk lists, and the storefront checkout, payment, Meta event and incomplete-checkout lists are cut down the same way. Nothing is removed: the column button turns any of them on again until you sign out, and search still looks in them. "Shared with" stays open for a company that shares stock.
 - **Integrations is one card per service (approved mockup, 2026-12-26):** AI, WooCommerce, Website API, Payment Gateway, SMS Gateway, Email and Meta Pixel & CAPI, each marked On or Off; Settings on a card opens that service alone, with "All services" to go back. No field was removed. Links that mean one service (email, SMS, Meta, the AI setup steps) open it directly.
 - **The open menu entry stands out (owner request 2026-12-26):** a light fill, a ring and a soft shadow in the company's colour, in the sidebar, the tabs under a page title, the phone bar and its Menu sheet.
 - **Phone bottom bar:** Home, Inbox, Sales and Menu (Products moved into Menu). Menu shows the parts as a grid of tiles; typing in it lists matching pages.
@@ -21,6 +22,7 @@
 ### Fixed
 
 - Saving a product with the Cost Price left empty no longer fails with a server error; it is saved as 0.
+- The product list's "Low stock" and shared-stock words are in Bangla.
 - **Record names are in Bangla on a Bangla screen (owner request 2026-12-26):** buttons, page titles, tabs and empty tables no longer read half-English ("নতুন product", "Cost Items"). English reads as before.
 - **Keyboard shortcuts work again in the admin panel** (for example Ctrl+S to save): the closed phone search sheet was taken for an open popup, so every shortcut was ignored.
 

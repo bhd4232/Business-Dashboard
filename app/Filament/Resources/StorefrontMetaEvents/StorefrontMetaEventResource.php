@@ -48,7 +48,7 @@ class StorefrontMetaEventResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label(__('Created'))->dateTime()->sortable(),
                 TextColumn::make('event_name')->label(__('Event'))->badge()->searchable(),
-                TextColumn::make('pixel_id')->label(__('Pixel / Dataset'))->copyable()->toggleable(),
+                TextColumn::make('pixel_id')->toggleable(isToggledHiddenByDefault: true)->label(__('Pixel / Dataset'))->copyable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -57,11 +57,11 @@ class StorefrontMetaEventResource extends Resource
                         default => 'warning',
                     }),
                 TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
-                TextColumn::make('event_id')->label(__('Deduplication ID'))->copyable()->searchable()->toggleable(),
-                TextColumn::make('payload_summary.value')->label(__('Value'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-                TextColumn::make('payload_summary.workflow_stage')->label(__('Workflow Stage'))->badge()->placeholder('-')->toggleable(),
-                TextColumn::make('attempts')->numeric()->sortable(),
-                TextColumn::make('sent_at')->dateTime()->placeholder('-')->sortable(),
+                TextColumn::make('event_id')->toggleable(isToggledHiddenByDefault: true)->label(__('Deduplication ID'))->copyable()->searchable(),
+                TextColumn::make('payload_summary.value')->toggleable(isToggledHiddenByDefault: true)->label(__('Value'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
+                TextColumn::make('payload_summary.workflow_stage')->toggleable(isToggledHiddenByDefault: true)->label(__('Workflow Stage'))->badge()->placeholder('-'),
+                TextColumn::make('attempts')->toggleable(isToggledHiddenByDefault: true)->numeric()->sortable(),
+                TextColumn::make('sent_at')->toggleable(isToggledHiddenByDefault: true)->dateTime()->placeholder('-')->sortable(),
                 TextColumn::make('error')->limit(80)->wrap()->placeholder('-')->toggleable(),
             ])
             ->filters([

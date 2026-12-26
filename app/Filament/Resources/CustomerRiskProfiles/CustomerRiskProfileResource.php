@@ -42,13 +42,13 @@ class CustomerRiskProfileResource extends Resource
         return $table->defaultSort('risk_score')->columns([
             TextColumn::make('customer.name')->label(__('Customer'))->searchable(),
             TextColumn::make('phone')->searchable(),
-            TextColumn::make('risk_score')->label(__('Score'))->sortable(),
+            TextColumn::make('risk_score')->toggleable(isToggledHiddenByDefault: true)->label(__('Score'))->sortable(),
             TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state),
             TextColumn::make('total_courier_orders')->label(__('Courier Orders'))->sortable(),
             TextColumn::make('success_ratio')->suffix('%')->sortable(),
-            TextColumn::make('return_ratio')->suffix('%')->sortable(),
-            TextColumn::make('cancel_ratio')->suffix('%')->sortable(),
-            TextColumn::make('evaluated_at')->dateTime()->sortable(),
+            TextColumn::make('return_ratio')->toggleable(isToggledHiddenByDefault: true)->suffix('%')->sortable(),
+            TextColumn::make('cancel_ratio')->toggleable(isToggledHiddenByDefault: true)->suffix('%')->sortable(),
+            TextColumn::make('evaluated_at')->toggleable(isToggledHiddenByDefault: true)->dateTime()->sortable(),
         ])->filters([SelectFilter::make('risk_level')->options(Lang::map(CustomerRiskProfile::LEVELS))]);
     }
 

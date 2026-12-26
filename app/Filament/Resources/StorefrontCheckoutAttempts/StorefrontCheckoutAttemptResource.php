@@ -43,8 +43,8 @@ class StorefrontCheckoutAttemptResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label(__('Attempted'))->dateTime()->sortable(),
                 TextColumn::make('phone_mask')->label(__('Phone'))->placeholder('-')->searchable(),
-                TextColumn::make('email_mask')->label(__('Email'))->placeholder('-')->toggleable(),
-                TextColumn::make('ip_mask')->label(__('IP'))->placeholder('-')->toggleable(),
+                TextColumn::make('email_mask')->toggleable(isToggledHiddenByDefault: true)->label(__('Email'))->placeholder('-'),
+                TextColumn::make('ip_mask')->toggleable(isToggledHiddenByDefault: true)->label(__('IP'))->placeholder('-'),
                 TextColumn::make('outcome')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -59,25 +59,25 @@ class StorefrontCheckoutAttemptResource extends Resource
                     ->formatStateUsing(fn ($state): string => is_array($state) ? collect($state)->keys()->implode(', ') : '-')
                     ->wrap(),
                 TextColumn::make('courier_success_ratio')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Courier success'))
                     ->suffix('%')
                     ->placeholder('-')
-                    ->sortable()
-                    ->toggleable(),
+                    ->sortable(),
                 TextColumn::make('required_advance')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Required advance'))
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->sortable()
-                    ->toggleable(),
+                    ->sortable(),
                 TextColumn::make('advance_reasons')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Advance reasons'))
                     ->formatStateUsing(fn ($state): string => is_array($state) ? collect($state)->keys()->implode(', ') : '-')
-                    ->wrap()
-                    ->toggleable(),
+                    ->wrap(),
                 TextColumn::make('cart_total')->label(__('Cart total'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('payment_method')->label(__('Payment'))->badge()->placeholder('-')->toggleable(),
+                TextColumn::make('payment_method')->toggleable(isToggledHiddenByDefault: true)->label(__('Payment'))->badge()->placeholder('-'),
                 TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
-                TextColumn::make('policy_mode')->label(__('Mode'))->badge()->toggleable(),
+                TextColumn::make('policy_mode')->toggleable(isToggledHiddenByDefault: true)->label(__('Mode'))->badge(),
             ])
             ->filters([
                 SelectFilter::make('outcome')->options([

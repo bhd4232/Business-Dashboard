@@ -49,8 +49,8 @@ class CustomerRiskReviewResource extends Resource
             ->columns([
                 TextColumn::make('order.order_number')->label(__('Order'))->searchable()->sortable(),
                 TextColumn::make('customer.name')->label(__('Customer'))->searchable()->placeholder('-'),
-                TextColumn::make('approval_type')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskReview::TYPES)[$state] ?? $state),
-                TextColumn::make('risk_score')->label(__('Score'))->sortable(),
+                TextColumn::make('approval_type')->toggleable(isToggledHiddenByDefault: true)->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskReview::TYPES)[$state] ?? $state),
+                TextColumn::make('risk_score')->toggleable(isToggledHiddenByDefault: true)->label(__('Score'))->sortable(),
                 TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
                         CustomerRiskProfile::LEVEL_LOW => 'success',
@@ -63,9 +63,9 @@ class CustomerRiskReviewResource extends Resource
                         CustomerRiskReview::STATUS_REJECTED => 'danger',
                         default => 'warning',
                     }),
-                TextColumn::make('reason')->limit(60)->placeholder('-'),
-                TextColumn::make('reviewer.name')->label(__('Reviewed By'))->placeholder('-'),
-                TextColumn::make('reviewed_at')->dateTime()->sortable()->placeholder('-'),
+                TextColumn::make('reason')->toggleable(isToggledHiddenByDefault: true)->limit(60)->placeholder('-'),
+                TextColumn::make('reviewer.name')->toggleable(isToggledHiddenByDefault: true)->label(__('Reviewed By'))->placeholder('-'),
+                TextColumn::make('reviewed_at')->toggleable(isToggledHiddenByDefault: true)->dateTime()->sortable()->placeholder('-'),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([

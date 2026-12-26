@@ -62,14 +62,15 @@ class ProductsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('category.name')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Category'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('brand')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Brand'))
-                    ->searchable()
-                    ->toggleable(),
+                    ->searchable(),
 
                 TextColumn::make('sale_price')
                     ->label(__('Sale Price'))
@@ -86,15 +87,16 @@ class ProductsTable
                     ->label(__('Stock'))
                     ->badge()
                     ->color(fn (Product $record): string => $record->isLowStock() ? 'danger' : 'success')
-                    ->description(fn (Product $record): ?string => $record->isLowStock() ? 'Low stock' : null),
+                    ->description(fn (Product $record): ?string => $record->isLowStock() ? __('Low stock') : null),
 
                 TextColumn::make('stock_pool')
+                    // Open only for a company that really shares stock; otherwise the column is empty on every row.
+                    ->toggleable(isToggledHiddenByDefault: fn (): bool => ! Product::query()->whereNotNull('stock_pool_id')->exists())
                     ->label(__('Shared with'))
                     ->badge()
                     ->color('info')
                     ->icon('heroicon-o-squares-2x2')
                     ->placeholder('—')
-                    ->toggleable()
                     ->state(fn (Product $record): ?string => self::poolCompaniesLabel($record))
                     ->tooltip(__('Stock is shared with these companies (Products & stock → More → Shared Stock Pools)')),
 
@@ -105,9 +107,9 @@ class ProductsTable
                     ->color(fn (?string $state): string => $state === Product::STATUS_COMING_SOON ? 'warning' : 'success'),
 
                 TextColumn::make('reorder_level')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Reorder'))
-                    ->badge()
-                    ->toggleable(),
+                    ->badge(),
 
                 TextColumn::make('unit')
                     ->label(__('Unit'))
@@ -119,6 +121,7 @@ class ProductsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 IconColumn::make('is_active')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Active'))
                     ->boolean(),
 
@@ -267,7 +270,7 @@ class ProductsTable
     protected static function poolCompaniesLabel(Product $record): ?string
     {
         if (! $record->stock_pool_id || ! $record->relationLoaded('stockPool') || ! $record->stockPool) {
-            return $record->stock_pool_id ? 'Pooled' : null;
+            return $record->stock_pool_id ? __('Pooled') : null;
         }
 
         $others = $record->stockPool->products
@@ -278,8 +281,8 @@ class ProductsTable
             ->sort()
             ->implode(', ');
 
-        $prefix = $record->isPoolSource() ? 'Source · ' : '';
+        $prefix = $record->isPoolSource() ? __('Source').' · ' : '';
 
-        return $others !== '' ? $prefix.$others : ($record->isPoolSource() ? 'Pool source' : 'Pooled');
+        return $others !== '' ? $prefix.$others : ($record->isPoolSource() ? __('Pool source') : __('Pooled'));
     }
 }

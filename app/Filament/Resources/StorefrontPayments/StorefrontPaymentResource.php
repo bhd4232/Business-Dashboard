@@ -63,10 +63,12 @@ class StorefrontPaymentResource extends Resource
                     ->state(fn (StorefrontPayment $record): ?string => static::customerLine($record))
                     ->placeholder('-'),
                 TextColumn::make('store_details')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Store'))
                     ->state(fn (StorefrontPayment $record): ?string => static::storeLine($record))
                     ->placeholder(__('Main store')),
                 TextColumn::make('purpose')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
                         StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE => 'Checkout advance',
@@ -76,6 +78,7 @@ class StorefrontPaymentResource extends Resource
                         default => 'Order payment',
                     }),
                 TextColumn::make('gateway')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->formatStateUsing(function (string $state, StorefrontPayment $record): string {
                         // 'manual_bkash'/'manual_nagad' are legacy literal
@@ -98,8 +101,10 @@ class StorefrontPaymentResource extends Resource
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
                 TextColumn::make('payment_method')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Method / sender')),
                 TextColumn::make('transaction_id')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Transaction ID'))
                     ->searchable(),
                 TextColumn::make('status')

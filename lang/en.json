@@ -12007,5 +12007,7 @@
     "Shipment & Container Tracking": "Shipment & Container Tracking",
     "Store Orders": "Store Orders",
     "Store Products": "Store Products",
-    "Incomplete checkouts": "Incomplete checkouts"
+    "Incomplete checkouts": "Incomplete checkouts",
+    "Pooled": "Pooled",
+    "Pool source": "Pool source"
 }

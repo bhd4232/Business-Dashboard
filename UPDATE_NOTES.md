@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-26 — Fewer columns on the long lists
+
+The last part of the mockup: the product list still showed eleven or more columns.
+
+- Nine lists open with about six columns; the rest are behind the column button (hidden by default, not removed). A column turned on stays on until sign-out.
+- "Shared with" on Products is open only when the company has pooled stock, so `BulkLinkStockPoolsTest` holds unchanged.
+- "Low stock", "Pooled", "Pool source" and "Source" are translated on the product list.
+
+Important files: `ProductsTable.php`, the company, blacklist, risk and storefront log resources under `app/Filament/Resources`, `tests/Feature/ListColumnsTest.php`.
+
+Needs Bangla review: ভাগাভাগি করা (Pooled), ভাগাভাগির মূল প্রোডাক্ট (Pool source).
+
+Verification: related tests pass; the product, company, payment, blacklist and risk profile lists looked at in Bangla in a browser at 1366 pixels, and products at 360 pixels. The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — Record names in Bangla
 
 Filament builds "New …", "Create …" and "No … found" from the records' name, and 34 lists and most inner tabs had only the English model name.
@@ -13,7 +29,7 @@ Important files: `app/Providers/AppServiceProvider.php`, the resources and relat
 
 Needs Bangla review (my wording, please correct anything that reads oddly): the new record names, e.g. লেনদেন, জামানতের কাগজ, টাকা তোলার নোটিশ, কথোপকথনের মোড বদল.
 
-Verification: new and language tests pass; product, supplier and user lists, the product form and its tabs looked at in Bangla in a browser. The full test suite was still running when this was committed.
+Verification: new and language tests pass; product, supplier and user lists, the product form and its tabs looked at in Bangla in a browser. The full test suite then passed on that commit (6488, 2 skipped).
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

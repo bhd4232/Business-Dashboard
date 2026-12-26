@@ -65,12 +65,12 @@ class CustomerBlacklistResource extends Resource
         return $table->columns([
             TextColumn::make('company.name')->label(__('Scope'))->placeholder(__('All Companies')),
             TextColumn::make('phone')->searchable()->placeholder('-'),
-            TextColumn::make('email')->searchable()->placeholder('-')->toggleable(),
-            TextColumn::make('ip_address')->label(__('IP address'))->searchable()->placeholder('-')->toggleable(),
-            TextColumn::make('address')->limit(40)->placeholder('-'),
+            TextColumn::make('email')->toggleable(isToggledHiddenByDefault: true)->searchable()->placeholder('-'),
+            TextColumn::make('ip_address')->toggleable(isToggledHiddenByDefault: true)->label(__('IP address'))->searchable()->placeholder('-'),
+            TextColumn::make('address')->toggleable(isToggledHiddenByDefault: true)->limit(40)->placeholder('-'),
             TextColumn::make('reason')->limit(50),
             IconColumn::make('is_active')->boolean(),
-            TextColumn::make('creator.name')->label(__('Added By'))->placeholder(__('System')),
+            TextColumn::make('creator.name')->toggleable(isToggledHiddenByDefault: true)->label(__('Added By'))->placeholder(__('System')),
             TextColumn::make('created_at')->dateTime()->sortable(),
         ])->recordActions([EditAction::make()]);
     }

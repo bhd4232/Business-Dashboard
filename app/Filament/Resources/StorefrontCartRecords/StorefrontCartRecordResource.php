@@ -65,9 +65,9 @@ class StorefrontCartRecordResource extends Resource
                     ->state(fn (StorefrontCartRecord $record): int => $record->itemCount())
                     ->numeric(),
                 TextColumn::make('subtotal')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('reminder_count')->label(__('Reminders'))->numeric()->toggleable(),
-                TextColumn::make('recoveredOrder.order_number')->label(__('Order'))->placeholder('-')->searchable(),
-                TextColumn::make('recovered_at')->label(__('Recovered'))->dateTime()->placeholder('-')->sortable()->toggleable(),
+                TextColumn::make('reminder_count')->toggleable(isToggledHiddenByDefault: true)->label(__('Reminders'))->numeric(),
+                TextColumn::make('recoveredOrder.order_number')->toggleable(isToggledHiddenByDefault: true)->label(__('Order'))->placeholder('-')->searchable(),
+                TextColumn::make('recovered_at')->toggleable(isToggledHiddenByDefault: true)->label(__('Recovered'))->dateTime()->placeholder('-')->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')->options(Lang::map(StorefrontCartRecord::STATUSES)),

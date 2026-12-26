@@ -12007,5 +12007,7 @@
     "Shipment & Container Tracking": "শিপমেন্ট ও কনটেইনার ট্র্যাকিং",
     "Store Orders": "স্টোরের অর্ডার",
     "Store Products": "স্টোরের প্রোডাক্ট",
-    "Incomplete checkouts": "অসম্পূর্ণ চেকআউট"
+    "Incomplete checkouts": "অসম্পূর্ণ চেকআউট",
+    "Pooled": "ভাগাভাগি করা",
+    "Pool source": "ভাগাভাগির মূল প্রোডাক্ট"
 }
