@@ -11,8 +11,8 @@ Owner: the LC or TT copy is not always needed, so there must be a way past it; i
 
 **Important files:** `ViewPurchase`, `ImportJourneyActions`, `OfficeInventoryController`, both lang files, and in `ims-app/shared` the `Api`, `Repository`, `ImsApp`, `WarehouseScreens`, `InventoryScreens`, `ManagerImportScreens` files and both `strings.xml`.
 
-Verification: the purchase page, the three app APIs, translation and ⓘ tests (150 passed); the web pop-up tried in a browser in Bangla with sample data. The app code is compiled by the GitHub build; not tried on a phone. The full suite was not run again for this change.
-Commit status: on `claude/wonderful-planck-li886q`, not on `main`.
+Verification: the purchase page, the three app APIs, translation and ⓘ tests (150 passed); the web pop-up tried in a browser in Bangla with sample data. The GitHub app build passed (b6ce0571); not tried on a phone. The full suite is run on the tree with `main` v2.188.0 merged before it goes there.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-26 — The app button to correct a step's date
 
@@ -25,7 +25,7 @@ Owner: give the button in the app as well.
 **Important files:** `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/Api.kt,data/Repository.kt,ImsApp.kt,ui/pages/WarehouseScreens.kt,ui/pages/InventoryScreens.kt,ui/manager/ManagerImportScreens.kt}`, both `strings.xml`.
 
 Verification: the server side is covered by the app API tests; the app code is compiled and tested by the GitHub build "Android (IMS App)" (there is no Android SDK in this session). Not tried on a phone.
-Commit status: on `claude/wonderful-planck-li886q`; the GitHub app build passed (cbeb384) and the full suite on the web code passed (6491, 2 skipped). The owner approved merging to `main` once both passed; `main` had moved, so it was merged in first and the suite run again on the merged tree.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval. The GitHub app build passed (cbeb384); the full suite passed with `main` v2.187.0 merged in (6520, 2 skipped).
 
 ## 2026-12-26 — `main` merged into the WhatsApp QR reply branch, and the branch put on `main`
 
