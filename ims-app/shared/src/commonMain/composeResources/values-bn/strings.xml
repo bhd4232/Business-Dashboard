@@ -2355,7 +2355,7 @@
     <string name="invite_for">যার জন্য: %1$s</string>
     <!-- CEO Accounts Center (owner 2026-12-26, docs/mobile-app/ACCOUNTS-PLAN.md) -->
     <string name="acc_title">হিসাব</string>
-    <string name="acc_home_sub">সব ব্যাংক, নগদ ও বিকাশ অ্যাকাউন্টে টাকা</string>
+    <string name="acc_home_sub">সব অ্যাকাউন্টে মোট টাকা</string>
     <string name="acc_home_in">আজ এসেছে %1$s</string>
     <string name="acc_home_out">আজ গেছে %1$s</string>
     <string name="acc_in">টাকা এসেছে</string>

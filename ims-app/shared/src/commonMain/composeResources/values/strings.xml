@@ -2355,7 +2355,7 @@
     <string name="invite_for">For: %1$s</string>
     <!-- CEO Accounts Center (owner 2026-12-26, docs/mobile-app/ACCOUNTS-PLAN.md) -->
     <string name="acc_title">Accounts</string>
-    <string name="acc_home_sub">Money in every bank, cash and bKash account</string>
+    <string name="acc_home_sub">Money in all accounts</string>
     <string name="acc_home_in">In today %1$s</string>
     <string name="acc_home_out">Out today %1$s</string>
     <string name="acc_in">Money in</string>
