@@ -134,14 +134,18 @@ class AiSetupChecklist extends Page
                     'hint' => $hint,
                     'done' => $step['done'],
                     'detail' => $step['detail'],
-                    'url' => $target::canAccess() ? $this->urlFor($target) : null,
+                    'url' => $target::canAccess() ? $this->urlFor($target, $step['key']) : null,
                 ];
             })
             ->all();
     }
 
-    private function urlFor(string $target): string
+    private function urlFor(string $target, string $step): string
     {
+        if ($target === Integrations::class && in_array($step, ['ai', 'live'], true)) {
+            return Integrations::getUrl(['service' => 'ai']);
+        }
+
         return is_subclass_of($target, Page::class) ? $target::getUrl() : $target::getUrl('index');
     }
 }

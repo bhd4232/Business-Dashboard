@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-26 — Integrations as one card per service
+
+Last part of the approved redesign's forms: Integrations had about 130 fields in tabs inside tabs on one page.
+
+- Seven cards (AI, WooCommerce, Website API, Payment Gateway, SMS Gateway, Email, Meta Pixel & CAPI), each On or Off. On means switched on where the service has a switch (AI, payment, SMS, Meta), otherwise set up with what it needs.
+- Settings on a card opens only that service; Save shows there, not on the cards. The form, its rules and saving are unchanged: all fields stay in one form, so saving one service keeps the others. A mistake in another service still switches to it.
+- The courier/Meta Ads status boxes and the AI tool provider links stay under the cards.
+
+Important files: `app/Filament/Pages/Integrations.php`, `resources/views/filament/pages/integrations.blade.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/IntegrationsCardsTest.php`.
+
+Verification: related tests pass; all seven cards opened in a browser in Bangla at 1366 pixels, and at 360 pixels including the phone Save bar. The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — One main button on list pages
 
 Next part of the approved redesign: list pages had up to five buttons side by side.
@@ -9,7 +23,7 @@ Next part of the approved redesign: list pages had up to five buttons side by si
 
 Important files: `app/Support/ListHeaderActions.php`, `resources/views/vendor/filament-panels/components/header/index.blade.php`, `tests/Feature/ListHeaderActionsTest.php`.
 
-Verification: `ListHeaderActionsTest` (6) passes; Customers, Products, Orders, Suppliers and Reports checked in Bangla at 1366 pixels with the menu open, a dialog opened from it, and the phone menu at 360 pixels. The full test suite was still running when this was committed.
+Verification: `ListHeaderActionsTest` (6) passes; Customers, Products, Orders, Suppliers and Reports checked in Bangla at 1366 pixels with the menu open, a dialog opened from it, and the phone menu at 360 pixels. The full test suite, run on that commit, then passed (6481, 2 skipped).
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

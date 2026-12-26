@@ -454,7 +454,7 @@ class EmailInboxSettings extends Page
             'from' => $notifier->mailFromAddress($site),
             'sent' => (int) ($usage['totals']['sent'] ?? 0),
             'failed' => (int) ($usage['totals']['failed'] ?? 0),
-            'setupUrl' => Integrations::getUrl(),
+            'setupUrl' => Integrations::getUrl(['service' => 'email']),
             'deliveryUrl' => EmailDelivery::getUrl(),
         ];
     }

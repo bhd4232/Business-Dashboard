@@ -1,5 +1,5 @@
 # API & Integrations
-> Last checked: 2026-12-18 (c), branch `claude/dazzling-bohr-8pn3aq` (ZamZam Gadget site requests part 3: Bangla for menus, `design`, `home_sections` and footer texts through `StorefrontSiteDesign::withBangla()` / `localized()` and `BanglaCompanion::nested()`; `product_variants.translations` → `ProductVariant::websiteLabel()` for `variants[].label` and `variant_label`)
+> Last checked: 2026-12-26 (Integrations is one card per service); before it: 2026-12-18 (c), branch `claude/dazzling-bohr-8pn3aq` (ZamZam Gadget site requests part 3: Bangla for menus, `design`, `home_sections` and footer texts through `StorefrontSiteDesign::withBangla()` / `localized()` and `BanglaCompanion::nested()`; `product_variants.translations` → `ProductVariant::websiteLabel()` for `variants[].label` and `variant_label`)
 > Last checked: 2026-12-18 (b), branch `claude/dazzling-bohr-8pn3aq` (ZamZam Gadget site requests part 2: route `GET /api/v1/storefront/brands` → `StorefrontController::brands()` / `StorefrontCatalogService::brands()`, `storefront_settings.brand_logos`; `sf-…` website icon names for categories (`StorefrontCategoryIcons::normalizeStored()`) and trust items; product slug field on the product form)
 > Last checked: 2026-12-18, branch `claude/dazzling-bohr-8pn3aq` (ZamZam Gadget site requests part 1: categories three levels deep (`Category::MAX_DEPTH`, `GET /categories` → `depth`, product filter takes every level), Bangla name search, `updated_at` on cards, `storefront_settings.og_image` → `seo.og_image_url`, `GET /site` → `tracking.meta` and order summary `meta` (`StorefrontMetaTrackingService::websiteConfig()` / `websitePurchase()`), `product.updated` carries `slug` / `previous_slug`)
 > Last checked: 2026-12-12 (d), branch `claude/happy-goldberg-iowny6` (owner's three app controls: `Api\MobileApp\OfficeWebsiteProductController` — `office/websites/products/{company}/{product}` GET / PATCH and `/gallery`; `OfficeWebsiteContentController@inlinePicture` — `content/blog_posts/{company}/{id}/inline-picture`; test `MobileAppOfficeWebsiteProductTest`)
@@ -137,7 +137,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 ### Filament Pages & Livewire Components
 | Path | What it does |
 | --- | --- |
-| `app/Filament/Pages/Integrations.php` | Consolidated admin settings page for API keys, WooCommerce sync, and webhooks. |
+| `app/Filament/Pages/Integrations.php` | Consolidated admin settings page for API keys, WooCommerce sync, and webhooks. One card per service (`serviceCards()`, On/Off from `serviceIsOn()`); `?service=ai|woocommerce|website-api|payment|sms|email|meta` opens that one tab. A new tab is also added to `serviceDefinitions()`, in the same order (`IntegrationsCardsTest`). |
 | `app/Filament/Pages/Concerns/OpenedFromIntegrations.php` | Helper managing redirect back-links when opening sub-settings from Integrations. |
 | `app/Livewire/WebsiteApiKeysTable.php` | Livewire table managing Bearer API keys, scopes, and revocation. |
 | `app/Livewire/MetaEventLogTable.php` | Livewire table inspecting recently dispatched Meta Conversions API events. |

@@ -128,7 +128,7 @@ class SmsDashboard extends Page
             'rechargeUrl' => $setting !== null ? $balances->rechargeUrl($setting) : null,
             'notice' => SmsLogResource::logNotice(),
             'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
-            'integrationsUrl' => Integrations::getUrl(),
+            'integrationsUrl' => Integrations::getUrl(['service' => 'sms']),
             'logsUrl' => Logs::canAccess() ? Logs::getUrl(['tab' => 'sms']) : null,
         ];
     }

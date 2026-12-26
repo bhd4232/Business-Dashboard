@@ -220,7 +220,7 @@ class EmailDelivery extends Page
     /** Where to change the email account itself (Integrations → Email Setup), or null when the user may not open it. */
     public function emailSetupUrl(): ?string
     {
-        return Integrations::canAccess() ? Integrations::getUrl() : null;
+        return Integrations::canAccess() ? Integrations::getUrl(['service' => 'email']) : null;
     }
 
     public function amazonSesUrl(): ?string

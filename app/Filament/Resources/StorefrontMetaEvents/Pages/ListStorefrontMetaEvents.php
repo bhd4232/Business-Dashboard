@@ -12,6 +12,6 @@ class ListStorefrontMetaEvents extends ListRecords
 
     public function mount(): void
     {
-        $this->redirect(Integrations::getUrl(), navigate: true);
+        $this->redirect(Integrations::getUrl(['service' => 'meta']), navigate: true);
     }
 }

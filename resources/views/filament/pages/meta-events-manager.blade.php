@@ -29,7 +29,7 @@
                         <strong>{{ __('No Pixel/Dataset configured yet') }}</strong>
                         <p>
                             {{ __('Set one up on') }}
-                            <a href="{{ \App\Filament\Pages\Integrations::getUrl() }}" class="underline font-medium">
+                            <a href="{{ \App\Filament\Pages\Integrations::getUrl(['service' => 'meta']) }}" class="underline font-medium">
                                 {{ __('Settings') }} &rarr; {{ __('Integrations') }}
                             </a>
                             {{ __('to see Pixel Health here. Audiences below still work without one.') }}

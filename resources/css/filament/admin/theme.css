@@ -24553,3 +24553,9 @@ a.zz-ai-tool-card:hover {
 
 /* A form card without a title keeps the same space above its first field as below its last. */
 .zz-pf-card > .fi-section:not(:has(> .fi-section-header)) > .fi-section-content-ctn > .fi-section-content { padding-top: 1rem; }
+
+/* Integrations: the cards first, a card opens that one service (menu redesign, 2026-12-26). The tab bar is left as the
+   open service's name only, so it still follows when a mistake elsewhere makes Filament switch the tab. */
+.zz-integrations.is-cards .zz-integration-tabs { display: none; }
+.zz-integrations.is-service .zz-integration-tabs > .fi-tabs .fi-tabs-item:not(.fi-active),
+.zz-integrations.is-service .zz-integration-tabs > .fi-tabs > .fi-dropdown { display: none !important; }
