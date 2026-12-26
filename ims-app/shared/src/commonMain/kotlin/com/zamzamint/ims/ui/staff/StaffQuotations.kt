@@ -404,16 +404,34 @@ fun StaffQuotationFormScreen(
         stringResource(R.string.quote_b),
         onBack,
     ) {
-        Loadable(
-            load = {
-                val company = companyId ?: QuoteCompany.selected
-                val options = repo.quotationOptions(session, company)
-                val existing = if (editId != null && company != null) repo.quotation(session, company, editId) else null
-                options to existing
-            },
-            onSignedOut = onSignedOut,
-        ) { (options, existing) -> QuoteForm(session, repo, options, existing, onSignedOut, onSaved) }
+        QuoteFormBody(session, repo, companyId, editId, StaffQuoteLook, onSignedOut, onSaved)
     }
+}
+
+/**
+ * The one quotation form (new / change) without its page frame, in the given [look]: the staff portal
+ * uses [StaffQuoteLook], the CEO Command Center the CEO look (owner 2026-12-26). Same fields, checks and
+ * calls (QuotationService through repo.saveQuotation) either way.
+ */
+@Composable
+fun QuoteFormBody(
+    session: Session,
+    repo: Repository,
+    companyId: Long?,
+    editId: Long?,
+    look: QuoteFormLook,
+    onSignedOut: () -> Unit,
+    onSaved: (companyId: Long, id: Long) -> Unit,
+) {
+    Loadable(
+        load = {
+            val company = companyId ?: QuoteCompany.selected
+            val options = repo.quotationOptions(session, company)
+            val existing = if (editId != null && company != null) repo.quotation(session, company, editId) else null
+            options to existing
+        },
+        onSignedOut = onSignedOut,
+    ) { (options, existing) -> QuoteForm(session, repo, options, existing, look, onSignedOut, onSaved) }
 }
 
 @Composable
@@ -422,6 +440,7 @@ private fun QuoteForm(
     repo: Repository,
     options: QuoteOptions,
     existing: QuoteDetail?,
+    look: QuoteFormLook,
     onSignedOut: () -> Unit,
     onSaved: (Long, Long) -> Unit,
 ) {
@@ -465,6 +484,8 @@ private fun QuoteForm(
     var pickCustomer by remember { mutableStateOf(false) }
     var pickProductFor by remember { mutableStateOf<QuoteLineState?>(null) }
     var showErrors by remember { mutableStateOf(false) }
+    // The CEO look shows the few fields most quotations need; the rest opens under "More details".
+    var more by remember { mutableStateOf(!look.simple || existing != null) }
     val save = rememberMgrAction(onSignedOut)
     val toast = rememberToast()
     val savedText = stringResource(R.string.quote_saved)
@@ -512,128 +533,104 @@ private fun QuoteForm(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (options.company.companyName.isNotBlank()) StaffPill(options.company.companyName, white = true, height = 28.dp)
+        if (options.company.companyName.isNotBlank()) look.CompanyTag(options.company.companyName)
+        val tip: (String) -> String? = { if (look.simple) null else it }
 
         // ---- Customer
-        StaffCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { CardHeader(Icons.Outlined.Person, stringResource(R.string.quote_customer)) }
-                MgrTip(stringResource(R.string.quote_tip_customer))
-            }
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MgrPickField(
-                    stringResource(R.string.quote_pick_customer), customerLabel, stringResource(R.string.quote_pick_customer_hint),
-                    onClear = { customerId = null; customerLabel = null },
-                ) { pickCustomer = true }
-                if (customerId == null) {
-                    MgrField(name, { name = it }, stringResource(R.string.quote_name), required = true)
-                    MgrField(phone, { phone = it }, stringResource(R.string.quote_mobile), keyboard = KeyboardType.Phone, required = true)
-                    MgrField(shop, { shop = it }, stringResource(R.string.quote_company))
-                    MgrField(address, { address = it }, stringResource(R.string.quote_address), minLines = 2)
-                    MgrField(email, { email = it }, stringResource(R.string.quote_email), keyboard = KeyboardType.Email)
+        look.Section(QuoteSection.Customer, stringResource(R.string.quote_customer), tip(stringResource(R.string.quote_tip_customer))) {
+            look.PickField(
+                stringResource(R.string.quote_pick_customer), customerLabel, stringResource(R.string.quote_pick_customer_hint),
+                onClear = { customerId = null; customerLabel = null },
+            ) { pickCustomer = true }
+            if (customerId == null) {
+                look.Field(name, { name = it }, stringResource(R.string.quote_name), KeyboardType.Text, 1, true, Modifier.fillMaxWidth())
+                look.Field(phone, { phone = it }, stringResource(R.string.quote_mobile), KeyboardType.Phone, 1, true, Modifier.fillMaxWidth())
+                if (more) {
+                    look.Field(shop, { shop = it }, stringResource(R.string.quote_company), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                    look.Field(address, { address = it }, stringResource(R.string.quote_address), KeyboardType.Text, 2, false, Modifier.fillMaxWidth())
+                    look.Field(email, { email = it }, stringResource(R.string.quote_email), KeyboardType.Email, 1, false, Modifier.fillMaxWidth())
                 }
-                if (showErrors && !customerOk) Text(stringResource(R.string.quote_need_customer), style = staffText(13.sp, FontWeight.Medium, Staff.Red))
-                MgrField(referredBy, { referredBy = it }, stringResource(R.string.quote_reference))
-                MgrLabel(stringResource(R.string.quote_source))
-                ChoiceChips(options.customerSources, source) { source = if (source == it) null else it }
+            }
+            if (showErrors && !customerOk) look.ErrorText(stringResource(R.string.quote_need_customer))
+            look.Field(referredBy, { referredBy = it }, stringResource(R.string.quote_reference), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+            if (more) {
+                look.Label(stringResource(R.string.quote_source))
+                ChoiceChips(look, options.customerSources, source) { source = if (source == it) null else it }
             }
         }
 
         // ---- Retail or wholesale
-        StaffCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { CardHeader(Icons.Outlined.Sell, stringResource(R.string.quote_price_kind)) }
-                MgrTip(stringResource(R.string.quote_tip_price_kind))
-            }
-            Spacer(Modifier.height(8.dp))
+        look.Section(QuoteSection.Price, stringResource(R.string.quote_price_kind), tip(stringResource(R.string.quote_tip_price_kind))) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StaffChip(stringResource(R.string.quote_retail), priceType == "retail") {
+                look.Chip(stringResource(R.string.quote_retail), priceType == "retail") {
                     if (priceType != "retail") { priceType = "retail"; lines.forEach { suggest(it) } }
                 }
-                StaffChip(stringResource(R.string.quote_wholesale), priceType == "wholesale") {
+                look.Chip(stringResource(R.string.quote_wholesale), priceType == "wholesale") {
                     if (priceType != "wholesale") { priceType = "wholesale"; lines.forEach { suggest(it) } }
                 }
             }
         }
 
         // ---- Items
-        StaffCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.quote_items)) }
-                MgrTip(stringResource(R.string.quote_tip_items))
-            }
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                lines.forEachIndexed { index, line ->
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Staff.PageSoft).padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.quote_line_n, index + 1), style = staffText(13.sp, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                            if (lines.size > 1) {
-                                Icon(Icons.Outlined.Delete, stringResource(R.string.quote_remove_line), tint = Staff.Muted, modifier = Modifier.size(22.dp).clickable { lines.remove(line) })
-                            }
-                        }
-                        MgrPickField(
-                            stringResource(R.string.quote_pick_product), line.productLabel, stringResource(R.string.quote_pick_product_hint),
-                            onClear = { line.productId = null; line.variantId = null; line.productLabel = null; line.auto = true },
-                        ) { pickProductFor = line }
-                        if (line.productId == null) MgrField(line.name, { line.name = it }, stringResource(R.string.quote_item_name), required = true)
-                        MgrField(line.model, { line.model = it }, stringResource(R.string.quote_model))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MgrField(
-                                line.quantity,
-                                { line.quantity = it.filter { c -> c.isDigit() }; suggest(line) },
-                                stringResource(R.string.quote_qty), keyboard = KeyboardType.Number, required = true, modifier = Modifier.weight(1f),
-                            )
-                            MgrField(
-                                line.price,
-                                { line.price = it; line.auto = false },
-                                stringResource(R.string.quote_unit_price), keyboard = KeyboardType.Decimal, modifier = Modifier.weight(1f),
-                            )
-                        }
-                        MgrLabel(stringResource(R.string.quote_unit))
+        look.Section(QuoteSection.Items, stringResource(R.string.quote_items), tip(stringResource(R.string.quote_tip_items))) {
+            lines.forEachIndexed { index, line ->
+                look.LineBox(stringResource(R.string.quote_line_n, index + 1), if (lines.size > 1) { { lines.remove(line) } } else null) {
+                    look.PickField(
+                        stringResource(R.string.quote_pick_product), line.productLabel, stringResource(R.string.quote_pick_product_hint),
+                        onClear = { line.productId = null; line.variantId = null; line.productLabel = null; line.auto = true },
+                    ) { pickProductFor = line }
+                    if (line.productId == null) look.Field(line.name, { line.name = it }, stringResource(R.string.quote_item_name), KeyboardType.Text, 1, true, Modifier.fillMaxWidth())
+                    if (more) look.Field(line.model, { line.model = it }, stringResource(R.string.quote_model), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        look.Field(
+                            line.quantity, { line.quantity = it.filter { c -> c.isDigit() }; suggest(line) },
+                            stringResource(R.string.quote_qty), KeyboardType.Number, 1, true, Modifier.weight(1f),
+                        )
+                        look.Field(
+                            line.price, { line.price = it; line.auto = false },
+                            stringResource(R.string.quote_unit_price), KeyboardType.Decimal, 1, false, Modifier.weight(1f),
+                        )
+                    }
+                    if (more) {
+                        look.Label(stringResource(R.string.quote_unit))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            options.units.forEach { u -> StaffChip(u, line.unit == u) { line.unit = u } }
+                            options.units.forEach { u -> look.Chip(u, line.unit == u) { line.unit = u } }
                         }
                     }
                 }
-                if (showErrors && !linesOk) Text(stringResource(R.string.quote_need_item), style = staffText(13.sp, FontWeight.Medium, Staff.Red))
-                StaffActionPill("+ " + stringResource(R.string.quote_add_line), Tint.Sky) { lines.add(QuoteLineState()) }
             }
+            if (showErrors && !linesOk) look.ErrorText(stringResource(R.string.quote_need_item))
+            look.AddButton(stringResource(R.string.quote_add_line)) { lines.add(QuoteLineState()) }
         }
 
         // ---- Details
-        StaffCard {
-            CardHeader(Icons.Outlined.Info, stringResource(R.string.quote_details))
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MgrField(requiredBy, { requiredBy = it }, stringResource(R.string.quote_needed_by))
-                ChoiceChips(options.requiredBy, requiredBy) { requiredBy = it }
-                MgrField(payment, { payment = it }, stringResource(R.string.quote_payment))
-                ChoiceChips(options.paymentTerms, payment) { payment = it }
-                MgrField(delivery, { delivery = it }, stringResource(R.string.quote_delivery))
-                ChoiceChips(options.deliveryTerms, delivery) { delivery = it }
-                MgrDateField(validUntil, { validUntil = it }, stringResource(R.string.quote_valid_until), optional = true, allowFuture = true)
-                MgrField(discount, { discount = it }, stringResource(R.string.quote_discount), keyboard = KeyboardType.Decimal)
-                MgrField(notes, { notes = it }, stringResource(R.string.quote_notes), minLines = 3)
+        if (more) {
+            look.Section(QuoteSection.Details, stringResource(R.string.quote_details), null) {
+                look.Field(requiredBy, { requiredBy = it }, stringResource(R.string.quote_needed_by), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                ChoiceChips(look, options.requiredBy, requiredBy) { requiredBy = it }
+                look.Field(payment, { payment = it }, stringResource(R.string.quote_payment), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                ChoiceChips(look, options.paymentTerms, payment) { payment = it }
+                look.Field(delivery, { delivery = it }, stringResource(R.string.quote_delivery), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                ChoiceChips(look, options.deliveryTerms, delivery) { delivery = it }
+                look.DateField(validUntil, { validUntil = it }, stringResource(R.string.quote_valid_until))
+                look.Field(discount, { discount = it }, stringResource(R.string.quote_discount), KeyboardType.Decimal, 1, false, Modifier.fillMaxWidth())
+                look.Field(notes, { notes = it }, stringResource(R.string.quote_notes), KeyboardType.Text, 3, false, Modifier.fillMaxWidth())
+            }
+        }
+        if (look.simple) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                look.MoreButton(stringResource(if (more) R.string.quote_fewer_details else R.string.quote_more_details)) { more = !more }
             }
         }
 
-        save.error?.let { Text(errorText(it), style = staffText(14.sp, FontWeight.Medium, Staff.Red)) }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (save.busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 3.dp)
-            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StaffActionPill(stringResource(R.string.quote_save_draft), Tint.Plain) { submit("draft") }
-                StaffActionPill(stringResource(R.string.quote_save_sent), strong = true) { submit("sent") }
-            }
-        }
+        save.error?.let { look.ErrorText(errorText(it)) }
+        look.SaveButtons(save.busy, stringResource(R.string.quote_save_draft), stringResource(R.string.quote_save_sent), { submit("draft") }, { submit("sent") })
+        if (look.simple) Spacer(Modifier.height(LocalBarSpace.current))
     }
 
     if (pickCustomer) {
         QuoteCustomerPicker(
+            look,
             search = { q -> repo.quotationCustomers(session, companyId, q) },
             onPick = { c ->
                 customerId = c.id
@@ -654,22 +651,26 @@ private fun QuoteForm(
             if (p.variants.isEmpty()) listOf(ProductChoice(p, null, p.name))
             else p.variants.map { v -> ProductChoice(p, v.id, "${p.name} (${v.label})") }
         }
-        MgrPickerDialog(
-            stringResource(R.string.quote_pick_product), choices,
-            labelOf = { it.label },
-            noteOf = { listOfNotNull(it.product.model, Money.full(it.product.retailPrice, options.company.currency)).joinToString(" · ") },
-            onPick = { c ->
-                line.productId = c.product.id
-                line.variantId = c.variantId
-                line.productLabel = c.label
-                if (line.model.isBlank()) line.model = c.product.model.orEmpty()
-                line.unit = c.product.unit.takeIf { it in options.units } ?: line.unit
-                line.auto = true
-                pickProductFor = null
-                suggest(line)
-            },
-            onDismiss = { pickProductFor = null },
-        )
+        var q by remember { mutableStateOf("") }
+        val noteOf = { c: ProductChoice -> listOfNotNull(c.product.model, Money.full(c.product.retailPrice, options.company.currency)).joinToString(" · ") }
+        val shown = choices.filter { q.isBlank() || it.label.contains(q.trim(), ignoreCase = true) || noteOf(it).contains(q.trim(), ignoreCase = true) }
+        look.Picker(
+            stringResource(R.string.quote_pick_product), q, { q = it }, stringResource(R.string.quote_search),
+            loading = false, error = null, onDismiss = { pickProductFor = null },
+        ) {
+            items(shown, key = { "${it.product.id}-${it.variantId}" }) { c ->
+                look.PickerRow(c.label, noteOf(c)) {
+                    line.productId = c.product.id
+                    line.variantId = c.variantId
+                    line.productLabel = c.label
+                    if (line.model.isBlank()) line.model = c.product.model.orEmpty()
+                    line.unit = c.product.unit.takeIf { it in options.units } ?: line.unit
+                    line.auto = true
+                    pickProductFor = null
+                    suggest(line)
+                }
+            }
+        }
     }
 }
 
@@ -677,16 +678,17 @@ private data class ProductChoice(val product: QuoteProduct, val variantId: Long?
 
 /** The server's choices as chips; tapping one puts its value in (stored in English, shown in the app's language). */
 @Composable
-private fun ChoiceChips(choices: List<QuoteChoice>, current: String?, onPick: (String) -> Unit) {
+private fun ChoiceChips(look: QuoteFormLook, choices: List<QuoteChoice>, current: String?, onPick: (String) -> Unit) {
     if (choices.isEmpty()) return
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        choices.forEach { c -> StaffChip(c.label, c.value == current) { onPick(c.value) } }
+        choices.forEach { c -> look.Chip(c.label, c.value == current) { onPick(c.value) } }
     }
 }
 
 /** Old customers, searched on the server by name or phone. */
 @Composable
 private fun QuoteCustomerPicker(
+    look: QuoteFormLook,
     search: suspend (String) -> List<QuoteCustomer>,
     onPick: (QuoteCustomer) -> Unit,
     onSignedOut: () -> Unit,
@@ -705,32 +707,12 @@ private fun QuoteCustomerPicker(
             .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
         loading = false
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(28.dp),
-        title = { Text(stringResource(R.string.quote_customer), style = staffText(18.sp, FontWeight.SemiBold)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StaffSearch(q, { q = it }, stringResource(R.string.quote_search))
-                when {
-                    loading && found.isEmpty() -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Staff.Ink, strokeWidth = 3.dp)
-                    }
-                    error != null -> Text(errorText(error!!), style = staffText(13.sp, FontWeight.Medium, Staff.Red))
-                }
-                LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(found, key = { it.id }) { c ->
-                        Column(Modifier.fillMaxWidth().background(Staff.PageSoft, RoundedCornerShape(16.dp)).clickable { onPick(c) }.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            Text(c.name, style = staffText(14.sp, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            listOfNotNull(c.phone, c.address).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
-                                Text(it, style = staffText(12.sp, FontWeight.Normal, Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.mgr_close)) } },
-    )
+    look.Picker(
+        stringResource(R.string.quote_customer), q, { q = it }, stringResource(R.string.quote_search),
+        loading = loading && found.isEmpty(), error = error?.let { errorText(it) }, onDismiss = onDismiss,
+    ) {
+        items(found, key = { it.id }) { c ->
+            look.PickerRow(c.name, listOfNotNull(c.phone, c.address).joinToString(" · ").takeIf { it.isNotBlank() }) { onPick(c) }
+        }
+    }
 }

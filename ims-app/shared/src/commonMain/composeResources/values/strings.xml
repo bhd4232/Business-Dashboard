@@ -2453,6 +2453,8 @@
     <string name="quote_discount">Discount</string>
     <string name="quote_save_draft">Save as draft</string>
     <string name="quote_save_sent">Save as sent</string>
+    <string name="quote_more_details">More details</string>
+    <string name="quote_fewer_details">Fewer details</string>
     <string name="quote_saved">Quotation saved</string>
     <string name="quote_total">Total</string>
     <string name="quote_subtotal">Sub total</string>

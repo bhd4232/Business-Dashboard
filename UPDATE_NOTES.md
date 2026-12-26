@@ -7,6 +7,7 @@ Owner request (2026-12-26): the CEO is not the one who makes quotations, but mus
 What changed:
 - Server: `OfficeCeoQuotationsController` (`ceo-quotations` list + summary, `ceo-quotations/{company}/{quotation}` detail) and `App\Ims\Quotations\CeoQuotationFigures` (read only: waiting = draft/sent, became a sale = `converted_order_id`, lost = rejected/expired, sold = linked orders not cancelled). `office/home` adds the `quotations` card block.
 - Merged `feature/noor-solar-staff-quotations` (normal merge, no rebase; conflicts only where both sides added entries — `CHANGELOG.md`, `UPDATE_NOTES.md`, `CONTEXT.md`, `lang/*.json`, app strings, `ImsApp.kt`, `routes/api.php` — both kept). The CEO view now reads its model: `recipientName()` / `recipientPhone()`, `price_type` (retail / wholesale split `by_price_type`), `referred_by`, terms and notes. Permission: `crm.view` (every company) or `quotations.access` (Quotation portal companies only); `can.create` = `quotations.manage` + Quotation portal on, and "New quotation" opens the staff form (`quotations/new`).
+- Owner decision (2026-12-26): "New quotation" from the CEO side uses the CEO look, one form. The form is now `QuoteFormBody` + `QuoteFormLook` (`ui/staff/QuoteFormLook.kt`): `StaffQuoteLook` keeps the staff portal exactly as before, `CeoQuoteLook` (`ui/pages/CeoQuotationForm.kt`) draws it with CEO parts and folds the less-used fields under "More details". Route `ceo/quotation-new/{company}`. (বাংলায়: CEO পাতা থেকে "নতুন কোটেশন" এখন CEO-র নকশায় খোলে; ফর্ম একটাই, staff portal-এর চেহারা আগের মতো। CEO-র ফর্মে শুধু দরকারি ঘর দেখা যায়, বাকিগুলো "আরও তথ্য"-এর নিচে।)
 - App: Quotations card under the CEO home's four tiles, `CeoQuotationsScreen` and `CeoQuotationScreen` (`ui/pages/CeoQuotationsScreens.kt`), data classes and sample pages in `data/CeoQuotations.kt`, EN + BN strings (`cq_*`).
 - Plan and open questions: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
 
@@ -16,7 +17,9 @@ Verification: `php artisan test --filter=MobileAppCeoQuotationsTest` 3 passed (6
 
 After merging `feature/noor-solar-staff-quotations`: `MobileAppCeoQuotationsTest` 4 passed and `MobileAppQuotationsTest` 6 passed (160 assertions together); full `php artisan test`: 6461 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); app compile + host tests pass.
 
-Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (merge commit with `feature/noor-solar-staff-quotations`; not on `main`).
+CEO-look form: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes. No server change in this step. Not checked on a phone yet.
+
+Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (merge commit with `feature/noor-solar-staff-quotations`, then the CEO-look form; not on `main`).
 
 ## 2026-12-26 — Noor Solar quotations in the app (server part)
 

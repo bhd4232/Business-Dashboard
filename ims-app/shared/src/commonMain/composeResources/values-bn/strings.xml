@@ -2453,6 +2453,8 @@
     <string name="quote_discount">ছাড়</string>
     <string name="quote_save_draft">খসড়া হিসেবে সেভ</string>
     <string name="quote_save_sent">পাঠানো হিসেবে সেভ</string>
+    <string name="quote_more_details">আরও তথ্য</string>
+    <string name="quote_fewer_details">কম তথ্য</string>
     <string name="quote_saved">কোটেশন সেভ হয়েছে</string>
     <string name="quote_total">মোট</string>
     <string name="quote_subtotal">সাব টোটাল</string>

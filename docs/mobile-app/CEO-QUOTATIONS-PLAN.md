@@ -14,7 +14,7 @@ In short: the CEO **sees** every quotation at a glance (to whom, phone, referenc
 |---|---|
 | Quotation data model (`App\Models\Quotation`, `QuotationItem`, new columns such as reference, retail/wholesale), the quotation service, the staff/mobile **create / edit** endpoints, the staff portal screens | **Noor Solar session** (`feature/noor-solar-staff-quotations`, plan `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`) |
 | CEO-only reads (summary, list, one quotation), the CEO home card, company switching, the CEO screens | **This branch** (`OfficeCeoQuotationsController`, `App\Ims\Quotations\CeoQuotationFigures`) |
-| "Make a quotation" from the CEO screen | This branch draws the button; it opens the staff portal's form (`StaffQuotationFormScreen`, route `quotations/new`), which saves through `POST quotations/{company}` and `QuotationService`. No second form, model or service. (Merged from `feature/noor-solar-staff-quotations` on 2026-12-26.) |
+| "Make a quotation" from the CEO screen | **One form, two looks** (owner 2026-12-26: "CEO look"). The form's fields, checks and save live once in `QuoteFormBody` (`ui/staff/StaffQuotations.kt`, saves through `POST quotations/{company}` and `QuotationService`); how it is drawn is a `QuoteFormLook` (`ui/staff/QuoteFormLook.kt`): `StaffQuoteLook` for the staff portal (unchanged), `CeoQuoteLook` for the CEO (`ui/pages/CeoQuotationForm.kt`: PageFrame, white Bento cards with pastel badges, soft chips, bottom sheets with `ImsSheetShape`, CEO icons, no help text). The CEO look shows only what most quotations need — customer (pick or name + mobile), reference, retail/wholesale, products with quantity and price — and folds the rest (customer's company, address, e-mail, how they came, model, unit, needed by, terms, valid until, discount, notes) under **More details**. Route `ceo/quotation-new/{company}`; after saving it opens the CEO's own quotation page. |
 
 ## 3. Where it sits on the CEO home
 
@@ -76,5 +76,5 @@ Figures (no invented rules — the ERP's own fields):
 2. **Which companies:** quotations of every company the CEO opens, or only Noor Solar? (The staff portal is Noor Solar-only.)
 3. **"Sold"** = a quotation that the staff turned into an order (the ERP's "Convert to order"). Is that right, or should "Accepted" also count as sold?
 4. **Win rate** — useful to show, or leave it out?
-5. **Making a quotation from the CEO screen:** it now opens the staff portal's own form (customer name, phone, reference, products, retail/wholesale). That form has the Staff look, not the CEO look. Keep it so, or should it get the CEO look?
+5. ~~Making a quotation from the CEO screen: Staff look or CEO look?~~ **Answered 2026-12-26: CEO look**, one shared form (§2).
 6. **Notification:** should the CEO get a push when a big quotation becomes a sale? (Not built until the owner says.)

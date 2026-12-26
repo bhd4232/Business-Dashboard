@@ -80,6 +80,7 @@ import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.LocalCacheScope
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.pages.CeoQuotationFormScreen
 import com.zamzamint.ims.ui.pages.CeoQuotationScreen
 import com.zamzamint.ims.ui.pages.CeoQuotationsScreen
 import com.zamzamint.ims.ui.pages.DocumentScannerScreen
@@ -270,6 +271,7 @@ private object Routes {
     // CEO Quotations (owner 2026-12-26): the card under the CEO home's four tiles.
     const val CeoQuotations = "ceo/quotations"
     const val CeoQuotationOne = "ceo/quotations/{company}/{id}"
+    const val CeoQuotationNew = "ceo/quotation-new/{company}"
     // Quotations (Noor Solar, owner 2026-12-26, NOOR-SOLAR-PORTAL-PLAN.md): a page of the Staff portal.
     const val Quotations = "quotations"
     const val QuotationNew = "quotations/new"
@@ -816,9 +818,16 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpen = { cId, id -> nav.navigate("ceo/quotations/$cId/$id") },
-                    // The staff quotation form (Noor Solar staff portal), through QuotationService: no second form.
-                    onNewQuotation = { _ -> nav.navigate(Routes.QuotationNew) },
+                    // The one quotation form (QuoteFormBody, QuotationService) in the CEO look (owner 2026-12-26).
+                    onNewQuotation = { cId -> nav.navigate("ceo/quotation-new/$cId") },
                 )
+            }
+            composable(Routes.CeoQuotationNew, arguments = listOf(navArgument("company") { type = NavType.LongType })) { e ->
+                val s = session ?: return@composable
+                val company = e.argLong("company") ?: 0L
+                CeoQuotationFormScreen(s, repo, company, onBack = back, onSignedOut = ::signedOut) { c, id ->
+                    nav.navigate("ceo/quotations/$c/$id") { popUpTo(Routes.CeoQuotationNew) { inclusive = true } }
+                }
             }
             composable(Routes.CeoQuotationOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable
