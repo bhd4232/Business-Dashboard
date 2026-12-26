@@ -125,6 +125,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | Path | What it does |
 | --- | --- |
 | `app/Support/Menu/AdminMenu.php`, `MenuSection.php`, `MenuTab.php` | What the `/admin` menu shows: sections (sidebar), their tabs, Settings cards, page search and the phone Menu sheet all read this one table. A new admin page is added here (`AdminMenuTest`). Clusters only give addresses, access and breadcrumbs. |
+| `app/Support/ListHeaderActions.php` | An admin list page (and Reports) shows one main button, the rest under "⋯". The page header view `resources/views/vendor/filament-panels/components/header/index.blade.php` applies it; a page declares its header actions as before (`ListHeaderActionsTest`). |
 | `app/Filament/Search/AdminSearchProvider.php` | The top-bar search: Filament's record search plus a "Pages" group from `AdminMenu::searchPages()`; in the ZamZam Mail app only mail pages. |
 | `resources/views/filament/partials/section-tabs.blade.php`, `resources/views/filament/clusters/settings.blade.php` | The tabs under a page title (render hook `PAGE_HEADER_WIDGETS_BEFORE`, inside `ModuleGuard`) and the Settings page of cards. |
 | `app/Providers/Filament/AdminPanelProvider.php` | Configures the primary admin panel (`/admin`, ID: `admin`). Adds the phone shell render hooks (minimal-header search trigger, profile alert state, bottom navigation), the authenticated `GET admin/quick-search` route, the 90% Android WebView HEAD_END zoom, and the existing user-menu actions. |

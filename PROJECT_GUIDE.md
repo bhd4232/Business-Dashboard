@@ -1974,6 +1974,7 @@ Do not leave business-critical behavior only in code or conversation history.
 ### Customers list pilot / shared list layer (2026-11-14)
 
 - `App\Filament\Concerns\HasListPageDesign` adds `zz-list-page` to a Filament list page. Orders is the visual reference and opts in first; the old Order-list CSS selectors are now generic `.zz-list-page` rules.
+- **One main button on a list page (2026-12-26).** `App\Support\ListHeaderActions`, applied by the page header view to admin list pages and Reports: the Create action (or, on a page without one, its first action) stays a button, `data-header-pinned` actions too, and everything else is under "⋯". Declare header actions as before; do not build your own "⋯" group for this.
 - Customers list uses `CustomerListData::cards()` and `filament/customers/list-kpis.blade.php` for the four approved KPIs; `ListCustomers::getTabs()` adds All/Active/Inactive/With due; `CustomersTable` builds two-line rows and `filament/customers/list-card.blade.php` supplies the phone card.
 - Tests: `ListPageDesignTest`, `CustomersPilotTest`; verify at 1440/390px and in both locales. No migration.
 

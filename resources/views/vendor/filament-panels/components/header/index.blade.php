@@ -61,6 +61,11 @@
 
     $hasMobileMenu = $visibleCount >= 2 && count($menuActions) >= 1;
     $hasPinned = $hasMobileMenu && $pinnedCount > 0;
+
+    // A list page shows one main button, the rest under "⋯" (menu redesign, 2026-12-26).
+    $rowActions = $actions && \App\Support\ListHeaderActions::appliesTo($this)
+        ? \App\Support\ListHeaderActions::arrange($actions)
+        : $actions;
 @endphp
 
 <header
@@ -114,9 +119,9 @@
     @capture($actionsContent)
         {{ $beforeActions }}
 
-        @if ($actions)
+        @if ($rowActions)
             <x-filament::actions
-                :actions="$actions"
+                :actions="$rowActions"
                 :alignment="$actionsAlignment"
             />
         @endif

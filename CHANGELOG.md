@@ -9,6 +9,7 @@
 - **Nothing is gone:** every other card is on the new tab Home → All figures with the top products, customers and suppliers; courier health is on the courier dashboard, risk figures on the risk profiles list, customers with due and low stock in their own lists. The order list has two new filters, Website orders to confirm and Not booked yet. The Website pending orders card now opens exactly those orders, not every draft.
 - The home cards, their pop-up lists, the courier and risk cards are now in Bangla too.
 - **The product form is four tabs (approved mockup, 2026-12-26):** Basic Information, Photos and variations, Website, Other. Everything a new product needs is on the first tab; a mistake on another tab opens that tab by itself. No field was removed. On a phone the tabs wrap so all four are in view.
+- **A list page shows one main button (approved mockup, 2026-12-26):** the "New" button stays; import, export, sample file, Trash and the rest are under the "⋯" button beside it. Reports keeps PDF, with Excel, Print and CSV under "⋯". Nothing was removed; on a phone the page menu is as before.
 - **The open menu entry stands out (owner request 2026-12-26):** a light fill, a ring and a soft shadow in the company's colour, in the sidebar, the tabs under a page title, the phone bar and its Menu sheet.
 - **Phone bottom bar:** Home, Inbox, Sales and Menu (Products moved into Menu). Menu shows the parts as a grid of tiles; typing in it lists matching pages.
 

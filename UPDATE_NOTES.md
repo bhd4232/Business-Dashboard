@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-26 — One main button on list pages
+
+Next part of the approved redesign: list pages had up to five buttons side by side.
+
+- The "New" button stays; the rest (import, export, sample file, Trash, ...) is under "⋯" beside it. Reports keeps PDF, with Excel, Print and CSV under "⋯". A page without a "New" button keeps its first action.
+- Done once in the page header view, so every admin list page follows it, later ones too. No action was removed or changed; phones keep the page menu as before; view and edit pages are not touched.
+
+Important files: `app/Support/ListHeaderActions.php`, `resources/views/vendor/filament-panels/components/header/index.blade.php`, `tests/Feature/ListHeaderActionsTest.php`.
+
+Verification: `ListHeaderActionsTest` (6) passes; Customers, Products, Orders, Suppliers and Reports checked in Bangla at 1366 pixels with the menu open, a dialog opened from it, and the phone menu at 360 pixels. The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — The product form in four tabs
 
 Next part of the approved redesign: the heavy forms. The product form was one long page of ten sections.
