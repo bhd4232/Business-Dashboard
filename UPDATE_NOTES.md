@@ -9,7 +9,7 @@ Preparation for putting the redesign live; `main` was 36 commits ahead (up to v2
 
 Important files: the four above, `StorefrontPaymentResource.php`.
 
-Verification: `npm run build` and the related tests pass (828). The full test suite was still running when this was committed.
+Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped).
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
