@@ -1910,7 +1910,7 @@ fun WarehouseImportDetailScreen(
                 CancelImportDialog(
                     onDismiss = { confirmCancel = false },
                     onConfirm = {
-                        onAdvance("cancelled", null, null)
+                        onAdvance("cancelled", null, null, false)
                         confirmCancel = false
                         reload++
                     },
