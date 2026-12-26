@@ -146,6 +146,42 @@ class ProductPageReportTest extends TestCase
         $this->assertEquals($units, collect($breakdown->rows)->sum('units'));
     }
 
+    public function test_the_stock_check_names_the_orders_that_never_left_stock_and_likely_duplicates(): void
+    {
+        $this->actingAs(User::factory()->create());
+        [$product] = $this->scenario();
+        $customer = Customer::query()->create(['name' => 'Twice', 'phone' => '01700000009']);
+
+        // One sale of 7, copied in from Nuport (stock untouched) and also entered here two days later.
+        foreach ([['SO-77', '2026-02-10', Order::SOURCE_NUPORT_IMPORT], ['INV-T-2', '2026-02-12', Order::SOURCE_ADMIN]] as [$number, $date, $source]) {
+            $order = Order::query()->create([
+                'customer_id' => $customer->getKey(), 'order_number' => $number, 'order_date' => $date,
+                'status' => Order::STATUS_COMPLETED, 'source' => $source,
+            ]);
+            OrderItem::query()->create(['order_id' => $order->getKey(), 'product_id' => $product->getKey(), 'quantity' => 7, 'unit_price' => 100, 'unit_cost' => 40]);
+        }
+
+        $product->refresh();
+        $tables = collect((new ProductReport)->breakdowns(ReportFilters::make('2026-01-01', '2026-12-31', productId: $product->getKey())))->keyBy('key');
+
+        // 100 in, 12 single pieces and 7 out.
+        $this->assertSame(81, (int) $product->stock);
+        $this->assertSame(81, collect($tables['stock_history']->rows)->sum('units'));
+
+        $this->assertSame(26, collect($tables['stock_sources']->rows)->sum('units'));
+        $this->assertSame(19, collect($tables['stock_sources']->rows)->sum('taken'));
+        $this->assertSame(7, collect($tables['stock_sources']->rows)->sum('missing'));
+
+        $this->assertSame(['SO-77'], collect($tables['stock_missing']->rows)->pluck('invoice')->all());
+        $this->assertSame([['INV-T-2', 'SO-77']], collect($tables['stock_duplicates']->rows)->map(fn (array $row): array => [$row['invoice'], $row['twin']])->all());
+
+        Livewire::test(ProductReportPanel::class, ['record' => $product])
+            ->assertSee('Units sold and stock taken out')
+            ->assertSee('Orders not taken out of stock')
+            ->assertSee('Orders that may be entered twice')
+            ->assertSee('SO-77');
+    }
+
     /** @return array{0: Product} twelve orders of one product, and three purchases (one of another product) */
     private function scenario(): array
     {

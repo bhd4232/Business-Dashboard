@@ -8,6 +8,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use App\Reports\Figures\ProductFigures;
 use App\Reports\Figures\ProductHistory;
+use App\Reports\Figures\ProductStockCheck;
 use App\Reports\Figures\SalesFigures;
 use App\Reports\ReportBreakdown;
 use App\Reports\ReportChart;
@@ -137,7 +138,8 @@ class ProductReport extends ReportDefinition
                 ->hint(__('Price times quantity of this product on confirmed, processing and completed orders. Delivery charge and discount belong to the whole order and are not counted here.')),
             ReportMetric::number('units', __('Units sold'), $sum['units'])
                 ->icon('heroicon-o-cube')
-                ->tone('primary'),
+                ->tone('primary')
+                ->hint(__('Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see "Units sold and stock taken out".')),
             ReportMetric::number('orders', __('Orders'), $sum['orders'])
                 ->icon('heroicon-o-document-text'),
             ReportMetric::number('customers', __('Customers'), $customers)
@@ -302,7 +304,7 @@ class ProductReport extends ReportDefinition
             $breakdowns[] = $purchases;
         }
 
-        return $breakdowns;
+        return [...$breakdowns, ...(new ProductStockCheck($product))->breakdowns()];
     }
 
     public function columns(ReportFilters $filters): array

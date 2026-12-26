@@ -1,4 +1,5 @@
 # Accounts & Finance
+> Last checked: 2026-12-26, branch `feature/product-stock-check` (`Reports/Figures/ProductStockCheck`: units sold against stock taken out, in the Product report and on the product page)
 > Last checked: 2026-12-24, branch `feature/product-page-report` (the product report on the product page)
 > Last checked: 2026-12-24 (reseller withdrawals left out of the profit reports, shown as "Paid to resellers" in `ExpensesReport`)
 > Last checked: 2026-12-24, branch `feature/report-module-redesign` (Reports module redesign: see "Reports module" below)

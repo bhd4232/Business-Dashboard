@@ -9,7 +9,7 @@ Preparation for putting the redesign live; `main` was 36 commits ahead (up to v2
 
 Important files: the four above, `StorefrontPaymentResource.php`.
 
-Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped).
+Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped). `main` then gained the stock check report (3 commits); it was merged the same way and the suite run again.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
@@ -133,6 +133,19 @@ Important files: `app/Support/Menu/`, `app/Filament/Search/AdminSearchProvider.p
 Verification: screens checked in a browser at 1366 and 360 pixels in English and Bangla on a throwaway database; the menu and related tests passed (365, including translations and the tooltip guard); `npm run build` passes. The full `php artisan test` was still running when this was committed; its result is added in a follow-up commit.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main` (waits for the owner's approval).
+
+## 2026-12-26 — Stock check: units sold against current stock
+
+Reason: the owner saw a product whose units sold plus current stock are far more than the pieces it ever had.
+
+- Cause in the code: units sold are read from the orders, current stock from the stock movements. Orders imported from Nuport count as sold but only leave stock through "Stock for imported orders". A sale that came in from two places has two different references, so nothing recognises it as one. The report itself reads each order line once. Which of these applies to the owner's product must be read from the new tables on the live data.
+- `app/Reports/Figures/ProductStockCheck.php` (new): four tables of all time, added to `ProductReport::breakdowns()` (screen, PDF, Excel) and shown by `ProductReportPanel` under the summary. Read only.
+- "Units sold" has an info text that says what it counts.
+- Verification: full suite run in four parts at the same time (6445 passed, 2 skipped, 13 failed); the 13 were file-storage tests in 9 test files disturbed by the parts sharing one test folder, and all of those files pass when run alone (243 passed with `ProductPageReportTest` and the translation test). Page, PDF and Excel checked in Bangla on a throwaway database with sample data, not on the live data.
+
+Merged with `main` at v2.189.1, both sides' entries kept. On the merged tree: `npm run build` passes; full suite in four parts, each with its own storage folder: 6518 passed, 2 skipped, 5 failed. The 5 (trade report PDFs, one backup test) failed only because of that separate folder (no `storage/fonts`, fixture outside the project); their files pass with the normal storage (66 passed, with the product page, translation and release tests).
+
+Commit status: on branch `feature/product-stock-check`; goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-26 — The "Docker image" GitHub check fixed
 
