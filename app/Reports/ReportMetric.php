@@ -90,6 +90,15 @@ final class ReportMetric
         return $this;
     }
 
+    /** The same figure without its small line, where the page around it already says that. */
+    public function withoutSub(): self
+    {
+        $metric = clone $this;
+        $metric->sub = null;
+
+        return $metric;
+    }
+
     public function url(?string $url): self
     {
         $this->url = $url;

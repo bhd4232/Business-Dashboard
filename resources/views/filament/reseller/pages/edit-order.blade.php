@@ -60,8 +60,11 @@
                             @if ($summary['deposit_used'] > 0)
                                 <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('From your deposit') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency(-$summary['deposit_used'], $currency) }}</dd></div>
                             @endif
-                            @if ($summary['credit_now'] > 0)
-                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Back to your deposit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['credit_now'], $currency) }}</dd></div>
+                            @if ($summary['credit_earnings'] > 0)
+                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Back to your earnings') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['credit_earnings'], $currency) }}</dd></div>
+                            @endif
+                            @if (round($summary['credit_now'] - $summary['credit_earnings'], 2) > 0)
+                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Back to your deposit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['credit_now'] - $summary['credit_earnings'], $currency) }}</dd></div>
                             @endif
                             <div class="flex justify-between gap-3 font-semibold"><dt>{{ __('Send now') }}</dt><dd class="tabular-nums text-warning-700 dark:text-warning-400">{{ MoneyFormatter::screenCurrency($summary['to_send'], $currency) }}</dd></div>
                             <hr class="border-gray-100 dark:border-white/10">

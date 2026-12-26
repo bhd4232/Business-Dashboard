@@ -41,6 +41,9 @@ class ResellerOwnCourierService
     /** StorefrontPayment::gateway of an advance paid from the reseller's earnings by staff. */
     public const GATEWAY_EARNINGS = 'reseller_earnings';
 
+    /** The note of an order payment made from the reseller's withdrawable earnings (stored, so never translated). */
+    public const NOTE_PAID_FROM_EARNINGS = 'Paid from the reseller\'s earnings.';
+
     /** The "Paid to" choice of a zero-condition order that pays from the reseller's own balance (deposit, then earnings). */
     public const BALANCE = 'balance';
 
@@ -651,7 +654,7 @@ class ResellerOwnCourierService
                     'type' => OrderPayment::TYPE_ADVANCE,
                     'method' => OrderPayment::METHOD_RESELLER_BALANCE,
                     'amount' => $fromEarnings,
-                    'note' => 'Paid from the reseller\'s earnings.',
+                    'note' => self::NOTE_PAID_FROM_EARNINGS,
                 ]);
             }
 
@@ -1228,11 +1231,11 @@ class ResellerOwnCourierService
     }
 
     /**
-     * Credits to the reseller's deposit whatever the verified payments hold
-     * above the order's total and that is not credited yet -- money sent
-     * above the total, or what is left after the reseller lowered the order
-     * (owner rule, 2026-11-08). The credit pays their other orders and
-     * cannot be withdrawn. Safe to call again. Returns the amount credited now.
+     * Gives back whatever the verified payments hold above the order's total and that did not come back yet: money
+     * sent above the total goes to the reseller's deposit (it pays their other orders and cannot be withdrawn; owner
+     * rule, 2026-11-08). When the reseller lowered the order ($payment is null), the part this order took from their
+     * withdrawable earnings returns to the earnings first, and only the rest goes to the deposit (owner rule,
+     * 2026-12-25). Safe to call again. Returns the amount given back now.
      */
     public function creditSurplus(Order $order, ?StorefrontPayment $payment = null, string $note = ''): float
     {
@@ -1249,18 +1252,101 @@ class ResellerOwnCourierService
                 return 0.0;
             }
 
-            ResellerDepositEntry::query()->create([
-                'company_id' => $order->company_id,
-                'customer_id' => $order->reseller_customer_id,
-                'order_id' => $order->getKey(),
-                'storefront_payment_id' => $payment?->getKey(),
-                'type' => ResellerDepositEntry::TYPE_OVERPAYMENT,
-                'amount' => $extra,
-                'note' => $note !== '' ? $note : 'Paid above the total of order '.$order->order_number,
-            ]);
+            $toEarnings = $payment === null ? $this->returnToEarnings($order, $this->surplusToEarnings($order, $extra)) : 0.0;
+            $toDeposit = round($extra - $toEarnings, 2);
+
+            if ($toDeposit > 0) {
+                ResellerDepositEntry::query()->create([
+                    'company_id' => $order->company_id,
+                    'customer_id' => $order->reseller_customer_id,
+                    'order_id' => $order->getKey(),
+                    'storefront_payment_id' => $payment?->getKey(),
+                    'type' => ResellerDepositEntry::TYPE_OVERPAYMENT,
+                    'amount' => $toDeposit,
+                    'note' => $note !== '' ? $note : 'Paid above the total of order '.$order->order_number,
+                ]);
+            }
 
             return $extra;
         });
+    }
+
+    /** How much of a lowered order's $surplus was paid from the reseller's earnings, so it returns there. */
+    public function surplusToEarnings(Order $order, float $surplus): float
+    {
+        $paid = (float) $order->resellerAdvancePayments()
+            ->where('status', StorefrontPayment::STATUS_COMPLETED)
+            ->where('gateway', self::GATEWAY_EARNINGS)
+            ->sum('amount');
+
+        return $paid > 0 ? max(0.0, round(min($surplus, $paid, $this->openBalance($order)['earnings']), 2)) : 0.0;
+    }
+
+    /**
+     * Puts $amount of what $order took from the earnings back there: the voucher shows it as returned, and the
+     * payment made from the earnings becomes that much smaller, so the order never holds more than its total.
+     */
+    protected function returnToEarnings(Order $order, float $amount): float
+    {
+        $left = $amount;
+
+        foreach (ResellerBalanceVoucher::withoutGlobalScopes()->lockForUpdate()->where('order_id', $order->getKey())->where('is_cod', false)->latest('id')->get() as $voucher) {
+            $give = min(round((float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2), $left);
+
+            if ($give > 0) {
+                $voucher->update(['earnings_returned' => round((float) $voucher->earnings_returned + $give, 2)]);
+                $left = round($left - $give, 2);
+            }
+        }
+
+        $given = round($amount - $left, 2);
+
+        if ($given <= 0) {
+            return 0.0;
+        }
+
+        $this->shrink($order->resellerAdvancePayments()->reorder()->latest('id')
+            ->where('status', StorefrontPayment::STATUS_COMPLETED)
+            ->where('gateway', self::GATEWAY_EARNINGS)
+            ->get(), $given);
+        $this->shrink(OrderPayment::query()->where('order_id', $order->getKey())->latest('id')
+            ->where('method', OrderPayment::METHOD_RESELLER_BALANCE)
+            ->where('note', self::NOTE_PAID_FROM_EARNINGS)
+            ->get(), $given);
+        $order->unsetRelation('resellerAdvancePayments');
+
+        app(AuditLogService::class)->record('reseller_order_surplus_to_earnings', $order, null, ['amount' => $given]);
+
+        return $given;
+    }
+
+    /**
+     * Takes $amount off the payments, the newest first; one that is used up goes.
+     *
+     * @param  Collection<int, OrderPayment|StorefrontPayment>  $payments
+     */
+    protected function shrink(Collection $payments, float $amount): void
+    {
+        foreach ($payments as $payment) {
+            $take = min(round((float) $payment->amount, 2), $amount);
+
+            if ($take <= 0) {
+                continue;
+            }
+
+            $left = round((float) $payment->amount - $take, 2);
+            $left > 0 ? $payment->update(['amount' => $left]) : $payment->delete();
+            $amount = round($amount - $take, 2);
+        }
+    }
+
+    /** What $order gave back to the reseller's earnings: it was lowered, or it was cancelled. */
+    public function earningsReturnedFrom(Order $order): float
+    {
+        return round((float) ResellerBalanceVoucher::withoutGlobalScopes()
+            ->where('order_id', $order->getKey())
+            ->where('is_cod', false)
+            ->sum('earnings_returned'), 2);
     }
 
     /** True when real money (not the deposit) was verified for the order: it reached a store account. */

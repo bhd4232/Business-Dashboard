@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -230,6 +231,111 @@ class EmbeddedSignupTest extends TestCase
 
         $this->assertStringContainsString("'".EmbeddedSignupService::BUSINESS_APP_FINISH_EVENT."'", $view);
         $this->assertStringContainsString('this._signupEvent ?? null', $view);
+    }
+
+    public function test_a_refused_sync_can_be_asked_again_without_connecting_again(): void
+    {
+        $this->superAdminWithSignupSettings();
+        Http::fake([
+            '*/oauth/access_token*' => Http::response(['access_token' => 'business-token']),
+            '*/waba-1/phone_numbers*' => Http::response(['data' => [['id' => '5550001111', 'display_phone_number' => '+880 1700-000000']]]),
+            '*/subscribed_apps' => Http::response(['success' => true]),
+            '*/smb_app_data' => Http::sequence()
+                ->push(['request_id' => 'contacts-1'])
+                ->push(['error' => ['message' => 'Please try again later', 'code' => 2]], 400)
+                ->push(['request_id' => 'history-1']),
+        ]);
+
+        $page = $this->finishBusinessAppOnboarding()->assertNotified(__('Number linked, but the history sync was not requested'));
+        $channel = ConversationChannel::withoutGlobalScopes()->where('external_id', '5550001111')->firstOrFail();
+        $this->assertSame(['history'], $channel->pendingBusinessAppSyncSteps());
+        $page->assertSee('+880 1700-000000')->assertSee(__('History not requested'))->assertSee(__('Request sync'));
+
+        $page->call('requestSync', $channel->getKey())
+            ->assertNotified(__('Sync requested. Contacts and chats arrive over the next few minutes.'))
+            ->assertDontSee(__('History not requested'));
+
+        $channel->refresh();
+        $this->assertSame([], $channel->pendingBusinessAppSyncSteps());
+        $this->assertSame('history-1', $channel->businessAppSync()['history']['request_id']);
+        $this->assertNull($channel->last_error);
+        // Contacts were accepted the first time and are not asked for again.
+        $asked = Http::recorded(fn (Request $request): bool => str_ends_with($request->url(), '/smb_app_data'))
+            ->map(fn (array $pair): string => $pair[0]['sync_type'])->values()->all();
+        $this->assertSame(['smb_app_state_sync', 'history', 'history'], $asked);
+    }
+
+    public function test_connecting_again_after_a_new_onboarding_asks_for_both_syncs_again(): void
+    {
+        $company = $this->superAdminWithSignupSettings();
+        $asked = ['requested_at' => now()->subDays(3)->toIso8601String(), 'request_id' => 'first'];
+        ConversationChannel::query()->create([
+            'company_id' => $company->getKey(), 'provider' => 'whatsapp', 'connection_type' => 'coexistence', 'external_id' => '5550001111',
+            'waba_id' => 'waba-1', 'display_name' => 'Shop', 'access_token' => 'token-old', 'is_active' => true,
+            'business_app_sync' => ['smb_app_state_sync' => $asked, 'history' => $asked, 'history_progress' => 100],
+        ]);
+        Http::fake([
+            '*/oauth/access_token*' => Http::response(['access_token' => 'business-token']),
+            '*/waba-1/phone_numbers*' => Http::response(['data' => [['id' => '5550001111']]]),
+            '*/subscribed_apps' => Http::response(['success' => true]),
+            '*/smb_app_data' => Http::response(['request_id' => 'second']),
+        ]);
+
+        $this->finishBusinessAppOnboarding()->assertNotified(__('WhatsApp Business App connected'));
+
+        $sync = ConversationChannel::withoutGlobalScopes()->where('external_id', '5550001111')->firstOrFail()->businessAppSync();
+        $this->assertSame('second', $sync['history']['request_id']);
+        $this->assertArrayNotHasKey('history_progress', $sync);
+    }
+
+    public function test_a_second_number_on_the_same_account_is_added_rather_than_the_first_reconnected(): void
+    {
+        $company = $this->superAdminWithSignupSettings();
+        ConversationChannel::query()->create([
+            'company_id' => $company->getKey(), 'provider' => 'whatsapp', 'connection_type' => 'coexistence', 'external_id' => '1000000001',
+            'waba_id' => 'waba-1', 'display_name' => 'First shop', 'access_token' => 'token-old', 'is_active' => true,
+        ]);
+        Http::fake([
+            '*/oauth/access_token*' => Http::response(['access_token' => 'business-token']),
+            '*/waba-1/phone_numbers*' => Http::response(['data' => [['id' => '1000000001'], ['id' => '1000000002']]]),
+            '*/1000000001?fields=is_on_biz_app' => Http::response(['is_on_biz_app' => true]),
+            '*/1000000002?fields=is_on_biz_app' => Http::response(['is_on_biz_app' => true]),
+            '*/subscribed_apps' => Http::response(['success' => true]),
+            '*/smb_app_data' => Http::response(['request_id' => 'req-1']),
+        ]);
+
+        $this->finishBusinessAppOnboarding()->assertNotified(__('WhatsApp Business App connected'));
+
+        $this->assertSame('token-old', ConversationChannel::withoutGlobalScopes()->where('external_id', '1000000001')->firstOrFail()->access_token);
+        $this->assertSame('business-token', ConversationChannel::withoutGlobalScopes()->where('external_id', '1000000002')->firstOrFail()->access_token);
+    }
+
+    public function test_the_sync_cannot_be_asked_after_metas_24_hours(): void
+    {
+        $company = $this->superAdminWithSignupSettings();
+        ConversationChannel::query()->create([
+            'company_id' => $company->getKey(), 'provider' => 'whatsapp', 'connection_type' => 'coexistence', 'external_id' => '5550001111',
+            'waba_id' => 'waba-1', 'display_name' => 'Old shop', 'access_token' => 'token', 'is_active' => true,
+            'business_app_sync' => ['connected_at' => now()->subHours(25)->toIso8601String()],
+        ]);
+
+        Livewire::test(ConnectWhatsAppBusinessApp::class)
+            ->assertSee(__('The 24 hours to sync have passed'))
+            ->assertDontSee(__('Request sync'));
+    }
+
+    public function test_what_meta_says_when_its_window_closes_is_shown_and_logged(): void
+    {
+        $this->superAdminWithSignupSettings();
+        Log::spy();
+
+        Livewire::test(ConnectWhatsAppBusinessApp::class)
+            ->assertSeeHtml('x-on:message.window="onMetaMessage($event)"')
+            ->call('reportSignupProblem', 'PHONE_NUMBER_SETUP', 'This number cannot be used', '3441069', 'session-1')
+            ->assertNotified(__('Meta\'s window closed before finishing'));
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['step'] === 'PHONE_NUMBER_SETUP'
+            && $context['error'] === 'This number cannot be used' && $context['error_code'] === '3441069');
     }
 
     public function test_reconnecting_the_same_number_updates_the_existing_channel_instead_of_duplicating(): void

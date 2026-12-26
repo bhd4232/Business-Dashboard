@@ -6,8 +6,10 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Services\StorefrontCheckoutPolicyService;
 use App\Models\Order;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
+use App\Filament\Reseller\Support\TransactionIdHint;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\DuplicateOrderService;
 use App\Services\ExternalCourierFraudService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderPlacementService;
@@ -17,6 +19,7 @@ use App\Support\FraudCheckReport;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -24,6 +27,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -77,6 +82,9 @@ class CreateOrder extends Page
     public ?array $fraudResult = null;
 
     public ?string $fraudPhone = null;
+
+    /** @var array{key: string, order: ?Order}|null what earlierOrder() found in this request */
+    protected ?array $earlierOrderFor = null;
 
     public function getTitle(): string
     {
@@ -259,7 +267,8 @@ class CreateOrder extends Page
                             ->required()
                             ->maxLength(40)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(function (?string $state): void {
+                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                $set('separate_order', false);
                                 $this->checkCourierFraud($state);
                                 $this->fillFromPastOrder($state);
                             }),
@@ -400,6 +409,17 @@ class CreateOrder extends Page
                             ->columns(1),
                     ]),
 
+                // Asked only when the reseller already ordered one of these products for this phone number today
+                // (owner request 2026-12-25).
+                Group::make([
+                    Callout::make(__('You may be placing this order twice'))
+                        ->status('danger')
+                        ->description(fn (): string => __('You already placed order :number for this customer today with the same product.', ['number' => $this->earlierOrder()?->order_number])),
+                    Checkbox::make('separate_order')
+                        ->label(__('This is a separate order')),
+                ])
+                    ->visible(fn (): bool => $this->earlierOrder() !== null),
+
                 Section::make('4 · '.__('Advance payment'))
                     ->infoTip(fn (Get $get): string => $get('delivery_method') === 'zero'
                         ? __('Send the full amount shown in the order summary, then enter the payment details. The store sends the parcel after checking the payment.')
@@ -429,7 +449,7 @@ class CreateOrder extends Page
                             ->required($mustEnterPayment)
                             ->visible(fn (Get $get): bool => ! $online($get) && ! $fromBalance($get))
                             ->maxLength(40),
-                        TextInput::make('transaction_id')
+                        TransactionIdHint::on(TextInput::make('transaction_id'), $reseller)
                             ->label(__('Transaction ID'))
                             ->required($mustEnterPayment)
                             ->visible(fn (Get $get): bool => ! $online($get) && ! $fromBalance($get))
@@ -615,6 +635,26 @@ class CreateOrder extends Page
         return ($this->data['delivery_method'] ?? 'store') === 'zero';
     }
 
+    /** The order this reseller already placed today for the typed phone number with one of the chosen products. */
+    protected function earlierOrder(): ?Order
+    {
+        $phone = trim((string) ($this->data['phone'] ?? ''));
+        $lines = array_values(array_filter((array) ($this->data['items'] ?? []), fn ($line): bool => is_array($line) && filled($line['product_id'] ?? null)));
+
+        if ($phone === '' || $lines === []) {
+            return null;
+        }
+
+        // The form asks for it several times while it is drawn.
+        $key = md5($phone.json_encode(array_map(fn (array $line): array => [$line['product_id'], $line['variant_id'] ?? null], $lines)));
+
+        if (($this->earlierOrderFor['key'] ?? null) !== $key) {
+            $this->earlierOrderFor = ['key' => $key, 'order' => app(DuplicateOrderService::class)->resellerOrderToday($this->reseller(), $phone, $lines)];
+        }
+
+        return $this->earlierOrderFor['order'];
+    }
+
     public function create(): void
     {
         $data = $this->form->getState();
@@ -636,7 +676,7 @@ class CreateOrder extends Page
             'sender' => (string) ($data['sender'] ?? ''),
             'transaction_id' => (string) ($data['transaction_id'] ?? ''),
             'amount' => $data['amount'] ?? null,
-        ] : null);
+        ] : null, separate: (bool) ($data['separate_order'] ?? false));
 
         // Paying online: on to the gateway's page; the order waits for its confirmation.
         $onlinePayment = ($this->isOwnCourier() || $this->isZeroCondition()) ? app(ResellerOwnCourierService::class)->pendingOnlinePayment($order) : null;

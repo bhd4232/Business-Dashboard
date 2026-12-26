@@ -55,11 +55,18 @@ final class DatePresets
     {
         $key = self::keyFor($from, $to);
         $label = $key === null ? null : self::all()[$key]['label'];
+        $dates = self::dates($from, $to, $onScreen);
+
+        return $label === null ? $dates : "{$label} · {$dates}";
+    }
+
+    /** The two dates alone, "01 Dec 2026 – 24 Dec 2026", or the one day. */
+    public static function dates(CarbonInterface $from, CarbonInterface $to, bool $onScreen = true): string
+    {
         $date = fn (CarbonInterface $value): string => $onScreen
             ? BanglaDigits::formatDate($value, LocalTime::dateFormat())
             : $value->format(LocalTime::dateFormat());
-        $dates = $from->isSameDay($to) ? $date($from) : $date($from).' – '.$date($to);
 
-        return $label === null ? $dates : "{$label} · {$dates}";
+        return $from->isSameDay($to) ? $date($from) : $date($from).' – '.$date($to);
     }
 }

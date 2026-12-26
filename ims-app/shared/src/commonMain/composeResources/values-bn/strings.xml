@@ -1124,6 +1124,8 @@
     <string name="wh_step_handled_by">কাজ করেছেন %1$s</string>
     <string name="wh_step_pending">বাকি আছে — এখনো পৌঁছায়নি</string>
     <string name="wh_step_logistics_title">ধাপ ও শিপমেন্টের তথ্য</string>
+    <string name="wh_edit_date_btn">তারিখ বদলান</string>
+    <string name="wh_edit_date_title">তারিখ বদলান: %1$s</string>
     <string name="wh_edit_logistics_btn">বি/এল, জাহাজ, পৌঁছানোর তারিখ বদলান</string>
     <string name="wh_edit_logistics_title">শিপমেন্টের তথ্য বদলান</string>
     <string name="wh_carrier">ক্যারিয়ার</string>
@@ -2171,8 +2173,10 @@
     <string name="wh_pi_number">PI নম্বর</string>
     <string name="wh_freight_usd">ভাড়া (USD)</string>
     <string name="wh_country_of_origin">কোন দেশের মাল</string>
-    <string name="wh_needs_bank_copy">মাল গাড়িতে উঠছে। আগে ব্যাংকের LC বা TT কপি আপলোড করুন; সেভ হলে পরের ধাপ খুলবে।</string>
-    <string name="wh_needs_bank_copy_title">LC / TT কপি লাগবে</string>
+    <string name="wh_without_bank_copy">কপি ছাড়া এগিয়ে যান</string>
+    <string name="wh_moving_without_bank_copy">LC / TT কপি ছাড়াই এগিয়ে যাচ্ছে।</string>
+    <string name="wh_needs_bank_copy">মাল গাড়িতে উঠছে। ব্যাংকের LC বা TT কপি আপলোড করুন, অথবা কপি ছাড়াই এগিয়ে যান।</string>
+    <string name="wh_needs_bank_copy_title">LC / TT কপি নেই</string>
     <string name="wh_upload_now">এখনই আপলোড করুন</string>
     <string name="wh_pi_no_usd">USD দাম দেওয়া নেই: দিন, তাহলে PI-তে ঠিক টাকা আসবে</string>
     <string name="wh_pi_add_prices">PI-তে USD দাম দিন</string>

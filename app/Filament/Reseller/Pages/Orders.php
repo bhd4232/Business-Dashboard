@@ -3,6 +3,7 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\LoadsMoreRecords;
+use App\Filament\Reseller\Support\TransactionIdHint;
 use App\Models\Company;
 use App\Models\CourierBooking;
 use App\Models\Customer;
@@ -10,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderExtraShipment;
 use App\Services\CompanyStorageService;
 use App\Services\CourierManager;
+use App\Services\DuplicateOrderService;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
@@ -20,6 +22,7 @@ use App\Support\CsvSafe;
 use App\Support\FraudCheckReport;
 use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
+use App\Support\TableRowFacts;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -70,6 +73,9 @@ class Orders extends Page implements HasTable
     protected string $view = 'filament.reseller.pages.orders';
 
     protected static ?int $navigationSort = 3;
+
+    /** The chip next to the stages that shows the orders which look like each other. */
+    public const CHIP_DUPLICATES = 'duplicates';
 
     /** Set by the dashboard's order pipeline (/portal/orders?stage=shipping). */
     #[Url]
@@ -231,6 +237,24 @@ class Orders extends Page implements HasTable
         return array_key_exists((string) $this->stage, Order::WORKFLOW_STAGES) ? $this->stage : null;
     }
 
+    /** The "Possible duplicates" chip is on. */
+    public function showsDuplicates(): bool
+    {
+        return $this->stage === self::CHIP_DUPLICATES;
+    }
+
+    /** @return list<int> this reseller's own orders that look like each other */
+    protected function duplicateOrderIds(): array
+    {
+        return app(DuplicateOrderService::class)->ids((int) $this->reseller()->company_id, (int) $this->reseller()->getKey());
+    }
+
+    /** @return Collection<int, Order>|null the own orders $record looks like; one look for the whole page of the list */
+    public function duplicatesOf(Order $record): ?Collection
+    {
+        return TableRowFacts::get('duplicate-orders', $record, $this, fn (Collection $orders): array => app(DuplicateOrderService::class)->othersOf($orders, (int) $this->reseller()->getKey()));
+    }
+
     public function activeStageLabel(): ?string
     {
         $stage = $this->activeStage();
@@ -293,6 +317,12 @@ class Orders extends Page implements HasTable
     {
         $counts = $this->stageCounts();
         $chips = ['all' => ['label' => __('All'), 'count' => $counts['all']]];
+        $duplicates = count($this->duplicateOrderIds());
+
+        // Only while there is something to look at (owner request 2026-12-25).
+        if ($duplicates > 0 || $this->showsDuplicates()) {
+            $chips[self::CHIP_DUPLICATES] = ['label' => __('Possible duplicates'), 'count' => $duplicates, 'tone' => 'danger'];
+        }
 
         foreach (Order::WORKFLOW_STAGES as $stage => $label) {
             $always = in_array($stage, [Order::STAGE_CONFIRMED, Order::STAGE_PROCESSING, Order::STAGE_SHIPPING, Order::STAGE_COMPLETED, Order::STAGE_CANCELLED], true);
@@ -361,10 +391,11 @@ class Orders extends Page implements HasTable
 
         return $table
             ->extraAttributes(['class' => 'rp-card-table'])
+            ->recordClasses(fn (Order $record): ?string => $this->duplicatesOf($record) === null ? null : 'rp-dup')
             // The stage chips sit in the table's own header, so on a large screen they share its card.
             ->header(fn (): View => view('filament.reseller.partials.chips', [
                 'chips' => $this->stageChips(),
-                'active' => $this->activeStage() ?? 'all',
+                'active' => $this->showsDuplicates() ? self::CHIP_DUPLICATES : ($this->activeStage() ?? 'all'),
                 'method' => 'setStage',
                 'nullKey' => 'all',
                 'label' => __('Order stage'),
@@ -375,6 +406,7 @@ class Orders extends Page implements HasTable
                 ->with(['customer', 'resellerCommission', 'resellerAdvancePayments', 'latestCourierBooking.provider'])
                 ->withCount('items')
                 ->when($this->activeStage(), fn (Builder $query, string $stage): Builder => $query->inWorkflowStage($stage))
+                ->when($this->showsDuplicates(), fn (Builder $query): Builder => $query->whereKey($this->duplicateOrderIds()))
                 ->when(filled(trim((string) $this->search)), function (Builder $query): Builder {
                     $term = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $this->search));
 
@@ -399,6 +431,8 @@ class Orders extends Page implements HasTable
                     ->label(__('Order'))
                     ->formatStateUsing(fn (string $state): string => '#'.$state)
                     ->weight(FontWeight::SemiBold)
+                    // info-tip:keep (live mark: the reseller's own order this one looks like)
+                    ->description(fn (Order $record): ?HtmlString => ($mark = DuplicateOrderService::mark($this->duplicatesOf($record), 'rp-dup-chip')) === '' ? null : new HtmlString($mark))
                     ->searchable()
                     ->sortable(),
 
@@ -542,7 +576,7 @@ class Orders extends Page implements HasTable
                             ->required()
                             ->visible(fn (Get $get): bool => $get('payment_method_id') !== ResellerOwnCourierService::ONLINE)
                             ->maxLength(40),
-                        TextInput::make('transaction_id')
+                        TransactionIdHint::on(TextInput::make('transaction_id'), $this->reseller(), $record)
                             ->label(__('Transaction ID'))
                             ->required()
                             ->visible(fn (Get $get): bool => $get('payment_method_id') !== ResellerOwnCourierService::ONLINE)
@@ -664,6 +698,24 @@ class Orders extends Page implements HasTable
                             ->title($ratio === null ? __('No courier history for this number') : __('Courier success rate: :ratio%', ['ratio' => $ratio]))
                             ->success()
                             ->send();
+                    }),
+
+                Action::make('notDuplicate')
+                    ->label(__('Not a duplicate'))
+                    ->icon(Heroicon::OutlinedCheck)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->visible(fn (Order $record): bool => $this->duplicatesOf($record) !== null)
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (Order $record): string => __('The mark is taken off this order and off :orders. It comes back only if the same buyer orders the same product again that day.', ['orders' => app(DuplicateOrderService::class)->othersOfOne($record, (int) $this->reseller()->getKey())->pluck('order_number')->implode(', ')]))
+                    ->action(function (Order $record): void {
+                        abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
+
+                        app(DuplicateOrderService::class)->markSeparate($record);
+                        // The page's rows were read before the click: read them again, so the mark goes at once.
+                        $this->flushCachedTableRecords();
+                        Notification::make()->success()->title(__('Marked as a separate order'))->send();
                     }),
 
                 Action::make('printInvoice')

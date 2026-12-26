@@ -14,6 +14,7 @@ use App\Reports\ReportFormatter;
 use App\Reports\ReportLayout;
 use App\Reports\ReportMetric;
 use App\Reports\ReportRegistry;
+use App\Reports\ReportSections;
 use App\Services\ReportExportService;
 use App\Support\InfoTip;
 use App\Support\LocalTime;
@@ -22,16 +23,11 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\RepeatableEntry\TableColumn;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Alignment;
-use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -365,27 +361,10 @@ class Reports extends Page implements HasTable
             Grid::make(['default' => 2, 'md' => 3, 'xl' => 4])
                 ->schema(collect($this->metrics())
                     ->reject(fn (ReportMetric $metric): bool => $metric->lead)
-                    ->map(fn (ReportMetric $metric): Stat => $this->stat($metric))
+                    ->map(fn (ReportMetric $metric): Stat => ReportSections::stat($metric))
                     ->values()
                     ->all()),
         ]);
-    }
-
-    private function stat(ReportMetric $metric): Stat
-    {
-        $stat = Stat::make(
-            $metric->hint === null ? $metric->label : InfoTip::heading($metric->label, $metric->hint),
-            $metric->formatted(true),
-        )
-            ->icon($metric->icon)
-            ->url($metric->url);
-
-        if (filled($line = $metric->subLine(true))) {
-            $stat->description($line) // info-tip:keep (a figure under the card, not an instruction)
-                ->descriptionColor($metric->tone);
-        }
-
-        return $stat;
     }
 
     /** @return array<int, ReportChart> */
@@ -422,110 +401,12 @@ class Reports extends Page implements HasTable
             Grid::make(['default' => 1, '@7xl' => 2])
                 ->gridContainer()
                 ->schema(array_map(
-                    fn (ReportBreakdown $breakdown, bool $fullRow): Section => $this->breakdownSection($breakdown, $fullRow),
+                    fn (ReportBreakdown $breakdown, bool $fullRow): Section => ReportSections::breakdown($breakdown, $this->filters())
+                        ->columnSpan($fullRow ? ['default' => 1, '@7xl' => 2] : 1),
                     $breakdowns,
                     $full,
                 )),
         ]);
-    }
-
-    private function breakdownSection(ReportBreakdown $breakdown, bool $fullRow): Section
-    {
-        $columns = array_values(array_filter($breakdown->columns, fn (ReportColumn $column): bool => $column->onScreen));
-
-        return Section::make($breakdown->title)
-            ->infoTip($breakdown->hint)
-            ->collapsible()
-            ->collapsed($breakdown->collapsed)
-            ->columnSpan($fullRow ? ['default' => 1, '@7xl' => 2] : 1)
-            ->schema([
-                RepeatableEntry::make('breakdown_'.$breakdown->key)
-                    ->hiddenLabel()
-                    ->state($this->breakdownRows($breakdown, $columns))
-                    ->table(array_map(
-                        fn (ReportColumn $column): TableColumn => TableColumn::make($column->label)
-                            ->alignment($column->isNumeric() ? Alignment::End : Alignment::Start),
-                        $columns,
-                    ))
-                    ->schema(array_map(fn (ReportColumn $column): TextEntry => $this->breakdownEntry($column), $columns)),
-            ]);
-    }
-
-    /**
-     * @param  array<int, ReportColumn>  $columns
-     * @return array<int, array<string, mixed>> the cells already written as a person reads them
-     */
-    private function breakdownRows(ReportBreakdown $breakdown, array $columns): array
-    {
-        $filters = $this->filters();
-        $rows = [];
-
-        foreach ($breakdown->rows as $row) {
-            $item = [];
-
-            foreach ($columns as $column) {
-                $value = $row[$column->key] ?? null;
-                $item[$column->key] = ReportFormatter::screen($column, $value, true);
-
-                if ($column->link !== null) {
-                    $item['_url_'.$column->key] = ($column->link)($row, $filters);
-                }
-
-                if ($column->signed) {
-                    $item['_tone_'.$column->key] = self::signedColor($value);
-                }
-            }
-
-            $rows[] = $item;
-        }
-
-        if (count($rows) > 1 && collect($columns)->contains(fn (ReportColumn $column): bool => $column->summed)) {
-            $total = ['_total' => true];
-
-            foreach ($columns as $index => $column) {
-                $sum = collect($breakdown->rows)->sum(fn (array $row): float => (float) ($row[$column->key] ?? 0));
-                $total[$column->key] = $column->summed
-                    ? ReportFormatter::screen($column, $sum, true)
-                    : ($index === 0 ? __('Total') : '');
-
-                if ($column->signed && $column->summed) {
-                    $total['_tone_'.$column->key] = self::signedColor($sum);
-                }
-            }
-
-            $rows[] = $total;
-        }
-
-        return $rows;
-    }
-
-    private function breakdownEntry(ReportColumn $column): TextEntry
-    {
-        $item = fn (TextEntry $component, string $key): mixed => data_get($component->getContainer()->getConstantState(), $key);
-
-        // Filament hides the label while the table has its header row, and shows it where a phone stacks the cells.
-        $entry = TextEntry::make($column->key)
-            ->label($column->label)
-            ->placeholder('—')
-            ->weight(fn (TextEntry $component): ?FontWeight => $item($component, '_total') ? FontWeight::Bold : null);
-
-        if ($column->isNumeric()) {
-            $entry->alignEnd();
-        }
-
-        if ($column->link !== null) {
-            $entry->url(fn (TextEntry $component): ?string => $item($component, '_url_'.$column->key))->color('primary');
-        }
-
-        if ($column->signed) {
-            $entry->color(fn (TextEntry $component): ?string => $item($component, '_tone_'.$column->key));
-        }
-
-        if ($column->copyable) {
-            $entry->copyable();
-        }
-
-        return $entry;
     }
 
     /** @return array<int, array{label: string, value: float, strong: bool, note: ?string}> */
@@ -658,16 +539,6 @@ class Reports extends Page implements HasTable
             ->all();
     }
 
-    /** Green for a gain, red for a loss; nothing for zero or no figure. */
-    private static function signedColor(mixed $value): ?string
-    {
-        return match (true) {
-            ! is_numeric($value) || round((float) $value, 2) === 0.0 => null,
-            (float) $value < 0 => 'danger',
-            default => 'success',
-        };
-    }
-
     /** @return array<TextColumn> */
     private function tableColumns(): array
     {
@@ -696,7 +567,7 @@ class Reports extends Page implements HasTable
                 }
 
                 if ($report->signed) {
-                    $column->color(fn (mixed $state): ?string => self::signedColor($state));
+                    $column->color(fn (mixed $state): ?string => ReportSections::signedColor($state));
                 }
 
                 if ($report->type === ReportColumn::BADGE) {

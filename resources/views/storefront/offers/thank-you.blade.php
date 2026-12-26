@@ -16,6 +16,7 @@
         <p class="storefront-page-copy mx-auto mt-3">{!! $offer
             ? __('Order :number for :offer has been received. Our team will review and confirm it shortly.', ['number' => $orderNumberHtml, 'offer' => e($offer->title)])
             : __('Order :number has been received. Our team will review and confirm it shortly.', ['number' => $orderNumberHtml]) !!}</p>
+        @include('storefront.partials.order-repeated')
 
         @if ($generatedPassword)
             <div class="mt-6 rounded-xl border border-[var(--storefront-brand)]/30 bg-[var(--storefront-brand)]/5 p-5 text-left text-sm leading-6">

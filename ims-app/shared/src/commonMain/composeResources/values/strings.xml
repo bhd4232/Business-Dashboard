@@ -1124,6 +1124,8 @@
     <string name="wh_step_handled_by">Handled by %1$s</string>
     <string name="wh_step_pending">Pending — not reached yet</string>
     <string name="wh_step_logistics_title">Step &amp; shipment details</string>
+    <string name="wh_edit_date_btn">Edit date</string>
+    <string name="wh_edit_date_title">Edit the date: %1$s</string>
     <string name="wh_edit_logistics_btn">Update B/L, vessel, ETA</string>
     <string name="wh_edit_logistics_title">Update shipment details</string>
     <string name="wh_carrier">Carrier</string>
@@ -2171,8 +2173,10 @@
     <string name="wh_pi_number">PI number</string>
     <string name="wh_freight_usd">Freight (USD)</string>
     <string name="wh_country_of_origin">Country of origin</string>
-    <string name="wh_needs_bank_copy">The goods are being loaded. Upload the bank\'s LC or TT copy first; the next step opens after it is saved.</string>
-    <string name="wh_needs_bank_copy_title">LC / TT copy needed</string>
+    <string name="wh_without_bank_copy">Move without it</string>
+    <string name="wh_moving_without_bank_copy">Moving on without the LC / TT copy.</string>
+    <string name="wh_needs_bank_copy">The goods are being loaded. Upload the bank\'s LC or TT copy, or move on without it.</string>
+    <string name="wh_needs_bank_copy_title">No LC / TT copy yet</string>
     <string name="wh_upload_now">Upload now</string>
     <string name="wh_pi_no_usd">USD prices are missing: add them so the PI shows the right amount</string>
     <string name="wh_pi_add_prices">Add USD prices to the PI</string>

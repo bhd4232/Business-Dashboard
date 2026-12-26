@@ -2,6 +2,8 @@
 
 namespace App\Reports;
 
+use Closure;
+
 /**
  * A grouped table of a report ("Sales by division", "Top products"). Columns are ReportColumn, so the
  * screen, print, PDF and Excel format them the same way.
@@ -24,6 +26,9 @@ final class ReportBreakdown
 
     /** Shown closed; the person opens it when wanted. */
     public bool $collapsed = false;
+
+    /** Draw BADGE columns as badges on screen (a status, a stage). */
+    public bool $badges = false;
 
     private function __construct(
         public readonly string $key,
@@ -79,6 +84,42 @@ final class ReportBreakdown
     public function collapsed(): self
     {
         $this->collapsed = true;
+
+        return $this;
+    }
+
+    /**
+     * Keeps the first $count rows and folds the rest into one row, so a long list stays short on a page and its
+     * total is still that of every row.
+     *
+     * @param  Closure(int): string  $label  the words of the folded row, given how many rows are in it
+     */
+    public function top(int $count, Closure $label): self
+    {
+        $rest = array_slice($this->rows, $count);
+
+        if ($rest === []) {
+            return $this;
+        }
+
+        $folded = [];
+
+        foreach ($this->columns as $index => $column) {
+            $folded[$column->key] = match (true) {
+                $index === 0 => $label(count($rest)),
+                $column->summed => array_sum(array_map(fn (array $row): float => (float) ($row[$column->key] ?? 0), $rest)),
+                default => null,
+            };
+        }
+
+        $this->rows = [...array_slice($this->rows, 0, $count), $folded];
+
+        return $this;
+    }
+
+    public function badges(): self
+    {
+        $this->badges = true;
 
         return $this;
     }

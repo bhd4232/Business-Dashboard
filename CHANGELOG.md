@@ -4,11 +4,102 @@
 
 - **The invoice and its cut slip are as before: their barcode is the invoice number (owner correction 2026-12-25).** Only the lot stickers (carton 2 onwards) carry the courier's parcel (consignment) ID. A one-carton parcel therefore has no parcel-ID barcode.
 
+## [2.190.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Stock check on the product page and in the Product report, with its PDF and Excel (owner request 2026-12-26).** It shows why units sold and current stock do not add up to what was bought: how the current stock came about, units sold next to the pieces really taken out of stock per channel, the orders that were never taken out of stock, and orders that may be entered twice. No figure or stock is changed.
+## [2.189.1] - 2026-12-26
+
+**Release type:** Maintenance Update
+
+### Technical Notes
+
+- **The GitHub check "Docker image" passes again.** Its smoke test asked for a `probe.php` file over HTTP, which `docker/nginx.conf` refuses on purpose (only `index.php` runs), so it got a 404 on every branch. The test now asks PHP-FPM directly (FastCGI, from a helper container on the web container's network) for `APP_ENV`, `session.upload_progress.enabled` and the PHP version, and also checks that a `.php` file in the web root or among the uploads is answered with 404, neither run nor sent as text. The nginx rule and the production image are unchanged.
+## [2.189.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The app can correct the date of a finished step too (owner request 2026-12-26).** The Warehouse import and the Manager imports pages show an "Edit date" button on each finished step; in an Inventory purchase the step row is pressed. Phones get it with the next app release.
+
+### Changed
+
+- **Factory pickup no longer stops at the bank's LC / TT copy (owner request 2026-12-26).** Not every import has one. The "Move to …" pop-up says that no copy is saved and offers **Move without LC / TT copy** next to **Upload paper** (which opens on the LC or TT copy); the Warehouse, Inventory and Manager screens of the app offer the same, from the next app release. Who skipped it is kept in the audit log (`purchase.bank_copy_skipped`). A copy that is uploaded is still checked as before.
+
+### Technical Notes
+
+- The advance endpoints (`…/office/purchases|warehouse/imports|trade/imports/{company}/{purchase}/advance`) take `without_bank_copy` (boolean). Without it they still answer 422 at factory pickup, so an older app keeps working and only cannot skip. The Inventory purchase payload now has `needs_bank_copy`.
+## [2.188.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Replies from the ERP, and the AI's auto-reply, on a QR-linked WhatsApp number — off until a super admin turns it on.** Owner request 2026-12-23 (Coexistence did not work for the team's Business-app numbers). On **CRM → WhatsApp Web Login** each number has **Turn on replies from the ERP** (a box that must be ticked: the number can be restricted or permanently banned), **Turn on AI auto-reply**, **Sending limits** and **Resume sending**. **The bridge paces everything**, so several staff messages at once leave one by one: 8 seconds or more between messages (longer between different customers), 60 an hour and 300 a day by default, at most 30 an hour to one chat, the same text to the same chat only once a minute, and nothing is sent after waiting 30 minutes. **It stops by itself** on a WhatsApp warning, restriction, rejection, ban or logout, or after three failed sends, and nothing is retried automatically. Only a customer who wrote in the last 24 hours is answered; a customer who says "stop" / "মেসেজ দিবেন না" is not written to again (the Inbox can undo it); a message typed on the phone takes the chat from the AI; the Inbox says why a chat cannot be answered and shows **AI auto-reply off** on a number whose switch is off; a photo link that does not open fails only that photo; the person who accepted the ban risk for a number has a record, so that account is deactivated instead of moved to Trash; an order confirmation after a chat-link order goes only while the AI switch is on; broadcasts, follow-up reminders and SMS fallback are never used. The AI answers only a fresh message, never history. Migration `2026_12_23_100000_add_whatsapp_web_sending` (run `php artisan migrate`), and the **bridge app must be redeployed**.
+- **Minimum order quantity in chats.** New setting on Integrations → Auto Messaging, for products whose own MOQ is 1 or blank: the AI states it and makes no order link below it (0 = off). Set it once instead of editing every product.
+- **The Inbox AI follows the wholesale chat flow: minimum order quantity, "which product and how many", and product photos on WhatsApp.** Owner request 2026-12-23. (1) A product whose **MOQ** is above 1 is now known to the agent: it can tell the customer "আমাদের মিনিমাম অর্ডার কোয়ান্টিটি … পিস।" with the number saved on the product (Bangla, Banglish, English), and the server never makes a checkout link below it (a link with no quantity named starts at the minimum). (2) With **Proactive follow-up questions** on, a price answer can end with "আপনি কোন প্রোডাক্টটা নিতে চাচ্ছেন এবং কত পিস নিবেন?". (3) New switch **Send product photos on WhatsApp** (Integrations → Auto Messaging, off by default): after an answer that names products, up to 4 photos follow, captioned with name, price and stock; Cloud API and Coexistence numbers only. Nothing about QR-linked numbers changed: the AI still does not send on them. No migration.
+- **Connect WhatsApp App: a refused contact / history sync can be asked again, and Meta's own error is shown.** Owner request 2026-12-25, on top of the connect-flow fix of 2026-12-23. (1) What Meta accepted is saved on the number and listed under **Connected numbers**; **Request sync** asks only for what is still missing, within Meta's 24 hours, without disconnecting the number and connecting it again. (2) When Meta's window is closed early or shows an error, what Meta said is shown on screen and logged. (3) On a WhatsApp account with several numbers, one that is not connected here yet is picked. (4) The list shows how much history has arrived, or that history sharing is off on the phone. New column `conversation_channels.business_app_sync` (migration). Tested with stand-ins for Meta; not tried against Meta's live service.
+- **Each step of a purchase now takes the day it really happened (owner request 2026-12-26).** The "Move to …" pop-up on the purchase page, and the same pop-up in the app (Warehouse, Inventory purchase, Manager imports), has a Date field. It starts at today; an earlier day can be picked, a later one cannot. The status history, the shipment's shipped / received day, the container's arrival day, the days at the port and the received day in reports use that day.
+- **The date of a step already done can be corrected (owner request 2026-12-26).** On the purchase page each finished step in "Import progress" now shows its date; pressing it opens a pop-up with the date and the note. The date cannot be after today. The shipment's shipped or received day and the container's arrival day that the step had filled in move with it. The app screens do not have this button yet.
+
+### Fixed
+
+- **The Inbox no longer says "Inbound setup is not complete" for a WhatsApp number linked by QR code.** Owner report 2026-12-05 (a WhatsApp Business **app** number linked through WhatsApp Web / QR, status "Connected", still showed "Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe"). That help is for the Meta Cloud API (webhook callback and `messages` field); a QR-linked channel has no Meta webhook, so it can never be "Inbound confirmed" and the warning stayed forever. The banner is now shown only for Cloud API / Coexistence channels; a QR channel's own state is still shown by its status chip and on the WhatsApp Web login page. `resources/views/filament/pages/inbox.blade.php`.
+
+### Technical Notes
+
+- Migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table` (`purchase_status_transitions.happened_on`; rows from before keep using `created_at`). `PurchaseWorkflowService::transition()` takes an optional `$date`; `ImportTrackerSync::afterPurchaseStep()` now gets the step's date. The advance endpoints (`office/purchases/…/advance`, `office/warehouse/imports/…/advance`, `office/trade/imports/…/advance`) take an optional `date` (Y-m-d); an app without it gets today. A back-dated step's `changed_at` / history `created_at` is the date only.
+- **Correcting a step's date:** `PurchaseWorkflowService::correctStep()` (only a step already reached, not after today, logged in the audit log as `purchase.step_date_changed`); `ImportTrackerSync::afterStepDayCorrected()` moves the shipment / container day the step had filled in. New endpoints `…/step-date` next to the three advance endpoints; the step payloads carry `date` and `can_edit`. No migration.
+## [2.187.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Orders that look like duplicates are marked red (owner request 2026-12-25).** Same buyer (same customer or same name), same day, at least one same product: the row is red in the Orders list and in the reseller's Orders page, with the number of the other order, and a red "Possible duplicates" tab with a count shows them together. The order's page names the other order with a link. "Not a duplicate" takes the mark off; it comes back only when yet another one is placed. The mark goes by itself when one of them is cancelled. A reseller sees and compares only their own orders. Nuport history and Trade challans are not compared.
+- **The same order is not taken twice.** On the website, in a reseller's store and on an offer page, an order sent again on the same day (same phone, name, address, products, quantities and coupon, first one still open) gives back the first order with a note, also on a double click. A new transaction ID and online payments always make their own order, so no money is lost from sight. A reseller placing a second order today for the same phone number and product is asked first and ticks "This is a separate order"; a CSV file and an incomplete order are refused with the reason.
+- **Warning when one transaction ID is on more than one payment (owner request 2026-12-25).** In Storefront Payments (red ID, the other order's number, a filter), in both "verify payment" windows and on the order's page; a cancelled order is named as cancelled. A reseller typing an ID they already used on another order is told so. It is a warning only: nothing is refused.
+
+### Fixed
+
+- **Money left over when a prepaid order is lowered goes back to the reseller's earnings when it came from the earnings (owner request 2026-12-25).** Before, it went to the deposit, which cannot be withdrawn. What came from the deposit or was sent as a payment still goes to the deposit. The change page says beforehand where the money goes, and the order shows it.
+
+### Technical Notes
+
+- New `App\Services\DuplicateOrderService` (marks: `othersOf()` / `ids()`; prevention: `repeatOf()`, `onePerPhone()` lock, `resellerOrderToday()`), `App\Services\PaymentTransactionCheckService`, `App\Support\TableRowFacts` (a per-row fact read once per page). Migration `2026_12_25_100000_add_duplicate_check_to_orders_table` (`orders.duplicate_checked_at`, `duplicate_checked_by`).
+- Storefront API: `POST /checkout` answers `200` with `repeated: true` and the earlier order when the same order is sent again; a new order carries `repeated: false`.
+- `ResellerOrderPlacementService::place()` has a `separate` argument. `ResellerOwnCourierService::surplusToEarnings()` raises `earnings_returned` of the order's vouchers and shrinks its earnings payment.
+## [2.186.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **CRM → WhatsApp sales list (owner request 2026-12-24).** One row for each customer number that has chatted on any WhatsApp channel (Cloud API, Business app or QR-linked): whether our reply is still owed, orders and last order date, and when someone was last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30 / 60 / 90 / 180 / 365 days; 90 to start with), with filters for how recent the last message is and for words in the customer's messages. Each row has Open inbox, Call, WhatsApp and Mark contacted (the same marks as To chase; a marked person comes back when they write again, not when we do). Cancelled, returned and refunded orders do not count; opted-out customers and chats without a phone number are left out. Nothing is sent from the page. **Download CSV** (needs CRM Inbox: Reply and Manage) gives the shown rows, with the numbers in the country-code form a Meta Custom Audience takes. Each row has four buttons with icons (Open inbox, Call, WhatsApp, Mark contacted); they sit two by two, so none is cut off on a phone, and in one row on a very wide screen.
+
+### Technical Notes
+
+- `ChatSalesListService` works the list out with one query (the newest chat of each number, compared by its last 10 digits); no migration. The last-message lookup forces the `(conversation_id, sent_at)` index: with table statistics not yet refreshed after a bulk load, MySQL read the whole message table for every row and the page did not load. Measured on MySQL 8.4 with 30,000 chats and 300,000 messages: about 0.3 to 1 second a query.
+## [2.185.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
+- The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
+## [2.184.2] - 2026-12-25
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
 - **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
-
 ## [2.184.1] - 2026-12-25
 
 **Release type:** Security Update
