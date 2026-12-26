@@ -5,6 +5,7 @@
 - **The ERP's menu is rebuilt so that far less is on screen (owner request 2026-12-25).** The sidebar holds one entry for each of 13 parts of the work (Home; Inbox, Sales, Delivery, Products & stock, Purchasing; Accounts, Reports, Investors; Website, Marketing, Resellers; Settings), with no sub-menus. The pages of a part are tabs under the page title, the rarely used ones under **More**, and a tab with several pages has a second row. No page, address or permission changed: a role sees the same pages as before.
 - **Settings opens as one page of cards** (Company, Users & security, Connections, Chat & AI, Email, Delivery/resellers/investors, App & system, Help) instead of a long list.
 - **The mail set-up pages are under Settings → Email** and the mail inbox under Inbox → Email (they were CRM → Emails); the website's content screens are under Website → Content (they were Site → Website content). Help texts and messages that named an old menu path now name the new one, in Bangla and English.
+- **The open menu entry stands out (owner request 2026-12-26):** a light fill, a ring and a soft shadow in the company's colour, in the sidebar, the tabs under a page title, the phone bar and its Menu sheet.
 - **Phone bottom bar:** Home, Inbox, Sales and Menu (Products moved into Menu). Menu shows the parts as a grid of tiles; typing in it lists matching pages.
 
 ### Added

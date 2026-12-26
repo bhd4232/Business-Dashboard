@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-26 — The open menu entry stands out
+
+Owner request: give the active menu a border, a colour or a shadow.
+
+- A light fill, a ring and a soft shadow in the company's colour mark the open entry: sidebar, section tabs (both rows), phone bottom bar and the Menu sheet. Styling only (`resources/css/filament/admin/theme.css`).
+- One stale test text fixed (`EmailInboxSettingsPageTest` still expected the old path "CRM → Email").
+
+Verification: screens checked at 1100 and 360 pixels in Bangla; `npm run build` passes; full `php artisan test`: 6466 passed, 2 skipped, 1 failed (the stale text above, fixed; that file and the menu tests rerun: 160 passed). The run also covers the menu commit before this one.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — The ERP menu rebuilt: sections, tabs, a Settings page, page search
 
 Owner request: the app shows too many options; make it clean like enterprise apps. The owner saw a clickable mockup first, then asked to start the menu code.

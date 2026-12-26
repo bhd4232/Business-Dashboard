@@ -24517,3 +24517,31 @@ a.zz-ai-tool-card:hover {
 /* The pages that fill the screen (chat inbox, mail) leave room for the tabs. */
 .fi-page:has(.zz-section-tabs) { --zz-tabs-h: 4rem; }
 .fi-page:has(.zz-section-tabs) .zz-inbox-grid { height: calc(100dvh - 9rem - var(--zz-tabs-h)); }
+
+/* The menu entry that is open now stands out: a light fill, a ring and a soft shadow in the company's colour (owner
+   request 2026-12-26). The sidebar, the tabs under a page title, the phone bar and its Menu sheet. */
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-page .zz-section-tabs .fi-tabs-item.fi-active,
+.zz-bottom-tab.is-active .zz-bottom-tab-icon,
+.zz-more-tile.is-active,
+.zz-more-row.is-active {
+    background: var(--primary-50);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-500) 65%, transparent), 0 2px 8px color-mix(in oklab, var(--primary-500) 30%, transparent);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    font-weight: 700;
+}
+
+/* A wider chip on the phone bar, so the ring has room around the icon. */
+.zz-bottom-tab-icon {
+    width: 2.5rem;
+}
+
+.dark .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.dark .fi-page .zz-section-tabs .fi-tabs-item.fi-active,
+.dark .zz-bottom-tab.is-active .zz-bottom-tab-icon,
+.dark .zz-more-tile.is-active,
+.dark .zz-more-row.is-active {
+    background: color-mix(in oklab, var(--primary-500) 16%, transparent);
+}
