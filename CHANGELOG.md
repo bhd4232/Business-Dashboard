@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Added
+
+- **Noor Solar quotations in the app (owner request 2026-12-26), server part.** A company switch *Quotation portal* (Companies → edit; Super Admin only) and two permissions, *Quotations (app): See …* (`quotations.access`) and *… Register customers, make and edit quotations* (`quotations.manage`). Staff of a company with the switch on make quotations from the app: the customer is registered by name and mobile number (an existing customer with that number is reused), with a reference (who sent the customer), where the customer came from, **retail or wholesale** price, the lines (catalogue product or a typed item, model, unit, quantity, price), needed by, payment and delivery terms and details. New endpoints under `/api/v1/app/office/quotations` (list, options, customers, suggested price, create, show, edit, status, PDF); another company answers 404.
+- The quotation PDF now follows the Noor Solar quotation layout: letterhead band, *Bill to* and *Quotation details* boxes, numbered lines with model and unit, sub total and grand total with the amount in words (lakh / crore), notes, terms and the two signature places.
+- The web quotation form (CRM → Quotations) has the same new fields; a product picked there gets the retail or wholesale price from the same rule as the app.
+
+### Technical Notes
+
+- Migration `2026_12_26_100000_add_noor_quotation_fields`: `companies.quotation_portal_enabled`; on `quotations` `price_type`, `referred_by`, `customer_source`, customer name / phone / e-mail / company / address, `required_by`, `payment_terms`, `delivery_terms`, `notes`, `sent_at`; on `quotation_items` `item_name`, `model`, `unit`, and `product_id` becomes nullable. A quotation with a typed line cannot be turned into an order until every line has a catalogue product.
+- `App\Services\Crm\QuotationService` (save, change status, customer registration, suggested price: retail = variation or selling price; wholesale = the product's wholesale tier for the quantity, else its reseller wholesale rate, else the selling price), `App\Services\QuotationPortalCompanies`, `App\Http\Controllers\Api\MobileApp\OfficeQuotationsController`, `NumberToWords::takaInWords()`. The sign-in payload gains `quotation_companies`. Tests: `tests/Feature/Api/MobileAppQuotationsTest.php`. Plan: `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+
 ## [2.186.0] - 2026-12-25
 
 **Release type:** Minor Feature Update

@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-12-26 — Noor Solar quotations in the app (server part)
+
+Owner request (Bangla): inside the Staff portal, a part only for Noor Solar, with Noor-Solar-only credentials, for quotations: customer by name and number, reference, what they buy, details, retail or wholesale, in the Noor Solar website's format.
+
+What changed:
+- Company switch **Quotation portal** (Companies → edit, Super Admin) and permissions `quotations.access` / `quotations.manage` (bilingual labels). Nothing is switched on by code: turn it on for Noor Solar and give the staff a role with these permissions.
+- `QuotationService` writes every app quotation: customer by phone (reused, also from Trash; a new one gets the price type as customer type), reference, source, retail / wholesale, lines (catalogue product or typed item, model, unit), terms, details; status changes; the suggested price rule is also used by the web form.
+- API `api/v1/app/office/quotations*` (list, options, customers, price, create, show, edit, status, PDF), company from `QuotationPortalCompanies`, another company → 404. The sign-in payload has `quotation_companies`.
+- PDF in the Noor Solar layout (taken from the old Noor Solar staff app in the website repository: `mobile/android/.../quote/QuotePdf.kt`).
+- A quotation with a typed line cannot become an order until each line has a catalogue product.
+
+Important files: `database/migrations/2026_12_26_100000_add_noor_quotation_fields.php`, `app/Services/Crm/QuotationService.php`, `app/Services/QuotationPortalCompanies.php`, `app/Http/Controllers/Api/MobileApp/OfficeQuotationsController.php`, `resources/views/quotations/pdf.blade.php`, `app/Filament/Resources/Quotations/Schemas/QuotationForm.php`, `tests/Feature/Api/MobileAppQuotationsTest.php`, `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+
+Verification: `MobileAppQuotationsTest` 6 passed; related tests (translation, ⓘ, quotation, quote request, company, CRM Trash, resource access, Manager setup, time, migration names) 802 passed.
+
+Needs Bangla review: none known.
+
+Commit status: on branch `feature/noor-solar-staff-quotations` (server part); the app screens follow on the same branch.
+
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 
 Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.

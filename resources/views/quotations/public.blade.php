@@ -60,7 +60,7 @@
                 @foreach ($quotation->items as $item)
                     <tr>
                         <td>
-                            {{ $item->product?->name }}
+                            {{ $item->product?->name ?? $item->item_name }}
                             @if ($item->variant_label)
                                 <span class="muted">({{ $item->variant_label }})</span>
                             @endif

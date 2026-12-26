@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Quotations\Schemas;
 
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Quotation;
@@ -10,6 +11,8 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use App\Services\Crm\QuotationService;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -56,6 +59,44 @@ class QuotationForm
                                     DatePicker::make('valid_until')
                                         ->label(__('Valid until'))
                                         ->default(now()->addDays(7)),
+
+                                    Select::make('price_type')
+                                        ->label(__('Price'))
+                                        ->options(Lang::map(Quotation::PRICE_TYPES))
+                                        ->default('retail')
+                                        ->required()
+                                        ->native(false)
+                                        ->infoTip(__('Retail or wholesale: a product picked after this gets that price. You can still change every price.')),
+
+                                    TextInput::make('referred_by')
+                                        ->label(__('Reference (who sent the customer)'))
+                                        ->maxLength(190),
+
+                                    Select::make('customer_source')
+                                        ->label(__('Where the customer came from'))
+                                        ->options(Lang::map(Customer::SOURCES))
+                                        ->native(false),
+
+                                    TextInput::make('required_by')
+                                        ->label(__('Needed by'))
+                                        ->datalist(QuotationService::REQUIRED_BY)
+                                        ->maxLength(120),
+
+                                    TextInput::make('payment_terms')
+                                        ->label(__('Payment terms'))
+                                        ->datalist(QuotationService::PAYMENT_TERMS)
+                                        ->maxLength(255),
+
+                                    TextInput::make('delivery_terms')
+                                        ->label(__('Delivery terms'))
+                                        ->datalist(QuotationService::DELIVERY_TERMS)
+                                        ->maxLength(255),
+
+                                    Textarea::make('notes')
+                                        ->label(__('Details'))
+                                        ->rows(3)
+                                        ->maxLength(4000)
+                                        ->columnSpanFull(),
                                 ])
                                 ->columns(2),
 
@@ -79,10 +120,13 @@ class QuotationForm
                                                         return;
                                                     }
 
+                                                    $price = app(QuotationService::class)->suggestedUnitPrice($product, null, max(1, (int) ($get('quantity') ?? 1)), (string) ($get('../../price_type') ?? 'retail'));
                                                     $set('product_variant_id', null);
                                                     $set('variant_label', null);
-                                                    $set('unit_price', $product->selling_price);
-                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * (float) $product->selling_price);
+                                                    $set('model', $product->model_number);
+                                                    $set('unit', $product->unit ?: 'pcs');
+                                                    $set('unit_price', $price);
+                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * $price);
                                                     self::setQuotationTotals($get, $set, '../../');
                                                 }),
 
@@ -112,13 +156,24 @@ class QuotationForm
                                                         return;
                                                     }
 
+                                                    $price = app(QuotationService::class)->suggestedUnitPrice($variant->product, $variant, max(1, (int) ($get('quantity') ?? 1)), (string) ($get('../../price_type') ?? 'retail'));
                                                     $set('variant_label', $variant->label());
-                                                    $set('unit_price', $variant->effectiveSalePrice());
-                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * (float) $variant->effectiveSalePrice());
+                                                    $set('unit_price', $price);
+                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * $price);
                                                     self::setQuotationTotals($get, $set, '../../');
                                                 }),
 
                                             Hidden::make('variant_label'),
+
+                                            TextInput::make('model')
+                                                ->label(__('Model'))
+                                                ->maxLength(120),
+
+                                            Select::make('unit')
+                                                ->label(__('Unit'))
+                                                ->options(array_combine(QuotationService::UNITS, QuotationService::UNITS))
+                                                ->default('pcs')
+                                                ->native(false),
 
                                             TextInput::make('quantity')
                                                 ->label(__('Quantity'))
