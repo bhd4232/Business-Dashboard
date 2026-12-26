@@ -8,6 +8,7 @@
 - **The home page is cut down to what is needed at a glance (approved mockup, 2026-12-26):** four figures (today's sales, collected today, customer due, account balance), "Today's work" (website orders to confirm, orders to book with a courier, low stock, risk reviews, chats and leads waiting, each opening its list), one chart of six months and a New order button. The backup cards appear only while a backup needs attention.
 - **Nothing is gone:** every other card is on the new tab Home → All figures with the top products, customers and suppliers; courier health is on the courier dashboard, risk figures on the risk profiles list, customers with due and low stock in their own lists. The order list has two new filters, Website orders to confirm and Not booked yet. The Website pending orders card now opens exactly those orders, not every draft.
 - The home cards, their pop-up lists, the courier and risk cards are now in Bangla too.
+- **The product form is four tabs (approved mockup, 2026-12-26):** Basic Information, Photos and variations, Website, Other. Everything a new product needs is on the first tab; a mistake on another tab opens that tab by itself. No field was removed. On a phone the tabs wrap so all four are in view.
 - **The open menu entry stands out (owner request 2026-12-26):** a light fill, a ring and a soft shadow in the company's colour, in the sidebar, the tabs under a page title, the phone bar and its Menu sheet.
 - **Phone bottom bar:** Home, Inbox, Sales and Menu (Products moved into Menu). Menu shows the parts as a grid of tiles; typing in it lists matching pages.
 
@@ -17,6 +18,7 @@
 
 ### Fixed
 
+- Saving a product with the Cost Price left empty no longer fails with a server error; it is saved as 0.
 - **Keyboard shortcuts work again in the admin panel** (for example Ctrl+S to save): the closed phone search sheet was taken for an open popup, so every shortcut was ignored.
 
 ### Technical Notes

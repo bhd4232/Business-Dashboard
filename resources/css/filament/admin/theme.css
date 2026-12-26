@@ -24522,6 +24522,7 @@ a.zz-ai-tool-card:hover {
    request 2026-12-26). The sidebar, the tabs under a page title, the phone bar and its Menu sheet. */
 .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
 .fi-page .zz-section-tabs .fi-tabs-item.fi-active,
+.fi-sc-tabs.zz-form-tabs > .fi-tabs .fi-tabs-item.fi-active,
 .zz-bottom-tab.is-active .zz-bottom-tab-icon,
 .zz-more-tile.is-active,
 .zz-more-row.is-active {
@@ -24540,8 +24541,15 @@ a.zz-ai-tool-card:hover {
 
 .dark .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
 .dark .fi-page .zz-section-tabs .fi-tabs-item.fi-active,
+.dark .fi-sc-tabs.zz-form-tabs > .fi-tabs .fi-tabs-item.fi-active,
 .dark .zz-bottom-tab.is-active .zz-bottom-tab-icon,
 .dark .zz-more-tile.is-active,
 .dark .zz-more-row.is-active {
     background: color-mix(in oklab, var(--primary-500) 16%, transparent);
 }
+
+/* The tabs of a long form (product form): from the left, onto a second row on a phone so none is off screen. */
+.fi-sc-tabs.zz-form-tabs > .fi-tabs { flex-wrap: wrap; justify-content: flex-start; align-self: flex-start; width: fit-content; max-width: 100%; margin-inline: 0; overflow: visible; }
+
+/* A form card without a title keeps the same space above its first field as below its last. */
+.zz-pf-card > .fi-section:not(:has(> .fi-section-header)) > .fi-section-content-ctn > .fi-section-content { padding-top: 1rem; }

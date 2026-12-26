@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-26 — The product form in four tabs
+
+Next part of the approved redesign: the heavy forms. The product form was one long page of ten sections.
+
+- Four tabs as in the mockup: Basic Information (name, category, SKU, unit, prices, stock), Photos and variations, Website (description, listing, specifications, downloads, SEO), Other (barcode, brand, HS code, supplier, carton, weight, status, wholesale).
+- No field, rule or saving behaviour changed, except one bug found on the way: an empty Cost Price crashed the save (the column takes no empty value). It now saves 0.
+- Tabs styled like the menu tabs, the open one with the ring and shadow; they wrap on a phone.
+
+Important files: `app/Filament/Resources/Products/Schemas/ProductForm.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/ProductFormTabsTest.php`.
+
+Verification: product, description, website field, translation and ⓘ tests pass (584); screens checked at 1366 and 360 pixels in Bangla, including a mistake on the last tab opening it; `npm run build` passes.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — A clean home page
 
 Owner request: after the menu, do the next part of the redesign. This is the home page of the approved mockup.
