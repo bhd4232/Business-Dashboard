@@ -11788,5 +11788,21 @@
     "Sales over time": "সময় অনুযায়ী বিক্রি",
     "No orders with this product yet.": "এই প্রোডাক্টে এখনো কোনো অর্ডার নেই।",
     "No purchases of this product in this period.": "এই সময়ে এই প্রোডাক্টের কোনো ক্রয় নেই।",
-    "Other customers (:count)": "অন্য কাস্টমার (:count জন)"
+    "Other customers (:count)": "অন্য কাস্টমার (:count জন)",
+    "WhatsApp sales list": "হোয়াটসঅ্যাপ বিক্রির তালিকা",
+    "One row for each customer number that has chatted on WhatsApp, from all WhatsApp channels. Nothing is sent from this page. \"Waiting for our reply\" means the last message is the customer's. Cancelled, returned and refunded orders do not count. A person marked as contacted comes back when they write again. Opted-out customers and chats without a phone number are left out. The CSV has the numbers with the country code, ready for a Custom Audience in Meta Ads (only if you may use them for advertising); upload it as downloaded, because saving it again in Excel can change the numbers.": "হোয়াটসঅ্যাপে চ্যাট করেছেন এমন প্রতিটি কাস্টমার নম্বরের জন্য একটি সারি, সব হোয়াটসঅ্যাপ চ্যানেল মিলিয়ে। এই পাতা থেকে কিছুই পাঠানো হয় না। \"আমাদের উত্তর বাকি\" মানে শেষ মেসেজটি কাস্টমারের। বাতিল, ফেরত ও রিফান্ড হওয়া অর্ডার গোনা হয় না। যোগাযোগ হয়েছে বলে চিহ্নিত কেউ আবার মেসেজ দিলে তালিকায় ফিরে আসেন। যাঁরা অপ্ট-আউট করেছেন এবং যেসব চ্যাটে ফোন নম্বর নেই, সেগুলো বাদ থাকে। CSV ফাইলে দেশের কোডসহ নম্বর থাকে, Meta বিজ্ঞাপনের Custom Audience-এ সরাসরি দেওয়ার মতো (বিজ্ঞাপনে ব্যবহারের অনুমতি থাকলে তবেই)। ডাউনলোড করা ফাইলটি যেমন আছে তেমনই আপলোড করুন, কারণ Excel-এ আবার সেভ করলে নম্বর বদলে যেতে পারে।",
+    "Nobody matches these filters.": "এই ফিল্টারে কাউকে পাওয়া যায়নি।",
+    "Reply status": "উত্তরের অবস্থা",
+    "Waiting for our reply": "আমাদের উত্তর বাকি",
+    "We wrote last": "শেষ মেসেজ আমাদের",
+    "List": "তালিকা",
+    "Everyone": "সবাই",
+    "No order for": "কতদিন অর্ডার নেই",
+    "Last message within": "শেষ মেসেজ কতদিনের মধ্যে",
+    "Any time": "যেকোনো সময়",
+    "Their messages mention": "তাঁদের মেসেজে যে শব্দ আছে",
+    "Hide people already contacted": "যোগাযোগ হয়ে গেছে এমনদের লুকান",
+    "Undo contacted": "যোগাযোগ চিহ্ন সরান",
+    "Never ordered": "কখনো অর্ডার করেননি",
+    "Old buyers": "পুরনো ক্রেতা"
 }

@@ -18,7 +18,16 @@ Owner: give the surplus back to the earnings, warn about the same transaction ID
 
 Verification: the full suite in four parts: 6466 passed, 2 skipped, 1 failed (`UserTrashTest`: the new column `orders.duplicate_checked_by` was not in `UserTrashService::RECORD_COLUMNS`); added, and the Trash tests (322) and the new tests pass. 22 new tests in `DuplicateOrderTest` and `PaymentTransactionCheckTest`, more in `ResellerAuditFixesTest`; the 22 and all migrations also pass on a throwaway MySQL 8.0. `npm run build`. Order list, order page, payments and the portal looked at on desktop and phone.
 After merging `main` (v2.184.2 and the product page report): full suite 6474 passed, 2 skipped, 0 failed; build OK; the GitHub check "MySQL migrations" green.
-Commit status: committed on `claude/reseller-module-status-v9tobe`; not on `main` yet (waiting for the owner's approval).
+After merging `main` (v2.186.0, the WhatsApp sales list): `npm run build` OK; the full suite is run again before the push to `main`.
+Commit status: committed on `claude/reseller-module-status-v9tobe`; goes to `main` with the owner's approval (2026-12-26) once the full suite has passed.
+
+## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
+
+Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.
+
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,766 keys in each language, no duplicates). No code file conflicted.
+- Verification on the merged tree: full `php artisan test` (6457 passed, 2 skipped), `npm run build`.
+- Commit status: merged on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
 
 ## 2026-12-24 — The product's report on the product page
 
@@ -49,6 +58,27 @@ Owner: the courier should be able to scan the sticker and print their own from i
 - Verification: courier, scan, invoice, ⓘ, translation and time tests 475 passed. Full `php artisan test` (plain, no `--env`): 6419 tests, 2 skipped, 0 failed; `npm run build` OK. The downloaded invoice PDF prints no barcode at all (older limit of the PDF library, not changed here).
 - After merging the reseller audit fixes from `main`: full suite 6443 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
 - Commit status: on `main` (2026-12-25, with the owner's approval).
+
+## 2026-12-24 — WhatsApp sales list: button icons and phone layout
+
+Owner saw the screen: fix the phone layout, add an icon to each button and fit the four of them.
+
+- `app/Filament/Pages/WhatsAppSalesList.php`: an icon on each row button.
+- `resources/css/filament/admin/theme.css` (`.zz-sales-list-page`): the buttons sit two by two, in one row only when the table is at least 80rem wide; the reply status wraps instead of being cut on a narrow phone.
+- Cause of the cut button: the shared list style keeps a row's buttons on one line, and on a phone the fourth ran past the card. The earlier phone check only measured page overflow and missed it.
+- Verification: buttons measured in Bangla and English at 320, 360, 390, 768, 1024, 1280, 1366 and 1920 px (none cut; at 768 and 1024 the table scrolls sideways to reach them); `npm run build`; full `php artisan test`.
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — CRM → WhatsApp sales list
+
+Owner: put the large WhatsApp (QR) chat archive to use; chose a sales list with CSV download.
+
+- New page `app/Filament/Pages/WhatsAppSalesList.php` (`/admin/crm/whatsapp-sales-list`), service `app/Services/Crm/ChatSalesListService.php`, view `resources/views/filament/pages/whats-app-sales-list.blade.php`; strings in `lang/en.json` / `lang/bn.json`; no migration. `crm.view` opens it, `crm.manage` marks people and downloads.
+- Nothing is sent and the archive is only read (`docs/whatsapp-web-rules.md`).
+- Rules used: one row per number (last 10 digits) over all of the company's WhatsApp chats; "waiting" = the last message (notes aside) is the customer's; an order counts unless cancelled, returned or refunded (the To chase rule), matched by phone or by the chat's linked customer; opted-out people (also in Trash) and chats with no number are left out; old buyers default to 90 days; a contacted person comes back when they write again. Messenger chats are not included.
+- Not done: suppliers' and staff members' numbers are listed too if they chat on these channels; no automatic count of which product is asked about most (there is a word search instead).
+- Verification: `WhatsAppSalesListTest` (10) on SQLite and on MySQL 8.4; timed on MySQL with 30,000 chats and 300,000 messages (about 0.3 to 1 s a query); screen looked at in Bangla and English at 1366 and 360 px; full `php artisan test` (plain, no `--env`): 6313 passed, 2 skipped, 0 failed, and the translation, ⓘ, release-note and sales-list tests again on the final tree (after the v2.183.0 release commit). No frontend asset changed, so no `npm run build`.
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
 
 ## 2026-12-24 — Reseller audit: money, the company's books and security (fixes)
 

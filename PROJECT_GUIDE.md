@@ -1384,6 +1384,13 @@ Audit behavior:
 
 ### Lead/CRM Module
 
+#### WhatsApp sales list (2026-12-24)
+
+- **CRM → WhatsApp sales list** (`/admin/crm/whatsapp-sales-list`) turns the chats of every WhatsApp channel (Cloud API, Business app, QR-linked) into a list of whom to call: one row per customer number with who wrote last, orders, last order date and when they were last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30-365 days, 90 by default); filters for how recent the last message is and for words in the customer's messages.
+- Rules: numbers are compared by their last 10 digits; cancelled, returned and refunded orders do not count; opted-out leads and customers (also in Trash) and chats with no phone number are left out; Messenger chats are not listed. "Mark contacted" uses the same `chase_marks` as CRM → To chase; a marked person comes back only when they write again.
+- Nothing is sent from the page and the chat archive is not changed (`docs/whatsapp-web-rules.md`). `crm.view` opens it; `crm.manage` marks people and downloads the CSV (numbers with country code).
+- Code: `app/Services/Crm/ChatSalesListService.php`, `app/Filament/Pages/WhatsAppSalesList.php`. Tests: `WhatsAppSalesListTest`.
+
 #### Sales automation implementation (2026-09-10)
 
 - Image/echo verification (2026-09-12): **92 tests / 370 assertions passed** across `CrmSalesAutomationTest`, `AiAutoReplyTest`, `ConversationIngestTest`, `MetaMessagingReliabilityTest` and `IntegrationsPageTest`. Coverage includes captionless private image input, Anthropic/OpenAI payload shapes, duplicate Business Suite echoes, and an own-send echo arriving before the API response. Pint and scoped diff checks passed. Real Meta subscription permissions, incoming echo delivery and model recognition quality still require a configured live channel/model.

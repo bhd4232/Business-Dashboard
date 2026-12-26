@@ -5,8 +5,6 @@
 - **Orders that look like duplicates are marked red (owner request 2026-12-25).** Same buyer (same customer or same name), same day, at least one same product: the row is red in the Orders list and in the reseller's Orders page, with the number of the other order, and a red "Possible duplicates" tab with a count shows them together. The order's page names the other order with a link. "Not a duplicate" takes the mark off; it comes back only when yet another one is placed. The mark goes by itself when one of them is cancelled. A reseller sees and compares only their own orders. Nuport history and Trade challans are not compared.
 - **The same order is not taken twice.** On the website, in a reseller's store and on an offer page, an order sent again on the same day (same phone, name, address, products, quantities and coupon, first one still open) gives back the first order with a note, also on a double click. A new transaction ID and online payments always make their own order, so no money is lost from sight. A reseller placing a second order today for the same phone number and product is asked first and ticks "This is a separate order"; a CSV file and an incomplete order are refused with the reason.
 - **Warning when one transaction ID is on more than one payment (owner request 2026-12-25).** In Storefront Payments (red ID, the other order's number, a filter), in both "verify payment" windows and on the order's page; a cancelled order is named as cancelled. A reseller typing an ID they already used on another order is told so. It is a warning only: nothing is refused.
-- **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
-- The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
 
 ### Fixed
 
@@ -18,6 +16,25 @@
 - Storefront API: `POST /checkout` answers `200` with `repeated: true` and the earlier order when the same order is sent again; a new order carries `repeated: false`.
 - `ResellerOrderPlacementService::place()` has a `separate` argument. `ResellerOwnCourierService::surplusToEarnings()` raises `earnings_returned` of the order's vouchers and shrinks its earnings payment.
 
+## [2.186.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **CRM → WhatsApp sales list (owner request 2026-12-24).** One row for each customer number that has chatted on any WhatsApp channel (Cloud API, Business app or QR-linked): whether our reply is still owed, orders and last order date, and when someone was last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30 / 60 / 90 / 180 / 365 days; 90 to start with), with filters for how recent the last message is and for words in the customer's messages. Each row has Open inbox, Call, WhatsApp and Mark contacted (the same marks as To chase; a marked person comes back when they write again, not when we do). Cancelled, returned and refunded orders do not count; opted-out customers and chats without a phone number are left out. Nothing is sent from the page. **Download CSV** (needs CRM Inbox: Reply and Manage) gives the shown rows, with the numbers in the country-code form a Meta Custom Audience takes. Each row has four buttons with icons (Open inbox, Call, WhatsApp, Mark contacted); they sit two by two, so none is cut off on a phone, and in one row on a very wide screen.
+
+### Technical Notes
+
+- `ChatSalesListService` works the list out with one query (the newest chat of each number, compared by its last 10 digits); no migration. The last-message lookup forces the `(conversation_id, sent_at)` index: with table statistics not yet refreshed after a bulk load, MySQL read the whole message table for every row and the page did not load. Measured on MySQL 8.4 with 30,000 chats and 300,000 messages: about 0.3 to 1 second a query.
+## [2.185.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
+- The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
 ## [2.184.2] - 2026-12-25
 
 **Release type:** Patch/Fix Update
