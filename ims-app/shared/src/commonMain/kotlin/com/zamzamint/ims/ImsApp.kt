@@ -80,6 +80,9 @@ import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.LocalCacheScope
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.pages.AccountPageScreen
+import com.zamzamint.ims.ui.pages.AccountsActions
+import com.zamzamint.ims.ui.pages.AccountsCenterScreen
 import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
@@ -387,6 +390,9 @@ private object Routes {
     const val AddPayment = "my-account/payment/new"
     const val MyFeed = "my-feed"
     const val Documents = "documents"
+    // CEO Accounts Center (owner 2026-12-26)
+    const val Accounts = "accounts-center"
+    const val AccountsOne = "accounts-center/{company}/{id}"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
     const val WarehousePurchasing = "warehouse/purchasing?company={company}"
@@ -788,6 +794,7 @@ fun ImsApp() {
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
                         CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
                         CeoArea.Scanner -> nav.navigate(Routes.Scanner)
+                        CeoArea.Accounts -> nav.navigate(Routes.Accounts)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -2175,6 +2182,29 @@ fun ImsApp() {
             val whCompanyArg = listOf(navArgument("company") { type = NavType.LongType; defaultValue = 0L })
             fun NavBackStackEntry.whCompanyId(): Long? = argLong("company")?.takeIf { it > 0L }
 
+            // CEO Accounts Center (owner 2026-12-26): no bank integration, the account is picked from a list.
+            composable(Routes.Accounts) {
+                val s = session ?: return@composable
+                AccountsCenterScreen(
+                    s,
+                    load = { cId, period -> repo.accountsCenter(s, cId, period) },
+                    actions = AccountsActions(
+                        loadOptions = { cId -> repo.accountsOptions(s, cId) },
+                        move = { cId, body -> repo.accountsMove(s, cId, body) },
+                        paySupplier = { cId, body -> repo.accountsPaySupplier(s, cId, body) },
+                        cost = { cId, body -> repo.accountsCost(s, cId, body) },
+                        downloadReport = { cId, type, period, format -> repo.accountsReport(s, cId, type, period, format) },
+                        openAccount = { cId, id -> nav.navigate("accounts-center/$cId/$id") },
+                    ),
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.AccountsOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                AccountPageScreen(s, load = { period -> repo.accountPage(s, company, id, period) }, onSignedOut = ::signedOut, onBack = back)
+            }
             composable(Routes.Warehouse) {
                 val s = session ?: return@composable
                 // Owner 2026-12-11: two doors, Stock and Purchasing.

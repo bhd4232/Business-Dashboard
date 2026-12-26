@@ -1315,6 +1315,28 @@ class Repository {
     suspend fun removeTradeLetterhead(session: Session, companyId: Long): TradeProfile =
         if (session.sample) sampleRefused() else call { it.tradeLetterheadRemove(companyId) }
 
+    // CEO Accounts Center (owner 2026-12-26). The sample shows the pages; nothing is saved.
+    suspend fun accountsCenter(session: Session, companyId: Long?, period: String): AccountsCenter =
+        if (session.sample) SampleData.accountsCenter(companyId) else call { it.accountsCenter(companyId, period) }
+
+    suspend fun accountPage(session: Session, companyId: Long, accountId: Long, period: String): AccountPage =
+        if (session.sample) SampleData.accountPage(companyId, accountId) else call { it.accountPage(companyId, accountId, period) }
+
+    suspend fun accountsOptions(session: Session, companyId: Long): AccountsOptions =
+        if (session.sample) SampleData.accountsOptions(companyId) else call { it.accountsOptions(companyId) }
+
+    suspend fun accountsMove(session: Session, companyId: Long, body: TradeMoveMoneyBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.accountsMove(companyId, body) }
+
+    suspend fun accountsPaySupplier(session: Session, companyId: Long, body: TradePaySupplierBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.accountsPaySupplier(companyId, body) }
+
+    suspend fun accountsCost(session: Session, companyId: Long, body: TradeCostBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.accountsCost(companyId, body) }
+
+    suspend fun accountsReport(session: Session, companyId: Long, type: String, period: String, format: String): DocFile =
+        savePdfResponse(session, "$type.$format") { it.accountsReport(companyId, type, period, format) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -1779,6 +1801,7 @@ object SampleData {
     )
     val ceoHome = CeoHome(
         investmentPool = "3200000.00",
+        accounts = AccountsCard(companies = 3, total = "2843500.00", inToday = "186000.00", outToday = "74250.00"),
         officePending = todo.sumOf { it.count },
         todo = todo,
         todoByCompany = todoByCompany,
@@ -2551,6 +2574,74 @@ object SampleData {
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 43, "PO-2026-043", "Guangzhou Textile Parts", "2026-11-22", "in_transit_to_warehouse", "On the way to warehouse", 6, 8, 75, true, false, "GUANGZHOU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 5, "1340000.00", "200000.00"),
         WarehouseImportRow(3, "ZamZam International", "BDT", 44, "PO-2026-044", "Yiwu Wholesale Supply", "2026-12-07", "factory_pickup", "Factory pickup", 2, 8, 25, true, false, "YIWU, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 4, "890000.00", "890000.00"),
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 39, "PO-2026-039", "Xiamen Industrial Co.", "2026-11-05", "received", "Received", 8, 8, 100, false, false, "XIAMEN, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 2, "3200000.00", "0.00"),
+    )
+
+    // ---- CEO Accounts Center (sample) ----
+
+    private val sampleMoneyAccounts = listOf(
+        MoneyAccountRow(1, "DBBL — Current", "bank", "Bank", "1915000.00"),
+        MoneyAccountRow(2, "City Bank — LC", "bank", "Bank", "640000.00"),
+        MoneyAccountRow(3, "Cash box", "cash", "Cash", "85000.00"),
+        MoneyAccountRow(4, "bKash Merchant", "mobile_banking", "Mobile Banking", "203500.00"),
+    )
+
+    fun accountsCenter(companyId: Long?): AccountsCenter {
+        val company = sampleAccountsCompanies.firstOrNull { it.id == companyId } ?: sampleAccountsCompanies.first()
+        val today = com.zamzamint.ims.platform.time.LocalDate.now().toString()
+        return AccountsCenter(
+            companyId = company.id, companyName = company.name, period = "today", from = today, to = today,
+            money = AccountsMoney(total = "2843500.00", cash = "85000.00", bank = "2758500.00", moneyIn = "186000.00", moneyOut = "74250.00"),
+            position = AccountsPosition(receivable = "412000.00", payable = "300000.00", stock = "5260000.00", net = "8215500.00"),
+            profit = "38400.00",
+            kinds = listOf(
+                AccountsKind("sale", "Sales", "171000.00", "0.00"),
+                AccountsKind("old_due", "Old dues received", "15000.00", "0.00"),
+                AccountsKind("supplier", "Paid to suppliers", "0.00", "50000.00"),
+                AccountsKind("cost", "Costs", "0.00", "24250.00"),
+            ),
+            costs = listOf(
+                AccountsCost("Truck fare", "12000.00", 49.5),
+                AccountsCost("Office rent", "8000.00", 33.0),
+                AccountsCost("Bank charge", "4250.00", 17.5),
+            ),
+            accounts = sampleMoneyAccounts,
+            attention = AccountsAttention(
+                vouchers = AccountsVouchers(count = 2, amount = "45000.00", oldestDays = 3),
+                suppliers = AccountsCount(count = 1, amount = "300000.00"),
+                customers = AccountsCount(count = 6, amount = "412000.00"),
+            ),
+            can = AccountsCan(move = true, paySupplier = true, cost = true, export = true),
+            companies = sampleAccountsCompanies,
+        )
+    }
+
+    private val sampleAccountsCompanies = listOf(
+        AccountsCompany(1, "Tasnim Net Industry"),
+        AccountsCompany(2, "Noor Solar"),
+        AccountsCompany(3, "ZamZam International"),
+    )
+
+    fun accountPage(companyId: Long, accountId: Long): AccountPage {
+        val account = sampleMoneyAccounts.firstOrNull { it.id == accountId } ?: sampleMoneyAccounts.first()
+        val today = com.zamzamint.ims.platform.time.LocalDate.now().toString()
+        return AccountPage(
+            companyId = companyId, period = "today", from = today, to = today, account = account,
+            opening = "1784000.00", closing = account.balance, moneyIn = "171000.00", moneyOut = "40000.00",
+            lines = listOf(
+                CashLine("sale", "Sale — challan CH-1042", "Rahman Traders", account.name, "in", "121000.00", today),
+                CashLine("supplier", "Paid to supplier", "Hengli", account.name, "out", "40000.00", today),
+                CashLine("move", "Moved from Cash box", "Deposit slip 12", account.name, "in", "50000.00", today),
+            ),
+        )
+    }
+
+    fun accountsOptions(companyId: Long): AccountsOptions = AccountsOptions(
+        companyId = companyId,
+        today = com.zamzamint.ims.platform.time.LocalDate.now().toString(),
+        accounts = sampleMoneyAccounts,
+        suppliers = listOf(TradeSupplierPick(1, "Hengli — owed ৳3,00,000")),
+        costCategories = listOf(TradeCostKind(1, "Truck fare"), TradeCostKind(2, "Office rent")),
+        can = AccountsCan(move = true, paySupplier = true, cost = true, export = true),
     )
 
     fun warehouseHome(companyId: Long? = null): WarehouseHome {

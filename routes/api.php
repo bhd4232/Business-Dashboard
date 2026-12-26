@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeWebsiteProductController as MobileA
 use App\Http\Controllers\Api\MobileApp\OfficeStaffSheetController as MobileAppOfficeStaffSheetController;
 use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
+use App\Http\Controllers\Api\MobileApp\OfficeAccountsController as MobileAppOfficeAccountsController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOfficeGroupsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -437,6 +438,14 @@ Route::prefix('v1/app')
             Route::get('groups/{company}/{group}', [MobileAppOfficeGroupsController::class, 'group'])->whereNumber(['company', 'group']);
             Route::get('projects', [MobileAppOfficeRecordsController::class, 'projects']);
             Route::get('projects/{company}/{project}', [MobileAppOfficeRecordsController::class, 'project'])->whereNumber(['company', 'project']);
+            // CEO Accounts Center (owner 2026-12-26, docs/mobile-app/ACCOUNTS-PLAN.md): no bank integration, the account is picked from a list.
+            Route::get('accounts', [MobileAppOfficeAccountsController::class, 'index']);
+            Route::get('accounts/{company}/accounts/{account}', [MobileAppOfficeAccountsController::class, 'account'])->whereNumber(['company', 'account']);
+            Route::get('accounts/{company}/options', [MobileAppOfficeAccountsController::class, 'options'])->whereNumber('company');
+            Route::post('accounts/{company}/move', [MobileAppOfficeAccountsController::class, 'move'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::post('accounts/{company}/pay-supplier', [MobileAppOfficeAccountsController::class, 'paySupplier'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::post('accounts/{company}/cost', [MobileAppOfficeAccountsController::class, 'cost'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::get('accounts/{company}/report/{type}', [MobileAppOfficeAccountsController::class, 'report'])->whereNumber('company')->where('type', 'expenses|ledger|customer-dues|supplier-dues|profit');
             Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);
             Route::post('money/{company}/{kind}/{id}/confirm', [MobileAppOfficeRecordsController::class, 'confirmMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
             Route::post('money/{company}/{kind}/{id}/remove', [MobileAppOfficeRecordsController::class, 'removeMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');

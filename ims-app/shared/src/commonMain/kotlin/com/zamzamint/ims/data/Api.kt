@@ -1010,6 +1010,17 @@ data class CeoHome(
     // C11 company picker: every company this person may open, and the one the figures are narrowed to (null = all).
     @SerialName("company_options") val companyOptions: List<CompanyOption> = emptyList(),
     @SerialName("selected_company") val selectedCompany: Long? = null,
+    // The Accounts card under the four tiles (owner 2026-12-26); null when this person may not see accounts.
+    val accounts: AccountsCard? = null,
+)
+
+/** CEO home's Accounts card: money in every bank / cash / mobile account now, and today's in and out. */
+@Serializable
+data class AccountsCard(
+    val companies: Int = 0,
+    val total: String = "0.00",
+    @SerialName("in_today") val inToday: String = "0.00",
+    @SerialName("out_today") val outToday: String = "0.00",
 )
 
 @Serializable
@@ -2934,6 +2945,33 @@ class ImsApi internal constructor(private val http: ApiHttp) {
         http.call<TradeProfile>("DELETE", "api/v1/app/office/trade/profile/${http.path(company)}/letterhead")
 
     // Warehouse (W1–W6)
+    // CEO Accounts Center (owner 2026-12-26): one company, the account picked from a list.
+    private fun accountsPeriod(period: String): List<Pair<String, Any?>> =
+        com.zamzamint.ims.platform.rangeOf(period)?.let { (from, to) -> listOf("period" to "range", "from" to from.toString(), "to" to to.toString()) }
+            ?: listOf("period" to period)
+
+    suspend fun accountsCenter(companyId: Long?, period: String): AccountsCenter =
+        http.call<AccountsCenter>("GET", "api/v1/app/office/accounts", query = listOf<Pair<String, Any?>>("company_id" to companyId) + accountsPeriod(period))
+
+    suspend fun accountPage(company: Long, account: Long, period: String): AccountPage =
+        http.call<AccountPage>("GET", "api/v1/app/office/accounts/${http.path(company)}/accounts/${http.path(account)}", query = accountsPeriod(period))
+
+    suspend fun accountsOptions(company: Long): AccountsOptions =
+        http.call<AccountsOptions>("GET", "api/v1/app/office/accounts/${http.path(company)}/options")
+
+    suspend fun accountsMove(company: Long, body: TradeMoveMoneyBody): TradeDone =
+        http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/move", body = http.json(body))
+
+    suspend fun accountsPaySupplier(company: Long, body: TradePaySupplierBody): TradeDone =
+        http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/pay-supplier", body = http.json(body))
+
+    suspend fun accountsCost(company: Long, body: TradeCostBody): TradeDone =
+        http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost", body = http.json(body))
+
+    /** type: expenses / ledger / customer-dues / supplier-dues / profit; format: pdf / xlsx. */
+    suspend fun accountsReport(company: Long, type: String, period: String, format: String): Response<ResponseBody> =
+        http.response<ResponseBody>("GET", "api/v1/app/office/accounts/${http.path(company)}/report/${http.path(type)}", query = accountsPeriod(period) + listOf("format" to format))
+
     suspend fun warehouseHome(companyId: Long? = null): WarehouseHome =
         http.call<WarehouseHome>("GET", "api/v1/app/office/warehouse/home", query = listOf("company_id" to companyId))
 
@@ -4106,6 +4144,129 @@ data class WarehouseCompanySummary(
     @SerialName("has_trade_portal") val hasTradePortal: Boolean = false,
     /** The company's own logo (ERP → Companies → Branding and Contact), as on the Website switch. */
     @SerialName("logo_url") val logoUrl: String? = null,
+)
+
+// ================================================================ CEO Accounts Center (owner 2026-12-26, ACCOUNTS-PLAN.md)
+
+/** GET office/accounts: one company's money for the days picked. Amounts are "1234.50". */
+@Serializable
+data class AccountsCenter(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    val money: AccountsMoney = AccountsMoney(),
+    val position: AccountsPosition = AccountsPosition(),
+    val profit: String = "0.00",
+    val kinds: List<AccountsKind> = emptyList(),
+    val costs: List<AccountsCost> = emptyList(),
+    val accounts: List<MoneyAccountRow> = emptyList(),
+    val attention: AccountsAttention = AccountsAttention(),
+    val can: AccountsCan = AccountsCan(),
+    val companies: List<AccountsCompany> = emptyList(),
+)
+
+@Serializable
+data class AccountsMoney(
+    val total: String = "0.00",
+    val cash: String = "0.00",
+    val bank: String = "0.00",
+    @SerialName("in") val moneyIn: String = "0.00",
+    @SerialName("out") val moneyOut: String = "0.00",
+)
+
+/** What the business has and owes today (the Cash Book's balance sheet). */
+@Serializable
+data class AccountsPosition(
+    val receivable: String = "0.00",
+    val payable: String = "0.00",
+    val stock: String = "0.00",
+    val net: String = "0.00",
+)
+
+/** Money in and out by the Cash Book's kinds (sale, old due, supplier, cost, other). */
+@Serializable
+data class AccountsKind(val key: String, val label: String, @SerialName("in") val moneyIn: String = "0.00", @SerialName("out") val moneyOut: String = "0.00")
+
+@Serializable
+data class AccountsCost(val label: String, val amount: String = "0.00", @SerialName("share_percent") val sharePercent: Double = 0.0)
+
+/** One bank / cash / mobile-banking account; type "cash" / "bank" / "mobile_banking". */
+@Serializable
+data class MoneyAccountRow(
+    val id: Long,
+    val name: String,
+    val type: String = "cash",
+    @SerialName("type_label") val typeLabel: String = "",
+    val balance: String = "0.00",
+)
+
+@Serializable
+data class AccountsAttention(
+    @SerialName("below_zero") val belowZero: List<MoneyAccountRow> = emptyList(),
+    val vouchers: AccountsVouchers = AccountsVouchers(),
+    val suppliers: AccountsCount = AccountsCount(),
+    val customers: AccountsCount = AccountsCount(),
+)
+
+@Serializable
+data class AccountsVouchers(val count: Int = 0, val amount: String = "0.00", @SerialName("oldest_days") val oldestDays: Int? = null)
+
+@Serializable
+data class AccountsCount(val count: Int = 0, val amount: String = "0.00")
+
+@Serializable
+data class AccountsCan(
+    val move: Boolean = false,
+    @SerialName("pay_supplier") val paySupplier: Boolean = false,
+    val cost: Boolean = false,
+    val export: Boolean = false,
+)
+
+@Serializable
+data class AccountsCompany(val id: Long, val name: String = "", val currency: String = "BDT", @SerialName("logo_url") val logoUrl: String? = null)
+
+/** GET office/accounts/{company}/accounts/{account}: one account for the days picked, lines newest first. */
+@Serializable
+data class AccountPage(
+    @SerialName("company_id") val companyId: Long,
+    val currency: String = "BDT",
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    val account: MoneyAccountRow,
+    val opening: String = "0.00",
+    val closing: String = "0.00",
+    @SerialName("in") val moneyIn: String = "0.00",
+    @SerialName("out") val moneyOut: String = "0.00",
+    val lines: List<CashLine> = emptyList(),
+    val more: Int = 0,
+)
+
+/** One line of the cash book: kind "sale" / "old_due" / "supplier" / "cost" / "move" / "other"; direction "in" / "out". */
+@Serializable
+data class CashLine(
+    val kind: String = "other",
+    val label: String = "",
+    val detail: String? = null,
+    val account: String = "",
+    val direction: String = "in",
+    val amount: String = "0.00",
+    val date: String = "",
+)
+
+/** GET office/accounts/{company}/options: the lists behind the forms' dropdowns. */
+@Serializable
+data class AccountsOptions(
+    @SerialName("company_id") val companyId: Long,
+    val currency: String = "BDT",
+    val today: String = "",
+    val accounts: List<MoneyAccountRow> = emptyList(),
+    val suppliers: List<TradeSupplierPick> = emptyList(),
+    @SerialName("cost_categories") val costCategories: List<TradeCostKind> = emptyList(),
+    val can: AccountsCan = AccountsCan(),
 )
 
 @Serializable

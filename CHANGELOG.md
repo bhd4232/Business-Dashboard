@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Added
+
+- **ZamZam One app: Accounts in the CEO Executive Command Center (owner request 2026-12-26).** A wide **Accounts** card under the four tiles shows the money in every bank, cash and bKash account and today's money in and out. It opens the **Accounts Center**, one company at a time (as Warehouse), for Today, 7 days, This month or calendar days. The page has the money (total, in, out, cash in hand); *Needs a look* (an account below zero, vouchers waiting for approval, money owed to suppliers, money customers owe); each bank / cash / mobile account (tap for its lines, with the money at the start and the end); what the company has and owes today (receivable, payable, stock value, net); profit on sales; where money came from and went, by kind; costs by head; and five ERP report files (costs, ledger, profit, customer dues, supplier dues) as PDF or Excel.
+- **Money came or went, from the app, with the account picked from a dropdown (no bank integration).** *Move money* (cash into the bank, bank to bKash…), *Pay a supplier* and *Record a cost*, with the account, the supplier and the cost head each picked from a list showing the account's balance, the day picked on the calendar (never after today) and a note. These are the web Cash Book's own actions and checks: an account cannot pay out more than it holds. Each needs the ERP permission of the record it makes (moving money needs both Fund Transfer: Create and Approve, as it is approved at once; paying a supplier needs Supplier Payment: Create; a cost needs Expense: Create).
+
+### Technical Notes
+
+- New `App\Ims\Accounts\AccountsFigures` and `OfficeAccountsController` (`GET office/accounts`, `accounts/{company}/accounts/{account}`, `accounts/{company}/options`, `POST accounts/{company}/move|pay-supplier|cost`, `GET accounts/{company}/report/{type}`). The page needs Accounts: View or the Finance dashboard and a company the person may open (else 404). `TradeCashBookService::between()` gives any days of the cash book (the web Cash Book's day and month are unchanged). `office/home` sends `accounts` (null without the permission). No migration.
+
 ## [2.186.0] - 2026-12-25
 
 **Release type:** Minor Feature Update

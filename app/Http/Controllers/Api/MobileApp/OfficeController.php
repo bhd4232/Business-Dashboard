@@ -36,6 +36,44 @@ class OfficeController extends Controller
         protected CompanyContext $context,
     ) {}
 
+    /**
+     * The Accounts card: money in every bank / cash / mobile account of the companies the person may
+     * open, and today's money in and out (moves between own accounts not counted), as the Accounts
+     * Center adds them up. Companies keeping another currency are left out of the sum.
+     *
+     * @return array{companies: int, total: string, in_today: string, out_today: string}|null
+     */
+    protected function accountsCard(Request $request, string $currency): ?array
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        if (! OfficeAccountsController::canSee($user)) {
+            return null;
+        }
+
+        $today = \Carbon\CarbonImmutable::instance(\App\Support\LocalTime::now())->startOfDay();
+        $total = $in = $out = 0.0;
+        $count = 0;
+        // The companies the Accounts Center opens (every ERP company the person may open, as Warehouse).
+        foreach (app(\App\Services\MobileAppStaffAccess::class)->companiesFor($user) as $company) {
+            if ((string) ($company->currency ?: 'BDT') !== $currency) {
+                continue;
+            }
+            $count++;
+            [$t, $i, $o] = $this->context->within($company, function () use ($today): array {
+                $book = app(\App\Services\TradeCashBookService::class);
+                $day = $book->between($today, $today);
+
+                return [(float) $book->accounts()->sum(fn (\App\Models\Account $a): float => $a->balance()), $day['in'], $day['out']];
+            });
+            $total += $t;
+            $in += $i;
+            $out += $o;
+        }
+
+        return ['companies' => $count, 'total' => $this->money($total), 'in_today' => $this->money($in), 'out_today' => $this->money($out)];
+    }
+
     /** O1 CEO home: the four tiles (including live O20 Warehouse and O21 Website status) and the to-do count. */
     public function home(Request $request): JsonResponse
     {
@@ -55,6 +93,8 @@ class OfficeController extends Controller
                 'warehouse_in_stock' => $inStock,
                 'warehouse_in_transit' => $inTransit,
                 'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
+                // The Accounts card under the four tiles (owner 2026-12-26): null for someone who may not see accounts.
+                'accounts' => $this->accountsCard($request, $currency),
                 // Business health and today's sales, for the CEO's 5-second look (CEO-007/025, owner 2026-12-10).
                 ...$this->health($request, $todo),
                 'companies' => count($rows),
