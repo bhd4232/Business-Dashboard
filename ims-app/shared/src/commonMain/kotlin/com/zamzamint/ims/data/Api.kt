@@ -2533,6 +2533,9 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun advancePurchase(company: Long, id: Long, body: AdvancePurchaseRequest): PurchaseDetail =
         http.call<PurchaseDetail>("POST", "api/v1/app/office/purchases/${http.path(company)}/${http.path(id)}/advance", body = http.json(body))
 
+    suspend fun correctPurchaseStep(company: Long, id: Long, body: AdvancePurchaseRequest): PurchaseDetail =
+        http.call<PurchaseDetail>("POST", "api/v1/app/office/purchases/${http.path(company)}/${http.path(id)}/step-date", body = http.json(body))
+
     suspend fun suppliers(q: String? = null): ItemList<SupplierRow> =
         http.call<ItemList<SupplierRow>>("GET", "api/v1/app/office/suppliers", query = listOf("q" to q))
 
@@ -2796,6 +2799,9 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun tradeImportAdvance(company: Long, id: Long, body: AdvancePurchaseRequest): JsonObject =
         http.call<JsonObject>("POST", "api/v1/app/office/trade/imports/${http.path(company)}/${http.path(id)}/advance", body = http.json(body))
 
+    suspend fun tradeImportStepDate(company: Long, id: Long, body: AdvancePurchaseRequest): JsonObject =
+        http.call<JsonObject>("POST", "api/v1/app/office/trade/imports/${http.path(company)}/${http.path(id)}/step-date", body = http.json(body))
+
     suspend fun tradeImportArrived(company: Long, id: Long): JsonObject =
         http.call<JsonObject>("POST", "api/v1/app/office/trade/imports/${http.path(company)}/${http.path(id)}/arrived")
 
@@ -2951,6 +2957,9 @@ class ImsApi internal constructor(private val http: ApiHttp) {
 
     suspend fun advanceWarehouseImport(company: Long, id: Long, body: AdvancePurchaseRequest): WarehouseImportDetail =
         http.call<WarehouseImportDetail>("POST", "api/v1/app/office/warehouse/imports/${http.path(company)}/${http.path(id)}/advance", body = http.json(body))
+
+    suspend fun correctWarehouseImportStep(company: Long, id: Long, body: AdvancePurchaseRequest): WarehouseImportDetail =
+        http.call<WarehouseImportDetail>("POST", "api/v1/app/office/warehouse/imports/${http.path(company)}/${http.path(id)}/step-date", body = http.json(body))
 
     suspend fun updateWarehouseImportLogistics(company: Long, id: Long, body: UpdateImportLogisticsRequest): WarehouseImportDetail =
         http.call<WarehouseImportDetail>("POST", "api/v1/app/office/warehouse/imports/${http.path(company)}/${http.path(id)}/logistics", body = http.json(body))
@@ -3575,7 +3584,14 @@ data class PurchaseRow(
 )
 
 @Serializable
-data class PurchaseFlowStep(val key: String, val label: String, val done: Boolean = false)
+data class PurchaseFlowStep(
+    val key: String,
+    val label: String,
+    val done: Boolean = false,
+    val date: String? = null,
+    val note: String? = null,
+    @SerialName("can_edit") val canEdit: Boolean = false,
+)
 
 @Serializable
 data class PurchaseItemRow(val id: Long, val name: String, val quantity: Int = 0, @SerialName("unit_cost") val unitCost: String = "0.00")
@@ -3606,6 +3622,7 @@ data class PurchaseDetail(
     @SerialName("paid_amount") val paidAmount: String = "0.00",
     @SerialName("due_amount") val dueAmount: String = "0.00",
     @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("needs_bank_copy") val needsBankCopy: Boolean = false,
     @SerialName("allowed_transitions") val allowedTransitions: List<Choice> = emptyList(),
     val flow: List<PurchaseFlowStep> = emptyList(),
     val items: List<PurchaseItemRow> = emptyList(),
@@ -3613,7 +3630,13 @@ data class PurchaseDetail(
 )
 
 @Serializable
-data class AdvancePurchaseRequest(val status: String, val note: String? = null)
+data class AdvancePurchaseRequest(
+    val status: String,
+    val note: String? = null,
+    val date: String? = null,
+    /** Move past factory pickup although no LC or TT copy is saved (owner 2026-12-26). */
+    @SerialName("without_bank_copy") val withoutBankCopy: Boolean? = null,
+)
 
 @Serializable
 data class SupplierRow(
@@ -4191,6 +4214,9 @@ data class WarehouseFlowStep(
     @SerialName("changed_by") val changedBy: String? = null,
     @SerialName("changed_at") val changedAt: String? = null,
     val note: String? = null,
+    /** The day of a finished step, and whether it may be corrected (owner 2026-12-26). */
+    val date: String? = null,
+    @SerialName("can_edit") val canEdit: Boolean = false,
     /** Papers that belong to this step (owner 2026-12-10): pi, payment, lc_copy, tt_copy, factory_documents, pl. */
     val papers: List<String> = emptyList(),
 )

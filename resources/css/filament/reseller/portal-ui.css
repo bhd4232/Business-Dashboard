@@ -176,6 +176,34 @@ html:not(.dark) .fi-body {
     }
 }
 
+/* An order that looks like another one of the reseller: a red edge, and the other order's number under its own. */
+.rp-dup-chip {
+    display: block;
+    width: fit-content;
+    max-width: 14rem;
+    margin-top: 0.25rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 0.375rem;
+    background-color: var(--danger-50);
+    color: var(--danger-700);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1rem;
+    white-space: normal;
+}
+
+.dark .rp-dup-chip {
+    background-color: color-mix(in oklab, var(--danger-500) 16%, transparent);
+    color: var(--danger-300);
+}
+
+@media (min-width: 768px) {
+    .rp-card-table .fi-ta-table > tbody > tr.rp-dup {
+        background-color: color-mix(in oklab, var(--danger-500) 6%, transparent);
+        box-shadow: inset 3px 0 0 var(--danger-500);
+    }
+}
+
 /*
  * Card lists on a phone. A table that carries `rp-card-table` shows its
  * "card" column (the one with the `rp-card-cell` view) as one card per record
@@ -748,6 +776,16 @@ html:not(.dark) .fi-body {
 .rp-chip b {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+}
+
+.rp-chip.rp-chip-danger:not([aria-selected='true']) {
+    color: var(--danger-700);
+    box-shadow: 0 0 0 1px var(--danger-300);
+}
+
+.dark .rp-chip.rp-chip-danger:not([aria-selected='true']) {
+    color: var(--danger-300);
+    box-shadow: 0 0 0 1px var(--danger-700);
 }
 
 .rp-chip[aria-selected='true'] {

@@ -5,8 +5,10 @@ namespace App\Filament\Resources\Orders\Pages;
 use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\AppSetting;
+use App\Models\Company;
 use App\Models\Order;
 use App\Services\CompanyContext;
+use App\Services\DuplicateOrderService;
 use App\Services\NuportHistoryStockService;
 use App\Services\NuportOrderImportService;
 use Filament\Actions\Action;
@@ -31,6 +33,8 @@ use Illuminate\Validation\ValidationException;
 class ListOrders extends ListRecords
 {
     use HasListPageDesign;
+
+    public const TAB_DUPLICATES = 'duplicates';
 
     protected static string $resource = OrderResource::class;
 
@@ -326,6 +330,18 @@ class ListOrders extends ListRecords
             'all' => Tab::make(__('All'))->badge($counts->sum()),
         ];
 
+        // Right after "All", and only while there is something to look at (owner request 2026-12-25).
+        $duplicates = $this->duplicateOrderIds();
+
+        if ($duplicates !== [] || $this->activeTab === self::TAB_DUPLICATES) {
+            $tabs[self::TAB_DUPLICATES] = Tab::make(__('Possible duplicates'))
+                ->icon('heroicon-m-document-duplicate')
+                ->badge(count($duplicates))
+                ->badgeColor('danger')
+                ->extraAttributes(['class' => 'zz-ol-dup-tab'])
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereKey($this->duplicateOrderIds()));
+        }
+
         foreach (Order::STATUSES as $value => $label) {
             $tabs[$value] = Tab::make(__($label))
                 ->badge($counts->get($value, 0))
@@ -334,6 +350,16 @@ class ListOrders extends ListRecords
         }
 
         return $tabs;
+    }
+
+    /** @return list<int> */
+    protected function duplicateOrderIds(): array
+    {
+        $context = app(CompanyContext::class);
+        // "All companies" (a super admin) shows every company's orders, so it looks in all of them.
+        $companyIds = $context->isAllCompanies() ? Company::query()->pluck('id')->all() : array_filter([$context->company()?->getKey()]);
+
+        return $companyIds === [] ? [] : app(DuplicateOrderService::class)->ids($companyIds);
     }
 
     protected static function statusTabColor(string $status): string

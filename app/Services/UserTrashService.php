@@ -37,6 +37,8 @@ class UserTrashService
         'chase_marks' => ['contacted_by'],
         'chat_order_links' => ['created_by'],
         'company_api_keys' => ['created_by'],
+        // Who accepted the ban risk when turning on replies for a QR-linked number.
+        'conversation_channels' => ['web_send_accepted_by'],
         'conversation_messages' => ['sent_by'],
         'conversation_mode_events' => ['user_id'],
         'conversations' => ['mode_changed_by', 'assigned_to'],
@@ -82,6 +84,8 @@ class UserTrashService
         'order_payments' => ['received_by'],
         'order_samples' => ['recorded_by'],
         'order_status_transitions' => ['changed_by'],
+        // Who said an order is not a duplicate (owner request 2026-12-25).
+        'orders' => ['duplicate_checked_by'],
         'purchase_attachments' => ['uploaded_by'],
         'purchase_status_transitions' => ['changed_by'],
         'supplier_import_tokens' => ['user_id'],

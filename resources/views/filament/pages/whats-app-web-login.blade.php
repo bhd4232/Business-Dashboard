@@ -3,8 +3,8 @@
         <div class="zz-wa-callout is-warning">
             <x-filament::icon icon="heroicon-o-shield-exclamation" class="zz-wa-callout-icon" />
             <div>
-                <strong>{{ __('Read-only connection') }}</strong>
-                <p>{{ __('This connection is read-only - reply from the phone app. WhatsApp Web automation is not an official Meta API, so use it on your own number at your own risk.') }}</p>
+                <strong>{{ __('Unofficial WhatsApp connection') }}</strong>
+                <p>{{ __('A number is read-only until you turn replies on for it below. WhatsApp Web is not an official Meta API: the number can be restricted or banned, so use it at your own risk.') }}</p>
             </div>
         </div>
 
@@ -60,7 +60,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section compact class="zz-wa-link-card" :heading="\App\Support\InfoTip::heading(__('Link a WhatsApp number'), __('Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.'))">
+        <x-filament::section compact class="zz-wa-link-card" :heading="\App\Support\InfoTip::heading(__('Link a WhatsApp number'), __('Start a bridge session, then scan the QR code with the WhatsApp Business app. Nothing is sent from the ERP until you turn replies on for the number.'))">
             @if (! ($settings['ready'] ?? false))
                 <div class="zz-wa-notice">
                     <x-info-tip :text="__('Save the bridge URL and API key above first.')" />
@@ -129,6 +129,54 @@
                     @if (in_array($status, ['logged_out', 'banned', 'replaced', 'error', 'qr_expired'], true))
                         <p class="zz-wa-state-note">{{ __('Not syncing right now. Everything already saved stays in the ERP. Scan a new QR code to resume.') }}</p>
                     @endif
+
+                    <div class="zz-wa-channel-top">
+                        <span>{{ __('Replies from the ERP') }}
+                            <x-info-tip :text="__('Staff replies from the Inbox and, if you turn it on, the AI auto-reply. Only customers who wrote first, within 24 hours of their message. The bridge sends one message at a time with pauses, and stops on its own if WhatsApp warns or restricts the number.')" />
+                        </span>
+                        @if (! $channel->web_send_enabled)
+                            <x-filament::badge color="gray">{{ __('Off') }}</x-filament::badge>
+                        @elseif ($channel->web_send_paused_at)
+                            <x-filament::badge color="danger">{{ __('Paused') }}</x-filament::badge>
+                        @else
+                            <x-filament::badge color="success">{{ __('On') }}</x-filament::badge>
+                        @endif
+                        @if ($channel->web_send_enabled)
+                            <x-filament::badge :color="$channel->web_ai_enabled ? 'success' : 'gray'">{{ $channel->web_ai_enabled ? __('AI auto-reply on') : __('AI auto-reply off') }}</x-filament::badge>
+                        @endif
+                    </div>
+
+                    @if ($channel->web_send_enabled && $channel->web_send_paused_at)
+                        <x-filament::callout color="danger" icon="heroicon-o-pause-circle"
+                            :heading="__('Sending is paused: :reason', ['reason' => app(\App\Services\WhatsAppWeb\WhatsAppWebSendPolicy::class)->reason($channel->web_send_pause_reason)])" />
+                    @endif
+
+                    @if ($channel->web_send_enabled)
+                        @php($limits = $channel->webSendLimits())
+                        <p class="zz-wa-muted">
+                            {{ __('At least :gap seconds apart, :hour an hour, :day a day.', ['gap' => \App\Support\BanglaDigits::numberFormat($limits['gap_seconds']), 'hour' => \App\Support\BanglaDigits::numberFormat($limits['per_hour']), 'day' => \App\Support\BanglaDigits::numberFormat($limits['per_day'])]) }}
+                            @if (isset($state['sending']))
+                                {{ __('Waiting: :queued. Sent in the last hour: :sent.', ['queued' => \App\Support\BanglaDigits::numberFormat((int) $state['sending']['queued']), 'sent' => \App\Support\BanglaDigits::numberFormat((int) $state['sending']['sent_last_hour'])]) }}
+                            @endif
+                        </p>
+                    @endif
+
+                    <div class="zz-wa-channel-actions">
+                        @if (! $channel->web_send_enabled)
+                            {{ ($this->enableRepliesAction)(['channel' => $channel->getKey()]) }}
+                        @else
+                            @if ($channel->web_send_paused_at && $status === 'connected')
+                                {{ ($this->resumeSendingAction)(['channel' => $channel->getKey()]) }}
+                            @endif
+                            @if ($channel->web_ai_enabled)
+                                {{ ($this->disableAiAction)(['channel' => $channel->getKey()]) }}
+                            @else
+                                {{ ($this->enableAiAction)(['channel' => $channel->getKey()]) }}
+                            @endif
+                            {{ ($this->sendLimitsAction)(['channel' => $channel->getKey()]) }}
+                            {{ ($this->disableRepliesAction)(['channel' => $channel->getKey()]) }}
+                        @endif
+                    </div>
 
                     <div class="zz-wa-channel-actions">
                         @if ($status !== 'connected')

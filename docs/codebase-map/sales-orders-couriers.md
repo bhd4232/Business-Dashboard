@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-25 (duplicate orders: `DuplicateOrderService`, columns `orders.duplicate_checked_at` / `duplicate_checked_by`, tab `ListOrders::TAB_DUPLICATES`, action `notDuplicate`, `filament/orders/warnings.blade.php`; the same transaction ID twice: `PaymentTransactionCheckService`)
 > Last checked: 2026-12-24 (whose order it is: `OrderBuyerService`; column `orders.delivery_address`, `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`)
 > Last checked: 2026-12-24 (courier lot count and lot stickers)
 > Last checked: 2026-12-23 (courier cost zone from the address, rates kept per parcel, `couriers:sync-costs --refresh-rates`)
@@ -66,6 +67,9 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | `app/Services/OrderSummaryCardPdfService.php` | The summary card as a real one-page PDF (mPDF, Anek Bangla embedded from `resources/fonts/anek-bangla/AnekBangla-*.ttf`, Bangla shaped by mPDF): written section by section (`resources/views/orders/summary-card-pdf/{style,header,details,items,totals,due,footer}.blade.php`) on a tall page to measure, then on a page exactly as tall as its products need, with the rounded boxes drawn behind each section; the whole "Track your Parcel" button is one link (placeholder address replaced by the real tracking page). The tracking code is not printed. Opened from the order page (`orders.summary-card.pdf`) and fetched by the card's share buttons. |
 | `app/Services/ShortShipmentService.php` | "Fewer pieces sent": per-line pieces really sent, the new courier amount (current minus the price of the pieces left out), cuts the order's quantities in one transaction and records how the customer confirmed. |
 | `app/Services/OrderSummaryCardImageService.php` | Draws the same card as a PNG on the server (Imagick + Pango, Bangla-safe) for the automatic WhatsApp card. |
+| `app/Services/DuplicateOrderService.php` | The same order placed more than once: `othersOf()` / `ids()` find the ones that look alike (red mark, tab), `repeatOf()` + `onePerPhone()` give a repeated checkout its first order back, `resellerOrderToday()` for the portal's question, `markSeparate()` takes the mark off. |
+| `app/Services/PaymentTransactionCheckService.php` | One transaction ID on more than one `StorefrontPayment`: the warnings of the Payments list, the verify windows and the order's page. |
+| `app/Support/TableRowFacts.php` | A fact about each row of a Filament table page that costs a query, worked out once for the whole page. |
 | `app/Services/OrderActivityFeedService.php` | Combines audit logs, status changes, and courier events into a unified order timeline. |
 | `app/Services/OrderStatusSmsService.php` | Texts the customer when an order is created (`order.placed`) and at each new stage, using the owner's SMS Templates wording. |
 | `app/Models/CustomerCreditEntry.php` | One movement of a customer's credit (`customer_credit_entries`): `overpayment` (+, paid above an order's total) or `used` (−, tied to a "Customer credit" Payments History row). Company-owned, never typed or deleted by hand. |

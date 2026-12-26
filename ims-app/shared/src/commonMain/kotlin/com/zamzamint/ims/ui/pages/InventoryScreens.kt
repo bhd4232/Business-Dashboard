@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -76,6 +77,7 @@ import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.Choice
 import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.PurchaseDetail
+import com.zamzamint.ims.data.PurchaseFlowStep
 import com.zamzamint.ims.data.PurchaseRow
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.data.StockList
@@ -483,11 +485,14 @@ fun PurchasesScreen(
 fun PurchaseDetailScreen(
     session: Session,
     load: suspend () -> PurchaseDetail,
-    onAdvance: suspend (status: String, note: String?) -> PurchaseDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?, withoutBankCopy: Boolean) -> PurchaseDetail,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    // The day and note of a step already done (owner 2026-12-26).
+    onCorrectStep: suspend (step: String, date: String, note: String?) -> PurchaseDetail,
 ) {
     var reload by remember { mutableIntStateOf(0) }
+    var editingStep by remember { mutableStateOf<PurchaseFlowStep?>(null) }
     var live by remember { mutableStateOf<PurchaseDetail?>(null) }
     var showAdvance by remember { mutableStateOf(false) }
 
@@ -521,7 +526,13 @@ fun PurchaseDetailScreen(
                 InvCard {
                     Text(stringResource(R.string.purchase_flow_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
                     p.flow.forEach { step ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .then(if (step.canEdit) Modifier.clip(RoundedCornerShape(12.dp)).clickable { editingStep = step } else Modifier)
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Icon(
                                 if (step.done) CeoIcons.CheckCircle else CeoIcons.RadioButtonUnchecked,
                                 contentDescription = null,
@@ -533,7 +544,15 @@ fun PurchaseDetailScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (step.key == p.status) FontWeight.Bold else FontWeight.Normal,
                                 color = if (step.done) Ims.Ink else Ims.TextMuted,
+                                modifier = Modifier.weight(1f),
                             )
+                            step.date?.let { day ->
+                                val shown = runCatching { com.zamzamint.ims.platform.dayText(com.zamzamint.ims.platform.time.LocalDate.parse(day)) }.getOrDefault(day)
+                                Text(shown, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                            }
+                            if (step.canEdit) {
+                                Icon(CeoIcons.Edit, contentDescription = stringResource(R.string.wh_edit_date_btn), tint = Ims.TextMuted, modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
                 }
@@ -572,12 +591,27 @@ fun PurchaseDetailScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
+            editingStep?.let { step ->
+                StepDateDialog(
+                    stepLabel = step.label,
+                    initialDate = step.date,
+                    initialNote = step.note,
+                    onDismiss = { editingStep = null },
+                    onSignedOut = onSignedOut,
+                    onSave = { date, note ->
+                        live = onCorrectStep(step.key, date, note)
+                        editingStep = null
+                        reload++
+                    },
+                )
+            }
             if (showAdvance) {
                 AdvancePurchaseDialog(
                     options = p.allowedTransitions,
+                    needsBankCopy = p.needsBankCopy,
                     onDismiss = { showAdvance = false },
-                    onConfirm = { status, note ->
-                        live = onAdvance(status, note)
+                    onConfirm = { status, note, date ->
+                        live = onAdvance(status, note, date, p.needsBankCopy && status != "cancelled")
                         showAdvance = false
                         reload++
                     },
@@ -786,12 +820,15 @@ private fun TransferStockDialog(
 @Composable
 private fun AdvancePurchaseDialog(
     options: List<Choice>,
+    needsBankCopy: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: suspend (status: String, note: String?) -> Unit,
+    onConfirm: suspend (status: String, note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(options.firstOrNull()) }
     var note by remember { mutableStateOf("") }
+    val today = remember { com.zamzamint.ims.platform.time.LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
@@ -807,6 +844,17 @@ private fun AdvancePurchaseDialog(
                         Text(opt.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
                     }
                 }
+                if (needsBankCopy && selected?.key != "cancelled") {
+                    Text(stringResource(R.string.wh_moving_without_bank_copy), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                }
+                if (selected?.key != "cancelled") {
+                    com.zamzamint.ims.ui.components.PickDateField(
+                        value = date,
+                        onChange = { date = it },
+                        label = stringResource(R.string.mgr_date),
+                        max = com.zamzamint.ims.platform.time.LocalDate.now(),
+                    )
+                }
                 OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.order_payment_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 ErrorLine(error?.let { errorText(it) })
             }
@@ -816,7 +864,7 @@ private fun AdvancePurchaseDialog(
                 val chosen = selected ?: return@TextButton
                 busy = true; error = null
                 scope.launch {
-                    runCatching { onConfirm(chosen.key, note) }
+                    runCatching { onConfirm(chosen.key, note, date.takeIf { it != today && chosen.key != "cancelled" }) }
                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
                     busy = false
                 }

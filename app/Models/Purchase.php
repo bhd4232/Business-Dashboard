@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\CompanySettingsService;
 use App\Services\PurchaseWorkflowService;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use App\Support\NumberToWords;
 use Illuminate\Database\Eloquent\Model;
@@ -265,6 +266,9 @@ class Purchase extends Model
 
     public string $statusTransitionSource = 'workflow';
 
+    /** The day (Y-m-d) the step really happened, when the person picked one; else today. */
+    public ?string $statusTransitionDate = null;
+
     public function isAir(): bool
     {
         return $this->transport_mode === self::MODE_AIR;
@@ -322,11 +326,13 @@ class Purchase extends Model
                 'changed_by' => Auth::id(),
                 'from_status' => $purchase->getRawOriginal('status'),
                 'to_status' => $purchase->status,
+                'happened_on' => $purchase->statusTransitionDate ?? LocalTime::today(),
                 'source' => $purchase->statusTransitionSource,
                 'note' => $purchase->statusTransitionNote,
             ]);
 
             $purchase->statusTransitionNote = null;
+            $purchase->statusTransitionDate = null;
         });
 
         static::saved(function (Purchase $purchase): void {
@@ -348,6 +354,45 @@ class Purchase extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    /** True for the current step of the journey and every step before it; never for a draft or a cancelled purchase. */
+    public function hasReachedStep(string $step): bool
+    {
+        $flow = $this->flow();
+        $current = array_search($this->status, $flow, true);
+        $wanted = array_search($step, $flow, true);
+
+        return $current !== false && $wanted !== false && $wanted <= $current;
+    }
+
+    /**
+     * The last history row of each step, keyed by the step.
+     *
+     * @return array<string, PurchaseStatusTransition>
+     */
+    public function latestStepTransitions(): array
+    {
+        return $this->statusTransitions->sortBy('id')->keyBy('to_status')->all();
+    }
+
+    /**
+     * The day a finished step happened (Y-m-d), null when none is recorded. A purchase entered straight as
+     * "China purchased" has no history row for that step: its purchase date stands for it.
+     */
+    public function stepDate(string $step): ?string
+    {
+        if (! $this->hasReachedStep($step)) {
+            return null;
+        }
+
+        $transition = $this->latestStepTransitions()[$step] ?? null;
+
+        if ($transition !== null) {
+            return $transition->happenedAt()?->toDateString();
+        }
+
+        return $step === $this->flow()[0] ? $this->purchase_date?->toDateString() : null;
     }
 
     public function statusTransitions(): HasMany

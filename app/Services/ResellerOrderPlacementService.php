@@ -189,8 +189,9 @@ class ResellerOrderPlacementService
      * @param  array{name: string, phone: string, address: string, note?: ?string}  $buyer
      * @param  array<int, array{product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
      * @param  array{courier_name?: ?string, parcel_id: string, payment_method_id: mixed, sender: string, transaction_id: string}|null  $ownCourier
+     * @param  bool  $separate  the reseller said that this is not the order they already placed today (owner request 2026-12-25)
      */
-    public function place(Customer $reseller, array $buyer, array $lines, ?array $ownCourier = null, ?array $zeroCondition = null): Order
+    public function place(Customer $reseller, array $buyer, array $lines, ?array $ownCourier = null, ?array $zeroCondition = null, bool $separate = false): Order
     {
         abort_unless($reseller->isApprovedReseller(), 403);
 
@@ -215,9 +216,16 @@ class ResellerOrderPlacementService
             }
         }
 
-        return DB::transaction(function () use ($reseller, $buyer, $quote, $ownCourier, $zeroCondition, $fromBalance): Order {
+        return DB::transaction(function () use ($reseller, $buyer, $lines, $quote, $ownCourier, $zeroCondition, $fromBalance, $separate): Order {
             // First of all, so every balance read below is the newest one (one change of a reseller's balance at a time).
             Customer::withoutGlobalScopes()->lockForUpdate()->find($reseller->getKey());
+
+            // Looked at after that lock, so a double click finds the first click's order too.
+            $earlier = app(DuplicateOrderService::class)->resellerOrderToday($reseller, $buyer['phone'], $lines);
+
+            if ($earlier !== null && ! $separate) {
+                throw ValidationException::withMessages(['data.separate_order' => __('This customer already has order :number from you today with the same product. If this is another order, tick "This is a separate order" on the Create order page.', ['number' => $earlier->order_number])]);
+            }
 
             [$customer, $typed] = $this->buyer($buyer);
             $payment = match (true) {
@@ -263,6 +271,10 @@ class ResellerOrderPlacementService
                     'reseller_team_share' => $item['team_share'],
                     'reseller_retail_price' => $item['retail_price'] ?? null,
                 ]);
+            }
+
+            if ($earlier !== null) {
+                app(DuplicateOrderService::class)->markSeparate($order);
             }
 
             $order->refresh();
@@ -378,10 +390,11 @@ class ResellerOrderPlacementService
      * advance `extra` is what the order now needs above the money it holds,
      * `deposit_used` the part of it the reseller's deposit pays, `to_send` what
      * is left for them to send, and `credit_now` what a lower total gives back
-     * to their deposit (owner rules, 2026-11-08).
+     * (owner rules, 2026-11-08): `credit_earnings` of it to their earnings, the
+     * rest to their deposit.
      *
      * @param  array<int, array{item_id?: mixed, product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
-     * @return array{subtotal: float, shipping_fee: float, packaging_fee: float, vat: float, total: float, customer_total: float, commission: float, extra: float, deposit_used: float, to_send: float, credit_now: float}
+     * @return array{subtotal: float, shipping_fee: float, packaging_fee: float, vat: float, total: float, customer_total: float, commission: float, extra: float, deposit_used: float, to_send: float, credit_now: float, credit_earnings: float}
      */
     public function quoteEdit(Customer $reseller, Order $order, array $lines, ?string $address = null, ?string $method = null): array
     {
@@ -514,7 +527,7 @@ class ResellerOrderPlacementService
             $order->refresh();
 
             if ($order->isResellerPrepaid()) {
-                // A lower total gives the verified surplus back; a higher one is paid from the deposit, then by the reseller.
+                // A lower total gives the verified surplus back (to the earnings first when it came from there); a higher one is paid from the deposit, then by the reseller.
                 $courierService->creditSurplus($order, null, 'Lowered: order '.$order->order_number.' was changed by the reseller');
                 $courierService->applyDeposit($order);
 
@@ -834,6 +847,8 @@ class ResellerOrderPlacementService
         $courier = app(ResellerOwnCourierService::class);
         $extra = $prepaid ? max(0.0, round($total - $courier->heldAmount($order), 2)) : 0.0;
         $depositUsed = $prepaid ? min($courier->spendableDeposit($reseller), $extra) : 0.0;
+        // What a lower total gives back: verified money above it (not what is only waiting to be checked).
+        $creditNow = $prepaid ? max(0.0, round($courier->verifiedAmount($order) - $total, 2)) : ($wasPrepaid ? $courier->verifiedAmount($order) : 0.0);
 
         return [
             'kept' => array_values($kept),
@@ -851,8 +866,9 @@ class ResellerOrderPlacementService
             'extra' => $extra,
             'deposit_used' => $depositUsed,
             'to_send' => round($extra - $depositUsed, 2),
-            // What a lower total gives back: verified money above it (not what is only waiting to be checked).
-            'credit_now' => $prepaid ? max(0.0, round($courier->verifiedAmount($order) - $total, 2)) : ($wasPrepaid ? $courier->verifiedAmount($order) : 0.0),
+            'credit_now' => $creditNow,
+            // The part that was paid from the earnings goes back there; the rest goes to the deposit.
+            'credit_earnings' => $prepaid && $creditNow > 0 ? $courier->surplusToEarnings($order, $creditNow) : 0.0,
             'method' => $method,
         ];
     }

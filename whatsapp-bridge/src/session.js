@@ -4,24 +4,27 @@ import makeWASocket, {
   downloadMediaMessage,
   fetchLatestBaileysVersion,
   useMultiFileAuthState,
+  WAMessageStatus,
 } from '@whiskeysockets/baileys'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import QRCode from 'qrcode'
 import { chunk, isPersonalChat, lidPairsFromMessages, normalizeContact, normalizeMessage, phoneFromJid, splitLiveMessages } from './normalize.js'
 import { Outbox, classifyResponse, sign } from './outbox.js'
+import { SendQueue } from './sender.js'
 
 const MESSAGE_BATCH = 200
 const CONTACT_BATCH = 500
 const QR_PHASE_TIMEOUT = 408
 const REPORTED_STATUSES = ['qr', 'qr_expired', 'connected', 'logged_out', 'banned', 'replaced', 'error']
+const SENT_CONTENT_KEPT = 500
 
 /**
  * One linked WhatsApp Web device (one ERP channel). Logs in by QR like
  * web.whatsapp.com, asks WhatsApp for the full chat history, and streams
  * every 1:1 message, contact and media file to the ERP webhook through a
- * disk-backed outbox. Archive only: this bridge never sends WhatsApp
- * messages, which keeps the linked number's ban risk as low as possible.
+ * disk-backed outbox. It sends only what the ERP hands to the send queue
+ * (see sender.js), which paces it and stops at the first sign of trouble.
  */
 export class Session {
   constructor ({ id, dataDir, logger, maxMediaBytes, browser }) {
@@ -55,6 +58,16 @@ export class Session {
       maxAttempts: 8,
       independent: true,
     })
+    // Kept so WhatsApp can ask for a sent message again when a phone could not read it.
+    this.sentContent = new Map()
+    this.sender = new SendQueue({
+      dir: this.dir,
+      logger: this.logger,
+      isReady: () => this.status === 'connected' && this.sock !== null,
+      transmit: (message) => this.transmit(message),
+      report: (id, status, reason) => this.queueEvent('send_status', { id, status, reason }),
+      onPause: (reason) => this.queueEvent('send_paused', { reason }),
+    })
   }
 
   get authDir () {
@@ -66,6 +79,10 @@ export class Session {
       this.config = JSON.parse(await readFile(path.join(this.dir, 'config.json'), 'utf8'))
     } catch {
       this.config = null
+    }
+
+    if (this.config) {
+      await this.sender.load()
     }
 
     return this.config
@@ -87,6 +104,7 @@ export class Session {
       history_progress: this.historyProgress,
       last_error: this.lastError,
       last_error_code: this.lastErrorCode,
+      sending: this.sender.snapshot(),
     }
   }
 
@@ -100,6 +118,8 @@ export class Session {
     this.closeSocket()
     this.events.stopped = false
     this.media.stopped = false
+    this.sender.stopped = false
+    await this.sender.load()
     this.events.kick()
     this.media.kick()
 
@@ -121,7 +141,7 @@ export class Session {
       shouldSyncHistoryMessage: () => true,
       markOnlineOnConnect: false,
       generateHighQualityLinkPreview: false,
-      getMessage: async () => undefined,
+      getMessage: async (key) => this.sentContent.get(key?.id),
     })
     this.sock = sock
 
@@ -142,6 +162,41 @@ export class Session {
     }))
     sock.ev.on('contacts.upsert', (contacts) => this.guard(() => this.archiveContacts(contacts)))
     sock.ev.on('contacts.update', (contacts) => this.guard(() => this.archiveContacts(contacts)))
+    sock.ev.on('messages.update', (updates) => this.guard(() => this.onMessageUpdates(updates)))
+    sock.ev.on('message-capping.update', (info) => this.guard(() => this.onMessageCapping(info)))
+  }
+
+  async transmit ({ id, to, type, text, media_url: mediaUrl }) {
+    const content = type === 'image'
+      ? { image: { url: mediaUrl }, ...(text ? { caption: text } : {}) }
+      : { text }
+    const sent = await this.sock.sendMessage(to, content, { messageId: id })
+
+    this.sentContent.set(id, sent?.message)
+
+    while (this.sentContent.size > SENT_CONTENT_KEPT) {
+      this.sentContent.delete(this.sentContent.keys().next().value)
+    }
+  }
+
+  /** WhatsApp refusing one of our messages (error 463 means the account is restricted). */
+  async onMessageUpdates (updates) {
+    for (const { key, update } of updates ?? []) {
+      if (!key?.fromMe || update?.status !== WAMessageStatus.ERROR || !this.sender.knows(key.id)) {
+        continue
+      }
+
+      const restricted = (update.messageStubParameters ?? []).some((value) => value === '463' || /restricted/i.test(value))
+      await this.queueEvent('send_status', { id: key.id, status: 'failed', reason: restricted ? 'restricted' : 'rejected' })
+      await this.sender.rejected(restricted)
+    }
+  }
+
+  /** WhatsApp's own warning that the account is messaging too much. */
+  async onMessageCapping (info) {
+    if (info?.capping_status && info.capping_status !== 'NONE') {
+      await this.sender.pause('warning')
+    }
   }
 
   guard (task) {
@@ -161,6 +216,10 @@ export class Session {
       return
     }
 
+    if (update.reachoutTimeLock?.isActive) {
+      await this.sender.pause('restricted')
+    }
+
     if (update.qr) {
       this.qr = await QRCode.toDataURL(update.qr, { margin: 1, width: 320 })
       this.setStatus('qr')
@@ -177,6 +236,12 @@ export class Session {
       this.phone = phoneFromJid(sock.user?.id?.replace(/:\d+@/, '@')) ?? this.phone
       this.name = sock.user?.name ?? sock.user?.verifiedName ?? this.name
       this.setStatus('connected')
+
+      if (this.sender.used) {
+        // Ask WhatsApp whether the account is restricted; the answer arrives as a connection update.
+        sock.fetchAccountReachoutTimelock?.().catch((error) => this.logger.warn({ err: error }, 'could not check account standing'))
+        this.sender.kick()
+      }
     }
 
     if (update.connection === 'close') {
@@ -195,18 +260,21 @@ export class Session {
         // ERP keeps everything already archived; a new QR scan is needed.
         await rm(this.authDir, { recursive: true, force: true })
         this.setStatus('logged_out')
+        await this.sender.pause('logged_out')
 
         return
       }
 
       if (code === DisconnectReason.forbidden) {
         this.setStatus('banned')
+        await this.sender.pause('banned')
 
         return
       }
 
       if (code === DisconnectReason.connectionReplaced) {
         this.setStatus('replaced')
+        await this.sender.pause('replaced')
 
         return
       }
@@ -422,6 +490,7 @@ export class Session {
     await rm(this.authDir, { recursive: true, force: true })
     this.qr = null
     this.setStatus('logged_out')
+    await this.sender.pause('logged_out')
   }
 }
 
