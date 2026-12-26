@@ -18,8 +18,8 @@ Owner: give the surplus back to the earnings, warn about the same transaction ID
 
 Verification: the full suite in four parts: 6466 passed, 2 skipped, 1 failed (`UserTrashTest`: the new column `orders.duplicate_checked_by` was not in `UserTrashService::RECORD_COLUMNS`); added, and the Trash tests (322) and the new tests pass. 22 new tests in `DuplicateOrderTest` and `PaymentTransactionCheckTest`, more in `ResellerAuditFixesTest`; the 22 and all migrations also pass on a throwaway MySQL 8.0. `npm run build`. Order list, order page, payments and the portal looked at on desktop and phone.
 After merging `main` (v2.184.2 and the product page report): full suite 6474 passed, 2 skipped, 0 failed; build OK; the GitHub check "MySQL migrations" green.
-After merging `main` (v2.186.0, the WhatsApp sales list): `npm run build` OK; the full suite is run again before the push to `main`.
-Commit status: committed on `claude/reseller-module-status-v9tobe`; goes to `main` with the owner's approval (2026-12-26) once the full suite has passed.
+After merging `main` (v2.186.0, the WhatsApp sales list): full suite 6484 passed, 2 skipped, 0 failed; `npm run build` OK.
+Commit status: on `main` (2026-12-26, with the owner's approval).
 
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 
