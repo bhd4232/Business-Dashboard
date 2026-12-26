@@ -23,17 +23,20 @@ class ApiJsonCeoQuotationsTest {
     {
       "id": 1,
       "name": "Main Company",
-      "open_count": 0
+      "open_count": 0,
+      "can_create": false
     },
     {
       "id": 2,
       "name": "Noor Solar",
-      "open_count": 2
+      "open_count": 2,
+      "can_create": true
     },
     {
       "id": 3,
       "name": "Other Co",
-      "open_count": 1
+      "open_count": 1,
+      "can_create": false
     }
   ],
   "period": "month",
@@ -57,6 +60,24 @@ class ApiJsonCeoQuotationsTest {
     "sold_amount": "10000.00",
     "win_percent": 50
   },
+  "by_price_type": [
+    {
+      "key": "retail",
+      "label": "Retail",
+      "count": 3,
+      "amount": "13500.00",
+      "won_count": 1,
+      "sold_amount": "10000.00"
+    },
+    {
+      "key": "wholesale",
+      "label": "Wholesale",
+      "count": 1,
+      "amount": "3000.00",
+      "won_count": 0,
+      "sold_amount": "0.00"
+    }
+  ],
   "by_staff": [
     {
       "id": 2,
@@ -81,8 +102,11 @@ class ApiJsonCeoQuotationsTest {
       "status_label": "Draft",
       "customer_name": "Lead person",
       "phone": "01811000004",
+      "reference": null,
+      "price_type": "retail",
+      "price_type_label": "Retail",
       "total": "1500.00",
-      "created_at": "2026-12-26T11:16:11+06:00",
+      "created_at": "2026-12-26T11:54:50+06:00",
       "created_on": "26 Dec 2026",
       "valid_until": "05 Jan 2027",
       "created_by": null,
@@ -95,8 +119,11 @@ class ApiJsonCeoQuotationsTest {
       "status_label": "Rejected",
       "customer_name": "Salma",
       "phone": "01711000003",
+      "reference": null,
+      "price_type": "retail",
+      "price_type_label": "Retail",
       "total": "2000.00",
-      "created_at": "2026-12-26T11:16:11+06:00",
+      "created_at": "2026-12-26T11:54:50+06:00",
       "created_on": "26 Dec 2026",
       "valid_until": "05 Jan 2027",
       "created_by": "Sumaiya",
@@ -107,10 +134,13 @@ class ApiJsonCeoQuotationsTest {
       "number": "QT-20261226-0002",
       "status": "sent",
       "status_label": "Sent",
-      "customer_name": "Rahim",
+      "customer_name": "Rahim Traders",
       "phone": "01711000002",
+      "reference": "Engineer Kamal",
+      "price_type": "wholesale",
+      "price_type_label": "Wholesale",
       "total": "3000.00",
-      "created_at": "2026-12-26T11:16:11+06:00",
+      "created_at": "2026-12-26T11:54:50+06:00",
       "created_on": "26 Dec 2026",
       "valid_until": "05 Jan 2027",
       "created_by": "Sumaiya",
@@ -123,8 +153,11 @@ class ApiJsonCeoQuotationsTest {
       "status_label": "Became a sale",
       "customer_name": "Karim",
       "phone": "01711000001",
+      "reference": null,
+      "price_type": "retail",
+      "price_type_label": "Retail",
       "total": "10000.00",
-      "created_at": "2026-12-26T11:16:11+06:00",
+      "created_at": "2026-12-26T11:54:50+06:00",
       "created_on": "26 Dec 2026",
       "valid_until": "05 Jan 2027",
       "created_by": "Sumaiya",
@@ -156,6 +189,13 @@ class ApiJsonCeoQuotationsTest {
         assertEquals("01711000001", won.phone)
         assertEquals("confirmed", won.order!!.status)
         assertNull(page.items.first { it.status == "draft" }.createdBy)
+        val rahim = page.items.first { it.customerName == "Rahim Traders" }
+        assertEquals("wholesale", rahim.priceType)
+        assertEquals("Engineer Kamal", rahim.reference)
+        assertEquals(listOf("retail", "wholesale"), page.byPriceType.map { it.key })
+        assertEquals("10000.00", page.byPriceType[0].soldAmount)
+        assertTrue(page.companies.first { it.id == 2L }.canCreate)
+        assertFalse(page.companies.first { it.id == 1L }.canCreate)
     }
 
     @Test
@@ -172,46 +212,59 @@ class ApiJsonCeoQuotationsTest {
     "create": true,
     "orders": true
   },
-  "id": 1,
-  "number": "QT-20261226-0001",
-  "status": "won",
-  "status_label": "Became a sale",
-  "customer_name": "Karim",
-  "phone": "01711000001",
-  "total": "10000.00",
-  "created_at": "2026-12-26T11:16:11+06:00",
+  "id": 2,
+  "number": "QT-20261226-0002",
+  "status": "sent",
+  "status_label": "Sent",
+  "customer_name": "Rahim Traders",
+  "phone": "01711000002",
+  "reference": "Engineer Kamal",
+  "price_type": "wholesale",
+  "price_type_label": "Wholesale",
+  "total": "3000.00",
+  "created_at": "2026-12-26T11:54:50+06:00",
   "created_on": "26 Dec 2026",
   "valid_until": "05 Jan 2027",
   "created_by": "Sumaiya",
-  "order": {
-    "id": 1,
-    "number": "Q1-20261226-01",
-    "status": "confirmed",
-    "total": "10000.00"
-  },
+  "order": null,
   "email": null,
+  "customer_company": null,
+  "customer_address": null,
+  "customer_source": null,
+  "customer_source_label": null,
+  "required_by": null,
+  "payment_terms": null,
+  "delivery_terms": null,
+  "notes": null,
+  "sent_on": "26 Dec 2026",
   "discount": "0.00",
-  "subtotal": "10000.00",
+  "subtotal": "3000.00",
   "lines": [
     {
-      "id": 1,
+      "id": 2,
       "product": "Solar Panel 200W",
       "sku": "SP-200",
+      "model": null,
+      "unit": null,
       "variant": null,
-      "quantity": 2,
-      "unit_price": "5000.00",
-      "subtotal": "10000.00"
+      "quantity": 1,
+      "unit_price": "3000.00",
+      "subtotal": "3000.00"
     }
   ]
 }
             """.trimIndent(),
         )
-        assertEquals("won", detail.status)
+        assertEquals("sent", detail.status)
+        assertEquals("Rahim Traders", detail.customerName)
+        assertEquals("Engineer Kamal", detail.reference)
+        assertEquals("wholesale", detail.priceType)
         assertEquals(1, detail.lines.size)
-        assertEquals(2, detail.lines[0].quantity)
-        assertEquals("5000.00", detail.lines[0].unitPrice)
-        assertEquals("10000.00", detail.order!!.total)
-        assertNull(detail.email)
+        assertEquals(1, detail.lines[0].quantity)
+        assertEquals("3000.00", detail.lines[0].unitPrice)
+        assertNull(detail.order)
+        assertNull(detail.paymentTerms)
+        assertEquals("26 Dec 2026", detail.sentOn)
 
         val home = json.decodeFromString<CeoQuotationsHome>("""{"open_count": 2, "month_count": 1, "month_won_count": 0, "month_won_amount": "0.00", "currency": "BDT"}""")
         assertEquals(2, home.openCount)

@@ -12,6 +12,7 @@ use App\Services\InvestorBusinessSwitchService;
 use App\Services\InvestorPortalAccountService;
 use App\Services\LoginGate;
 use App\Services\MobileAppStaffAccess;
+use App\Services\QuotationPortalCompanies;
 use App\Support\AppUsername;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
@@ -211,6 +212,10 @@ class AuthController extends Controller
             'has_ims_access' => $this->staffAccess->hasImsAccess($user),
             'permissions' => $this->staffAccess->permissionsFor($user),
             'companies' => $this->staffAccess->signInCompaniesFor($user)
+                ->map(fn ($company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
+                ->values()->all(),
+            // The companies whose quotations this person may open (Noor Solar quotations, NOOR-SOLAR-PORTAL-PLAN.md §2).
+            'quotation_companies' => app(QuotationPortalCompanies::class)->for($user)
                 ->map(fn ($company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
                 ->values()->all(),
         ];

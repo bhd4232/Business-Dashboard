@@ -39,7 +39,12 @@ data class AppUser(
     val companies: List<CompanyRef> = emptyList(),
     /** Which side opens: "manager" (Trade-only role), "owner" or "staff"; null from servers before 2026-12-11. */
     val portal: String? = null,
+    /** Companies whose quotations this person may open (Noor Solar quotations, NOOR-SOLAR-PORTAL-PLAN.md §2). */
+    @SerialName("quotation_companies") val quotationCompanies: List<CompanyRef> = emptyList(),
 ) {
+    /** The Quotations page of the Staff portal: a quotation company and "quotations.access". */
+    val canOpenQuotations: Boolean get() = role == AppRole.Office && !isManager && quotationCompanies.isNotEmpty() && hasPermission("quotations.access")
+
     /** The Manager portal (MANAGER-PORTAL-PLAN.md): a Trade-only role; [companies] are its Trade Portal companies. */
     val isManager: Boolean get() = role == AppRole.Office && portal == "manager"
 
@@ -49,6 +54,189 @@ data class AppUser(
     fun hasPermission(permission: String): Boolean =
         isOwner || permissions.contains("*") || permissions.contains(permission)
 }
+
+// ---------------------------------------------------------------- Quotations (Noor Solar, NOOR-SOLAR-PORTAL-PLAN.md §4)
+
+@Serializable
+data class QuoteChoice(val value: String, val label: String)
+
+@Serializable
+data class QuoteCompany(
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+)
+
+@Serializable
+data class QuoteRow(
+    val id: Long,
+    @SerialName("quotation_number") val number: String = "",
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("price_type") val priceType: String = "retail",
+    @SerialName("price_type_label") val priceTypeLabel: String = "",
+    @SerialName("customer_name") val customerName: String = "",
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("referred_by") val referredBy: String? = null,
+    @SerialName("total_amount") val total: String = "0.00",
+    @SerialName("valid_until") val validUntil: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("items_count") val itemsCount: Int = 0,
+)
+
+@Serializable
+data class QuoteList(
+    val company: QuoteCompany = QuoteCompany(),
+    val companies: List<CompanyRef> = emptyList(),
+    @SerialName("can_manage") val canManage: Boolean = false,
+    val counts: Map<String, Int> = emptyMap(),
+    val items: List<QuoteRow> = emptyList(),
+)
+
+@Serializable
+data class QuoteTier(@SerialName("min_qty") val minQty: Int, val price: String)
+
+@Serializable
+data class QuoteVariant(val id: Long, val label: String, @SerialName("retail_price") val retailPrice: String = "0.00")
+
+@Serializable
+data class QuoteProduct(
+    val id: Long,
+    val name: String,
+    val model: String? = null,
+    val unit: String = "pcs",
+    @SerialName("retail_price") val retailPrice: String = "0.00",
+    @SerialName("wholesale_tiers") val wholesaleTiers: List<QuoteTier> = emptyList(),
+    val variants: List<QuoteVariant> = emptyList(),
+)
+
+@Serializable
+data class QuoteOptions(
+    val company: QuoteCompany = QuoteCompany(),
+    val statuses: List<QuoteChoice> = emptyList(),
+    @SerialName("form_statuses") val formStatuses: List<QuoteChoice> = emptyList(),
+    @SerialName("price_types") val priceTypes: List<QuoteChoice> = emptyList(),
+    @SerialName("customer_sources") val customerSources: List<QuoteChoice> = emptyList(),
+    val units: List<String> = listOf("pcs"),
+    @SerialName("payment_terms") val paymentTerms: List<QuoteChoice> = emptyList(),
+    @SerialName("delivery_terms") val deliveryTerms: List<QuoteChoice> = emptyList(),
+    @SerialName("required_by") val requiredBy: List<QuoteChoice> = emptyList(),
+    @SerialName("valid_days") val validDays: Int = 15,
+    val products: List<QuoteProduct> = emptyList(),
+)
+
+@Serializable
+data class QuoteCustomer(
+    val id: Long,
+    val name: String,
+    val phone: String? = null,
+    val email: String? = null,
+    val address: String? = null,
+    @SerialName("customer_type") val customerType: String? = null,
+    @SerialName("customer_source") val customerSource: String? = null,
+)
+
+@Serializable
+data class QuoteCustomerList(val items: List<QuoteCustomer> = emptyList())
+
+@Serializable
+data class QuotePrice(@SerialName("unit_price") val unitPrice: String = "0.00")
+
+@Serializable
+data class QuoteLine(
+    val id: Long = 0,
+    @SerialName("product_id") val productId: Long? = null,
+    @SerialName("product_variant_id") val variantId: Long? = null,
+    val name: String = "",
+    val model: String? = null,
+    val unit: String = "pcs",
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: String = "0.00",
+    val amount: String = "0.00",
+)
+
+@Serializable
+data class QuoteLetterhead(val name: String = "", val address: String? = null, val phone: String? = null, val email: String? = null, val website: String? = null)
+
+@Serializable
+data class QuoteDetail(
+    val id: Long,
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    @SerialName("quotation_number") val number: String = "",
+    val status: String = "draft",
+    @SerialName("status_label") val statusLabel: String = "",
+    @SerialName("price_type") val priceType: String = "retail",
+    @SerialName("price_type_label") val priceTypeLabel: String = "",
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("customer_name") val customerName: String = "",
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("customer_email") val customerEmail: String? = null,
+    @SerialName("customer_company") val customerCompany: String? = null,
+    @SerialName("customer_address") val customerAddress: String? = null,
+    @SerialName("customer_source") val customerSource: String? = null,
+    @SerialName("customer_source_label") val customerSourceLabel: String? = null,
+    @SerialName("referred_by") val referredBy: String? = null,
+    @SerialName("valid_until") val validUntil: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("required_by") val requiredBy: String? = null,
+    @SerialName("payment_terms") val paymentTerms: String? = null,
+    @SerialName("delivery_terms") val deliveryTerms: String? = null,
+    val notes: String? = null,
+    @SerialName("prepared_by") val preparedBy: String? = null,
+    @SerialName("is_editable") val isEditable: Boolean = false,
+    @SerialName("is_converted") val isConverted: Boolean = false,
+    val items: List<QuoteLine> = emptyList(),
+    val subtotal: String = "0.00",
+    @SerialName("discount_amount") val discount: String = "0.00",
+    @SerialName("total_amount") val total: String = "0.00",
+    @SerialName("total_in_words") val totalInWords: String = "",
+    val letterhead: QuoteLetterhead = QuoteLetterhead(),
+)
+
+@Serializable
+data class QuoteResponse(val quotation: QuoteDetail)
+
+@Serializable
+data class QuoteCustomerBody(
+    val name: String,
+    val phone: String,
+    val email: String? = null,
+    val company: String? = null,
+    val address: String? = null,
+)
+
+@Serializable
+data class QuoteLineBody(
+    @SerialName("product_id") val productId: Long? = null,
+    @SerialName("product_variant_id") val variantId: Long? = null,
+    val name: String? = null,
+    val model: String? = null,
+    val unit: String? = null,
+    val quantity: Int,
+    @SerialName("unit_price") val unitPrice: String? = null,
+)
+
+@Serializable
+data class QuoteBody(
+    @SerialName("customer_id") val customerId: Long? = null,
+    val customer: QuoteCustomerBody? = null,
+    @SerialName("customer_source") val customerSource: String? = null,
+    @SerialName("price_type") val priceType: String,
+    @SerialName("referred_by") val referredBy: String? = null,
+    @SerialName("valid_until") val validUntil: String? = null,
+    @SerialName("required_by") val requiredBy: String? = null,
+    @SerialName("payment_terms") val paymentTerms: String? = null,
+    @SerialName("delivery_terms") val deliveryTerms: String? = null,
+    val notes: String? = null,
+    @SerialName("discount_amount") val discount: String? = null,
+    val status: String? = null,
+    val items: List<QuoteLineBody>,
+)
+
+@Serializable
+data class QuoteStatusBody(val status: String)
 
 // ---------------------------------------------------------------- Manager portal (Trade Home)
 
@@ -2726,6 +2914,34 @@ class ImsApi internal constructor(private val http: ApiHttp) {
         http.call<OkMessage>("POST", "api/v1/app/office/resellers/payout-requests/${http.path(company)}/${http.path(id)}/reject", body = http.json(body))
 
     // Manager portal (MANAGER-PORTAL-PLAN.md): the web Trade Portal under office/trade/....
+    // ---- Quotations (Noor Solar, NOOR-SOLAR-PORTAL-PLAN.md §4)
+    suspend fun quotations(companyId: Long?, status: String?, priceType: String?, q: String?): QuoteList =
+        http.call<QuoteList>("GET", "api/v1/app/office/quotations", query = listOf("company" to companyId, "status" to status, "price_type" to priceType, "q" to q))
+
+    suspend fun quotationOptions(companyId: Long?, q: String?): QuoteOptions =
+        http.call<QuoteOptions>("GET", "api/v1/app/office/quotations/options", query = listOf("company" to companyId, "q" to q))
+
+    suspend fun quotationCustomers(companyId: Long, q: String?): QuoteCustomerList =
+        http.call<QuoteCustomerList>("GET", "api/v1/app/office/quotations/customers", query = listOf("company" to companyId, "q" to q))
+
+    suspend fun quotationPrice(companyId: Long, product: Long, variant: Long?, quantity: Int, priceType: String): QuotePrice =
+        http.call<QuotePrice>("GET", "api/v1/app/office/quotations/price", query = listOf("company" to companyId, "product" to product, "variant" to variant, "quantity" to quantity, "price_type" to priceType))
+
+    suspend fun quotationStore(company: Long, body: QuoteBody): QuoteResponse =
+        http.call<QuoteResponse>("POST", "api/v1/app/office/quotations/${http.path(company)}", body = http.json(body))
+
+    suspend fun quotation(company: Long, id: Long): QuoteResponse =
+        http.call<QuoteResponse>("GET", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}")
+
+    suspend fun quotationUpdate(company: Long, id: Long, body: QuoteBody): QuoteResponse =
+        http.call<QuoteResponse>("PUT", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}", body = http.json(body))
+
+    suspend fun quotationStatus(company: Long, id: Long, body: QuoteStatusBody): QuoteResponse =
+        http.call<QuoteResponse>("POST", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}/status", body = http.json(body))
+
+    suspend fun quotationPdf(company: Long, id: Long): Response<ResponseBody> =
+        http.response<ResponseBody>("GET", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}/pdf")
+
     suspend fun tradeHome(companyId: Long? = null): TradeHome =
         http.call<TradeHome>("GET", "api/v1/app/office/trade/home", query = listOf("company" to companyId))
 

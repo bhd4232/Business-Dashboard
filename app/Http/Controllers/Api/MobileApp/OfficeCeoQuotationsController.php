@@ -9,6 +9,7 @@ use App\Models\Quotation;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\MobileAppStaffAccess;
+use App\Services\QuotationPortalCompanies;
 use App\Support\LocalTime;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -22,9 +23,14 @@ use Illuminate\Support\Collection;
  * which became a sale — one company at a time, read only. Making a quotation
  * goes through the staff quotation endpoints, never here.
  *
- * Opening needs crm.view (the ERP's quotation permission, Gate::before);
- * companies come from MobileAppStaffAccess::companiesFor(); another company
- * answers 404.
+ * Who may open it (CEO-QUOTATIONS-PLAN.md §5):
+ * - crm.view (the ERP's quotation permission, Gate::before): every company of
+ *   MobileAppStaffAccess::companiesFor(), as on the web CRM → Quotations;
+ * - else quotations.access (the Noor Solar staff portal): only the companies of
+ *   QuotationPortalCompanies::for().
+ * Another company answers 404. "New quotation" (can.create) needs
+ * quotations.manage and a company with the Quotation portal on, because the
+ * quotation is made through the staff endpoints (QuotationService).
  */
 class OfficeCeoQuotationsController extends Controller
 {
@@ -34,6 +40,7 @@ class OfficeCeoQuotationsController extends Controller
         protected MobileAppStaffAccess $staffAccess,
         protected CompanyContext $context,
         protected CeoQuotationFigures $figures,
+        protected QuotationPortalCompanies $portalCompanies,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -44,7 +51,7 @@ class OfficeCeoQuotationsController extends Controller
             return $this->forbidden();
         }
 
-        $companies = $this->staffAccess->companiesFor($user);
+        $companies = $this->companies($user);
 
         if ($companies->isEmpty()) {
             return $this->forbidden();
@@ -69,12 +76,13 @@ class OfficeCeoQuotationsController extends Controller
                 'id' => (int) $c->getKey(),
                 'name' => (string) $c->name,
                 'open_count' => $this->figures->openCount($c),
+                'can_create' => $this->canCreateIn($user, $c),
             ])->values()->all(),
             'period' => $period,
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'status' => $status,
-            'can' => $this->can($user),
+            'can' => $this->can($user, $company),
             ...$this->figures->summary($company, $from, $to, $status, $search),
         ]);
     }
@@ -87,7 +95,7 @@ class OfficeCeoQuotationsController extends Controller
             return $this->forbidden();
         }
 
-        $open = $this->staffAccess->companiesFor($user)->first(fn (Company $c): bool => (int) $c->getKey() === $company);
+        $open = $this->companies($user)->first(fn (Company $c): bool => (int) $c->getKey() === $company);
 
         if (! $open) {
             return $this->notFound();
@@ -105,7 +113,7 @@ class OfficeCeoQuotationsController extends Controller
                 'company_id' => (int) $open->getKey(),
                 'company_name' => (string) $open->name,
                 'currency' => strtoupper((string) ($open->currency ?: 'BDT')),
-                'can' => $this->can($user),
+                'can' => $this->can($user, $open),
                 ...$this->figures->detail($record),
             ]);
         });
@@ -118,22 +126,43 @@ class OfficeCeoQuotationsController extends Controller
             return null;
         }
 
-        $companies = $this->staffAccess->companiesFor($user);
+        $companies = $this->companies($user);
 
         return $companies->isEmpty() ? null : $this->figures->homeBlock($companies);
     }
 
     protected function canView(User $user): bool
     {
-        return $user->isSuperAdmin() || $user->hasPermission('crm.view');
+        return $user->isSuperAdmin() || $user->hasPermission('crm.view') || $user->hasPermission('quotations.access');
+    }
+
+    /** @return Collection<int, Company> */
+    protected function companies(User $user): Collection
+    {
+        $all = $this->staffAccess->companiesFor($user);
+
+        if ($user->isSuperAdmin() || $user->hasPermission('crm.view')) {
+            return $all;
+        }
+
+        $portal = $this->portalCompanies->for($user)->modelKeys();
+
+        return $all->filter(fn (Company $c): bool => in_array($c->getKey(), $portal, true))->values();
+    }
+
+    /** "New quotation" goes through the staff quotation endpoints: quotations.manage, Quotation portal on. */
+    protected function canCreateIn(User $user, Company $company): bool
+    {
+        return $user->hasPermission('quotations.manage')
+            && $this->portalCompanies->find($user, (int) $company->getKey()) !== null;
     }
 
     /** @return array{view: bool, create: bool, orders: bool} */
-    protected function can(User $user): array
+    protected function can(User $user, Company $company): array
     {
         return [
             'view' => true,
-            'create' => $user->isSuperAdmin() || $user->hasPermission('crm.manage'),
+            'create' => $this->canCreateIn($user, $company),
             'orders' => $user->isSuperAdmin() || $user->hasPermission('sales.view'),
         ];
     }

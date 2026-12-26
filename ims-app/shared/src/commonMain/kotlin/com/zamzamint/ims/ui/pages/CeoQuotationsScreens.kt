@@ -208,6 +208,25 @@ private fun QuotationsBody(
             }
         }
 
+        // "How much sold where": retail (খুচরা) and wholesale (পাইকারি).
+        if (data.byPriceType.any { it.count > 0 }) {
+            item { SoftSection(stringResource(R.string.cq_by_type)) }
+            items(data.byPriceType.filter { it.count > 0 }, key = { "type-${it.key}" }) { pt ->
+                SoftListRow(
+                    if (pt.key == "wholesale") CeoIcons.Inventory2 else CeoIcons.ShoppingBag,
+                    if (pt.key == "wholesale") Pastel.Peach else Pastel.Mint,
+                    pt.label,
+                    subtitle = Money.digits(stringResource(R.string.cq_type_line, pt.count, Money.short(pt.amount, cur), pt.wonCount)),
+                    trailing = {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(Money.short(pt.soldAmount, cur), fontWeight = FontWeight.ExtraBold, color = Ims.Ink, fontSize = 15.sp, maxLines = 1)
+                            Text(stringResource(R.string.cq_sold_short), fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1)
+                        }
+                    },
+                )
+            }
+        }
+
         if (data.byStaff.isNotEmpty()) {
             item { SoftSection(stringResource(R.string.cq_who)) }
             items(data.byStaff, key = { "maker-${it.id}-${it.name}" }) { m ->
@@ -247,7 +266,13 @@ private fun QuotationsBody(
 @Composable
 private fun QuotationRow(row: CeoQuotationRow, currency: String, onClick: () -> Unit) {
     val name = row.customerName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.cq_no_name)
-    val sub = listOfNotNull(row.phone, row.number, row.createdOn.takeIf { it.isNotBlank() }).joinToString(" · ")
+    val sub = listOfNotNull(
+        row.phone,
+        row.priceTypeLabel.takeIf { it.isNotBlank() },
+        row.reference?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.cq_ref_short, it) },
+        row.number,
+        row.createdOn.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
     SoftListRow(
         if (row.status == "won") CeoIcons.CheckCircle else CeoIcons.ReceiptLong,
         if (row.status == "won") Pastel.Mint else Pastel.Neutral,
@@ -305,10 +330,20 @@ private fun QuotationDetailBody(q: CeoQuotationDetail, onOpenOrder: (Long, Long)
                         actions = if (q.phone.isNullOrBlank()) null else { { PhoneActions(q.phone) } },
                     ),
                     DetailRow(stringResource(R.string.cq_detail_email), q.email),
+                    DetailRow(stringResource(R.string.cq_detail_reference), q.reference),
+                    DetailRow(stringResource(R.string.cq_detail_price_type), q.priceTypeLabel),
                     DetailRow(stringResource(R.string.cq_detail_company), q.companyName),
                     DetailRow(stringResource(R.string.cq_detail_made_by), q.createdBy),
                     DetailRow(stringResource(R.string.cq_detail_date), Money.digits(q.createdOn)),
                     DetailRow(stringResource(R.string.cq_detail_valid), Money.digits(q.validUntil)),
+                ) + listOfNotNull(
+                    q.customerCompany?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_customer_company), it) },
+                    q.customerAddress?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_address), it) },
+                    q.customerSourceLabel?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_source), it) },
+                    q.requiredBy?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_required_by), Money.digits(it)) },
+                    q.paymentTerms?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_payment), it) },
+                    q.deliveryTerms?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_delivery), it) },
+                    q.notes?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(R.string.cq_detail_notes), it) },
                 ),
             )
         }
@@ -325,8 +360,11 @@ private fun QuotationDetailBody(q: CeoQuotationDetail, onOpenOrder: (Long, Long)
         items(q.lines, key = { it.id }) { line ->
             SoftListRow(
                 CeoIcons.Inventory2, Pastel.Sky,
-                listOfNotNull(line.product, line.variant).joinToString(" · "),
-                subtitle = Money.digits(stringResource(R.string.cq_line_qty, line.quantity, Money.full(line.unitPrice, cur))),
+                listOfNotNull(line.product, line.variant, line.model?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                subtitle = Money.digits(
+                    stringResource(R.string.cq_line_qty, line.quantity, Money.full(line.unitPrice, cur)) +
+                        (line.unit?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                ),
                 trailing = { Text(Money.short(line.subtotal, cur), fontWeight = FontWeight.ExtraBold, color = Ims.Ink, fontSize = 15.sp) },
             )
         }

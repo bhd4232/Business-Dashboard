@@ -6,15 +6,40 @@ Owner request (2026-12-26): the CEO is not the one who makes quotations, but mus
 
 What changed:
 - Server: `OfficeCeoQuotationsController` (`ceo-quotations` list + summary, `ceo-quotations/{company}/{quotation}` detail) and `App\Ims\Quotations\CeoQuotationFigures` (read only: waiting = draft/sent, became a sale = `converted_order_id`, lost = rejected/expired, sold = linked orders not cancelled). `office/home` adds the `quotations` card block.
-- App: Quotations card under the CEO home's four tiles, `CeoQuotationsScreen` and `CeoQuotationScreen` (`ui/pages/CeoQuotationsScreens.kt`), data classes and sample pages in `data/CeoQuotations.kt`, EN + BN strings (`cq_*`). "New quotation" shows a short note until the staff quotation form is merged.
+- Merged `feature/noor-solar-staff-quotations` (normal merge, no rebase; conflicts only where both sides added entries — `CHANGELOG.md`, `UPDATE_NOTES.md`, `CONTEXT.md`, `lang/*.json`, app strings, `ImsApp.kt`, `routes/api.php` — both kept). The CEO view now reads its model: `recipientName()` / `recipientPhone()`, `price_type` (retail / wholesale split `by_price_type`), `referred_by`, terms and notes. Permission: `crm.view` (every company) or `quotations.access` (Quotation portal companies only); `can.create` = `quotations.manage` + Quotation portal on, and "New quotation" opens the staff form (`quotations/new`).
+- App: Quotations card under the CEO home's four tiles, `CeoQuotationsScreen` and `CeoQuotationScreen` (`ui/pages/CeoQuotationsScreens.kt`), data classes and sample pages in `data/CeoQuotations.kt`, EN + BN strings (`cq_*`).
 - Plan and open questions: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
 
 Important files: `app/Http/Controllers/Api/MobileApp/OfficeCeoQuotationsController.php`, `app/Ims/Quotations/CeoQuotationFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php`, `routes/api.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/Api/MobileAppCeoQuotationsTest.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/CeoQuotations.kt,data/Api.kt,data/Repository.kt,ui/pages/CeoQuotationsScreens.kt,ui/home/HomeScreens.kt,ImsApp.kt}`, `ims-app/shared/src/androidHostTest/kotlin/com/zamzamint/ims/data/ApiJsonCeoQuotationsTest.kt`, strings in `composeResources/values{,-bn}/strings.xml`. No migration.
 
 Verification: `php artisan test --filter=MobileAppCeoQuotationsTest` 3 passed (66 assertions); full `php artisan test` (plain, no `--env`): 6454 passed, 7 skipped, 1 failed — `OrderVariationsTest` (PDF/picture), already failing on `main` before this work. App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes (new `ApiJsonCeoQuotationsTest`, payloads from the server test's real answers). Not checked on a phone yet.
 
-Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (not on `main`). The Noor Solar branch (`feature/noor-solar-staff-quotations`) was not pushed yet, so it is not merged here; "New quotation" waits for it.
+After merging `feature/noor-solar-staff-quotations`: `MobileAppCeoQuotationsTest` 4 passed and `MobileAppQuotationsTest` 6 passed (160 assertions together); full `php artisan test`: 6461 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); app compile + host tests pass.
 
+Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (merge commit with `feature/noor-solar-staff-quotations`; not on `main`).
+
+## 2026-12-26 — Noor Solar quotations in the app (server part)
+
+Owner request (Bangla): inside the Staff portal, a part only for Noor Solar, with Noor-Solar-only credentials, for quotations: customer by name and number, reference, what they buy, details, retail or wholesale, in the Noor Solar website's format.
+
+What changed:
+- Company switch **Quotation portal** (Companies → edit, Super Admin) and permissions `quotations.access` / `quotations.manage` (bilingual labels). Nothing is switched on by code: turn it on for Noor Solar and give the staff a role with these permissions.
+- `QuotationService` writes every app quotation: customer by phone (reused, also from Trash; a new one gets the price type as customer type), reference, source, retail / wholesale, lines (catalogue product or typed item, model, unit), terms, details; status changes; the suggested price rule is also used by the web form.
+- API `api/v1/app/office/quotations*` (list, options, customers, price, create, show, edit, status, PDF), company from `QuotationPortalCompanies`, another company → 404. The sign-in payload has `quotation_companies`.
+- PDF in the Noor Solar layout (taken from the old Noor Solar staff app in the website repository: `mobile/android/.../quote/QuotePdf.kt`).
+- A quotation with a typed line cannot become an order until each line has a catalogue product.
+
+Important files: `database/migrations/2026_12_26_100000_add_noor_quotation_fields.php`, `app/Services/Crm/QuotationService.php`, `app/Services/QuotationPortalCompanies.php`, `app/Http/Controllers/Api/MobileApp/OfficeQuotationsController.php`, `resources/views/quotations/pdf.blade.php`, `app/Filament/Resources/Quotations/Schemas/QuotationForm.php`, `tests/Feature/Api/MobileAppQuotationsTest.php`, `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+
+Verification: `MobileAppQuotationsTest` 6 passed; related tests (translation, ⓘ, quotation, quote request, company, CRM Trash, resource access, Manager setup, time, migration names) 802 passed.
+
+Needs Bangla review: none known.
+
+App (same day): `ui/staff/StaffQuotations.kt` (list, one quotation, form), routes `quotations`, `quotations/new`, `quotations/{company}/{id}`, `.../edit` in `ImsApp.kt`, Staff home tile `StaffArea.Quotations` (first, shown with `AppUser.canOpenQuotations`), `Quote*` data classes and calls in `Api.kt`, `Repository.kt` (+ sample data), 70 new strings in English and Bangla, test `ApiJsonQuotationsTest`. Verification: `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` pass. Not yet tried on a phone.
+
+Full `php artisan test` (plain, no `--env`) on the branch: 6457 passed, 7 skipped, 1 failed — `OrderVariationsTest` (order picture rendering), which already fails on `main` before this work. `npm run build` passes.
+
+Commit status: on branch `feature/noor-solar-staff-quotations` (server part pushed first, then the app).
 
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 

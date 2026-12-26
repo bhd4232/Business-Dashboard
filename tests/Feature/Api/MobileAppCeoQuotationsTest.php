@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -29,14 +30,16 @@ class MobileAppCeoQuotationsTest extends TestCase
 
     public function test_ceo_sees_one_company_with_totals_list_and_who_made_them(): void
     {
-        $noor = $this->company('Noor Solar');
+        $noor = $this->company('Noor Solar', portal: true);
         $other = $this->company('Other Co');
         $owner = $this->staffOf($noor, 'super_admin');
         $maker = $this->staffOf($noor, 'sales_staff');
 
         $won = $this->quotation($noor, $maker, 'Karim', '01711000001', 'accepted', [[2, 5000]]);
         $this->convert($noor, $won, 10000);
-        $this->quotation($noor, $maker, 'Rahim', '01711000002', 'sent', [[1, 3000]]);
+        $rahim = $this->quotation($noor, $maker, 'Rahim', '01711000002', 'sent', [[1, 3000]]);
+        // A Noor Solar portal quotation: wholesale, with a reference and the name typed on the paper.
+        Quotation::withoutGlobalScopes()->whereKey($rahim->id)->update(['price_type' => 'wholesale', 'referred_by' => 'Engineer Kamal', 'customer_name' => 'Rahim Traders']);
         $this->quotation($noor, $maker, 'Salma', '01711000003', 'rejected', [[1, 2000]]);
         $this->quotation($noor, null, 'Lead person', '01811000004', 'draft', [[1, 1500]], asLead: true);
         $this->quotation($other, null, 'Elsewhere', '01911000005', 'sent', [[1, 99999]]);
@@ -66,6 +69,17 @@ class MobileAppCeoQuotationsTest extends TestCase
         $this->assertSame('01711000001', $karim['phone']);
         $this->assertNotNull($karim['order']);
         $this->assertSame('01811000004', $items->firstWhere('customer_name', 'Lead person')['phone']);
+        $rahimRow = $items->firstWhere('customer_name', 'Rahim Traders');
+        $this->assertSame('wholesale', $rahimRow['price_type']);
+        $this->assertSame('Engineer Kamal', $rahimRow['reference']);
+        $this->assertSame('retail', $karim['price_type']);
+        $types = collect($response->json('by_price_type'))->keyBy('key');
+        $this->assertSame(3, $types['retail']['count']);
+        $this->assertSame('10000.00', $types['retail']['sold_amount']);
+        $this->assertSame(1, $types['wholesale']['count']);
+        $this->assertSame('3000.00', $types['wholesale']['amount']);
+        $this->assertTrue(collect($response->json('companies'))->firstWhere('id', $noor->id)['can_create']);
+        $this->assertFalse(collect($response->json('companies'))->firstWhere('id', $other->id)['can_create']);
         $this->assertSame($maker->name, collect($response->json('by_staff'))->firstWhere('id', $maker->id)['name']);
         $this->assertSame(2, collect($response->json('companies'))->firstWhere('id', $noor->id)['open_count']);
         $this->assertSame(1, collect($response->json('companies'))->firstWhere('id', $other->id)['open_count']);
@@ -76,7 +90,12 @@ class MobileAppCeoQuotationsTest extends TestCase
         $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$noor->id}&status=lost", $this->bearer($owner))
             ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.status', 'rejected');
         $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$noor->id}&q=01711000002", $this->bearer($owner))
-            ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.customer_name', 'Rahim');
+            ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.customer_name', 'Rahim Traders');
+        $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$noor->id}&q=Kamal", $this->bearer($owner))
+            ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $rahim->id);
+        // Another company without the Quotation portal: nothing can be made there from the CEO page.
+        $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$other->id}", $this->bearer($owner))
+            ->assertOk()->assertJsonPath('can.create', false);
 
         // Detail with lines and the order it became.
         $this->getJson("/api/v1/app/office/ceo-quotations/{$noor->id}/{$won->id}", $this->bearer($owner))
@@ -147,10 +166,29 @@ class MobileAppCeoQuotationsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('company_id', $other->id)
             ->assertJsonPath('totals.count', 0)
-            ->assertJsonPath('can.create', in_array('crm.manage', User::ROLE_PERMISSIONS['manager'], true));
+            ->assertJsonPath('can.create', false);
     }
 
-    private function company(string $name, bool $ims = false): Company
+    public function test_quotation_portal_staff_see_only_portal_companies(): void
+    {
+        $noor = $this->company('Noor Solar', portal: true);
+        $plain = $this->company('Plain Co');
+        UserRole::query()->firstOrCreate(['slug' => 'quotes_ceo'], ['name' => 'Quotes', 'permissions' => ['quotations.access', 'quotations.manage'], 'is_active' => true]);
+        $user = User::factory()->create(['role' => 'quotes_ceo', 'is_active' => true]);
+        $user->companies()->sync([$noor->id => ['role' => 'quotes_ceo', 'is_default' => true], $plain->id => ['role' => 'quotes_ceo', 'is_default' => false]]);
+        $q = $this->quotation($plain, null, 'Hidden', '01711000011', 'sent', [[1, 900]]);
+
+        $response = $this->getJson('/api/v1/app/office/ceo-quotations', $this->bearer($user->fresh()))
+            ->assertOk()
+            ->assertJsonPath('company_id', $noor->id)
+            ->assertJsonPath('can.create', true);
+        $this->assertSame([$noor->id], collect($response->json('companies'))->pluck('id')->all());
+
+        $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$plain->id}", $this->bearer($user->fresh()))->assertNotFound();
+        $this->getJson("/api/v1/app/office/ceo-quotations/{$plain->id}/{$q->id}", $this->bearer($user->fresh()))->assertNotFound();
+    }
+
+    private function company(string $name, bool $ims = false, bool $portal = false): Company
     {
         static $seq = 1;
         $n = $seq++;
@@ -162,6 +200,7 @@ class MobileAppCeoQuotationsTest extends TestCase
             'currency' => 'BDT',
             'is_active' => true,
             ...($ims ? ['ims_enabled' => true, 'ims_domain' => "ims-q{$n}.test"] : []),
+            'quotation_portal_enabled' => $portal,
         ]);
     }
 

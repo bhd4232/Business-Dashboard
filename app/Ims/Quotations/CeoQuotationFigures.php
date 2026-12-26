@@ -3,6 +3,7 @@
 namespace App\Ims\Quotations;
 
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Quotation;
 use App\Models\User;
@@ -101,6 +102,25 @@ class CeoQuotationFigures
                 ->orderByDesc('aggregate_amount')
                 ->limit(6)
                 ->get();
+            // "How much sold where": retail (খুচরা) and wholesale (পাইকারি), as the quotation was priced.
+            $byType = $inDays()
+                ->selectRaw('price_type, COUNT(*) as aggregate_count, SUM(total_amount) as aggregate_amount, SUM(CASE WHEN converted_order_id IS NULL THEN 0 ELSE 1 END) as won_count')
+                ->groupBy('price_type')
+                ->get()
+                ->keyBy(fn ($row): string => (string) ($row->price_type ?: 'retail'));
+            $byPriceType = [];
+            foreach (Quotation::PRICE_TYPES as $key => $label) {
+                $row = $byType->get($key);
+                $byPriceType[] = [
+                    'key' => $key,
+                    'label' => __($label),
+                    'count' => (int) ($row->aggregate_count ?? 0),
+                    'amount' => $this->money((float) ($row->aggregate_amount ?? 0)),
+                    'won_count' => (int) ($row->won_count ?? 0),
+                    'sold_amount' => $this->money($this->soldAmount($inDays()->where('price_type', $key))),
+                ];
+            }
+
             $names = User::query()->whereIn('id', $byStaff->pluck('created_by')->filter()->all())->pluck('name', 'id');
 
             $list = $inDays()
@@ -113,6 +133,9 @@ class CeoQuotationFigures
                     $like = '%'.addcslashes($search, '%_\\').'%';
                     $q->where(fn (Builder $w) => $w
                         ->where('quotation_number', 'like', $like)
+                        ->orWhere('customer_name', 'like', $like)
+                        ->orWhere('customer_phone', 'like', $like)
+                        ->orWhere('referred_by', 'like', $like)
                         ->orWhereHas('customer', fn (Builder $c) => $c->where('name', 'like', $like)->orWhere('phone', 'like', $like))
                         ->orWhereHas('lead', fn (Builder $l) => $l->where('name', 'like', $like)->orWhere('phone', 'like', $like)));
                 })
@@ -135,6 +158,7 @@ class CeoQuotationFigures
                     // Shown only once at least one quotation got an answer.
                     'win_percent' => $answered > 0 ? round($wonCount * 100 / $answered, 1) : null,
                 ],
+                'by_price_type' => $byPriceType,
                 'by_staff' => $byStaff->map(fn ($row): array => [
                     'id' => $row->created_by ? (int) $row->created_by : null,
                     'name' => $row->created_by ? (string) ($names[$row->created_by] ?? __('Unknown')) : __('Unknown'),
@@ -161,13 +185,24 @@ class CeoQuotationFigures
 
         return [
             ...$this->row($quotation),
-            'email' => $quotation->customer?->email ?? $quotation->lead?->email,
+            'email' => filled($quotation->customer_email) ? $quotation->customer_email : ($quotation->customer?->email ?? $quotation->lead?->email),
+            'customer_company' => $quotation->customer_company,
+            'customer_address' => $quotation->customer_address,
+            'customer_source' => $quotation->customer_source,
+            'customer_source_label' => $quotation->customer_source ? __(Customer::SOURCES[$quotation->customer_source] ?? $quotation->customer_source) : null,
+            'required_by' => $quotation->required_by,
+            'payment_terms' => $quotation->payment_terms,
+            'delivery_terms' => $quotation->delivery_terms,
+            'notes' => $quotation->notes,
+            'sent_on' => LocalTime::date($quotation->sent_at),
             'discount' => $this->money((float) $quotation->discount_amount),
             'subtotal' => $this->money((float) $quotation->items->sum('subtotal')),
             'lines' => $quotation->items->map(fn ($item): array => [
                 'id' => (int) $item->id,
-                'product' => (string) ($item->product?->name ?? __('Deleted product')),
+                'product' => $item->product_id === null ? (string) $item->item_name : (string) ($item->product?->name ?? __('Deleted product')),
                 'sku' => $item->product?->sku,
+                'model' => $item->model,
+                'unit' => $item->unit,
                 'variant' => $item->variant_label,
                 'quantity' => (int) $item->quantity,
                 'unit_price' => $this->money((float) $item->unit_price),
@@ -179,7 +214,6 @@ class CeoQuotationFigures
     /** @return array<string, mixed> */
     public function row(Quotation $q): array
     {
-        $person = $q->customer ?? $q->lead;
         $order = $q->convertedOrder;
 
         return [
@@ -187,8 +221,11 @@ class CeoQuotationFigures
             'number' => (string) $q->quotation_number,
             'status' => $this->stage($q),
             'status_label' => $this->stageLabel($q),
-            'customer_name' => $person?->name,
-            'phone' => $person?->phone,
+            'customer_name' => $q->recipientName(),
+            'phone' => $q->recipientPhone(),
+            'reference' => $q->referred_by,
+            'price_type' => (string) ($q->price_type ?: 'retail'),
+            'price_type_label' => __(Quotation::PRICE_TYPES[$q->price_type ?: 'retail'] ?? 'Retail'),
             'total' => $this->money((float) $q->total_amount),
             'created_at' => $q->created_at?->toIso8601String(),
             'created_on' => LocalTime::date($q->created_at),

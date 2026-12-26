@@ -1065,6 +1065,36 @@ class Repository {
     suspend fun downloadOfficeDocument(session: Session, doc: DocumentRow): DocFile = downloadDocument(session, doc, office = true)
 
     // ---- Warehouse (W1–W6) ----
+    // ---- Quotations (Noor Solar, NOOR-SOLAR-PORTAL-PLAN.md). Sample mode reads sample rows and saves nothing.
+    suspend fun quotations(session: Session, companyId: Long?, status: String, priceType: String, q: String): QuoteList =
+        if (session.sample) SampleData.quotations(status.takeIf { it != "all" }, priceType.takeIf { it != "all" }, q.trim())
+        else call { it.quotations(companyId, status.takeIf { s -> s != "all" }, priceType.takeIf { p -> p != "all" }, q.trim().ifBlank { null }) }
+
+    suspend fun quotationOptions(session: Session, companyId: Long?, q: String = ""): QuoteOptions =
+        if (session.sample) SampleData.quoteOptions else call { it.quotationOptions(companyId, q.trim().ifBlank { null }) }
+
+    suspend fun quotationCustomers(session: Session, companyId: Long, q: String): List<QuoteCustomer> =
+        if (session.sample) listOf(QuoteCustomer(1, "Sample Customer", "01700000000", address = "Sample Road, Dhaka"))
+        else call { it.quotationCustomers(companyId, q.trim().ifBlank { null }) }.items
+
+    suspend fun quotationPrice(session: Session, companyId: Long, product: Long, variant: Long?, quantity: Int, priceType: String): String =
+        if (session.sample) (if (priceType == "wholesale" && quantity >= 10) "13000.00" else "14500.00")
+        else call { it.quotationPrice(companyId, product, variant, quantity, priceType) }.unitPrice
+
+    suspend fun saveQuotation(session: Session, companyId: Long, id: Long?, body: QuoteBody): QuoteDetail =
+        if (session.sample) sampleRefused()
+        else if (id == null) call { it.quotationStore(companyId, body) }.quotation
+        else call { it.quotationUpdate(companyId, id, body) }.quotation
+
+    suspend fun quotation(session: Session, companyId: Long, id: Long): QuoteDetail =
+        if (session.sample) SampleData.sampleQuote else call { it.quotation(companyId, id) }.quotation
+
+    suspend fun setQuotationStatus(session: Session, companyId: Long, id: Long, status: String): QuoteDetail =
+        if (session.sample) sampleRefused() else call { it.quotationStatus(companyId, id, QuoteStatusBody(status)) }.quotation
+
+    suspend fun downloadQuotationPdf(session: Session, companyId: Long, id: Long, number: String): DocFile =
+        savePdfResponse(session, "Quotation-${number.ifBlank { id.toString() }}.pdf") { it.quotationPdf(companyId, id) }
+
     // ---- Manager portal (MANAGER-PORTAL-PLAN.md) ----
     suspend fun tradeHome(session: Session, companyId: Long? = null): TradeHome =
         if (session.sample) SampleData.tradeHome(companyId)
@@ -1613,8 +1643,10 @@ object SampleData {
             "inventory.view", "inventory.create", "inventory.update",
             "purchasing.view", "purchasing.update",
             "reports.view", "crm.view", "crm.update", "ims.office.access",
+            "quotations.access", "quotations.manage",
         ),
         companies = listOf(CompanyRef(1, "Sample Company")),
+        quotationCompanies = listOf(CompanyRef(1, "Sample Company")),
     )
     val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)
 
@@ -1632,6 +1664,47 @@ object SampleData {
         ),
         companies = listOf(CompanyRef(1, "Sample Trade Co"), CompanyRef(2, "Second Trade Co")),
         portal = "manager",
+    )
+
+    // ---- Quotations sample (clearly sample names and numbers; nothing is saved in sample mode).
+    private val sampleQuoteCompany = QuoteCompany(1, "Sample Company", "BDT")
+
+    val sampleQuote = QuoteDetail(
+        id = 1, companyId = 1, companyName = "Sample Company", number = "QT-SAMPLE-0001",
+        status = "sent", statusLabel = "Sent", priceType = "wholesale", priceTypeLabel = "Wholesale",
+        customerId = 1, customerName = "Sample Customer", customerPhone = "01700000000", customerAddress = "Sample Road, Dhaka",
+        customerSource = "referral", customerSourceLabel = "Referral", referredBy = "Sample Installer",
+        validUntil = "2027-01-10", createdAt = "2026-12-26", requiredBy = "Within 1 week",
+        paymentTerms = "50% advance, balance on delivery", deliveryTerms = "Delivered to customer site",
+        notes = "Sample quotation for the app's sample mode.", preparedBy = "Office Manager", isEditable = true,
+        items = listOf(
+            QuoteLine(1, 1, null, "Sample solar panel 550W", "SP-550", "pcs", 20, "13000.00", "260000.00"),
+            QuoteLine(2, null, null, "Sample mounting structure", null, "set", 2, "5000.00", "10000.00"),
+        ),
+        subtotal = "270000.00", discount = "1000.00", total = "269000.00",
+        totalInWords = "Two Lakh Sixty Nine Thousand Taka Only",
+        letterhead = QuoteLetterhead("Sample Company", "Sample Road, Dhaka", "01700000001", null, "example.com"),
+    )
+
+    fun quotations(status: String?, priceType: String?, q: String): QuoteList {
+        val rows = listOf(
+            QuoteRow(1, "QT-SAMPLE-0001", "sent", "Sent", "wholesale", "Wholesale", "Sample Customer", "01700000000", "Sample Installer", "269000.00", "2027-01-10", "2026-12-26", 2),
+            QuoteRow(2, "QT-SAMPLE-0002", "draft", "Draft", "retail", "Retail", "Second Sample Customer", "01700000002", null, "85000.00", "2027-01-09", "2026-12-25", 1),
+        ).filter { (status == null || it.status == status) && (priceType == null || it.priceType == priceType) && (q.isBlank() || it.customerName.contains(q, true) || it.number.contains(q, true)) }
+        return QuoteList(sampleQuoteCompany, listOf(CompanyRef(1, "Sample Company")), canManage = true, counts = mapOf("all" to 2, "draft" to 1, "sent" to 1), items = rows)
+    }
+
+    val quoteOptions = QuoteOptions(
+        company = sampleQuoteCompany,
+        statuses = listOf(QuoteChoice("draft", "Draft"), QuoteChoice("sent", "Sent"), QuoteChoice("accepted", "Accepted"), QuoteChoice("rejected", "Rejected"), QuoteChoice("expired", "Expired")),
+        formStatuses = listOf(QuoteChoice("draft", "Draft"), QuoteChoice("sent", "Sent")),
+        priceTypes = listOf(QuoteChoice("retail", "Retail"), QuoteChoice("wholesale", "Wholesale")),
+        customerSources = listOf(QuoteChoice("walk_in", "Walk-in"), QuoteChoice("facebook", "Facebook"), QuoteChoice("website", "Website"), QuoteChoice("referral", "Referral"), QuoteChoice("phone_call", "Phone Call"), QuoteChoice("other", "Other")),
+        units = listOf("pcs", "set", "kWp", "meter", "box", "container"),
+        paymentTerms = listOf(QuoteChoice("100% advance with order", "100% advance with order"), QuoteChoice("As agreed", "As agreed")),
+        deliveryTerms = listOf(QuoteChoice("Collection from our warehouse", "Collection from our warehouse"), QuoteChoice("As agreed", "As agreed")),
+        requiredBy = listOf(QuoteChoice("Immediately", "Immediately"), QuoteChoice("Within 1 week", "Within 1 week")),
+        products = listOf(QuoteProduct(1, "Sample solar panel 550W", "SP-550", "pcs", "14500.00", listOf(QuoteTier(10, "13000.00")))),
     )
 
     /** Example Trade Home figures (clearly sample names); the second company is quieter. */

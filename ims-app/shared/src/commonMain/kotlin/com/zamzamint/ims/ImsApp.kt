@@ -254,6 +254,9 @@ import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
 import kotlinx.coroutines.launch
 import androidx.savedstate.read
 import com.zamzamint.ims.Res as R
+import com.zamzamint.ims.ui.staff.StaffQuotationFormScreen
+import com.zamzamint.ims.ui.staff.StaffQuotationScreen
+import com.zamzamint.ims.ui.staff.StaffQuotationsScreen
 
 private object Routes {
     const val Splash = "splash"
@@ -267,6 +270,11 @@ private object Routes {
     // CEO Quotations (owner 2026-12-26): the card under the CEO home's four tiles.
     const val CeoQuotations = "ceo/quotations"
     const val CeoQuotationOne = "ceo/quotations/{company}/{id}"
+    // Quotations (Noor Solar, owner 2026-12-26, NOOR-SOLAR-PORTAL-PLAN.md): a page of the Staff portal.
+    const val Quotations = "quotations"
+    const val QuotationNew = "quotations/new"
+    const val Quotation = "quotations/{company}/{id}"
+    const val QuotationEdit = "quotations/{company}/{id}/edit"
     // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
     const val Manager = "manager"
     const val ManagerMenu = "manager/menu"
@@ -799,7 +807,7 @@ fun ImsApp() {
                     }
                 }
             }
-            // CEO Quotations (CEO-QUOTATIONS-PLAN.md): read only; "New quotation" opens the staff form once it is in the app.
+            // CEO Quotations (CEO-QUOTATIONS-PLAN.md): read only; "New quotation" opens the staff quotation form.
             composable(Routes.CeoQuotations) {
                 val s = session ?: return@composable
                 CeoQuotationsScreen(
@@ -808,6 +816,8 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpen = { cId, id -> nav.navigate("ceo/quotations/$cId/$id") },
+                    // The staff quotation form (Noor Solar staff portal), through QuotationService: no second form.
+                    onNewQuotation = { _ -> nav.navigate(Routes.QuotationNew) },
                 )
             }
             composable(Routes.CeoQuotationOne, arguments = idArgs) { e ->
@@ -872,7 +882,35 @@ fun ImsApp() {
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                         StaffArea.Websites -> nav.navigate(Routes.Website)
                         StaffArea.Scanner -> nav.navigate(Routes.Scanner)
+                        StaffArea.Quotations -> nav.navigate(Routes.Quotations)
                     }
+                }
+            }
+            composable(Routes.Quotations) {
+                val s = session ?: return@composable
+                StaffQuotationsScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("quotations/$company/$id") },
+                    onNew = { nav.navigate(Routes.QuotationNew) },
+                )
+            }
+            composable(Routes.QuotationNew) {
+                val s = session ?: return@composable
+                StaffQuotationFormScreen(s, repo, companyId = null, editId = null, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved quotation opens in place of the form.
+                    nav.navigate("quotations/$company/$id") { popUpTo(Routes.QuotationNew) { inclusive = true } }
+                }
+            }
+            composable(Routes.Quotation, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                StaffQuotationScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut) { c, i -> nav.navigate("quotations/$c/$i/edit") }
+            }
+            composable(Routes.QuotationEdit, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                StaffQuotationFormScreen(s, repo, companyId = company, editId = id, onBack = back, onSignedOut = ::signedOut) { c, i ->
+                    nav.navigate("quotations/$c/$i") { popUpTo(Routes.Quotations) }
                 }
             }
             composable(Routes.Manager) {

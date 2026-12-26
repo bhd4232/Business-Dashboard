@@ -110,6 +110,7 @@ CEO Home (Executive Command Center)
 | O22 | **Groups** (Investment-এর প্রথম টাইল, 2026-12-08) | গ্রুপের তালিকা বা টাইমলাইন, পিন (ফোনে, প্রতি জনের); একটা গ্রুপ: সারাংশ, project-গুলো, সদস্যের ৫ কলামের টেবিল, অফিসের নোট (investor দেখে না); project পেজে 3D টাকার চাকা; Investors আর Profit distribution-এ group বাছাই | `InvestorGroupResource`, `OfficeGroupsController` | ✅ দেখা · 🔵 গ্রুপ শুরু, সদস্য যোগ, পরের project (ওয়েবে) |
 | O23 | **Email inbox** (CEO "More work"-এর প্রথম সারি, 2026-12-08) | ব্যবসার mailbox-গুলোর মেইল: Inbox/Sent, mailbox chip, খোঁজা, কথোপকথন, উত্তর, নতুন মেইল (কোন mailbox থেকে) | `EmailInbox` (ওয়েব), `OfficeEmailSmsController` | ✅ · mailbox যোগ ওয়েবে |
 | O21 | Website | দুই সাইট অনলাইন কিনা, আজকের অর্ডার (চালু/বন্ধ ওয়েবে) | `OfficeWebsiteController`, `ResolveCompanyFromDomain` / `EnsureNextjsSiteEnabled`, `ReportService` | ✅ |
+| O24 | **কোটেশন (নূর সোলার, 2026-12-26)** | Staff পোর্টালের হোমে প্রথম টাইল: তালিকা (খোঁজা, অবস্থা, খুচরা/পাইকারি), একটা কোটেশন (PDF, শেয়ার, অবস্থা বদলানো), নতুন/বদলানো (নাম + মোবাইল দিয়ে কাস্টমার, রেফারেন্স, খুচরা/পাইকারি, পণ্য, বিস্তারিত) | `OfficeQuotationsController`, `QuotationService`; app `ui/staff/StaffQuotations.kt`; `NOOR-SOLAR-PORTAL-PLAN.md` | ✅ |
 
 ### ৩.৩ Investor অংশ
 

@@ -14,14 +14,14 @@ In short: the CEO **sees** every quotation at a glance (to whom, phone, referenc
 |---|---|
 | Quotation data model (`App\Models\Quotation`, `QuotationItem`, new columns such as reference, retail/wholesale), the quotation service, the staff/mobile **create / edit** endpoints, the staff portal screens | **Noor Solar session** (`feature/noor-solar-staff-quotations`, plan `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`) |
 | CEO-only reads (summary, list, one quotation), the CEO home card, company switching, the CEO screens | **This branch** (`OfficeCeoQuotationsController`, `App\Ims\Quotations\CeoQuotationFigures`) |
-| "Make a quotation" from the CEO screen | This branch draws the button; it opens the Noor Solar session's create screen and calls **its** endpoint once merged. No second create path. |
+| "Make a quotation" from the CEO screen | This branch draws the button; it opens the staff portal's form (`StaffQuotationFormScreen`, route `quotations/new`), which saves through `POST quotations/{company}` and `QuotationService`. No second form, model or service. (Merged from `feature/noor-solar-staff-quotations` on 2026-12-26.) |
 
 ## 3. Where it sits on the CEO home
 
 - The **2×2 3D tiles with the hub do not change** (a fifth tile would break the recess and the hub).
 - Below the tiles, before "More work", a **Quotations card** (a door, like the Warehouse → Selling door): white Bento card, lime badge with a thin line icon (`CeoIcons.ReceiptLong`), title "Quotations", one line of figures: **"12 open · ৳4.5L sold this month"**, chevron. Tap → CEO Quotations page.
 - When the CEO Accounts Center (`feature/ims-app-accounts`) lands, the order under the tiles is: **Accounts card → Quotations card → More work → Document Scanner**. Both cards are full-width rows, so they stack without touching the tiles.
-- Shown only when the person has `crm.view` (the ERP's quotation permission) — the server sends `quotations: null` otherwise and the card is hidden.
+- Shown only when the person may open quotations (`crm.view` or `quotations.access`, §5) — the server sends `quotations: null` otherwise and the card is hidden.
 
 ## 4. The CEO Quotations page (one company at a time)
 
@@ -29,11 +29,12 @@ Top to bottom, every figure tappable:
 
 1. **Company chips** (only when more than one company): one company at a time, as the Warehouse Center. Each chip shows the company's open count.
 2. **Days chips:** Today / 7 days / This month (default) / pick dates — same as Reports and Selling.
-3. **Lime summary card** (`BentoSummary`, figures inside): big number = **total quoted** for the days; inside: **Quotations** (count), **Became sales** (count + amount), **Waiting** (sent/draft, count). A white pill **"+ New quotation"** only when `can.create`.
+3. **Lime summary card** (`BentoSummary`, figures inside): big number = **total quoted** for the days; inside: **Quotations** (count), **Became sales** (count + amount), **Waiting** (sent/draft, count). A white pill **"+ New quotation"** only when `can.create` (opens the staff quotation form).
 4. **Two tiles** (`MetricTile`): **Sold from quotations** (sum of the turned-into-order totals) and **Win rate** (became sales ÷ quotations that got an answer, %), with an ⓘ explaining both in plain words.
-5. **Who is making them** — a short list of staff with count and amount (the CEO sees who works).
-6. **Status chips** All / Waiting / Became sale / Lost (rejected + expired), then the **list**: one `SoftListRow` per quotation — customer name, phone, number · date · reference, amount, a status pill (Draft / Sent / Accepted / Became sale / Rejected / Expired). Phone has the call/WhatsApp actions already used elsewhere.
-7. **One quotation** page: customer (name, phone with call), reference, who made it and when, valid until, status, the lines (product, qty × price = subtotal), discount, total, and, if it became a sale, the order number, status and total (tap → the order when `can.orders`).
+5. **Retail and wholesale** — quotations, amount quoted, became a sale and **sold** for retail (খুচরা) and wholesale (পাইকারি) ("how much sold where").
+6. **Who is making them** — a short list of staff with count and amount (the CEO sees who works).
+7. **Status chips** All / Waiting / Became sale / Lost (rejected + expired), then the **list**: one `SoftListRow` per quotation — customer name, phone, retail/wholesale, reference, number · date, amount, a status pill (Draft / Sent / Accepted / Became sale / Rejected / Expired). Phone has the call/WhatsApp actions already used elsewhere.
+8. **One quotation** page: customer (name, phone with call, company, address, how they came), reference, retail/wholesale, needed by, payment and delivery terms, notes, who made it and when, valid until, status, the lines (product, qty × price = subtotal), discount, total, and, if it became a sale, the order number, status and total (tap → the order when `can.orders`).
 
 ## 5. API (CEO-only, this branch)
 
@@ -41,11 +42,17 @@ All under `/api/v1/app/office/` (AuthenticateMobileApp), controller `OfficeCeoQu
 
 | Endpoint | Method | Permission | Purpose |
 |---|---|---|---|
-| `ceo-quotations` | GET | `crm.view` | Summary + list for one company. Query: `company_id` (default: first company), `period` = `today\|week\|month\|range` (+ `from`, `to` as `Y-m-d`), `status` = `all\|waiting\|won\|lost`, `q` (name / phone / number). |
-| `ceo-quotations/{company}/{quotation}` | GET | `crm.view` | One quotation with lines and its order. |
-| CEO home payload (`office/home`) | GET | — | New key `quotations`: `{open_count, month_count, month_won_amount, currency}` or `null` without `crm.view`. |
+| `ceo-quotations` | GET | `crm.view` or `quotations.access` | Summary + list for one company. Query: `company_id` (default: first company), `period` = `today\|week\|month\|range` (+ `from`, `to` as `Y-m-d`), `status` = `all\|waiting\|accepted\|won\|lost`, `q` (name / phone / number / reference). Payload adds `by_price_type` (retail / wholesale) and per company `can_create`. |
+| `ceo-quotations/{company}/{quotation}` | GET | same | One quotation with lines, the staff portal's fields (reference, price type, terms, notes) and its order. |
+| CEO home payload (`office/home`) | GET | — | New key `quotations`: `{open_count, month_count, month_won_count, month_won_amount, currency}` or `null` when the person may not open quotations. |
 
-Rules: companies come from `MobileAppStaffAccess::companiesFor()`; another company's id → **404**; no `crm.view` → **403**; every read runs inside `CompanyContext::within()`. The payload carries `can: {view, create (crm.manage), orders (sales.view)}`. Money is sent as decimal strings; the app does no money maths beyond display.
+**Which permission, and why (2026-12-26, after merging the staff portal):**
+
+- The CEO page is an overview of **every** quotation of a company, including the ones made on the web (CRM → Quotations), which the ERP opens with `crm.view` (`Gate::before`). So `crm.view` opens it, for every company of `MobileAppStaffAccess::companiesFor()`.
+- Staff of the Noor Solar portal who have only `quotations.access` may open it too, but only for the companies of `QuotationPortalCompanies::for()` (the Quotation portal switch), exactly as their own portal.
+- **New quotation** (`can.create`) needs `quotations.manage` **and** a company with the Quotation portal on, because the quotation is made through the staff endpoints and `QuotationService`, which refuse anything else. A Super Admin has both.
+
+Rules: another company's id → **404**; no permission → **403**; every read runs inside `CompanyContext::within()`. The payload carries `can: {view, create, orders (sales.view)}`. Money is sent as decimal strings; the app does no money maths beyond display.
 
 Figures (no invented rules — the ERP's own fields):
 
@@ -54,7 +61,7 @@ Figures (no invented rules — the ERP's own fields):
 - **Sold from quotations** = sum of the linked orders' `total_amount` (orders not cancelled).
 - **Win rate** = became sale ÷ (became sale + lost) — shown only when there is at least one answered quotation.
 
-When the Noor Solar branch adds reference and retail/wholesale, the list and the detail add those fields, and the summary adds a **Retail / Wholesale** split ("how much sold where").
+- Name and phone come from `Quotation::recipientName()` / `recipientPhone()` (the name typed on the quotation, else the customer or lead). **Retail / wholesale** = `price_type`; **reference** = `referred_by`.
 
 ## 6. App
 
@@ -69,5 +76,5 @@ When the Noor Solar branch adds reference and retail/wholesale, the list and the
 2. **Which companies:** quotations of every company the CEO opens, or only Noor Solar? (The staff portal is Noor Solar-only.)
 3. **"Sold"** = a quotation that the staff turned into an order (the ERP's "Convert to order"). Is that right, or should "Accepted" also count as sold?
 4. **Win rate** — useful to show, or leave it out?
-5. **Making a quotation from the CEO screen:** the same form as the staff portal (customer name, phone, reference, products, retail/wholesale) — OK?
+5. **Making a quotation from the CEO screen:** it now opens the staff portal's own form (customer name, phone, reference, products, retail/wholesale). That form has the Staff look, not the CEO look. Keep it so, or should it get the CEO look?
 6. **Notification:** should the CEO get a push when a big quotation becomes a sale? (Not built until the owner says.)
