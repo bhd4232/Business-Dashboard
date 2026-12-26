@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.190.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Stock check on the product page and in the Product report, with its PDF and Excel (owner request 2026-12-26).** It shows why units sold and current stock do not add up to what was bought: how the current stock came about, units sold next to the pieces really taken out of stock per channel, the orders that were never taken out of stock, and orders that may be entered twice. No figure or stock is changed.
-
 ## [2.189.1] - 2026-12-26
 
 **Release type:** Maintenance Update
