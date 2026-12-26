@@ -10,9 +10,15 @@ class SalesPurchaseTrend extends ChartWidget
 {
     use GuardsWidgetRendering;
 
-    protected ?string $heading = 'Sales vs Purchases';
+    /** @var int|string|array<string, int|string> */
+    protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 2];
 
-    protected ?string $description = 'Last six months confirmed sales and received purchases';
+    protected ?string $maxHeight = '260px';
+
+    public function getHeading(): ?string
+    {
+        return __('Sales and purchases, last 6 months');
+    }
 
     protected function getData(): array
     {
@@ -21,16 +27,18 @@ class SalesPurchaseTrend extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Sales',
+                    'label' => __('Sales'),
                     'data' => $rows->pluck('sales')->all(),
-                    'borderColor' => '#22c55e',
-                    'backgroundColor' => 'rgba(34, 197, 94, 0.16)',
+                    'borderColor' => '#2a78d6',
+                    'backgroundColor' => '#2a78d6',
+                    'borderRadius' => 4,
                 ],
                 [
-                    'label' => 'Purchases',
+                    'label' => __('Purchases'),
                     'data' => $rows->pluck('purchases')->all(),
-                    'borderColor' => '#f59e0b',
-                    'backgroundColor' => 'rgba(245, 158, 11, 0.16)',
+                    'borderColor' => '#eb6834',
+                    'backgroundColor' => '#eb6834',
+                    'borderRadius' => 4,
                 ],
             ],
             'labels' => $rows->pluck('label')->all(),
@@ -39,6 +47,6 @@ class SalesPurchaseTrend extends ChartWidget
 
     protected function getType(): string
     {
-        return 'line';
+        return 'bar';
     }
 }

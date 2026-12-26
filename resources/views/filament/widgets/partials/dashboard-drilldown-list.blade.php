@@ -17,7 +17,7 @@
                     <tr>
                         @foreach (array_keys($columns) as $label)
                             <th class="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                {{ $label }}
+                                {{ __($label) }}
                             </th>
                         @endforeach
                     </tr>
@@ -36,7 +36,7 @@
 
         @if ($total > $rows->count())
             <p class="text-xs text-gray-500 dark:text-gray-400">
-                Showing {{ $rows->count() }} of {{ $total }}.
+                {{ __('Showing :shown of :total.', ['shown' => \App\Support\BanglaDigits::numberFormat($rows->count()), 'total' => \App\Support\BanglaDigits::numberFormat($total)]) }}
             </p>
         @endif
     @endif
@@ -46,7 +46,7 @@
             href="{{ $seeAllUrl }}"
             class="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
         >
-            {{ $seeAllLabel ?? 'See all' }} →
+            {{ $seeAllLabel ?? __('See all') }} →
         </a>
     @endif
 </div>

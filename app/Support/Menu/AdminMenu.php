@@ -60,7 +60,8 @@ final class AdminMenu
     {
         return self::$sections ??= [
             new MenuSection('home', 'Home', 'heroicon-o-home', null, [
-                new MenuTab('Home', [Pages\Dashboard::class]),
+                new MenuTab('Today', [Pages\Dashboard::class]),
+                new MenuTab('All figures', [Pages\AllFigures::class]),
             ]),
 
             new MenuSection('inbox', 'Inbox', 'heroicon-o-chat-bubble-left-right', self::DAILY, [
@@ -593,10 +594,6 @@ final class AdminMenu
         }
 
         [$section, $current] = $location;
-
-        if ($section->key === 'home') {
-            return null;
-        }
 
         $tabs = [];
         $more = [];

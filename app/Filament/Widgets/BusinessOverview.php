@@ -40,10 +40,6 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
     use GuardsWidgetRendering;
     use InteractsWithActions;
 
-    protected ?string $heading = 'Business Overview';
-
-    protected ?string $description = 'Today and current balance summary';
-
     protected string $view = 'filament.widgets.business-overview';
 
     protected int $drilldownLimit = 50;
@@ -62,56 +58,71 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
         ];
     }
 
+    protected function getHeading(): ?string
+    {
+        return __('Business Overview');
+    }
+
     protected function getStats(): array
+    {
+        return array_values($this->stats());
+    }
+
+    /**
+     * Every card, by name (HomeSummary shows some of them).
+     *
+     * @return array<string, Stat>
+     */
+    protected function stats(): array
     {
         $summary = app(ReportService::class)->dashboardSummary();
 
         $stats = [
-            Stat::make('Today Sales', $this->money($summary['sales_today']))
+            'sales_today' => Stat::make(__('Today Sales'), $this->money($summary['sales_today']))
                 ->icon(Heroicon::OutlinedDocumentCurrencyBangladeshi)
                 ->color('success')
                 ->extraAttributes(['wire:click' => "mountAction('viewTodaySales')"], merge: true),
-            Stat::make('Storefront Pending', $summary['storefront_pending_orders'])
+            'storefront_pending' => Stat::make(__('Storefront Pending'), $summary['storefront_pending_orders'])
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color($summary['storefront_pending_orders'] > 0 ? 'warning' : 'success')
                 ->extraAttributes(['wire:click' => "mountAction('viewStorefrontPending')"], merge: true),
-            Stat::make('Today Purchases', $this->money($summary['purchases_today']))
+            'purchases_today' => Stat::make(__('Today Purchases'), $this->money($summary['purchases_today']))
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewTodayPurchases')"], merge: true),
-            Stat::make(__('Purchases in progress'), $summary['purchases_in_progress'])
+            'purchases_in_progress' => Stat::make(__('Purchases in progress'), $summary['purchases_in_progress'])
                 ->icon(Heroicon::OutlinedTruck)
                 ->color($summary['purchases_in_progress'] > 0 ? 'warning' : 'success')
                 ->extraAttributes(['wire:click' => "mountAction('viewPurchasesInProgress')"], merge: true),
-            Stat::make('Customer Payments', $this->money($summary['customer_payments_today']))
+            'customer_payments' => Stat::make(__('Customer Payments'), $this->money($summary['customer_payments_today']))
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
                 ->extraAttributes(['wire:click' => "mountAction('viewCustomerPayments')"], merge: true),
-            Stat::make('Supplier Payments', $this->money($summary['supplier_payments_today']))
+            'supplier_payments' => Stat::make(__('Supplier Payments'), $this->money($summary['supplier_payments_today']))
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->color('danger')
                 ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayments')"], merge: true),
-            Stat::make('Today Expenses', $this->money($summary['expenses_today']))
+            'expenses_today' => Stat::make(__('Today Expenses'), $this->money($summary['expenses_today']))
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
                 ->extraAttributes(['wire:click' => "mountAction('viewTodayExpenses')"], merge: true),
-            Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
+            'customer_due' => Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewCustomerDue')"], merge: true),
-            Stat::make('Supplier Payable', $this->money($summary['supplier_due']))
+            'supplier_due' => Stat::make(__('Supplier Payable'), $this->money($summary['supplier_due']))
                 ->icon(Heroicon::OutlinedBuildingStorefront)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewSupplierPayable')"], merge: true),
-            Stat::make('Account Balance', $this->money($summary['account_balance']))
+            'account_balance' => Stat::make(__('Account Balance'), $this->money($summary['account_balance']))
                 ->icon(Heroicon::OutlinedWallet)
                 ->color('success')
                 ->url(AccountResource::getUrl('index')),
-            Stat::make('Low Stock Items', $summary['low_stock_count'])
+            'low_stock' => Stat::make(__('Low Stock Items'), $summary['low_stock_count'])
                 ->icon(Heroicon::OutlinedArchiveBox)
                 ->color($summary['low_stock_count'] > 0 ? 'danger' : 'success')
                 ->extraAttributes(['wire:click' => "mountAction('viewLowStock')"], merge: true),
-            Stat::make('Coming Soon Products', $summary['coming_soon_count'])
+            'coming_soon' => Stat::make(__('Coming Soon Products'), $summary['coming_soon_count'])
                 ->icon(Heroicon::OutlinedClock)
                 ->color($summary['coming_soon_count'] > 0 ? 'warning' : 'success')
                 ->extraAttributes(['wire:click' => "mountAction('viewComingSoon')"], merge: true),
@@ -161,7 +172,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             ],
             emptyMessage: 'No pending storefront/offer orders.',
             seeAllUrl: OrderResource::getUrl('index', [
-                'filters' => ['status' => ['value' => Order::STATUS_DRAFT]],
+                'filters' => ['website_pending' => ['isActive' => true]],
             ]),
             seeAllLabel: 'Open all pending orders',
         );
@@ -389,15 +400,15 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
         ?string $seeAllLabel = null,
     ): Action {
         return Action::make($name)
-            ->label($label)
-            ->modalHeading($label)
+            ->label(__($label))
+            ->modalHeading(__($label))
             ->modalContent(fn () => view('filament.widgets.partials.dashboard-drilldown-list', [
                 'rows' => $rows,
                 'total' => $total,
                 'columns' => $columns,
-                'emptyMessage' => $emptyMessage,
+                'emptyMessage' => __($emptyMessage),
                 'seeAllUrl' => $seeAllUrl,
-                'seeAllLabel' => $seeAllLabel,
+                'seeAllLabel' => $seeAllLabel === null ? null : __($seeAllLabel),
             ]))
             ->modalWidth('2xl')
             ->modalSubmitAction(false)

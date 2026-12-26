@@ -18,6 +18,8 @@ use App\Services\CourierManager;
 use App\Services\CourierService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderStatusWorkflowService;
+use App\Services\ReportService;
+use App\Support\Lang;
 use App\Support\PhoneLinks;
 use App\Support\TypeToConfirmDelete;
 use Filament\Actions\Action;
@@ -37,6 +39,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\IconPosition;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -47,7 +50,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
-use App\Support\Lang;
 
 class OrdersTable
 {
@@ -258,6 +260,16 @@ class OrdersTable
                 SelectFilter::make('delivery_status')
                     ->label(__('Delivery'))
                     ->options(Order::translated(Order::DELIVERY_STATUSES)),
+
+                Filter::make('website_pending')
+                    ->label(__('Website orders to confirm'))
+                    ->query(fn (Builder $query): Builder => ReportService::whereStorefrontPending($query))
+                    ->toggle(),
+
+                Filter::make('not_booked')
+                    ->label(__('Not booked yet'))
+                    ->query(fn (Builder $query): Builder => OrderListData::whereNotBooked($query))
+                    ->toggle(),
 
                 SelectFilter::make('delivery_method')
                     ->label(__('How it is delivered'))

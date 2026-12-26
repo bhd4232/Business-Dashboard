@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CourierBookings\CourierBookingResource;
+use App\Filament\Widgets\CourierHealthWidget;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\CourierReturn;
@@ -75,6 +76,11 @@ class CourierMerchantDashboard extends Page implements HasTable
 
     #[Url(as: 'courier')]
     public string $providerFilter = 'all';
+
+    protected function getHeaderWidgets(): array
+    {
+        return [CourierHealthWidget::class];
+    }
 
     public static function canAccess(): bool
     {

@@ -150,8 +150,8 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | `app/Filament/Pages/CourierMerchantDashboard.php` | Performance dashboard analyzing courier delivery rates, delays, and costs. |
 | `app/Filament/Pages/CourierPaymentHistory.php` | Tracks COD payment disbursements and settlement reconciliations from couriers. |
 | `app/Filament/Pages/CustomerRiskSettings.php` | Settings page for configuring risk scoring deduction weights and thresholds. |
-| `app/Filament/Widgets/CourierHealthWidget.php` | Dashboard widget showing active bookings, delivered rates, and return percentages. |
-| `app/Filament/Widgets/CustomerRiskOverview.php` | Widget summarizing low, medium, and high-risk customer breakdowns. |
+| `app/Filament/Widgets/CourierHealthWidget.php` | Courier figures above the courier dashboard: active deliveries, stale bookings, failed webhooks, sync errors. |
+| `app/Filament/Widgets/CustomerRiskOverview.php` | Risk figures above the risk profiles list (high risk, blacklisted, pending reviews). |
 | `app/Filament/Widgets/CustomerRiskAlerts.php` | Alerts staff to orders placed by high-risk or blacklisted customers. |
 | `app/Filament/Widgets/CustomerDueNotifications.php` | Highlights customers with overdue credit balances. |
 | `app/Filament/Concerns/ChecksCourierFraud.php` | Reusable trait adding fraud check badges and actions to customer and order forms. |

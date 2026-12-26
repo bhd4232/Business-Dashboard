@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-26 — A clean home page
+
+Owner request: after the menu, do the next part of the redesign. This is the home page of the approved mockup.
+
+- Home now holds four cards, "Today's work", one six-month chart and New order. Backup cards only while a backup is overdue or needs attention.
+- Nothing removed: the other cards and top performers are on Home → All figures; courier health moved to the courier dashboard; risk figures to the risk profiles list; due customers and low stock are filters of their lists (the home page's two alert tables are no longer drawn there).
+- "Orders to book with a courier" uses the rule the order list already had for "Not booked yet" (confirmed or processing, courier delivery, not booked, not the reseller's own courier). The list got a filter with the same rule.
+- "Website orders to confirm" has its own list filter too, with the rule the card already counted by; the card's "Open all pending orders" used to open every draft and now uses it.
+- No new business rule, no permission change, no migration.
+
+Important files: `app/Filament/Pages/{Dashboard,AllFigures}.php`, `app/Filament/Widgets/{HomeSummary,HomeTodo,BusinessOverview,SalesPurchaseTrend}.php`, `app/Filament/Resources/Orders/{Support/OrderListData,Tables/OrdersTable}.php`, `app/Services/ReportService.php`, `app/Support/Menu/AdminMenu.php`, `tests/Feature/HomePageTest.php`.
+
+Verification: screens checked at 1366 and 360 pixels in Bangla on a throwaway database with sample orders, the to-do row clicked through to its list; no CSS or JS changed. Order, dashboard, menu, translation and ⓘ tests: 997 passed, 1 failed (a test still expecting the old "every draft" link; updated, then passing). The full `php artisan test` run was still going when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — The open menu entry stands out
 
 Owner request: give the active menu a border, a colour or a shadow.

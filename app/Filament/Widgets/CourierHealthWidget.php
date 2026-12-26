@@ -16,8 +16,6 @@ class CourierHealthWidget extends StatsOverviewWidget
 {
     use GuardsWidgetRendering;
 
-    protected ?string $heading = 'Courier Health';
-
     protected static ?int $sort = 2;
 
     public static function canView(): bool
@@ -39,6 +37,11 @@ class CourierHealthWidget extends StatsOverviewWidget
             'default' => 2,
             'lg' => 4,
         ];
+    }
+
+    protected function getHeading(): ?string
+    {
+        return __('Courier Health');
     }
 
     protected function getStats(): array
@@ -63,16 +66,16 @@ class CourierHealthWidget extends StatsOverviewWidget
             ->count();
 
         return [
-            Stat::make('Active Deliveries', $active)
+            Stat::make(__('Active Deliveries'), $active)
                 ->icon(Heroicon::OutlinedTruck)
                 ->color('info'),
-            Stat::make('Stale Bookings', $stale)
+            Stat::make(__('Stale Bookings'), $stale)
                 ->icon(Heroicon::OutlinedClock)
                 ->color($stale > 0 ? 'warning' : 'success'),
-            Stat::make('Failed Webhooks (24h)', $failedWebhooks)
+            Stat::make(__('Failed Webhooks (24h)'), $failedWebhooks)
                 ->icon(Heroicon::OutlinedBolt)
                 ->color($failedWebhooks > 0 ? 'danger' : 'success'),
-            Stat::make('Providers With Sync Errors', $failingProviders)
+            Stat::make(__('Providers With Sync Errors'), $failingProviders)
                 ->icon(Heroicon::OutlinedSignal)
                 ->color($failingProviders > 0 ? 'danger' : 'success'),
         ];

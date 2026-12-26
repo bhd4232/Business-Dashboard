@@ -15,8 +15,6 @@ class CustomerRiskOverview extends StatsOverviewWidget
 {
     use GuardsWidgetRendering;
 
-    protected ?string $heading = 'Customer Success & Risk';
-
     protected static ?int $sort = 1;
 
     public static function canView(): bool
@@ -38,6 +36,11 @@ class CustomerRiskOverview extends StatsOverviewWidget
         ];
     }
 
+    protected function getHeading(): ?string
+    {
+        return __('Customer Success & Risk');
+    }
+
     protected function getStats(): array
     {
         $highRisk = CustomerRiskProfile::query()->where('risk_level', CustomerRiskProfile::LEVEL_HIGH)->count();
@@ -47,13 +50,13 @@ class CustomerRiskOverview extends StatsOverviewWidget
             : 0;
 
         return [
-            Stat::make('High Risk Customers', $highRisk)
+            Stat::make(__('High Risk Customers'), $highRisk)
                 ->icon(Heroicon::OutlinedShieldExclamation)
                 ->color($highRisk > 0 ? 'danger' : 'success'),
-            Stat::make('Blacklisted Matches', $blacklisted)
+            Stat::make(__('Blacklisted Matches'), $blacklisted)
                 ->icon(Heroicon::OutlinedNoSymbol)
                 ->color($blacklisted > 0 ? 'danger' : 'success'),
-            Stat::make('Pending Risk Reviews', $pendingReviews)
+            Stat::make(__('Pending Risk Reviews'), $pendingReviews)
                 ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->color($pendingReviews > 0 ? 'warning' : 'success'),
         ];

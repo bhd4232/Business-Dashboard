@@ -80,13 +80,23 @@ class OrderListData
     /** Open orders with no courier yet: confirmed or processing, not booked, and not shipped by the reseller. */
     public static function notBookedCount(): int
     {
-        return Order::query()
+        return self::whereNotBooked(Order::query())->count();
+    }
+
+    /**
+     * The orders notBookedCount() counts; the list's "Not booked yet" filter and the home page use the same.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Order>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<Order>
+     */
+    public static function whereNotBooked($query)
+    {
+        return $query
             ->whereIn('status', [Order::STATUS_CONFIRMED, Order::STATUS_PROCESSING])
             ->where('delivery_status', CourierBooking::STATUS_NOT_BOOKED)
             // Only courier orders wait for a booking; an instant rider or a pickup never does.
             ->where('delivery_method', Order::DELIVERY_COURIER)
-            ->where(fn ($query) => $query->whereNull('reseller_own_courier')->orWhere('reseller_own_courier', false))
-            ->count();
+            ->where(fn ($query) => $query->whereNull('reseller_own_courier')->orWhere('reseller_own_courier', false));
     }
 
     /** "Wireless Earbuds Pro × 2, Phone Stand × 1, +2 more": the first items, then how many are left. */

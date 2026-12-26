@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AiInboxReport;
+use App\Filament\Pages\AllFigures;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\EmailInbox;
 use App\Filament\Pages\Inbox;
@@ -136,9 +137,12 @@ class AdminMenuTest extends TestCase
         $this->assertSame(['Stock desk'], $this->tabs($html, 'page', active: true));
     }
 
-    public function test_the_home_page_has_no_tabs(): void
+    public function test_the_home_page_has_a_tab_for_all_figures(): void
     {
-        $this->assertStringNotContainsString('data-zz-section-tabs', $this->open(Dashboard::getUrl()));
+        $html = $this->open(Dashboard::getUrl());
+
+        $this->assertStringContainsString('data-zz-section-tabs', $html);
+        $this->assertStringContainsString(AllFigures::getUrl(), $html);
     }
 
     public function test_the_settings_page_lists_the_settings_screens_in_cards(): void
