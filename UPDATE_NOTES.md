@@ -13,7 +13,8 @@ Owner: the workflow failed on every branch, `main` included. Keep the nginx rule
 **Important files:** `.github/workflows/docker-image.yml`, `CHANGELOG.md`. No app code, no change to the image or nginx.
 
 Verification: the web and worker smoke steps, taken from the workflow file, pass against a locally built image (sandbox only: built without `imagick` and without the IPv6 `listen` line, which this sandbox cannot provide). The web step fails, as it should, on four broken images: nginx running any `.php`, nginx sending it as text, `upload_progress` on, wrong `APP_ENV`. Full `php artisan test` (no `--env`) on the fix: 6481 passed, 2 skipped, 0 failed. The GitHub workflow "Docker image" is green on the branch (commit `020846f0`, run 51911606618), with the real image.
-Commit status: merged with `main` (v2.189.0) on `claude/beautiful-sagan-76klf6`; goes to `main` on 2026-12-26 with the owner's approval.
+After merging `main` (v2.189.0): full suite 6522 passed, 2 skipped, 0 failed; `npm run build` OK; on GitHub "Docker image", "MySQL migrations" and "Android (IMS App)" green on `e46c7773`. Android passed on its third run: the first was cancelled after more than 50 minutes on the debug APK build, the second failed at `:app:packageDebug`, an error two unrelated branches also had that day. It is not fixed by this change.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-26 — The bank's LC / TT copy can be skipped at factory pickup
 
