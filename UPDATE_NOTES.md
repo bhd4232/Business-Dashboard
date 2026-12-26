@@ -7,6 +7,7 @@ Owner: the invoice stays as it was; only the sticker barcodes were to change.
 - `orders/partials/invoice.blade.php` and `invoice-styles.blade.php`: the cut slip's barcode is the invoice number again. `orders/lot-stickers` still encodes `Order::parcelBarcodeValue()`; both scan stations read either.
 - Consequence: a one-carton parcel has no barcode with the parcel ID, because it has no sticker.
 - Verification: full `php artisan test` (plain, no `--env`): 6443 tests, 2 skipped, 0 failed; `npm run build` OK.
+- After merging `main` (v2.190.0): full suite 6525 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
 - Commit status: on `main` (2026-12-26, with the owner's approval).
 
 ## 2026-12-26 — Stock check: units sold against current stock
