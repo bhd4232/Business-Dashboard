@@ -3622,6 +3622,7 @@ data class PurchaseDetail(
     @SerialName("paid_amount") val paidAmount: String = "0.00",
     @SerialName("due_amount") val dueAmount: String = "0.00",
     @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("needs_bank_copy") val needsBankCopy: Boolean = false,
     @SerialName("allowed_transitions") val allowedTransitions: List<Choice> = emptyList(),
     val flow: List<PurchaseFlowStep> = emptyList(),
     val items: List<PurchaseItemRow> = emptyList(),
@@ -3629,7 +3630,13 @@ data class PurchaseDetail(
 )
 
 @Serializable
-data class AdvancePurchaseRequest(val status: String, val note: String? = null, val date: String? = null)
+data class AdvancePurchaseRequest(
+    val status: String,
+    val note: String? = null,
+    val date: String? = null,
+    /** Move past factory pickup although no LC or TT copy is saved (owner 2026-12-26). */
+    @SerialName("without_bank_copy") val withoutBankCopy: Boolean? = null,
+)
 
 @Serializable
 data class SupplierRow(

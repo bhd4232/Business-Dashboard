@@ -12,12 +12,17 @@
 - **The date of a step already done can be corrected (owner request 2026-12-26).** On the purchase page each finished step in "Import progress" now shows its date; pressing it opens a pop-up with the date and the note. The date cannot be after today. The shipment's shipped or received day and the container's arrival day that the step had filled in move with it.
 - **The app can correct the date of a finished step too (owner request 2026-12-26).** The Warehouse import and the Manager imports pages show an "Edit date" button on each finished step; in an Inventory purchase the step row is pressed. Phones get it with the next app release.
 
+### Changed
+
+- **Factory pickup no longer stops at the bank's LC / TT copy (owner request 2026-12-26).** Not every import has one. The "Move to …" pop-up says that no copy is saved and offers **Move without LC / TT copy** next to **Upload paper** (which opens on the LC or TT copy); the Warehouse, Inventory and Manager screens of the app offer the same, from the next app release. Who skipped it is kept in the audit log (`purchase.bank_copy_skipped`). A copy that is uploaded is still checked as before.
+
 ### Fixed
 
 - **The Inbox no longer says "Inbound setup is not complete" for a WhatsApp number linked by QR code.** Owner report 2026-12-05 (a WhatsApp Business **app** number linked through WhatsApp Web / QR, status "Connected", still showed "Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe"). That help is for the Meta Cloud API (webhook callback and `messages` field); a QR-linked channel has no Meta webhook, so it can never be "Inbound confirmed" and the warning stayed forever. The banner is now shown only for Cloud API / Coexistence channels; a QR channel's own state is still shown by its status chip and on the WhatsApp Web login page. `resources/views/filament/pages/inbox.blade.php`.
 
 ### Technical Notes
 
+- The advance endpoints (`…/office/purchases|warehouse/imports|trade/imports/{company}/{purchase}/advance`) take `without_bank_copy` (boolean). Without it they still answer 422 at factory pickup, so an older app keeps working and only cannot skip. The Inventory purchase payload now has `needs_bank_copy`.
 - Migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table` (`purchase_status_transitions.happened_on`; rows from before keep using `created_at`). `PurchaseWorkflowService::transition()` takes an optional `$date`; `ImportTrackerSync::afterPurchaseStep()` now gets the step's date. The advance endpoints (`office/purchases/…/advance`, `office/warehouse/imports/…/advance`, `office/trade/imports/…/advance`) take an optional `date` (Y-m-d); an app without it gets today. A back-dated step's `changed_at` / history `created_at` is the date only.
 - **Correcting a step's date:** `PurchaseWorkflowService::correctStep()` (only a step already reached, not after today, logged in the audit log as `purchase.step_date_changed`); `ImportTrackerSync::afterStepDayCorrected()` moves the shipment / container day the step had filled in. New endpoints `…/step-date` next to the three advance endpoints; the step payloads carry `date` and `can_edit`. No migration.
 

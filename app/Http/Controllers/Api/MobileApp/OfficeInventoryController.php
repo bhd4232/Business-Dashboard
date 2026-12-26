@@ -337,17 +337,17 @@ class OfficeInventoryController extends Controller
                 'status' => ['required', 'string', Rule::in(array_keys(Purchase::STATUSES))],
                 'note' => ['nullable', 'string', 'max:300'],
                 'date' => ['nullable', 'date_format:Y-m-d'],
+                'without_bank_copy' => ['nullable', 'boolean'],
             ]);
 
             $record = Purchase::query()->findOrFail($purchase);
+            $journey = app(\App\Ims\Warehouse\ImportJourneyActions::class);
 
-            // Owner 2026-12-13/14: the goods leave the factory only after the bank's LC or TT copy is saved.
-            if ($data['status'] !== Purchase::STATUS_CANCELLED && app(\App\Ims\Warehouse\ImportJourneyActions::class)->needsBankCopy($record)) {
-                return response()->json([
-                    'ok' => false,
-                    'error' => 'refused',
-                    'message' => __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'),
-                ], 422);
+            // Owner 2026-12-13/14: the bank's LC or TT copy is asked for before the goods leave the factory;
+            // owner 2026-12-26: the person may choose to move without it.
+            $withoutBankCopy = $data['status'] !== Purchase::STATUS_CANCELLED && $journey->needsBankCopy($record);
+            if ($withoutBankCopy && ! $request->boolean('without_bank_copy')) {
+                return response()->json(['ok' => false, 'error' => 'refused', 'message' => $journey::bankCopyMissingMessage()], 422);
             }
 
             try {
@@ -358,6 +358,10 @@ class OfficeInventoryController extends Controller
                     'error' => 'refused',
                     'message' => collect($exception->errors())->flatten()->first() ?? __('Could not update purchase status.'),
                 ], 422);
+            }
+
+            if ($withoutBankCopy) {
+                $journey->recordBankCopySkipped($record, (string) $data['status']);
             }
 
             $fresh = $record->fresh()->load(['supplier:id,name,phone', 'warehouse:id,name', 'items.product:id,name,sku', 'shipments:id,purchase_id,tracking_number,carrier,status,estimated_arrival']);
@@ -449,6 +453,7 @@ class OfficeInventoryController extends Controller
             'paid_amount' => $this->decimal($purchase->paid_amount ?? 0),
             'due_amount' => $this->decimal($purchase->due_amount ?? 0),
             'can_update' => $canUpdate,
+            'needs_bank_copy' => app(\App\Ims\Warehouse\ImportJourneyActions::class)->needsBankCopy($purchase),
             'allowed_transitions' => array_values(array_map(fn (string $s): array => [
                 'key' => $s,
                 'label' => __(Purchase::STATUSES[$s] ?? ucfirst($s)),

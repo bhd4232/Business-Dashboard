@@ -74,6 +74,17 @@ class MobileAppWarehouseJourneyTest extends TestCase
             ->assertOk()->assertJsonPath('flow.1.changed_at', now()->subDays(3)->toDateString())->assertJsonPath('needs_bank_copy', true);
         // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
         $advance(Purchase::STATUS_CHINA_AIRPORT_SHIPPED)->assertStatus(422);
+        // Owner 2026-12-26: not every import has one, so it can be skipped, and the audit log says who did.
+        $skip = app(CompanyContext::class)->within($company, fn () => Purchase::query()->create([
+            'company_id' => $company->id, 'supplier_id' => $supplier->id, 'warehouse_id' => $warehouse->id,
+            'status' => Purchase::STATUS_FACTORY_PICKUP, 'transport_mode' => 'sea',
+        ]));
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$skip->id}/advance", [
+            'status' => Purchase::STATUS_CHINA_PORT_SHIPPED, 'without_bank_copy' => true,
+        ], $h)->assertOk()->assertJsonPath('status', Purchase::STATUS_CHINA_PORT_SHIPPED);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'purchase.bank_copy_skipped', 'auditable_id' => $skip->id]);
+        // Cancelled, so the in-transit counts checked below stay as they were.
+        app(CompanyContext::class)->within($company, fn () => $skip->update(['status' => Purchase::STATUS_CANCELLED]));
         $this->post("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/attachments", [
             'file' => UploadedFile::fake()->createWithContent('swift.pdf', $this->bankPdf('SWIFT pacs.008 Creditor Name: NINGBO CO.')),
             'kind' => 'tt_copy',

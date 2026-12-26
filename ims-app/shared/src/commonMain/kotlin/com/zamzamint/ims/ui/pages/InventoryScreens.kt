@@ -485,7 +485,7 @@ fun PurchasesScreen(
 fun PurchaseDetailScreen(
     session: Session,
     load: suspend () -> PurchaseDetail,
-    onAdvance: suspend (status: String, note: String?, date: String?) -> PurchaseDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?, withoutBankCopy: Boolean) -> PurchaseDetail,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     // The day and note of a step already done (owner 2026-12-26).
@@ -608,9 +608,10 @@ fun PurchaseDetailScreen(
             if (showAdvance) {
                 AdvancePurchaseDialog(
                     options = p.allowedTransitions,
+                    needsBankCopy = p.needsBankCopy,
                     onDismiss = { showAdvance = false },
                     onConfirm = { status, note, date ->
-                        live = onAdvance(status, note, date)
+                        live = onAdvance(status, note, date, p.needsBankCopy && status != "cancelled")
                         showAdvance = false
                         reload++
                     },
@@ -819,6 +820,7 @@ private fun TransferStockDialog(
 @Composable
 private fun AdvancePurchaseDialog(
     options: List<Choice>,
+    needsBankCopy: Boolean,
     onDismiss: () -> Unit,
     onConfirm: suspend (status: String, note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
@@ -841,6 +843,9 @@ private fun AdvancePurchaseDialog(
                         RadioButton(selected = selected?.key == opt.key, onClick = { selected = opt })
                         Text(opt.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
                     }
+                }
+                if (needsBankCopy && selected?.key != "cancelled") {
+                    Text(stringResource(R.string.wh_moving_without_bank_copy), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
                 }
                 if (selected?.key != "cancelled") {
                     com.zamzamint.ims.ui.components.PickDateField(

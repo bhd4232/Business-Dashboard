@@ -677,8 +677,8 @@ private fun ImportBody(
     }
 
     if (moving) {
-        MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, onSignedOut, onDismiss = { moving = false }) { status, note, date ->
-            changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note, date))
+        MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, d.needsBankCopy, onSignedOut, onDismiss = { moving = false }) { status, note, date ->
+            changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note, date, d.needsBankCopy && status != "cancelled"))
         }
     }
     editingStep?.let { step ->
@@ -861,7 +861,7 @@ private fun EditStepDateDialog(step: WarehouseFlowStep, onSignedOut: () -> Unit,
 
 /** "Move to the next step" (or another step the journey allows, such as cancel), with its date and a note. */
 @Composable
-private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?, String?) -> Unit) {
+private fun MoveStepDialog(options: List<Choice>, next: String?, needsBankCopy: Boolean, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?, String?) -> Unit) {
     var status by remember { mutableStateOf(next ?: options.firstOrNull()?.key) }
     var note by remember { mutableStateOf("") }
     val today = remember { LocalDate.now().toString() }
@@ -879,6 +879,7 @@ private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: ()
                     .clickable { status = o.key }.padding(horizontal = 12.dp, vertical = 10.dp),
             ) { Text(o.label, style = staffText(13.5.sp, if (o.key == status) FontWeight.SemiBold else FontWeight.Medium)) }
         }
+        if (needsBankCopy && status != "cancelled") Text(stringResource(R.string.wh_moving_without_bank_copy), style = staffText(13.sp, FontWeight.SemiBold))
         if (status != "cancelled") MgrDateField(date, { date = it }, stringResource(R.string.mgr_date))
         MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
     }

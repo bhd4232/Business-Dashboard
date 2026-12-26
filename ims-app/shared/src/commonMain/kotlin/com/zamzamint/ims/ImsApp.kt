@@ -1453,7 +1453,7 @@ fun ImsApp() {
                 PurchaseDetailScreen(
                     s,
                     load = { repo.purchase(s, company, id) },
-                    onAdvance = { status, note, date -> repo.advancePurchase(s, company, id, status, note, date) },
+                    onAdvance = { status, note, date, withoutCopy -> repo.advancePurchase(s, company, id, status, note, date, withoutCopy) },
                     onCorrectStep = { step, date, note -> repo.correctPurchaseStep(s, company, id, step, date, note) },
                     onSignedOut = ::signedOut,
                     onBack = back,
@@ -2256,7 +2256,7 @@ fun ImsApp() {
                 WarehouseImportDetailScreen(
                     s,
                     load = { repo.warehouseImport(s, company, id) },
-                    onAdvance = { st, note, date -> repo.advanceWarehouseImport(s, company, id, st, note, date) },
+                    onAdvance = { st, note, date, withoutCopy -> repo.advanceWarehouseImport(s, company, id, st, note, date, withoutCopy) },
                     onCorrectStep = { step, date, note -> repo.correctWarehouseImportStep(s, company, id, step, date, note) },
                     onUpdateLogistics = { req -> repo.updateWarehouseImportLogistics(s, company, id, req) },
                     onCreateLcForPurchase = { req -> repo.createWarehouseLc(s, company, req) },

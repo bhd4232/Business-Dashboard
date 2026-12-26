@@ -11,6 +11,7 @@ use App\Models\PurchaseItem;
 use App\Models\PurchaseStatusTransition;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Services\AuditLogService;
 use App\Services\CompanySettingsService;
 use App\Services\CompanyStorageService;
 use App\Services\LcFileService;
@@ -109,14 +110,20 @@ class ImportJourneyActions
         $record = Purchase::query()->findOrFail($purchase);
 
         // Owner 2026-12-13: when the goods are loaded at the factory, the bank's LC or TT copy is asked for.
-        if ($status !== Purchase::STATUS_CANCELLED && $this->needsBankCopy($record)) {
-            return $this->refused(__('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'));
+        // Owner 2026-12-26: not every import has one, so the person may choose to move without it.
+        $withoutBankCopy = $status !== Purchase::STATUS_CANCELLED && $this->needsBankCopy($record);
+        if ($withoutBankCopy && ! $request->boolean('without_bank_copy')) {
+            return $this->refused(self::bankCopyMissingMessage());
         }
 
         try {
             $this->purchaseWorkflow->transition($record, $status, filled($note) ? trim($note) : null, filled($date) ? $date : null);
         } catch (ValidationException $exception) {
             return $this->refused(collect($exception->errors())->flatten()->first() ?? __('Could not update purchase status.'));
+        }
+
+        if ($withoutBankCopy) {
+            $this->recordBankCopySkipped($record, $status);
         }
 
         return $this->fresh($company, $user, $record, $can);
@@ -863,7 +870,19 @@ class ImportJourneyActions
         ];
     }
 
-    /** At factory pickup, with no LC or TT copy saved yet, the next step waits for it. */
+    /** The answer to a move that did not say it goes without the bank's copy. */
+    public static function bankCopyMissingMessage(): string
+    {
+        return __('No LC or TT copy is saved yet. Upload it, or choose to move without it.');
+    }
+
+    /** Who took a purchase past factory pickup with no LC or TT copy, for the audit log. */
+    public function recordBankCopySkipped(Purchase $purchase, string $to): void
+    {
+        app(AuditLogService::class)->record('purchase.bank_copy_skipped', $purchase, null, ['to' => $to]);
+    }
+
+    /** At factory pickup, with no LC or TT copy saved yet, the next step asks for it first. */
     public function needsBankCopy(Purchase $purchase): bool
     {
         return $purchase->status === Purchase::STATUS_FACTORY_PICKUP

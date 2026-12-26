@@ -260,6 +260,7 @@ class MobileAppManagerImportsTest extends TestCase
         }
         // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
         $this->postJson("{$base}/advance", ['status' => 'china_port_shipped'], $this->headers)->assertStatus(422);
+        $this->postJson("{$base}/advance", ['status' => 'china_port_shipped', 'without_bank_copy' => false], $this->headers)->assertStatus(422);
         $this->post("{$base}/attachments", ['file' => UploadedFile::fake()->createWithContent('lc.pdf', $this->bankPdf('MT700 Documentary Credit Beneficiary: HENGLI')), 'kind' => 'lc_copy'], $this->headers)->assertCreated();
         $this->postJson("{$base}/advance", ['status' => 'china_port_shipped', 'note' => 'ok'], $this->headers)->assertOk()->assertJsonPath('status', 'china_port_shipped');
         // Owner 2026-12-26: the day of a step already done can be corrected.

@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-26 — The bank's LC / TT copy can be skipped at factory pickup
+
+Owner: the LC or TT copy is not always needed, so there must be a way past it; it can still be entered.
+
+**What changed**
+- Web purchase page: the "Move to …" pop-up keeps the date and note, says that no copy is saved, and has two buttons: **Move without LC / TT copy** and **Upload paper** (opens on the LC copy, or the TT copy for a TT purchase).
+- App (Warehouse import, Inventory purchase, Manager import): the same choice. Phones get it with the next app release; an older app still asks for the copy.
+- The audit log keeps who moved a purchase without the copy. This replaces the hard stop of 2026-12-13/14.
+
+**Important files:** `ViewPurchase`, `ImportJourneyActions`, `OfficeInventoryController`, both lang files, and in `ims-app/shared` the `Api`, `Repository`, `ImsApp`, `WarehouseScreens`, `InventoryScreens`, `ManagerImportScreens` files and both `strings.xml`.
+
+Verification: the purchase page, the three app APIs, translation and ⓘ tests (150 passed); the web pop-up tried in a browser in Bangla with sample data. The app code is compiled by the GitHub build; not tried on a phone. The full suite was not run again for this change.
+Commit status: on `claude/wonderful-planck-li886q`, not on `main`.
+
 ## 2026-12-26 — The app button to correct a step's date
 
 Owner: give the button in the app as well.

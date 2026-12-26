@@ -1575,7 +1575,7 @@ private fun NewItemDialog(
 fun WarehouseImportDetailScreen(
     session: Session,
     load: suspend () -> WarehouseImportDetail,
-    onAdvance: suspend (status: String, note: String?, date: String?) -> WarehouseImportDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?, withoutBankCopy: Boolean) -> WarehouseImportDetail,
     onUpdateLogistics: suspend (UpdateImportLogisticsRequest) -> WarehouseImportDetail,
     onCreateLcForPurchase: suspend (CreateWarehouseLcRequest) -> WarehouseLcDetail,
     onDownloadDoc: suspend (type: String) -> com.zamzamint.ims.data.DocFile,
@@ -1789,8 +1789,9 @@ fun WarehouseImportDetailScreen(
                     target = target,
                     isFinalReceive = target.key == "received",
                     onDismiss = { confirmAdvance = null },
+                    withoutBankCopy = detail.needsBankCopy,
                     onConfirm = { note, date ->
-                        onAdvance(target.key, note, date)
+                        onAdvance(target.key, note, date, detail.needsBankCopy)
                         confirmAdvance = null
                         focusedStep = null
                         reload++
@@ -1866,7 +1867,13 @@ fun WarehouseImportDetailScreen(
                             if (onUploadPaper != null && detail.canUpdate) uploadKind = Choice(if (detail.paymentRoute == "tt") "tt_copy" else "lc_copy", "")
                         }) { Text(stringResource(R.string.wh_upload_now)) }
                     },
-                    dismissButton = { TextButton(onClick = { needsCopyNotice = false }) { Text(stringResource(R.string.cancel)) } },
+                    // Not every import has an LC or TT copy (owner 2026-12-26); the ✕ closes the window.
+                    dismissButton = {
+                        TextButton(onClick = {
+                            needsCopyNotice = false
+                            confirmAdvance = detail.nextStatus
+                        }) { Text(stringResource(R.string.wh_without_bank_copy)) }
+                    },
                 )
             }
 
@@ -3023,6 +3030,7 @@ internal fun StepDateDialog(
 private fun AdvanceImportDialog(
     target: Choice,
     isFinalReceive: Boolean,
+    withoutBankCopy: Boolean,
     onDismiss: () -> Unit,
     onConfirm: suspend (note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
@@ -3040,6 +3048,7 @@ private fun AdvanceImportDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(if (isFinalReceive) R.string.wh_advance_received_warn else R.string.wh_advance_milestone_note))
+                if (withoutBankCopy) Text(stringResource(R.string.wh_moving_without_bank_copy), fontWeight = FontWeight.SemiBold)
                 com.zamzamint.ims.ui.components.PickDateField(
                     value = date,
                     onChange = { date = it },
