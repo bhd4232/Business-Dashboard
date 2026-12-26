@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.190.1] - 2026-12-26
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **The invoice and its cut slip are as before: their barcode is the invoice number (owner correction 2026-12-25).** Only the lot stickers (carton 2 onwards) carry the courier's parcel (consignment) ID. A one-carton parcel therefore has no parcel-ID barcode.
-
 ## [2.190.0] - 2026-12-26
 
 **Release type:** Minor Feature Update
