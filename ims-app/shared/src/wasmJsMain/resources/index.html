@@ -2,7 +2,7 @@
 <!--
   ZamZam One for the web (iPhone "Add to Home Screen"): the same Kotlin/Compose app as the Android
   app, drawn into one canvas (docs/mobile-app/WEB-IPHONE-PLAN.md). This page only shows a white
-  screen with the app's icon while the app, its fonts and its texts load.
+  screen with the app's icon and a download bar while the app, its fonts and its texts load.
 -->
 <html lang="en">
 <head>
@@ -46,6 +46,17 @@
         .zz-problem p { font-size: 15px; line-height: 1.55; color: #555; margin: 0 0 22px; }
         .zz-problem button { font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #121212;
             border: 0; border-radius: 999px; padding: 13px 28px; cursor: pointer; }
+        /* How far the first download is, under the icon (the icon itself stays where it is). */
+        #zz-progress { position: absolute; top: calc(50% + 72px); left: 50%; width: 200px; margin-left: -100px;
+            text-align: center; opacity: 0; transition: opacity 200ms ease-out;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", "Kohinoor Bangla", sans-serif; }
+        #zz-progress.on { opacity: 1; }
+        #zz-progress div { height: 6px; border-radius: 999px; background: #E6EAF1; overflow: hidden; }
+        #zz-progress i { display: block; height: 100%; width: 100%; border-radius: 999px; background: #1B3263;
+            transform: translateX(-100%); transition: transform 250ms ease-out; }
+        #zz-progress span { display: block; margin-top: 12px; font-size: 14px; line-height: 1.5; color: #555; }
+        #zz-splash.problem #zz-progress { position: static; margin: 24px 0 0; }
+        #zz-splash.problem #zz-progress:not(.on), #zz-splash.failed #zz-progress { display: none; }
         .zz-problem small { display: block; margin-top: 22px; font-size: 11px; color: #9A9A9A; word-break: break-word; }
     </style>
     <script>
@@ -100,7 +111,9 @@
                 network: ['ইন্টারনেট পাওয়া যাচ্ছে না', 'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'],
                 error: ['অ্যাপটা চালু হতে গিয়ে আটকে গেছে', 'আবার চেষ্টা করুন। বারবার এমন হলে এই স্ক্রিনের একটা স্ক্রিনশট অফিসে পাঠান।'],
                 slow: ['খুলতে সময় লাগছে', 'প্রথমবার অ্যাপটা নামাতে একটু সময় লাগে। ইন্টারনেট ধীর হলে আরেকটু অপেক্ষা করুন, অথবা আবার চেষ্টা করুন।'],
-                retry: 'আবার চেষ্টা করুন'
+                retry: 'আবার চেষ্টা করুন',
+                loading: 'অ্যাপ নামছে…',
+                starting: 'অ্যাপ চালু হচ্ছে…'
             } : {
                 nowasm: ['ZamZam One cannot start on this phone', ios
                     ? 'Lockdown Mode is blocking the app. Tap aA next to the address → Website Settings → turn off Lockdown Mode for this site, then try again.'
@@ -111,9 +124,12 @@
                 network: ['No internet connection', 'Check the connection and try again.'],
                 error: ['The app could not start', 'Please try again. If it keeps happening, send a screenshot of this screen to the office.'],
                 slow: ['Still opening…', 'The first start downloads the app. On a slow connection, wait a little longer or try again.'],
-                retry: 'Try again'
+                retry: 'Try again',
+                loading: 'Downloading the app…',
+                starting: 'Starting the app…'
             };
             var shownKind = null;
+            var percent = null; // of the app's download; null until it is known
 
             // kind: nowasm | old | network | error | slow. "slow" only waits for the app, so a real reason replaces it.
             window.zzStartProblem = function (kind, detail) {
@@ -131,10 +147,11 @@
                 b.onclick = function () { retry(kind); };
                 // For the office: what failed and on which system, readable from a screenshot.
                 var s = document.createElement('small');
-                s.textContent = [kind, ios ? 'iOS ' + (iosVersion || '?') : '', detail ? String(detail).slice(0, 160) : '']
+                s.textContent = [kind, ios ? 'iOS ' + (iosVersion || '?') : '', percent === null ? '' : percent + '%', detail ? String(detail).slice(0, 160) : '']
                     .filter(Boolean).join(' · ');
                 box.appendChild(h); box.appendChild(p); box.appendChild(b); box.appendChild(s);
                 splash.classList.add('problem');
+                if (kind !== 'slow') splash.classList.add('failed'); // the bar stays only while the app may still come
                 splash.appendChild(box);
             };
 
@@ -189,12 +206,81 @@
             window.zzScriptFailed = function () {
                 window.zzStartProblem(navigator.onLine === false ? 'network' : 'error', 'zamzamone.mjs');
             };
-            setTimeout(function () { window.zzStartProblem(navigator.onLine === false ? 'network' : 'slow'); }, 25000);
+
+            // The download bar. The app is two large .wasm files; their bytes are counted as they arrive, against the
+            // sizes the build writes here (shared/build.gradle.kts, webApp): Content-Length is the size of the gzip copy,
+            // while the bytes read here are already unpacked. Without the sizes the bar is simply not shown.
+            var sizes = /*__WASM_SIZES__*/{};
+            var total = 0, got = {}, lastByteAt = Date.now();
+            Object.keys(sizes).forEach(function (name) { total += sizes[name]; got[name] = 0; });
+
+            function received() { return Object.keys(got).reduce(function (sum, name) { return sum + got[name]; }, 0); }
+
+            function drawProgress() {
+                var box = document.getElementById('zz-progress');
+                if (!box || !total) return;
+                percent = Math.min(100, Math.floor(received() * 100 / total));
+                var shown = bn ? String(percent).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }) : percent;
+                box.querySelector('i').style.transform = 'translateX(' + (percent - 100) + '%)';
+                box.querySelector('span').textContent = percent < 100 ? texts.loading + ' ' + shown + '%' : texts.starting;
+                box.firstElementChild.setAttribute('aria-valuenow', percent);
+                box.firstElementChild.setAttribute('aria-label', texts.loading);
+            }
+
+            if (total && window.ReadableStream) {
+                var realFetch = window.fetch;
+                window.fetch = function (input) {
+                    var answer = realFetch.apply(window, arguments);
+                    var url = String((input && input.url) || input);
+                    var name = url.split(/[?#]/)[0].split('/').pop();
+                    if (!Object.prototype.hasOwnProperty.call(sizes, name)) return answer;
+                    return answer.then(function (response) {
+                        if (!response.ok || !response.body) return response;
+                        var reader = response.body.getReader();
+                        got[name] = 0; // Compose's engine asks for its file again when the first try failed
+                        // The same bytes, passed on as they come, so the browser still compiles while it downloads.
+                        return new Response(new ReadableStream({
+                            pull: function (out) {
+                                return reader.read().then(function (part) {
+                                    if (part.done) { out.close(); return; }
+                                    got[name] += part.value.byteLength;
+                                    lastByteAt = Date.now();
+                                    drawProgress();
+                                    out.enqueue(part.value);
+                                });
+                            },
+                            cancel: function (reason) { return reader.cancel(reason); }
+                        }), { status: response.status, headers: { 'Content-Type': 'application/wasm' } });
+                    });
+                };
+                // A saved copy (sw.js) opens in about a second: the bar would only flash, so it waits longer there.
+                var saved = navigator.serviceWorker && navigator.serviceWorker.controller;
+                setTimeout(function () {
+                    var box = document.getElementById('zz-progress');
+                    if (!box) return;
+                    drawProgress();
+                    box.classList.add('on');
+                }, saved ? 2000 : 300);
+            }
+
+            // Not open after 25 seconds: say so, but not while the download is still moving, because "Try again"
+            // would start it from the beginning. Stuck = nothing new for 15 seconds (also the app's time to start after it).
+            setTimeout(function checkSlow() {
+                if (window.zzReady) return;
+                if (navigator.onLine !== false && total && Date.now() - lastByteAt < 15000) {
+                    setTimeout(checkSlow, 1000);
+                    return;
+                }
+                window.zzStartProblem(navigator.onLine === false ? 'network' : 'slow');
+            }, 25000);
         })();
     </script>
 </head>
 <body>
-<div id="zz-splash"><img src="icons/icon-192.png" alt=""></div>
+<div id="zz-splash">
+    <img src="icons/icon-192.png" alt="">
+    <div id="zz-progress"><div role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><span></span></div>
+</div>
 <noscript>
     <div style="position:fixed;inset:0;z-index:20;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:16px -apple-system,sans-serif;color:#121212">
         JavaScript is turned off. Turn it on (iPhone: Settings → Apps → Safari → Advanced → JavaScript) and open ZamZam One again.

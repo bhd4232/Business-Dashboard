@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+### Added
+
+- **iPhone web app (ZamZam One): the start screen shows how far the download is (owner request 2026-12-26).** Under the icon a bar and "Downloading the app… 45%", then "Starting the app…", in Bangla or English. Before, the first open was a white screen with only the icon until the whole app had arrived. A later open from the saved copy starts in about a second and normally shows no bar.
+
+### Fixed
+
+- **iPhone web app: "Try again" no longer appears while a slow download is still moving.** It came after 25 seconds in every case, and pressing it started the download from the beginning. It now appears only when nothing has arrived for 15 seconds, or when the app has arrived and still does not start. The small line for the office on that screen also says at how many percent it stopped.
+
+### Technical Notes
+
+- `shared/build.gradle.kts` (`webApp`) writes the unpacked size of each `.wasm` file into `index.html` (`__WASM_SIZES__`) and stops the build when the mark is missing; the page counts the bytes of those files as they arrive.
+
 ## [2.190.1] - 2026-12-26
 
 **Release type:** Patch/Fix Update

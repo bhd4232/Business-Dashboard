@@ -156,6 +156,15 @@ fun Sync.webApp(compileTask: String, folder: String) {
     inputs.file(template)
     doLast {
         val root = destinationDir
+        // The start screen's download bar (index.html) needs the unpacked size of each .wasm file. Before the
+        // fingerprint below, so that it covers the page as it is served.
+        val page = root.resolve("index.html")
+        val sizesMark = "/*__WASM_SIZES__*/{}"
+        val pageText = page.readText()
+        check(sizesMark in pageText) { "index.html has no $sizesMark: the download bar would never show." }
+        val sizes = root.listFiles().orEmpty().filter { it.name.endsWith(".wasm") }.sortedBy { it.name }
+            .joinToString(", ", "{ ", " }") { "'${it.name}': ${it.length()}" }
+        page.writeText(pageText.replace(sizesMark, sizes))
         val files = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted().toList()
         val digest = MessageDigest.getInstance("SHA-256")
         files.forEach { digest.update(it.toByteArray()); digest.update(root.resolve(it).readBytes()) }

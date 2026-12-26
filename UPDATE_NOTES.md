@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-26 — iPhone web app: a download bar on the start screen
+
+Reason: an iPhone user reported a white screen that never opens. The live app was opened in WebKit 26.0 (Safari's engine, Playwright on Windows): it starts, but the first open downloads about 7 MB behind a white screen with only the icon. A slow first download is the main suspect, not proven; the user's phone has not been checked.
+
+- `ims-app/shared/src/wasmJsMain/resources/index.html`: the bar, its texts (Bangla and English, in the page like the other start-screen texts), byte counting, and the "slow" message only when the download stands still.
+- `ims-app/shared/build.gradle.kts`: writes the `.wasm` sizes into the page.
+- Verification: the new page with the live build's files on a local server, in WebKit 26.0 at iPhone size: slow line (43 s, no false "Try again"), stalled line (message at 25 s with 36%), cut line (error with 34%), WebAssembly missing (Lockdown message, no bar), fast line, second open from the saved copy; also Edge. Start time equal to the old page side by side. One mixed run had "Load failed" errors in several browsers at the same second; it did not come back in the repeats. Not tested on a real iPhone. The Gradle change is built by the GitHub check "Android (IMS App)", not on this PC (too little memory).
+- Commit status: on branch `feature/ims-web-start-progress`; not on `main`, waits for the owner's approval.
+
 ## 2026-12-26 — The invoice keeps its own barcode
 
 Owner: the invoice stays as it was; only the sticker barcodes were to change.
