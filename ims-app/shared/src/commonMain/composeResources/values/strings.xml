@@ -1124,6 +1124,8 @@
     <string name="wh_step_handled_by">Handled by %1$s</string>
     <string name="wh_step_pending">Pending — not reached yet</string>
     <string name="wh_step_logistics_title">Step &amp; shipment details</string>
+    <string name="wh_edit_date_btn">Edit date</string>
+    <string name="wh_edit_date_title">Edit the date: %1$s</string>
     <string name="wh_edit_logistics_btn">Update B/L, vessel, ETA</string>
     <string name="wh_edit_logistics_title">Update shipment details</string>
     <string name="wh_carrier">Carrier</string>

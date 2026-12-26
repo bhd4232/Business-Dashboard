@@ -1124,6 +1124,8 @@
     <string name="wh_step_handled_by">কাজ করেছেন %1$s</string>
     <string name="wh_step_pending">বাকি আছে — এখনো পৌঁছায়নি</string>
     <string name="wh_step_logistics_title">ধাপ ও শিপমেন্টের তথ্য</string>
+    <string name="wh_edit_date_btn">তারিখ বদলান</string>
+    <string name="wh_edit_date_title">তারিখ বদলান: %1$s</string>
     <string name="wh_edit_logistics_btn">বি/এল, জাহাজ, পৌঁছানোর তারিখ বদলান</string>
     <string name="wh_edit_logistics_title">শিপমেন্টের তথ্য বদলান</string>
     <string name="wh_carrier">ক্যারিয়ার</string>

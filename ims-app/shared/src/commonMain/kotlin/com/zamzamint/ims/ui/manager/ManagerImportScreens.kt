@@ -435,6 +435,7 @@ private fun ImportBody(
     val toast = rememberToast()
     val quick = rememberMgrAction(onSignedOut)
     var moving by remember { mutableStateOf(false) }
+    var editingStep by remember { mutableStateOf<WarehouseFlowStep?>(null) }
     var arriving by remember { mutableStateOf(false) }
     var editingShipment by remember { mutableStateOf(false) }
     var uploadKind by remember { mutableStateOf<String?>(null) }
@@ -528,7 +529,10 @@ private fun ImportBody(
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 d.flow.forEach { step ->
-                    StepLine(step, paperLabel = { key -> paperLabel(key, x.paperKinds) }, paperDone = { key -> paperDone(key, t) }, onPaper = ::paperTap)
+                    StepLine(
+                        step, paperLabel = { key -> paperLabel(key, x.paperKinds) }, paperDone = { key -> paperDone(key, t) }, onPaper = ::paperTap,
+                        onEditDate = if (step.canEdit) { { editingStep = step } } else null,
+                    )
                 }
             }
         }
@@ -677,6 +681,11 @@ private fun ImportBody(
             changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note, date))
         }
     }
+    editingStep?.let { step ->
+        EditStepDateDialog(step, onSignedOut, onDismiss = { editingStep = null }) { date, note ->
+            changed(repo.correctTradeImportStep(session, d.companyId, d.id, step.key, date, note))
+        }
+    }
     if (arriving) {
         ConfirmDialog(stringResource(R.string.mgr_goods_arrived), x.arriveText, stringResource(R.string.mgr_goods_arrived), onSignedOut, onDismiss = { arriving = false }) {
             changed(repo.tradeImportArrived(session, d.companyId, d.id))
@@ -719,7 +728,7 @@ private fun paperDone(key: String, t: TradeImport): Boolean = when (key) {
 }
 
 @Composable
-private fun StepLine(step: WarehouseFlowStep, paperLabel: @Composable (String) -> String, paperDone: (String) -> Boolean, onPaper: (String) -> Unit) {
+private fun StepLine(step: WarehouseFlowStep, paperLabel: @Composable (String) -> String, paperDone: (String) -> Boolean, onPaper: (String) -> Unit, onEditDate: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.Top) {
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(
@@ -741,6 +750,12 @@ private fun StepLine(step: WarehouseFlowStep, paperLabel: @Composable (String) -
                 Text(it.joinToString(" · "), style = staffText(11.5.sp, FontWeight.Normal, Staff.Muted))
             }
             step.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = staffText(12.sp, FontWeight.Normal, Staff.Muted)) }
+            if (onEditDate != null) {
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Staff.PageSoft).clickable(onClick = onEditDate).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Text(stringResource(R.string.wh_edit_date_btn), style = staffText(12.sp, FontWeight.SemiBold))
+                }
+            }
             if (step.papers.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -825,6 +840,22 @@ internal fun PaperRow(
                 StaffActionPill(stringResource(R.string.mgr_share), Tint.Sky) { onGet(true) }
             }
         }
+    }
+}
+
+/** Corrects the day, and the note, of a step already done (owner 2026-12-26). */
+@Composable
+private fun EditStepDateDialog(step: WarehouseFlowStep, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?) -> Unit) {
+    var date by remember { mutableStateOf(step.date.orEmpty()) }
+    var note by remember { mutableStateOf(step.note.orEmpty()) }
+    val action = rememberMgrAction(onSignedOut)
+    MgrDialog(
+        title = stringResource(R.string.wh_edit_date_title, step.label), saveLabel = stringResource(R.string.mgr_save), canSave = date.isNotBlank(),
+        busy = action.busy, error = action.error, onDismiss = onDismiss,
+        onSave = { action.run({ save(date, note.trim().ifBlank { null }) }) { onDismiss() } },
+    ) {
+        MgrDateField(date, { if (it.isNotBlank()) date = it }, stringResource(R.string.mgr_date), required = true)
+        MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
     }
 }
 

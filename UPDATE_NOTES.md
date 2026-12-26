@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-26 — The app button to correct a step's date
+
+Owner: give the button in the app as well.
+
+**What changed**
+- Warehouse import journey (CEO / staff): an "Edit date" button on the card of a finished step. Manager imports: the same on each finished step. Inventory purchase: a finished step shows its date and opens the pop-up when pressed.
+- The pop-up takes the date (today or earlier, from the calendar) and the note. Phones get it with the next app release.
+
+**Important files:** `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/Api.kt,data/Repository.kt,ImsApp.kt,ui/pages/WarehouseScreens.kt,ui/pages/InventoryScreens.kt,ui/manager/ManagerImportScreens.kt}`, both `strings.xml`.
+
+Verification: the server side is covered by the app API tests; the app code is compiled and tested by the GitHub build "Android (IMS App)" (there is no Android SDK in this session). Not tried on a phone.
+Commit status: on `claude/wonderful-planck-li886q`, not on `main`.
+
 ## 2026-12-26 — Correct the date of a purchase step already done
 
 Owner: steps entered late all carry the day they were typed in (bought and picked up can be 5 to 7 days apart), and there was no way to change it.

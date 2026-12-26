@@ -5,7 +5,8 @@
 ### Added
 
 - **Each step of a purchase now takes the day it really happened (owner request 2026-12-26).** The "Move to …" pop-up on the purchase page, and the same pop-up in the app (Warehouse, Inventory purchase, Manager imports), has a Date field. It starts at today; an earlier day can be picked, a later one cannot. The status history, the shipment's shipped / received day, the container's arrival day, the days at the port and the received day in reports use that day.
-- **The date of a step already done can be corrected (owner request 2026-12-26).** On the purchase page each finished step in "Import progress" now shows its date; pressing it opens a pop-up with the date and the note. The date cannot be after today. The shipment's shipped or received day and the container's arrival day that the step had filled in move with it. The app screens do not have this button yet.
+- **The date of a step already done can be corrected (owner request 2026-12-26).** On the purchase page each finished step in "Import progress" now shows its date; pressing it opens a pop-up with the date and the note. The date cannot be after today. The shipment's shipped or received day and the container's arrival day that the step had filled in move with it.
+- **The app can correct the date of a finished step too (owner request 2026-12-26).** The Warehouse import and the Manager imports pages show an "Edit date" button on each finished step; in an Inventory purchase the step row is pressed. Phones get it with the next app release.
 
 ### Technical Notes
 
