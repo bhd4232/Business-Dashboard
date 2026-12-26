@@ -13,6 +13,7 @@
 | `TRD.md` | How: stack, API endpoints, security, tests, build |
 | `DESIGN.md` | Final lime design system (CEO/office side) and, in §9, the investor side's fintech look (2026-12-09) |
 | `IMAGE-PROMPTS.md` | Prompts for the 3D illustrations; drop files in `illustrations/source/` |
+| `CEO-QUOTATIONS-PLAN.md` | CEO Quotations in the Executive Command Center (2026-12-26): card, page, API, open questions |
 | `NEXT-SESSION.md` | Hand-over prompt with the remaining work (2026-12-06) |
 
 **Rule (owner, 2026-12-06): these documents come first.** No new page is coded before the owner approves the page structure in `ARCHITECTURE.md`.
@@ -92,6 +93,8 @@ Look: soft light background, 3D-style illustrated tiles, navy primary button, te
 - **Before Play Store:** ~~encrypt the stored token (Android Keystore)~~ done 2026-12-07; release signing; final app name/package; real 3D illustrations; privacy policy.
 
 ## 6. Owner decisions log
+
+- 2026-12-26 — Owner (Bangla): quotations must also come into the Executive Command Center. The CEO does not make quotations (that is the staff's work, in the Noor Solar staff portal built on `feature/noor-solar-staff-quotations`), but sees from there which quotation went where and to whom (name, phone number), how much was sold, and may make a quotation if they want; accounts are there already. Built on `feature/ims-app-ceo-quotations` (plan `CEO-QUOTATIONS-PLAN.md`): a Quotations card under the four tiles (no fifth tile; with the Accounts card the order is Accounts, Quotations, More work), a CEO Quotations page one company at a time and a one-quotation page, read only; "New quotation" opens the staff form once it is merged. Open questions to the owner are in the plan §7.
 
 - 2026-12-17 (evening) — Owner (Bangla), two tasks before the merge to `main`: (1) adding an investor (or sending an invitation) from the Executive Command Center must **make choosing a group or project a must**, so it is given at the time of adding; asked whether it comes with the money, the owner chose **with the money** ("টাকাসহ group/project"); (2) the CEO home must scroll **very smoothly** (it still lagged a little). Built: Add investor has a "Group or project" section (open groups, and projects not in a group that still take money) with amount, date (today or earlier), how it was paid, transaction ID and "The money has not arrived yet", by the web's Add member / New investment rules, all or nothing with the investor; an invitation must name a group or project (no money: it is added after joining), the invite list shows it, and the investor's page then offers "Invited for …"; every investor page has "Add to a group or project" for later money. The web's own forms are unchanged (there the group is still chosen on the group's page). Scrolling: the four 3D tiles are drawn once into an offscreen picture on Android and only moved while scrolling, and each tile's 3D side is 12 layers instead of ~36.
 

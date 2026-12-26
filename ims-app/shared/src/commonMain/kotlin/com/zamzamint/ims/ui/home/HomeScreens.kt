@@ -229,6 +229,8 @@ enum class CeoArea {
     AddInvestor,
     // Document Scanner (owner 2026-12-13): highlighted under the "More work" tiles.
     Scanner,
+    // CEO Quotations (owner 2026-12-26): a card under the four tiles, before "More work".
+    Quotations,
 }
 
 @Composable
@@ -366,6 +368,12 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
         Column(Modifier.padding(horizontal = 16.dp).graphicsLayer()) {
+            // CEO Quotations (owner 2026-12-26, CEO-QUOTATIONS-PLAN.md §3): a card, not a fifth tile, so the
+            // four plates and the hub stay as they are. With the Accounts card it goes: Accounts, Quotations, More work.
+            home.quotations?.let { q ->
+                com.zamzamint.ims.ui.pages.CeoQuotationsCard(q, onOpen = { onOpen(CeoArea.Quotations) })
+                Spacer(Modifier.height(18.dp))
+            }
             Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
             Spacer(Modifier.height(10.dp))
             if (tools.isNotEmpty()) {

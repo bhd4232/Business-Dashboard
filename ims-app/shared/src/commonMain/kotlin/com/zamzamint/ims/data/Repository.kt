@@ -1315,6 +1315,12 @@ class Repository {
     suspend fun removeTradeLetterhead(session: Session, companyId: Long): TradeProfile =
         if (session.sample) sampleRefused() else call { it.tradeLetterheadRemove(companyId) }
 
+    suspend fun ceoQuotations(session: Session, companyId: Long?, period: String, status: String, q: String): CeoQuotations =
+        if (session.sample) CeoQuotationSamples.page(companyId, period, status, q) else call { it.ceoQuotations(companyId, period, status, q) }
+
+    suspend fun ceoQuotation(session: Session, companyId: Long, id: Long): CeoQuotationDetail =
+        if (session.sample) CeoQuotationSamples.detail(companyId, id) else call { it.ceoQuotation(companyId, id) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -1785,6 +1791,7 @@ object SampleData {
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,
+        quotations = CeoQuotationSamples.home,
         // Same rules as the server (App\\Ims\\Warehouse\\ImportAlerts): PO-041 is 7 days at the port, PO-042 is 5 days past its ETA,
         // KYC (4 days) and payouts (3 days) waited past the 2-day target.
         health = BusinessHealth(

@@ -1004,6 +1004,8 @@ data class CeoHome(
     @SerialName("warehouse_in_stock") val warehouseInStock: Boolean? = null,
     @SerialName("warehouse_in_transit") val warehouseInTransit: Boolean? = null,
     @SerialName("website_online") val websiteOnline: Boolean? = null,
+    /** The Quotations card under the four tiles (owner 2026-12-26); null without crm.view or from older servers. */
+    val quotations: CeoQuotationsHome? = null,
     val health: BusinessHealth? = null,
     @SerialName("sales_today") val salesToday: List<SalesToday> = emptyList(),
     val companies: Int = 1,
@@ -2934,6 +2936,16 @@ class ImsApi internal constructor(private val http: ApiHttp) {
         http.call<TradeProfile>("DELETE", "api/v1/app/office/trade/profile/${http.path(company)}/letterhead")
 
     // Warehouse (W1–W6)
+    // CEO Quotations (docs/mobile-app/CEO-QUOTATIONS-PLAN.md): read only, one company at a time.
+    suspend fun ceoQuotations(companyId: Long?, period: String, status: String, q: String): CeoQuotations =
+        http.call<CeoQuotations>(
+            "GET", "api/v1/app/office/ceo-quotations",
+            query = listOf("company_id" to companyId, "status" to status, "q" to q.ifBlank { null }) + quotationPeriodQuery(period),
+        )
+
+    suspend fun ceoQuotation(company: Long, id: Long): CeoQuotationDetail =
+        http.call<CeoQuotationDetail>("GET", "api/v1/app/office/ceo-quotations/${http.path(company)}/${http.path(id)}")
+
     suspend fun warehouseHome(companyId: Long? = null): WarehouseHome =
         http.call<WarehouseHome>("GET", "api/v1/app/office/warehouse/home", query = listOf("company_id" to companyId))
 

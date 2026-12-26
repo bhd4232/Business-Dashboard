@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-26 — ZamZam One app: CEO Quotations (Executive Command Center)
+
+Owner request (2026-12-26): the CEO is not the one who makes quotations, but must see from the Executive Command Center which quotations went where and to whom (name, phone), how much, which became a sale, and may make one if they want. The staff side (Noor Solar staff portal, quotation model and create endpoints) is built in another session on `feature/noor-solar-staff-quotations`; this branch is the CEO side only.
+
+What changed:
+- Server: `OfficeCeoQuotationsController` (`ceo-quotations` list + summary, `ceo-quotations/{company}/{quotation}` detail) and `App\Ims\Quotations\CeoQuotationFigures` (read only: waiting = draft/sent, became a sale = `converted_order_id`, lost = rejected/expired, sold = linked orders not cancelled). `office/home` adds the `quotations` card block.
+- App: Quotations card under the CEO home's four tiles, `CeoQuotationsScreen` and `CeoQuotationScreen` (`ui/pages/CeoQuotationsScreens.kt`), data classes and sample pages in `data/CeoQuotations.kt`, EN + BN strings (`cq_*`). "New quotation" shows a short note until the staff quotation form is merged.
+- Plan and open questions: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
+
+Important files: `app/Http/Controllers/Api/MobileApp/OfficeCeoQuotationsController.php`, `app/Ims/Quotations/CeoQuotationFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php`, `routes/api.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/Api/MobileAppCeoQuotationsTest.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/CeoQuotations.kt,data/Api.kt,data/Repository.kt,ui/pages/CeoQuotationsScreens.kt,ui/home/HomeScreens.kt,ImsApp.kt}`, `ims-app/shared/src/androidHostTest/kotlin/com/zamzamint/ims/data/ApiJsonCeoQuotationsTest.kt`, strings in `composeResources/values{,-bn}/strings.xml`. No migration.
+
+Verification: `php artisan test --filter=MobileAppCeoQuotationsTest` 3 passed (66 assertions); full `php artisan test` (plain, no `--env`): 6454 passed, 7 skipped, 1 failed — `OrderVariationsTest` (PDF/picture), already failing on `main` before this work. App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes (new `ApiJsonCeoQuotationsTest`, payloads from the server test's real answers). Not checked on a phone yet.
+
+Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (not on `main`). The Noor Solar branch (`feature/noor-solar-staff-quotations`) was not pushed yet, so it is not merged here; "New quotation" waits for it.
+
+
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 
 Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.

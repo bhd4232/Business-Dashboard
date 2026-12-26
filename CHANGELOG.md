@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **ZamZam One app: Quotations for the CEO in the Executive Command Center (owner request 2026-12-26).** A Quotations card under the four tiles (the tiles and the hub are unchanged) shows how many quotations are waiting and how much was sold from quotations this month. It opens one company at a time, for today, 7 days, this month or picked dates: the total quoted, how many became a sale, how many are waiting, sold from quotations, win rate, who is making them, and the list with each customer's name, phone, number, date, amount and stage. A quotation opens with its products, total, who made it and the order it became, with call and WhatsApp. The person needs the CRM view permission; "New quotation" shows for people who may make quotations and opens the staff quotation form once the Noor Solar staff portal is in the app.
+
+### Technical Notes
+
+- New read-only endpoints `GET /api/v1/app/office/ceo-quotations` and `GET /api/v1/app/office/ceo-quotations/{company}/{quotation}` (`OfficeCeoQuotationsController`, figures in `App\Ims\Quotations\CeoQuotationFigures`), companies from `MobileAppStaffAccess::companiesFor()`, another company answers 404, no CRM view answers 403. The CEO home payload (`office/home`) gains `quotations` (null without CRM view). No migration. Plan: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
+
 ## [2.186.0] - 2026-12-25
 
 **Release type:** Minor Feature Update

@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOffic
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
+use App\Http\Controllers\Api\MobileApp\OfficeCeoQuotationsController as MobileAppOfficeCeoQuotationsController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeController as MobileAppOfficeTradeController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeImportController as MobileAppOfficeTradeImportController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeMoneyController as MobileAppOfficeTradeMoneyController;
@@ -297,6 +298,10 @@ Route::prefix('v1/app')
             Route::get('resellers/payout-requests', [MobileAppOfficeResellersController::class, 'payoutRequests']);
             Route::post('resellers/payout-requests/{company}/{payoutRequest}/approve', [MobileAppOfficeResellersController::class, 'approvePayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
             Route::post('resellers/payout-requests/{company}/{payoutRequest}/reject', [MobileAppOfficeResellersController::class, 'rejectPayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
+
+            // CEO Quotations (docs/mobile-app/CEO-QUOTATIONS-PLAN.md): read-only summary for the Executive Command Center (crm.view).
+            Route::get('ceo-quotations', [MobileAppOfficeCeoQuotationsController::class, 'index']);
+            Route::get('ceo-quotations/{company}/{quotation}', [MobileAppOfficeCeoQuotationsController::class, 'show'])->whereNumber(['company', 'quotation']);
 
             // Warehouse (W1–W6): China imports, LC files, Shipments/Containers, Landed Cost, Suppliers.
             Route::get('warehouse/home', [MobileAppOfficeWarehouseController::class, 'home']);

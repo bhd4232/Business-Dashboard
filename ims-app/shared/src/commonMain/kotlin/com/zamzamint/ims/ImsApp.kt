@@ -80,6 +80,8 @@ import com.zamzamint.ims.ui.home.InvestmentCenterScreen
 import com.zamzamint.ims.ui.home.LocalCacheScope
 import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
+import com.zamzamint.ims.ui.pages.CeoQuotationScreen
+import com.zamzamint.ims.ui.pages.CeoQuotationsScreen
 import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
@@ -262,6 +264,9 @@ private object Routes {
     const val Staff = "staff"
     // Document Scanner (owner 2026-12-13): CEO home "More work" and the Staff home.
     const val Scanner = "scanner"
+    // CEO Quotations (owner 2026-12-26): the card under the CEO home's four tiles.
+    const val CeoQuotations = "ceo/quotations"
+    const val CeoQuotationOne = "ceo/quotations/{company}/{id}"
     // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
     const val Manager = "manager"
     const val ManagerMenu = "manager/menu"
@@ -788,10 +793,33 @@ fun ImsApp() {
                         CeoArea.Companies -> nav.navigate(Routes.AllCompanies)
                         CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
                         CeoArea.Scanner -> nav.navigate(Routes.Scanner)
+                        CeoArea.Quotations -> nav.navigate(Routes.CeoQuotations)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
                 }
+            }
+            // CEO Quotations (CEO-QUOTATIONS-PLAN.md): read only; "New quotation" opens the staff form once it is in the app.
+            composable(Routes.CeoQuotations) {
+                val s = session ?: return@composable
+                CeoQuotationsScreen(
+                    s,
+                    load = { cId, period, status, q -> repo.ceoQuotations(s, cId, period, status, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpen = { cId, id -> nav.navigate("ceo/quotations/$cId/$id") },
+                )
+            }
+            composable(Routes.CeoQuotationOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                CeoQuotationScreen(
+                    s,
+                    load = { repo.ceoQuotation(s, company, id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenOrder = { cId, oId -> nav.navigate("orders/$cId/$oId") },
+                )
             }
             // CEO-006/007/025: the all-business health page (hub and "Go to Dashboard").
             composable(Routes.Health) {
