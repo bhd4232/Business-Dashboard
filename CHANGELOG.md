@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.187.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Orders that look like duplicates are marked red (owner request 2026-12-25).** Same buyer (same customer or same name), same day, at least one same product: the row is red in the Orders list and in the reseller's Orders page, with the number of the other order, and a red "Possible duplicates" tab with a count shows them together. The order's page names the other order with a link. "Not a duplicate" takes the mark off; it comes back only when yet another one is placed. The mark goes by itself when one of them is cancelled. A reseller sees and compares only their own orders. Nuport history and Trade challans are not compared.
@@ -15,7 +19,6 @@
 - New `App\Services\DuplicateOrderService` (marks: `othersOf()` / `ids()`; prevention: `repeatOf()`, `onePerPhone()` lock, `resellerOrderToday()`), `App\Services\PaymentTransactionCheckService`, `App\Support\TableRowFacts` (a per-row fact read once per page). Migration `2026_12_25_100000_add_duplicate_check_to_orders_table` (`orders.duplicate_checked_at`, `duplicate_checked_by`).
 - Storefront API: `POST /checkout` answers `200` with `repeated: true` and the earlier order when the same order is sent again; a new order carries `repeated: false`.
 - `ResellerOrderPlacementService::place()` has a `separate` argument. `ResellerOwnCourierService::surplusToEarnings()` raises `earnings_returned` of the order's vouchers and shrinks its earnings payment.
-
 ## [2.186.0] - 2026-12-25
 
 **Release type:** Minor Feature Update
