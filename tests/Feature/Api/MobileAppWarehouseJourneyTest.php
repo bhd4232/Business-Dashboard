@@ -66,9 +66,25 @@ class MobileAppWarehouseJourneyTest extends TestCase
         $id = (int) $created->json('id');
         $advance = fn (string $status) => $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/advance", ['status' => $status], $h);
 
-        $advance(Purchase::STATUS_FACTORY_PICKUP)->assertOk()->assertJsonPath('needs_bank_copy', true);
+        // Owner 2026-12-26: a step takes the day it happened; a back-dated one shows the day only.
+        $moveUrl = "/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/advance";
+        $this->postJson($moveUrl, ['status' => Purchase::STATUS_FACTORY_PICKUP, 'date' => now()->addDay()->toDateString()], $h)->assertStatus(422);
+        $this->postJson($moveUrl, ['status' => Purchase::STATUS_FACTORY_PICKUP, 'date' => 'soon'], $h)->assertStatus(422);
+        $this->postJson($moveUrl, ['status' => Purchase::STATUS_FACTORY_PICKUP, 'date' => now()->subDays(3)->toDateString()], $h)
+            ->assertOk()->assertJsonPath('flow.1.changed_at', now()->subDays(3)->toDateString())->assertJsonPath('needs_bank_copy', true);
         // Owner 2026-12-13: the goods leave the factory only after the bank's LC or TT copy is saved.
         $advance(Purchase::STATUS_CHINA_AIRPORT_SHIPPED)->assertStatus(422);
+        // Owner 2026-12-26: not every import has one, so it can be skipped, and the audit log says who did.
+        $skip = app(CompanyContext::class)->within($company, fn () => Purchase::query()->create([
+            'company_id' => $company->id, 'supplier_id' => $supplier->id, 'warehouse_id' => $warehouse->id,
+            'status' => Purchase::STATUS_FACTORY_PICKUP, 'transport_mode' => 'sea',
+        ]));
+        $this->postJson("/api/v1/app/office/warehouse/imports/{$company->id}/{$skip->id}/advance", [
+            'status' => Purchase::STATUS_CHINA_PORT_SHIPPED, 'without_bank_copy' => true,
+        ], $h)->assertOk()->assertJsonPath('status', Purchase::STATUS_CHINA_PORT_SHIPPED);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'purchase.bank_copy_skipped', 'auditable_id' => $skip->id]);
+        // Cancelled, so the in-transit counts checked below stay as they were.
+        app(CompanyContext::class)->within($company, fn () => $skip->update(['status' => Purchase::STATUS_CANCELLED]));
         $this->post("/api/v1/app/office/warehouse/imports/{$company->id}/{$id}/attachments", [
             'file' => UploadedFile::fake()->createWithContent('swift.pdf', $this->bankPdf('SWIFT pacs.008 Creditor Name: NINGBO CO.')),
             'kind' => 'tt_copy',
@@ -92,6 +108,28 @@ class MobileAppWarehouseJourneyTest extends TestCase
         $this->getJson('/api/v1/app/office/warehouse/imports?filter=in_transit', $h)->assertOk()
             ->assertJsonPath('items.0.id', $second->id)
             ->assertJsonPath('items.0.step_index', 4);
+    }
+
+    /** Owner request 2026-12-26: the day of a step already done can be corrected. */
+    public function test_the_day_of_a_finished_step_can_be_corrected(): void
+    {
+        $company = $this->company('Dates');
+        $h = $this->bearer($this->tokenFor($this->staffOf($company, 'super_admin')));
+        $purchase = $this->purchase($company, Purchase::STATUS_FACTORY_PICKUP);
+        $url = "/api/v1/app/office/warehouse/imports/{$company->id}/{$purchase->id}/step-date";
+        $weekAgo = now()->subWeek()->toDateString();
+
+        $this->postJson($url, ['status' => Purchase::STATUS_CHINA_PURCHASED], $h)->assertStatus(422);
+        $this->postJson($url, ['status' => Purchase::STATUS_CHINA_PURCHASED, 'date' => now()->addDay()->toDateString()], $h)->assertStatus(422);
+        $this->postJson($url, ['status' => Purchase::STATUS_CHITTAGONG_ARRIVED, 'date' => $weekAgo], $h)->assertStatus(422);
+        $this->postJson($url, ['status' => Purchase::STATUS_CHINA_PURCHASED, 'date' => $weekAgo, 'note' => 'Bought'], $h)->assertOk()
+            ->assertJsonPath('status', Purchase::STATUS_FACTORY_PICKUP)
+            ->assertJsonPath('flow.0.date', $weekAgo)
+            ->assertJsonPath('flow.0.changed_at', $weekAgo)
+            ->assertJsonPath('flow.0.note', 'Bought')
+            ->assertJsonPath('flow.0.can_edit', true)
+            ->assertJsonPath('flow.1.date', null)
+            ->assertJsonPath('flow.2.can_edit', false);
     }
 
     public function test_sea_or_air_can_change_only_before_the_goods_leave_china(): void

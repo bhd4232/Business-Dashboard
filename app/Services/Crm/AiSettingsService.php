@@ -4,6 +4,7 @@ namespace App\Services\Crm;
 
 use App\Models\AiInstructionVersion;
 use App\Models\Company;
+use App\Models\Product;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 
@@ -162,6 +163,12 @@ class AiSettingsService
         // Off by default: Messenger customers also get a carousel of product
         // cards (photo, price, a button) after an answer that names products.
         'product_cards_enabled' => false,
+        // Off by default: after a WhatsApp answer that names products, their photos follow (Cloud API and
+        // Coexistence numbers only).
+        'whatsapp_product_photos_enabled' => false,
+        // The smallest quantity the AI sells a product in when the product's own
+        // minimum order quantity is 1 or blank. 0 = no company-wide minimum.
+        'min_order_quantity' => 0,
     ];
 
     public const ADDRESS_STYLES = ['none', 'sir_maam', 'bhaiya_apu'];
@@ -250,6 +257,8 @@ class AiSettingsService
             'ai_live' => (bool) ($data['ai_live'] ?? $existing['ai_live'] ?? $existing['enabled'] ?? $data['enabled'] ?? false),
             'typing_indicator_enabled' => (bool) ($data['typing_indicator_enabled'] ?? $existing['typing_indicator_enabled'] ?? self::DEFAULTS['typing_indicator_enabled']),
             'product_cards_enabled' => (bool) ($data['product_cards_enabled'] ?? $existing['product_cards_enabled'] ?? self::DEFAULTS['product_cards_enabled']),
+            'whatsapp_product_photos_enabled' => (bool) ($data['whatsapp_product_photos_enabled'] ?? $existing['whatsapp_product_photos_enabled'] ?? self::DEFAULTS['whatsapp_product_photos_enabled']),
+            'min_order_quantity' => max(0, min(100000, (int) ($data['min_order_quantity'] ?? $existing['min_order_quantity'] ?? 0))),
             'api_key' => filled($data['api_key'] ?? null)
                 ? Crypt::encryptString(trim((string) $data['api_key']))
                 : ($existing['api_key'] ?? null), // keep existing when left blank
@@ -260,6 +269,15 @@ class AiSettingsService
         if ($instructionsBefore !== null) {
             app(AiInstructionService::class)->recordSettingsChange($company, $instructionsBefore, $this->instructionBlocks($company), auth()->user());
         }
+    }
+
+    /** The quantity a chat sells this product in: its own minimum, else the company's default for chats. */
+    public function minimumOrderFor(Product $product): int
+    {
+        $own = $product->effectiveMoq();
+        $company = $own > 1 ? null : $product->company;
+
+        return $company ? max($own, (int) $this->all($company, self::TOOL_MESSAGING)['min_order_quantity']) : $own;
     }
 
     /** The owner's written guidance as stored in the settings: about, voice, guidelines. */

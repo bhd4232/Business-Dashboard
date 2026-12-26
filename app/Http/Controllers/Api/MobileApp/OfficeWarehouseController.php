@@ -622,6 +622,12 @@ class OfficeWarehouseController extends Controller
         return $this->inStaffCompany($request, $company, 'purchasing.update', fn (Company $company, User $user): JsonResponse => $this->journey->advance($request, $company, $user, $purchase, ImportPermissions::office()));
     }
 
+    /** Correct the day and note of a finished step (ImportJourneyActions::correctStep()). */
+    public function importStepDate(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inStaffCompany($request, $company, 'purchasing.update', fn (Company $company, User $user): JsonResponse => $this->journey->correctStep($request, $company, $user, $purchase, ImportPermissions::office()));
+    }
+
     public function importLogistics(Request $request, int $company, int $purchase): JsonResponse
     {
         return $this->inStaffCompany($request, $company, 'purchasing.update', fn (Company $company, User $user): JsonResponse => $this->journey->logistics($request, $company, $user, $purchase, ImportPermissions::office()));

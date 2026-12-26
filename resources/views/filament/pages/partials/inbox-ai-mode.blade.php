@@ -5,6 +5,8 @@
     $reasonLabel = $conversation->handover_reason
         ? (\App\Support\Lang::map(\App\Models\Conversation::HANDOVER_REASONS)[$conversation->handover_reason] ?? null)
         : null;
+    // A QR-linked number answers by itself only while its own AI switch is on.
+    $aiOffHere = $conversation->channel?->isWeb() && ! $conversation->channel->web_ai_enabled;
 @endphp
 
 <div class="space-y-3" wire:key="ai-mode-{{ $keyPrefix }}-{{ $conversation->getKey() }}">
@@ -14,6 +16,8 @@
             <span class="text-xs text-gray-500 dark:text-gray-400">
                 {{ $revertAt ? __('Back to AI at :time', ['time' => $revertAt->localFormat('d M, h:i A')]) : __('No time limit') }}
             </span>
+        @elseif ($aiOffHere)
+            <x-filament::badge color="gray" icon="heroicon-m-sparkles">{{ __('AI auto-reply off') }}</x-filament::badge>
         @else
             <x-filament::badge color="success" icon="heroicon-m-sparkles">{{ __('AI is handling this chat') }}</x-filament::badge>
         @endif

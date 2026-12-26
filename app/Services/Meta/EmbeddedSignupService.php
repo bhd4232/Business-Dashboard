@@ -34,6 +34,7 @@ class EmbeddedSignupService
         string $wabaId,
         string $phoneNumberId = '',
         ?string $displayName = null,
+        bool $isBusinessApp = false,
     ): ConversationChannel {
         $settings = $this->settings->all($company);
 
@@ -47,9 +48,16 @@ class EmbeddedSignupService
             $code,
         );
 
+        $number = null;
+
         // A Business app onboarding returns only the WABA ID.
         if ($phoneNumberId === '') {
-            $number = $this->graph->businessAppPhoneNumber($wabaId, $accessToken);
+            $connected = ConversationChannel::withoutGlobalScopes()->withoutTrashed()
+                ->where('company_id', $company->getKey())
+                ->where('provider', 'whatsapp')
+                ->pluck('external_id')
+                ->all();
+            $number = $this->graph->businessAppPhoneNumber($wabaId, $accessToken, $connected);
             $phoneNumberId = $number['id'];
             $displayName = filled($displayName) ? $displayName : $number['verified_name'];
         }
@@ -79,6 +87,17 @@ class EmbeddedSignupService
             $channel->restore();
         }
 
+        // A new onboarding: Meta accepts both one-time syncs afresh, for 24 hours
+        // from now. Saved before subscribing, so a failure can be retried.
+        if ($isBusinessApp) {
+            $channel->updateBusinessAppSync(fn (array $state): array => [
+                ...array_filter([
+                    'display_phone_number' => $number['display_phone_number'] ?? ($state['display_phone_number'] ?? null),
+                ]),
+                'connected_at' => now()->toIso8601String(),
+            ]);
+        }
+
         $this->graph->subscribeWhatsApp($channel);
 
         return $channel;
@@ -86,18 +105,32 @@ class EmbeddedSignupService
 
     /**
      * Requests the Business app's contacts, then its chat history (the order
-     * Meta documents). Call it only after complete() has subscribed the channel:
-     * the data arrives as webhooks, and Meta accepts each request only once, in
-     * the first 24 hours.
+     * Meta documents): the data arrives as webhooks, and Meta accepts each
+     * request only once, in the first 24 hours. What it accepted is noted on
+     * the channel, so asking again only repeats what is still missing.
      */
     public function syncBusinessAppData(ConversationChannel $channel): void
     {
+        if ($channel->webhook_subscribed_at === null) {
+            $this->graph->subscribeWhatsApp($channel);
+        }
+
         try {
-            foreach (['smb_app_state_sync', 'history'] as $syncType) {
+            foreach (ConversationChannel::BUSINESS_APP_SYNC_STEPS as $syncType) {
+                if (filled(data_get($channel->businessAppSync(), $syncType.'.requested_at'))) {
+                    continue;
+                }
+
+                $requestId = $this->graph->requestBusinessAppData($channel, $syncType);
+
                 Log::info('WhatsApp Business app sync requested.', [
                     'channel_id' => $channel->getKey(),
                     'sync_type' => $syncType,
-                    'request_id' => $this->graph->requestBusinessAppData($channel, $syncType),
+                    'request_id' => $requestId,
+                ]);
+                $channel->updateBusinessAppSync(fn (array $state): array => [
+                    ...$state,
+                    $syncType => ['requested_at' => now()->toIso8601String(), 'request_id' => $requestId],
                 ]);
             }
         } catch (MetaGraphException $exception) {
@@ -105,5 +138,7 @@ class EmbeddedSignupService
 
             throw $exception;
         }
+
+        $channel->clearDiagnosticError('connection');
     }
 }

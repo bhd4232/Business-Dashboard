@@ -219,9 +219,10 @@ class MetaGraphService
      * The number a WhatsApp Business App (Coexistence) onboarding just added to
      * this WABA: Meta's finish message for that flow carries only the WABA ID.
      *
-     * @return array{id: string, verified_name: string}
+     * @param  array<int, string>  $connected  Phone number IDs already connected here: looked at last.
+     * @return array{id: string, display_phone_number: string, verified_name: string}
      */
-    public function businessAppPhoneNumber(string $wabaId, string $accessToken): array
+    public function businessAppPhoneNumber(string $wabaId, string $accessToken, array $connected = []): array
     {
         $response = $this->request('GET', rawurlencode($wabaId).'/phone_numbers', $accessToken, [
             'fields' => 'id,display_phone_number,verified_name',
@@ -229,6 +230,9 @@ class MetaGraphService
         $numbers = collect((array) ($response['data'] ?? []))
             ->filter(fn (mixed $number): bool => is_array($number) && filled($number['id'] ?? null))
             ->values();
+
+        // A number that is new here comes first, so adding a second one does not just reconnect the first.
+        $numbers = $numbers->sortBy(fn (array $number): int => in_array((string) $number['id'], $connected, true) ? 1 : 0)->values();
 
         // A WABA can hold other numbers too: then ask each one (Meta lists the newest first).
         $number = $numbers->count() === 1 ? $numbers->first() : $numbers->first(
@@ -241,7 +245,11 @@ class MetaGraphService
             throw new MetaGraphException(__('Meta lists no WhatsApp Business app number on this WhatsApp Business Account. Connect the number again from the start.'));
         }
 
-        return ['id' => (string) $number['id'], 'verified_name' => (string) ($number['verified_name'] ?? '')];
+        return [
+            'id' => (string) $number['id'],
+            'display_phone_number' => (string) ($number['display_phone_number'] ?? ''),
+            'verified_name' => (string) ($number['verified_name'] ?? ''),
+        ];
     }
 
     /**

@@ -141,28 +141,44 @@ class PurchaseViewPageTest extends TestCase
         $this->assertSame(Purchase::STATUS_WAREHOUSE_UNLOADED, $this->purchase->fresh()->status);
     }
 
-    public function test_the_goods_leave_the_factory_only_after_the_bank_copy_is_saved(): void
+    public function test_at_factory_pickup_the_bank_copy_is_asked_for_and_can_be_skipped(): void
     {
         $this->purchase->update(['status' => Purchase::STATUS_FACTORY_PICKUP]);
-        $message = __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.');
+        $heading = __('Move this purchase to :status without the LC or TT copy?', ['status' => __('China port shipped')]);
+
+        // Owner 2026-12-26: the pop-up says the copy is missing, offers the upload, and lets the step move.
+        $page = Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])->mountAction('advanceStatus');
+        $action = $page->instance()->getMountedAction();
+        $this->assertSame($heading, $action->getModalHeading());
+        $this->assertSame(__('Move without LC / TT copy'), $action->getModalSubmitActionLabel());
+
+        $page->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(Purchase::STATUS_CHINA_PORT_SHIPPED, $this->purchase->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'purchase.bank_copy_skipped', 'auditable_id' => $this->purchase->id]);
+    }
+
+    public function test_the_bank_copy_can_be_added_from_the_move_pop_up(): void
+    {
+        $this->purchase->update(['status' => Purchase::STATUS_FACTORY_PICKUP, 'payment_method_summary' => '100% TT in advance']);
 
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
             ->mountAction('advanceStatus')
-            ->tap(fn ($component) => $this->assertSame($message, $component->instance()->getMountedAction()->getModalHeading()));
-
-        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
-            ->callAction('advanceStatus')
-            ->assertNotified($message);
+            ->callAction('addBankCopy')
+            ->assertActionMounted('uploadPaper')
+            ->assertSchemaStateSet(['kind' => 'tt_copy']);
         $this->assertSame(Purchase::STATUS_FACTORY_PICKUP, $this->purchase->fresh()->status);
 
+        // With a copy saved, the pop-up is the usual one and nothing is logged as skipped.
         \App\Models\PurchaseAttachment::query()->create([
             'company_id' => $this->purchase->company_id, 'purchase_id' => $this->purchase->id, 'kind' => 'tt_copy',
             'filename' => 'swift.pdf', 'mime' => 'application/pdf', 'size' => 10, 'path' => 'purchase-papers/swift.pdf',
         ]);
 
-        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
-            ->callAction('advanceStatus');
-        $this->assertNotSame(Purchase::STATUS_FACTORY_PICKUP, $this->purchase->fresh()->status);
+        $page = Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])->mountAction('advanceStatus');
+        $this->assertSame(__('Move to next step'), $page->instance()->getMountedAction()->getModalSubmitActionLabel());
+        $page->callMountedAction();
+        $this->assertSame(Purchase::STATUS_CHINA_PORT_SHIPPED, $this->purchase->fresh()->status);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'purchase.bank_copy_skipped', 'auditable_id' => $this->purchase->id]);
     }
 
     public function test_cancel_purchase_cancels_a_draft_and_keeps_its_shipments(): void

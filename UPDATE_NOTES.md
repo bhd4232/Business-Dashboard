@@ -13,7 +13,122 @@ Owner: the workflow failed on every branch, `main` included. Keep the nginx rule
 **Important files:** `.github/workflows/docker-image.yml`, `CHANGELOG.md`. No app code, no change to the image or nginx.
 
 Verification: the web and worker smoke steps, taken from the workflow file, pass against a locally built image (sandbox only: built without `imagick` and without the IPv6 `listen` line, which this sandbox cannot provide). The web step fails, as it should, on four broken images: nginx running any `.php`, nginx sending it as text, `upload_progress` on, wrong `APP_ENV`. Full `php artisan test` (no `--env`) on the fix: 6481 passed, 2 skipped, 0 failed. The GitHub workflow "Docker image" is green on the branch (commit `020846f0`, run 51911606618), with the real image.
-Commit status: on `claude/beautiful-sagan-76klf6`; not on `main`.
+Commit status: merged with `main` (v2.189.0) on `claude/beautiful-sagan-76klf6`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — The bank's LC / TT copy can be skipped at factory pickup
+
+Owner: the LC or TT copy is not always needed, so there must be a way past it; it can still be entered.
+
+**What changed**
+- Web purchase page: the "Move to …" pop-up keeps the date and note, says that no copy is saved, and has two buttons: **Move without LC / TT copy** and **Upload paper** (opens on the LC copy, or the TT copy for a TT purchase).
+- App (Warehouse import, Inventory purchase, Manager import): the same choice. Phones get it with the next app release; an older app still asks for the copy.
+- The audit log keeps who moved a purchase without the copy. This replaces the hard stop of 2026-12-13/14.
+
+**Important files:** `ViewPurchase`, `ImportJourneyActions`, `OfficeInventoryController`, both lang files, and in `ims-app/shared` the `Api`, `Repository`, `ImsApp`, `WarehouseScreens`, `InventoryScreens`, `ManagerImportScreens` files and both `strings.xml`.
+
+Verification: the purchase page, the three app APIs, translation and ⓘ tests (150 passed); the web pop-up tried in a browser in Bangla with sample data. The GitHub app build passed (b6ce0571); not tried on a phone. The full suite is run on the tree with `main` v2.188.0 merged before it goes there.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — The app button to correct a step's date
+
+Owner: give the button in the app as well.
+
+**What changed**
+- Warehouse import journey (CEO / staff): an "Edit date" button on the card of a finished step. Manager imports: the same on each finished step. Inventory purchase: a finished step shows its date and opens the pop-up when pressed.
+- The pop-up takes the date (today or earlier, from the calendar) and the note. Phones get it with the next app release.
+
+**Important files:** `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/Api.kt,data/Repository.kt,ImsApp.kt,ui/pages/WarehouseScreens.kt,ui/pages/InventoryScreens.kt,ui/manager/ManagerImportScreens.kt}`, both `strings.xml`.
+
+Verification: the server side is covered by the app API tests; the app code is compiled and tested by the GitHub build "Android (IMS App)" (there is no Android SDK in this session). Not tried on a phone.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval. The GitHub app build passed (cbeb384); the full suite passed with `main` v2.187.0 merged in (6520, 2 skipped).
+
+## 2026-12-26 — `main` merged into the WhatsApp QR reply branch, and the branch put on `main`
+
+Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) the duplicate-order work and the purchase step dates since the branch last merged it, and cut v2.187.0 while it was being verified.
+
+- After that release commit was merged, this branch's notes were moved back under `[Unreleased]`, so the deploy gives them the next version.
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,902 keys in each language file).
+- Verification on the merged tree: the whole test suite (6520 passed, 2 skipped; run as four parallel `php artisan test` parts, with `BackupRestoreTest`, which puts the app into maintenance mode, on its own), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
+- After the deploy: redeploy `whatsapp-bridge`, then follow the owner's steps under 2026-12-23 below.
+- Commit status: merged on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-25 — Connect WhatsApp App: retry for the one-time syncs, and Meta's error on screen
+
+Owner (Bangla): "fix this" — the Connect WhatsApp App page did not catch Meta's success message. `main` already had that fix from 2026-12-23 (below), done in another session; this adds what it did not cover and keeps its behaviour and tests.
+
+- **Added:** what Meta accepted is saved per number (`conversation_channels.business_app_sync`, migration `2026_12_25_100000_add_business_app_sync_to_conversation_channels`); **Connected numbers** with **Request sync** (only the missing request, within 24 hours); Meta's cancel / error message shown and logged; a number not yet connected is picked on an account with several; history progress and "sharing is off" shown; the SDK is initialised when already loaded and the popup listener leaves with the page.
+- **Files:** `ConnectWhatsAppBusinessApp` and its view, `EmbeddedSignupService`, `MetaGraphService::businessAppPhoneNumber()`, `ImportConversationHistoryJob`, `ConversationChannel`, both lang files.
+- **The owner sets in the Meta app:** webhook callback `/webhooks/meta`; the webhook fields named in the page's ⓘ; this site under Facebook Login for Business → Settings.
+- **Not handled:** `account_update` (number disconnected from the phone) is accepted and ignored; photos and files in imported history arrive as empty placeholders.
+- **A greyed-out number in Meta's window** is not explained by this for certain. It may already be connected from an earlier attempt (on the phone: Settings → Account → Business Platform), or the Meta app may not yet be approved as a Tech Provider or Solution Partner.
+Verification: full suite 6470 passed, 2 skipped on the merged tree (`main` at 78fd5d4c); `npm run build`; the page driven in a browser with a stand-in for Meta's SDK; looked at in Bangla at 1366 px and 360 px. Not tried against Meta's live service.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-23 — Replies and AI auto-reply on the QR-linked WhatsApp number, paced by the bridge
+
+Owner (Bangla): Coexistence does not work (Business-app numbers are greyed out in Meta's screen), keep the number on QR, make the bridge space out and filter messages so a mistake or a burst does not reach WhatsApp at once, keep to WhatsApp's rules, and need no manual entry work.
+
+- **Bridge (`whatsapp-bridge/`, must be redeployed):** new `src/sender.js` queue (pauses, hourly / daily / per-chat caps, duplicate guard, 30-minute expiry, no resend after a restart, stops on warning / restriction / rejection / ban / repeated failures; a photo link that does not open fails only that photo), `POST /sessions/{id}/messages` and `/resume`, events `send_status` and `send_paused`.
+- **ERP:** migration `2026_12_23_100000_add_whatsapp_web_sending`; `WhatsAppWebSendPolicy`, `WhatsAppWebSender`; `ConversationMessengerService`, webhook controller, archive service (phone takeover, "stop", AI dispatch), `AiReplyService`, `SalesFollowUpService`, `ChatOrderController`; the WhatsApp Web Login page and the Inbox (the chat's AI panel says **AI auto-reply off** on a number whose switch is off); setting `min_order_quantity`.
+- **Rules changed by the owner's request:** `docs/whatsapp-web-rules.md` (rules 2, 4, 6, 7, new 10) and `CLAUDE.md`: the AI may now answer the customer's own message, behind its own switch.
+- **Nothing can remove the ban risk.** The number is used through an unofficial client; pacing and stopping only lower the chance. Said to the owner; replies stay off until a super admin ticks the risk box.
+- **The owner does:** redeploy bridge and ERP; turn replies on per number; turn on the AI auto-reply; set the chat minimum order quantity (12) on the wholesale company; turn on proactive questions and WhatsApp photos; test with a staff test chat first (review mode is a safe start).
+- **Not built:** follow-up to silent customers and greetings to past buyers on the QR number (business-initiated, the highest ban risk), learning the writing style from past chats.
+- **Seen, not fixed:** the Connect WhatsApp App (Coexistence) page handles only Meta's `FINISH` events, not `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`, and needs a phone number id that event does not send. (Fixed on `main` the same day by another session.)
+- **`main` was merged into this branch on 2026-12-25** (see the entry above).
+Verification: bridge `npm test` 39 passed; `--filter='WhatsApp|InboxPage|InfoTip|TranslationParity|AiWholesale'` 246 passed; Pint passes on the new and changed files that had no earlier warnings; screens looked at in Bangla at 1366 px and 360 px against a stand-in bridge (no real number was used). The full suite, started before the last small edits (covered by the filtered run above), ended with 5556 passed, 2 skipped, 1 failed: `UserTrashTest`, because `conversation_channels.web_send_accepted_by` was not listed. Fixed by adding it to `UserTrashService::RECORD_COLUMNS` (`--filter=Trash` passes). The full suite has not been run again since.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-23 — Inbox AI: wholesale flow (MOQ, which-and-how-many, WhatsApp product photos)
+
+Owner (Bangla) asked for an auto-reply agent on the connected WhatsApp number that talks briefly like the team does, sends a few product photos when a price is asked, asks which product and how many pieces, states the minimum order of 12 pieces, follows customers up, greets earlier buyers, and learns the team's way of writing from past chats.
+- **Already in the ERP:** the AI agent (Agent Desk instructions, grounded prices and stock, hand-over to the team, review and practice modes) and follow-ups after an order link or quotation.
+- **Added now:** product MOQ reaches the agent (`lookup_product` returns it, new `moq:<id>` reply key, `create_order_link` refuses a quantity below it); prompt key `product_quantity`; switch `whatsapp_product_photos_enabled`. Files: `AiReplyService`, `SalesReplyRenderer`, `AiSettingsService`, `Integrations`, `lang/*.json`, `AiWholesaleFlowTest`.
+- **The owner sets:** MOQ 12 on each wholesale product (Products → MOQ), Proactive follow-up questions on, the new photo switch on.
+- **Not built:** learning the writing style from past chats (the agent's sentences are fixed server phrases today; editable phrases with suggestions from the team's chats is the next step), a follow-up for a customer who goes silent after "which and how many", the greeting to earlier buyers, and anything on a QR-linked number (`docs/whatsapp-web-rules.md` rule 4 forbids AI replies and follow-ups there; changing it is the owner's decision).
+Verification: `AiWholesaleFlowTest` (4 passed); full suite 5542 passed, 2 skipped.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-05 — Inbox: no Cloud API webhook warning on a QR-linked WhatsApp channel
+
+Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not complete — Connected. Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe" on a WhatsApp number that is connected from the WhatsApp Business **app**, not the Business API; an app number should not get an API error.
+- **Cause.** `inbox.blade.php` shows the warning for any WhatsApp channel whose `diagnosticStatus()` is not "Inbound confirmed". For a QR (web) channel `diagnosticStatus()` returns the bridge state ("Connected", …) and returns before it ever reaches "Inbound confirmed", so the warning could never go away, and its text (webhook callback, Meta `messages` field, Test & Subscribe) is Cloud API setup that a QR channel does not have. The screenshot's status word "Connected" and the "Phone app" labels on the messages match a QR channel.
+- **Fix.** The warning now also requires `! $selectedChannel->isWeb()`. Cloud API and Coexistence channels still get it. No new text, no migration, nothing to deploy beyond the code.
+- Not changed: the red "This channel needs attention" callout (shows a channel's `last_error`) is unchanged for every channel type.
+- Check on the owner's data: the channel's **Connection type** on the Conversation Channels page. "WhatsApp Web (QR login archive)" means this fix is the whole answer. "WhatsApp Business App (Coexistence)" means it really goes through Meta (Embedded Signup): then the banner is correct and the Meta app needs the `messages`, `smb_message_echoes`, `smb_app_state_sync` and `history` webhook fields subscribed and **Test & Subscribe** pressed on the channel.
+Verification: `WhatsAppWebArchiveTest` 37 passed (2 new: QR channel gets no banner, fails without the fix; Coexistence channel without inbound still gets it).
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — Correct the date of a purchase step already done
+
+Owner: steps entered late all carry the day they were typed in (bought and picked up can be 5 to 7 days apart), and there was no way to change it.
+
+**What changed**
+- Purchase page: each finished step shows its date and opens a pop-up (date, note). Today or earlier.
+- The shipment / container day filled in by that step moves with it; a different day typed by hand on the shipment stays.
+- The app's server side is ready (`…/step-date`, `date` / `can_edit` on each step); the app screens do not have the button yet.
+
+**Not in this change:** the purchase's own date (top of the page) is still changed from Edit; the stock ledger keeps the time the goods were entered; the order of the step dates is not checked.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/Purchase.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `resources/views/filament/purchases/main.blade.php`, `routes/api.php`.
+
+Verification: only this work was tested, at the owner's request — 159 tests (purchase pages, step dates, the three app purchase / import APIs, translation, info-tip and time guards) passed; a date changed and saved in a real browser in Bangla on a throwaway database. The full suite had not finished when it went to `main`: the owner asked to merge at once.
+Commit status: on `main` (2026-12-26, with the owner's approval).
+
+## 2026-12-26 — A date field in the purchase step pop-ups
+
+Owner: the steps after the factory purchase need a place to set the date; today's date was being put in by itself.
+
+**What changed**
+- The "Move to …" pop-up has a Date field (today to start with, earlier allowed, later refused): web purchase page and the three app pop-ups.
+- The picked day is used by the status history, shipment shipped / received, container arrival, days at the port and the received day in reports.
+
+**Not in this change:** the stock ledger keeps the time the goods were entered; a step already done cannot have its date changed; the app's "Goods arrived" button still uses today.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/{Purchase,PurchaseStatusTransition}.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync,ImportAlerts}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `app/Reports/Figures/PurchaseFigures.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/…`, migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table`.
+
+Verification: full `php artisan test` (6486 passed, 2 skipped, 0 failed), `npm run build`, and the GitHub builds "Android (IMS App)" and "MySQL migrations" green on the branch. 6 new tests in `PurchaseStepDateTest` incl. the pop-up left at today (the date limit first refused it, fixed), more in `MobileAppWarehouseJourneyTest`. The pop-up and its calendar looked at in Bangla on a throwaway database.
+Commit status: on `main` (2026-12-26, with the owner's approval). The app gets the field with its next release.
 
 ## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
 

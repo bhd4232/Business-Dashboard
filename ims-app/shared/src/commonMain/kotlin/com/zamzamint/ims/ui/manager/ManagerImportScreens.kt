@@ -435,6 +435,7 @@ private fun ImportBody(
     val toast = rememberToast()
     val quick = rememberMgrAction(onSignedOut)
     var moving by remember { mutableStateOf(false) }
+    var editingStep by remember { mutableStateOf<WarehouseFlowStep?>(null) }
     var arriving by remember { mutableStateOf(false) }
     var editingShipment by remember { mutableStateOf(false) }
     var uploadKind by remember { mutableStateOf<String?>(null) }
@@ -528,7 +529,10 @@ private fun ImportBody(
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 d.flow.forEach { step ->
-                    StepLine(step, paperLabel = { key -> paperLabel(key, x.paperKinds) }, paperDone = { key -> paperDone(key, t) }, onPaper = ::paperTap)
+                    StepLine(
+                        step, paperLabel = { key -> paperLabel(key, x.paperKinds) }, paperDone = { key -> paperDone(key, t) }, onPaper = ::paperTap,
+                        onEditDate = if (step.canEdit) { { editingStep = step } } else null,
+                    )
                 }
             }
         }
@@ -673,8 +677,13 @@ private fun ImportBody(
     }
 
     if (moving) {
-        MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, onSignedOut, onDismiss = { moving = false }) { status, note ->
-            changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note))
+        MoveStepDialog(d.allowedTransitions, d.nextStatus?.key, d.needsBankCopy, onSignedOut, onDismiss = { moving = false }) { status, note, date ->
+            changed(repo.advanceTradeImport(session, d.companyId, d.id, status, note, date, d.needsBankCopy && status != "cancelled"))
+        }
+    }
+    editingStep?.let { step ->
+        EditStepDateDialog(step, onSignedOut, onDismiss = { editingStep = null }) { date, note ->
+            changed(repo.correctTradeImportStep(session, d.companyId, d.id, step.key, date, note))
         }
     }
     if (arriving) {
@@ -719,7 +728,7 @@ private fun paperDone(key: String, t: TradeImport): Boolean = when (key) {
 }
 
 @Composable
-private fun StepLine(step: WarehouseFlowStep, paperLabel: @Composable (String) -> String, paperDone: (String) -> Boolean, onPaper: (String) -> Unit) {
+private fun StepLine(step: WarehouseFlowStep, paperLabel: @Composable (String) -> String, paperDone: (String) -> Boolean, onPaper: (String) -> Unit, onEditDate: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.Top) {
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(
@@ -741,6 +750,12 @@ private fun StepLine(step: WarehouseFlowStep, paperLabel: @Composable (String) -
                 Text(it.joinToString(" · "), style = staffText(11.5.sp, FontWeight.Normal, Staff.Muted))
             }
             step.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = staffText(12.sp, FontWeight.Normal, Staff.Muted)) }
+            if (onEditDate != null) {
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Staff.PageSoft).clickable(onClick = onEditDate).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Text(stringResource(R.string.wh_edit_date_btn), style = staffText(12.sp, FontWeight.SemiBold))
+                }
+            }
             if (step.papers.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -828,17 +843,35 @@ internal fun PaperRow(
     }
 }
 
-/** "Move to the next step" (or another step the journey allows, such as cancel), with a note. */
+/** Corrects the day, and the note, of a step already done (owner 2026-12-26). */
 @Composable
-private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?) -> Unit) {
+private fun EditStepDateDialog(step: WarehouseFlowStep, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?) -> Unit) {
+    var date by remember { mutableStateOf(step.date.orEmpty()) }
+    var note by remember { mutableStateOf(step.note.orEmpty()) }
+    val action = rememberMgrAction(onSignedOut)
+    MgrDialog(
+        title = stringResource(R.string.wh_edit_date_title, step.label), saveLabel = stringResource(R.string.mgr_save), canSave = date.isNotBlank(),
+        busy = action.busy, error = action.error, onDismiss = onDismiss,
+        onSave = { action.run({ save(date, note.trim().ifBlank { null }) }) { onDismiss() } },
+    ) {
+        MgrDateField(date, { if (it.isNotBlank()) date = it }, stringResource(R.string.mgr_date), required = true)
+        MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
+    }
+}
+
+/** "Move to the next step" (or another step the journey allows, such as cancel), with its date and a note. */
+@Composable
+private fun MoveStepDialog(options: List<Choice>, next: String?, needsBankCopy: Boolean, onSignedOut: () -> Unit, onDismiss: () -> Unit, save: suspend (String, String?, String?) -> Unit) {
     var status by remember { mutableStateOf(next ?: options.firstOrNull()?.key) }
     var note by remember { mutableStateOf("") }
+    val today = remember { LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     val action = rememberMgrAction(onSignedOut)
     MgrDialog(
         title = stringResource(R.string.mgr_change_step), saveLabel = stringResource(R.string.mgr_save), canSave = status != null,
         busy = action.busy, error = action.error, onDismiss = onDismiss,
         danger = status == "cancelled",
-        onSave = { status?.let { s -> action.run({ save(s, note.trim().ifBlank { null }) }) { onDismiss() } } },
+        onSave = { status?.let { s -> action.run({ save(s, note.trim().ifBlank { null }, date.takeIf { it != today && s != "cancelled" }) }) { onDismiss() } } },
     ) {
         options.forEach { o ->
             Row(
@@ -846,6 +879,8 @@ private fun MoveStepDialog(options: List<Choice>, next: String?, onSignedOut: ()
                     .clickable { status = o.key }.padding(horizontal = 12.dp, vertical = 10.dp),
             ) { Text(o.label, style = staffText(13.5.sp, if (o.key == status) FontWeight.SemiBold else FontWeight.Medium)) }
         }
+        if (needsBankCopy && status != "cancelled") Text(stringResource(R.string.wh_moving_without_bank_copy), style = staffText(13.sp, FontWeight.SemiBold))
+        if (status != "cancelled") MgrDateField(date, { date = it }, stringResource(R.string.mgr_date))
         MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
     }
 }

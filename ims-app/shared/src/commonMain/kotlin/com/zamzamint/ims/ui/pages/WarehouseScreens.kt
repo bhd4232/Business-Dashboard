@@ -1575,7 +1575,7 @@ private fun NewItemDialog(
 fun WarehouseImportDetailScreen(
     session: Session,
     load: suspend () -> WarehouseImportDetail,
-    onAdvance: suspend (status: String, note: String?) -> WarehouseImportDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?, withoutBankCopy: Boolean) -> WarehouseImportDetail,
     onUpdateLogistics: suspend (UpdateImportLogisticsRequest) -> WarehouseImportDetail,
     onCreateLcForPurchase: suspend (CreateWarehouseLcRequest) -> WarehouseLcDetail,
     onDownloadDoc: suspend (type: String) -> com.zamzamint.ims.data.DocFile,
@@ -1592,8 +1592,11 @@ fun WarehouseImportDetailScreen(
     onDownloadDocx: (suspend (type: String) -> com.zamzamint.ims.data.DocFile)? = null,
     onSavePiDetails: (suspend (PiDetailsRequest) -> WarehouseImportDetail)? = null,
     onMakeBankLetter: (suspend (BankLetterRequest) -> com.zamzamint.ims.data.DocFile)? = null,
+    // The day and note of a step already done (owner 2026-12-26).
+    onCorrectStep: (suspend (step: String, date: String, note: String?) -> WarehouseImportDetail)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
+    var editingStep by remember { mutableStateOf<WarehouseFlowStep?>(null) }
     var editPi by remember { mutableStateOf(false) }
     var bankLetterOpen by remember { mutableStateOf(false) }
     var needsCopyNotice by remember { mutableStateOf(false) }
@@ -1689,6 +1692,7 @@ fun WarehouseImportDetailScreen(
                                         onSelectStep = { focusedStep = it },
                                         onToggleDetails = { showDetails = !showDetails },
                                         onEditLogistics = if (detail.canEditLogistics) { { editLogistics = true } } else null,
+                                        onEditDate = if (onCorrectStep != null) { step -> editingStep = step } else null,
                                         papers = { step ->
                                             WarehouseStepPapersCard(
                                                 detail = detail,
@@ -1764,14 +1768,30 @@ fun WarehouseImportDetailScreen(
                 }
             }
 
+            editingStep?.let { step ->
+                StepDateDialog(
+                    stepLabel = step.label,
+                    initialDate = step.date,
+                    initialNote = step.note,
+                    onDismiss = { editingStep = null },
+                    onSignedOut = onSignedOut,
+                    onSave = { date, note ->
+                        onCorrectStep?.invoke(step.key, date, note)
+                        editingStep = null
+                        reload++
+                    },
+                )
+            }
+
             // Advance confirmation dialog with optional note
             confirmAdvance?.let { target ->
                 AdvanceImportDialog(
                     target = target,
                     isFinalReceive = target.key == "received",
                     onDismiss = { confirmAdvance = null },
-                    onConfirm = { note ->
-                        onAdvance(target.key, note)
+                    withoutBankCopy = detail.needsBankCopy,
+                    onConfirm = { note, date ->
+                        onAdvance(target.key, note, date, detail.needsBankCopy)
                         confirmAdvance = null
                         focusedStep = null
                         reload++
@@ -1847,7 +1867,13 @@ fun WarehouseImportDetailScreen(
                             if (onUploadPaper != null && detail.canUpdate) uploadKind = Choice(if (detail.paymentRoute == "tt") "tt_copy" else "lc_copy", "")
                         }) { Text(stringResource(R.string.wh_upload_now)) }
                     },
-                    dismissButton = { TextButton(onClick = { needsCopyNotice = false }) { Text(stringResource(R.string.cancel)) } },
+                    // Not every import has an LC or TT copy (owner 2026-12-26); the ✕ closes the window.
+                    dismissButton = {
+                        TextButton(onClick = {
+                            needsCopyNotice = false
+                            confirmAdvance = detail.nextStatus
+                        }) { Text(stringResource(R.string.wh_without_bank_copy)) }
+                    },
                 )
             }
 
@@ -1884,7 +1910,7 @@ fun WarehouseImportDetailScreen(
                 CancelImportDialog(
                     onDismiss = { confirmCancel = false },
                     onConfirm = {
-                        onAdvance("cancelled", null)
+                        onAdvance("cancelled", null, null, false)
                         confirmCancel = false
                         reload++
                     },
@@ -2066,6 +2092,7 @@ private fun WarehouseEditorialJourneyStepper(
     onSelectStep: (Int) -> Unit,
     onToggleDetails: () -> Unit,
     onEditLogistics: (() -> Unit)? = null,
+    onEditDate: ((WarehouseFlowStep) -> Unit)? = null,
     papers: (@Composable (WarehouseFlowStep) -> Unit)? = null,
 ) {
     val flow = detail.flow
@@ -2158,7 +2185,12 @@ private fun WarehouseEditorialJourneyStepper(
                         Spacer(Modifier.height(10.dp))
 
                         // Step Handling & Logistics Card (who did it, when, note, B/L, vessel, container, ETA)
-                        WarehouseStepHandlingCard(detail = detail, step = step, onEditLogistics = onEditLogistics)
+                        WarehouseStepHandlingCard(
+                            detail = detail,
+                            step = step,
+                            onEditLogistics = onEditLogistics,
+                            onEditDate = if (step.canEdit && onEditDate != null) { { onEditDate(step) } } else null,
+                        )
                         Spacer(Modifier.height(8.dp))
 
                         // The papers of this step (PI + share, LC / TT, factory documents, PL + share)
@@ -2431,6 +2463,7 @@ private fun WarehouseStepHandlingCard(
     detail: WarehouseImportDetail,
     step: WarehouseFlowStep,
     onEditLogistics: (() -> Unit)?,
+    onEditDate: (() -> Unit)?,
 ) {
     val firstShipment = detail.shipments.firstOrNull()
     val vessel = detail.lcFile?.vesselName?.takeIf { it.isNotBlank() }
@@ -2471,6 +2504,16 @@ private fun WarehouseStepHandlingCard(
             container?.let { WhKeyValueRow(stringResource(R.string.wh_lc_container), it) }
             carrier?.let { WhKeyValueRow(stringResource(R.string.wh_carrier), it) }
             eta?.let { WhKeyValueRow(stringResource(R.string.wh_lc_eta), it) }
+
+            if (onEditDate != null) {
+                Spacer(Modifier.height(2.dp))
+                TintPillButton(
+                    text = stringResource(R.string.wh_edit_date_btn),
+                    onClick = onEditDate,
+                    tone = Pastel.Lime,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             if (onEditLogistics != null) {
                 Spacer(Modifier.height(2.dp))
@@ -2924,16 +2967,78 @@ private fun WarehouseImportCostsPanel(
     }
 }
 
+/** Corrects the day, and the note, of a step already done (owner 2026-12-26). */
+@Composable
+internal fun StepDateDialog(
+    stepLabel: String,
+    initialDate: String?,
+    initialNote: String?,
+    onDismiss: () -> Unit,
+    onSignedOut: () -> Unit,
+    onSave: suspend (date: String, note: String?) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var date by remember { mutableStateOf(initialDate.orEmpty()) }
+    var note by remember { mutableStateOf(initialNote.orEmpty()) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.wh_edit_date_title, stepLabel)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.zamzamint.ims.ui.components.PickDateField(
+                    value = date,
+                    onChange = { date = it },
+                    label = stringResource(R.string.mgr_date),
+                    max = com.zamzamint.ims.platform.time.LocalDate.now(),
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.wh_note_optional)) },
+                    singleLine = false,
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { ErrorLine(errorText(it)) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && date.isNotBlank(),
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        runCatching { onSave(date, note.trim().takeIf { it.isNotBlank() }) }
+                            .onFailure {
+                                if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
+                                else error = it
+                            }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.mgr_save)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
 @Composable
 private fun AdvanceImportDialog(
     target: Choice,
     isFinalReceive: Boolean,
+    withoutBankCopy: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: suspend (note: String?) -> Unit,
+    onConfirm: suspend (note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf("") }
+    val today = remember { com.zamzamint.ims.platform.time.LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
 
@@ -2943,6 +3048,13 @@ private fun AdvanceImportDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(if (isFinalReceive) R.string.wh_advance_received_warn else R.string.wh_advance_milestone_note))
+                if (withoutBankCopy) Text(stringResource(R.string.wh_moving_without_bank_copy), fontWeight = FontWeight.SemiBold)
+                com.zamzamint.ims.ui.components.PickDateField(
+                    value = date,
+                    onChange = { date = it },
+                    label = stringResource(R.string.mgr_date),
+                    max = com.zamzamint.ims.platform.time.LocalDate.now(),
+                )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
@@ -2961,7 +3073,7 @@ private fun AdvanceImportDialog(
                     busy = true
                     error = null
                     scope.launch {
-                        runCatching { onConfirm(note.trim().takeIf { it.isNotBlank() }) }
+                        runCatching { onConfirm(note.trim().takeIf { it.isNotBlank() }, date.takeIf { it != today }) }
                             .onFailure {
                                 if (it is com.zamzamint.ims.data.AppException && it.error is com.zamzamint.ims.data.AppError.SignedOut) onSignedOut()
                                 else error = it
