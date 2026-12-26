@@ -9,7 +9,9 @@ Reason: the owner saw a product whose units sold plus current stock are far more
 - "Units sold" has an info text that says what it counts.
 - Verification: full suite run in four parts at the same time (6445 passed, 2 skipped, 13 failed); the 13 were file-storage tests in 9 test files disturbed by the parts sharing one test folder, and all of those files pass when run alone (243 passed with `ProductPageReportTest` and the translation test). Page, PDF and Excel checked in Bangla on a throwaway database with sample data, not on the live data.
 
-Commit status: on branch `feature/product-stock-check`, not on `main`.
+Merged with `main` at v2.189.1, both sides' entries kept. On the merged tree: `npm run build` passes; full suite in four parts, each with its own storage folder: 6518 passed, 2 skipped, 5 failed. The 5 (trade report PDFs, one backup test) failed only because of that separate folder (no `storage/fonts`, fixture outside the project); their files pass with the normal storage (66 passed, with the product page, translation and release tests).
+
+Commit status: on branch `feature/product-stock-check`; goes to `main` on 2026-12-26 with the owner's approval.
 
 ## 2026-12-26 — The "Docker image" GitHub check fixed
 
