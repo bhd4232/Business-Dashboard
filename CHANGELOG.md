@@ -6,13 +6,23 @@
 - **Minimum order quantity in chats.** New setting on Integrations → Auto Messaging, for products whose own MOQ is 1 or blank: the AI states it and makes no order link below it (0 = off). Set it once instead of editing every product.
 - **The Inbox AI follows the wholesale chat flow: minimum order quantity, "which product and how many", and product photos on WhatsApp.** Owner request 2026-12-23. (1) A product whose **MOQ** is above 1 is now known to the agent: it can tell the customer "আমাদের মিনিমাম অর্ডার কোয়ান্টিটি … পিস।" with the number saved on the product (Bangla, Banglish, English), and the server never makes a checkout link below it (a link with no quantity named starts at the minimum). (2) With **Proactive follow-up questions** on, a price answer can end with "আপনি কোন প্রোডাক্টটা নিতে চাচ্ছেন এবং কত পিস নিবেন?". (3) New switch **Send product photos on WhatsApp** (Integrations → Auto Messaging, off by default): after an answer that names products, up to 4 photos follow, captioned with name, price and stock; Cloud API and Coexistence numbers only. Nothing about QR-linked numbers changed: the AI still does not send on them. No migration.
 - **Connect WhatsApp App: a refused contact / history sync can be asked again, and Meta's own error is shown.** Owner request 2026-12-25, on top of the connect-flow fix of 2026-12-23. (1) What Meta accepted is saved on the number and listed under **Connected numbers**; **Request sync** asks only for what is still missing, within Meta's 24 hours, without disconnecting the number and connecting it again. (2) When Meta's window is closed early or shows an error, what Meta said is shown on screen and logged. (3) On a WhatsApp account with several numbers, one that is not connected here yet is picked. (4) The list shows how much history has arrived, or that history sharing is off on the phone. New column `conversation_channels.business_app_sync` (migration). Tested with stand-ins for Meta; not tried against Meta's live service.
+
+### Fixed
+
+- **The Inbox no longer says "Inbound setup is not complete" for a WhatsApp number linked by QR code.** Owner report 2026-12-05 (a WhatsApp Business **app** number linked through WhatsApp Web / QR, status "Connected", still showed "Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe"). That help is for the Meta Cloud API (webhook callback and `messages` field); a QR-linked channel has no Meta webhook, so it can never be "Inbound confirmed" and the warning stayed forever. The banner is now shown only for Cloud API / Coexistence channels; a QR channel's own state is still shown by its status chip and on the WhatsApp Web login page. `resources/views/filament/pages/inbox.blade.php`.
+
+## [2.187.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
 - **Orders that look like duplicates are marked red (owner request 2026-12-25).** Same buyer (same customer or same name), same day, at least one same product: the row is red in the Orders list and in the reseller's Orders page, with the number of the other order, and a red "Possible duplicates" tab with a count shows them together. The order's page names the other order with a link. "Not a duplicate" takes the mark off; it comes back only when yet another one is placed. The mark goes by itself when one of them is cancelled. A reseller sees and compares only their own orders. Nuport history and Trade challans are not compared.
 - **The same order is not taken twice.** On the website, in a reseller's store and on an offer page, an order sent again on the same day (same phone, name, address, products, quantities and coupon, first one still open) gives back the first order with a note, also on a double click. A new transaction ID and online payments always make their own order, so no money is lost from sight. A reseller placing a second order today for the same phone number and product is asked first and ticks "This is a separate order"; a CSV file and an incomplete order are refused with the reason.
 - **Warning when one transaction ID is on more than one payment (owner request 2026-12-25).** In Storefront Payments (red ID, the other order's number, a filter), in both "verify payment" windows and on the order's page; a cancelled order is named as cancelled. A reseller typing an ID they already used on another order is told so. It is a warning only: nothing is refused.
 
 ### Fixed
 
-- **The Inbox no longer says "Inbound setup is not complete" for a WhatsApp number linked by QR code.** Owner report 2026-12-05 (a WhatsApp Business **app** number linked through WhatsApp Web / QR, status "Connected", still showed "Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe"). That help is for the Meta Cloud API (webhook callback and `messages` field); a QR-linked channel has no Meta webhook, so it can never be "Inbound confirmed" and the warning stayed forever. The banner is now shown only for Cloud API / Coexistence channels; a QR channel's own state is still shown by its status chip and on the WhatsApp Web login page. `resources/views/filament/pages/inbox.blade.php`.
 - **Money left over when a prepaid order is lowered goes back to the reseller's earnings when it came from the earnings (owner request 2026-12-25).** Before, it went to the deposit, which cannot be withdrawn. What came from the deposit or was sent as a payment still goes to the deposit. The change page says beforehand where the money goes, and the order shows it.
 
 ### Technical Notes
@@ -20,7 +30,6 @@
 - New `App\Services\DuplicateOrderService` (marks: `othersOf()` / `ids()`; prevention: `repeatOf()`, `onePerPhone()` lock, `resellerOrderToday()`), `App\Services\PaymentTransactionCheckService`, `App\Support\TableRowFacts` (a per-row fact read once per page). Migration `2026_12_25_100000_add_duplicate_check_to_orders_table` (`orders.duplicate_checked_at`, `duplicate_checked_by`).
 - Storefront API: `POST /checkout` answers `200` with `repeated: true` and the earlier order when the same order is sent again; a new order carries `repeated: false`.
 - `ResellerOrderPlacementService::place()` has a `separate` argument. `ResellerOwnCourierService::surplusToEarnings()` raises `earnings_returned` of the order's vouchers and shrinks its earnings payment.
-
 ## [2.186.0] - 2026-12-25
 
 **Release type:** Minor Feature Update

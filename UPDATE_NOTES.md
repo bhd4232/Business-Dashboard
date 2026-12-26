@@ -2,9 +2,10 @@
 
 ## 2026-12-26 — `main` merged into the WhatsApp QR reply branch, and the branch put on `main`
 
-Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) and the duplicate-order work since the branch last merged it.
+Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) and the duplicate-order work since the branch last merged it, and cut v2.187.0 while it was being verified.
 
-- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,866 keys in each language file).
+- After that release commit was merged, this branch's notes were moved back under `[Unreleased]`, so the deploy gives them the next version.
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,894 keys in each language file).
 - Verification on the merged tree: full `php artisan test` (6510 passed, 2 skipped), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
 - After the deploy: redeploy `whatsapp-bridge`, then follow the owner's steps under 2026-12-23 below.
 - Commit status: merged on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
