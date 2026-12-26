@@ -12,7 +12,7 @@ Important files: `ProductsTable.php`, the company, blacklist, risk and storefron
 
 Needs Bangla review: ভাগাভাগি করা (Pooled), ভাগাভাগির মূল প্রোডাক্ট (Pool source).
 
-Verification: related tests pass; the product, company, payment, blacklist and risk profile lists looked at in Bangla in a browser at 1366 pixels, and products at 360 pixels. The full test suite was still running when this was committed.
+Verification: related tests pass; the product, company, payment, blacklist and risk profile lists looked at in Bangla in a browser at 1366 pixels, and products at 360 pixels. The first full run failed two tests that need a column: the store on payments and the ID on Meta events, so both stay open. The full suite was running again when this was committed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

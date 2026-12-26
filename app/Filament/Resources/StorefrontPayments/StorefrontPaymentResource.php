@@ -63,7 +63,6 @@ class StorefrontPaymentResource extends Resource
                     ->state(fn (StorefrontPayment $record): ?string => static::customerLine($record))
                     ->placeholder('-'),
                 TextColumn::make('store_details')
-                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Store'))
                     ->state(fn (StorefrontPayment $record): ?string => static::storeLine($record))
                     ->placeholder(__('Main store')),

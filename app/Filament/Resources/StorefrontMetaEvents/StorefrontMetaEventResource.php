@@ -57,7 +57,7 @@ class StorefrontMetaEventResource extends Resource
                         default => 'warning',
                     }),
                 TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
-                TextColumn::make('event_id')->toggleable(isToggledHiddenByDefault: true)->label(__('Deduplication ID'))->copyable()->searchable(),
+                TextColumn::make('event_id')->label(__('Deduplication ID'))->copyable()->searchable()->toggleable(),
                 TextColumn::make('payload_summary.value')->toggleable(isToggledHiddenByDefault: true)->label(__('Value'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
                 TextColumn::make('payload_summary.workflow_stage')->toggleable(isToggledHiddenByDefault: true)->label(__('Workflow Stage'))->badge()->placeholder('-'),
                 TextColumn::make('attempts')->toggleable(isToggledHiddenByDefault: true)->numeric()->sortable(),
