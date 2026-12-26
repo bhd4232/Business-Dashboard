@@ -12,7 +12,7 @@ Owner: the workflow failed on every branch, `main` included. Keep the nginx rule
 
 **Important files:** `.github/workflows/docker-image.yml`, `CHANGELOG.md`. No app code, no change to the image or nginx.
 
-Verification: the web and worker smoke steps, taken from the workflow file, pass against a locally built image (sandbox only: built without `imagick` and without the IPv6 `listen` line, which this sandbox cannot provide). The web step fails, as it should, on four broken images: nginx running any `.php`, nginx sending it as text, `upload_progress` on, wrong `APP_ENV`. Full `php artisan test`: still running at the time of this commit.
+Verification: the web and worker smoke steps, taken from the workflow file, pass against a locally built image (sandbox only: built without `imagick` and without the IPv6 `listen` line, which this sandbox cannot provide). The web step fails, as it should, on four broken images: nginx running any `.php`, nginx sending it as text, `upload_progress` on, wrong `APP_ENV`. Full `php artisan test` (no `--env`) on the fix: 6481 passed, 2 skipped, 0 failed. The GitHub workflow "Docker image" is green on the branch (commit `020846f0`, run 51911606618), with the real image.
 Commit status: on `claude/beautiful-sagan-76klf6`; not on `main`.
 
 ## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
