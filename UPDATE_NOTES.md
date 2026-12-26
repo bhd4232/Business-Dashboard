@@ -12,8 +12,8 @@ Owner: the steps after the factory purchase need a place to set the date; today'
 
 **Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/{Purchase,PurchaseStatusTransition}.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync,ImportAlerts}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `app/Reports/Figures/PurchaseFigures.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/…`, migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table`.
 
-Verification: 5 new tests in `PurchaseStepDateTest`, more in `MobileAppWarehouseJourneyTest`; the purchase, app warehouse and page tests pass (55). The pop-up and its calendar looked at in Bangla on a throwaway database. The full suite and the GitHub builds run before `main`.
-Commit status: on `claude/wonderful-planck-li886q`; the owner approved putting it on `main` once the tests pass (2026-12-26).
+Verification: full `php artisan test` (6486 passed, 2 skipped, 0 failed), `npm run build`, and the GitHub builds "Android (IMS App)" and "MySQL migrations" green on the branch. 6 new tests in `PurchaseStepDateTest` incl. the pop-up left at today (the date limit first refused it, fixed), more in `MobileAppWarehouseJourneyTest`. The pop-up and its calendar looked at in Bangla on a throwaway database.
+Commit status: on `main` (2026-12-26, with the owner's approval). The app gets the field with its next release.
 
 ## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
 

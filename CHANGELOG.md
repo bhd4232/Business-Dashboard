@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-**Release type:** Patch/Fix Update
+**Release type:** Minor Feature Update
 
 ### Added
 
