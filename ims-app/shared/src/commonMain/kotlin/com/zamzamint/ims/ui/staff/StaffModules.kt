@@ -3,6 +3,8 @@ package com.zamzamint.ims.ui.staff
 import com.zamzamint.ims.ui.desktop.desktopColumns
 import com.zamzamint.ims.ui.desktop.gridItems
 import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.isWideDesktop
+import com.zamzamint.ims.ui.desktop.handCursor
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -15,6 +17,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -148,7 +154,8 @@ private fun ChipRow(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 private fun SearchRow(value: String, onChange: (String) -> Unit, hint: String) {
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { StaffSearch(value, onChange, hint) }
+    // Desktop: a search box no wider than reads well (DESKTOP-WEB-PLAN.md §4.3).
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).then(if (isDesktop()) Modifier.widthIn(max = 560.dp) else Modifier)) { StaffSearch(value, onChange, hint) }
 }
 
 /** List body: summary row on top, rows, empty card, room for the navbar and a FAB. */
@@ -163,7 +170,10 @@ private fun <T> StaffList(
     val columns = desktopColumns(minCell = 380.dp, max = 3)
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (columns > 1) 12.dp else 8.dp)) {
         item {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = summary)
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).then(if (columns > 1) Modifier.widthIn(max = 760.dp) else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), content = summary,
+            )
         }
         if (items.isEmpty()) item { Box(Modifier.padding(horizontal = 16.dp)) { StaffEmpty() } }
         if (columns > 1) gridItems(items, columns, key) { row(it) }
@@ -353,7 +363,8 @@ fun StaffCourierScreen(
             }
             "fraud" -> {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                    Modifier.fillMaxSize().then(if (isDesktop()) Modifier.widthIn(max = 760.dp) else Modifier)
+                        .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     StaffCard {
@@ -444,8 +455,16 @@ fun StaffEmailSmsScreen(
     onBack: () -> Unit,
     onOpenThread: (EmailThreadRow) -> Unit,
     onSetNotify: (suspend (companyId: Long, mailboxId: Long, on: Boolean) -> String?)? = null,
+    /**
+     * Desktop only (DESKTOP-WEB-PLAN.md): when given, a wide desktop window reads the picked
+     * conversation in this pane beside the list instead of opening a new page.
+     */
+    threadPane: (@Composable (row: EmailThreadRow, onClose: () -> Unit) -> Unit)? = null,
 ) {
     var tab by rememberSaveable { mutableStateOf("inbox") } // inbox | sent | sms
+    val desktop = isDesktop()
+    var picked by remember { mutableStateOf<EmailThreadRow?>(null) }
+    val twoPane = threadPane != null && isWideDesktop()
     var query by rememberSaveable { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var showCompose by remember { mutableStateOf(false) }
@@ -465,8 +484,63 @@ fun StaffEmailSmsScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        StaffPageFrame(session, stringResource(R.string.staff_email_a), stringResource(R.string.staff_email_b), onBack) {
-            if (tab == "sms") {
+        val composeBoxes = latestList?.mailboxes.orEmpty().filter { company == null || it.companyId == company }
+        val canCompose = latestList?.canSend == true && composeBoxes.isNotEmpty()
+        StaffPageFrame(
+            session, stringResource(R.string.staff_email_a), stringResource(R.string.staff_email_b), onBack,
+            actions = {
+                // Desktop: Compose sits in the page header (the phone has it in the bottom bar).
+                if (desktop && canCompose) Box(Modifier.handCursor()) { StaffActionPill(stringResource(R.string.inbox_compose), strong = true) { showCompose = true } }
+            },
+        ) {
+            if (desktop) {
+                // Desktop: the folders as chips with the search beside them, in place of the bottom bar.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val inboxUnread = if (tab == "inbox") latestList?.items.orEmpty().filter { company == null || it.companyId == company }.sumOf { it.unreadCount } else 0
+                    Box(Modifier.handCursor()) { StaffChip(stringResource(R.string.email_tab_inbox), tab == "inbox", inboxUnread.takeIf { it > 0 }) { tab = "inbox"; picked = null } }
+                    Box(Modifier.handCursor()) { StaffChip(stringResource(R.string.email_tab_sent), tab == "sent") { tab = "sent"; picked = null } }
+                    Box(Modifier.handCursor()) { StaffChip(stringResource(R.string.email_tab_sms), tab == "sms") { tab = "sms"; picked = null } }
+                    Spacer(Modifier.weight(1f))
+                    if (tab != "sms") Box(Modifier.width(420.dp)) { StaffSearch(query, { query = it }, stringResource(R.string.search_hint)) }
+                }
+            }
+            if (tab == "sms" && desktop) {
+                Loadable(load = loadSms, onSignedOut = onSignedOut, reloadKey = reload) { sms ->
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            StatBento(stringResource(R.string.stat_sms_sent_today), sms.sentToday.toString(), Icons.Outlined.Sms, lime = true, modifier = Modifier.width(260.dp))
+                            StatBento(
+                                stringResource(R.string.stat_failed), sms.failedToday.toString(), Icons.Outlined.ErrorOutline, lime = false, modifier = Modifier.width(260.dp),
+                                pill = if (sms.failedToday > 0) stringResource(R.string.stat_failed) else null, pillTint = Tint.Rose,
+                            )
+                        }
+                        // Broadcasts and the send log side by side.
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SectionHead(stringResource(R.string.sms_broadcasts_title))
+                                if (sms.broadcasts.isEmpty()) StaffEmpty()
+                                sms.broadcasts.forEach { b ->
+                                    StaffRow(Icons.Outlined.Campaign, Tint.Lavender, b.name, "${b.companyName} · ${b.sentCount}", onClick = null) {
+                                        StaffPill(b.status, statusTint(b.status), height = 22.dp)
+                                    }
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SectionHead(stringResource(R.string.sms_logs_title))
+                                if (sms.logs.isEmpty()) StaffEmpty()
+                                sms.logs.forEach { l ->
+                                    StaffRow(Icons.Outlined.Sms, Tint.Sky, l.phone, "${l.companyName} · ${l.kind}", onClick = null) {
+                                        StaffPill(l.status, statusTint(l.status), height = 22.dp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (tab == "sms") {
                 Loadable(load = loadSms, onSignedOut = onSignedOut, reloadKey = reload) { sms ->
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -499,7 +573,7 @@ fun StaffEmailSmsScreen(
                     }
                 }
             } else {
-                SearchRow(query, { query = it }, stringResource(R.string.search_hint))
+                if (!desktop) SearchRow(query, { query = it }, stringResource(R.string.search_hint))
                 Loadable(load = { loadThreads(tab, query).also { latestList = it } }, onSignedOut = onSignedOut, reloadKey = "$tab|$query|$reload") { data ->
                     val companyIds = data.mailboxes.map { it.companyId }.distinct()
                     LaunchedEffect(companyIds) {
@@ -507,6 +581,61 @@ fun StaffEmailSmsScreen(
                     }
                     val rows = data.items.filter { company == null || it.companyId == company }
                     val shownBoxes = data.mailboxes.filter { company == null || it.companyId == company }
+                    val threadLine: @Composable (EmailThreadRow) -> Unit = { row ->
+                        StaffRow(
+                            Icons.Outlined.Mail, if (row.unreadCount > 0) Tint.Lime else Tint.Plain,
+                            title = row.subject,
+                            note = listOfNotNull(row.contactName, row.contactEmail).joinToString(" · ").ifBlank { row.snippet },
+                            onClick = { if (twoPane) picked = row else onOpenThread(row) },
+                            showArrow = row.unreadCount == 0,
+                        ) {
+                            if (row.unreadCount > 0) StaffPill(row.unreadCount.toString(), Tint.Lime, height = 22.dp)
+                        }
+                    }
+                    if (desktop) {
+                        // Desktop: company card and counters on the left, the conversations in one
+                        // column in the middle, and (with [threadPane]) the open one on the right.
+                        val open = picked
+                        Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(Modifier.width(if (isWideDesktop()) 320.dp else 260.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (companyIds.isNotEmpty()) {
+                                    val cardData = if (onSetNotify == null) data.copy(mailboxes = data.mailboxes.map { it.copy(canChangeNotify = false) }) else data
+                                    Box(Modifier.handCursor()) {
+                                        MailCompanyCard(
+                                            data = cardData,
+                                            company = company,
+                                            notifyError = notifyError,
+                                            onCompany = { company = it; companyPicked = true; picked = null },
+                                            onNotify = { boxesToSet, on -> boxesToSet.filter { it.notify != on }.forEach { setNotify(it, on) } },
+                                        )
+                                    }
+                                }
+                                StatBento(stringResource(R.string.stat_unread), rows.sumOf { it.unreadCount }.toString(), Icons.Outlined.MarkEmailUnread, lime = true, modifier = Modifier.fillMaxWidth())
+                                StatBento(stringResource(R.string.stat_threads), rows.size.toString(), Icons.Outlined.Inbox, lime = false, modifier = Modifier.fillMaxWidth(),
+                                    pill = stringResource(R.string.stat_mailboxes) + " " + shownBoxes.size, pillTint = Tint.Sky)
+                                Spacer(Modifier.height(16.dp))
+                            }
+                            LazyColumn(Modifier.weight(if (twoPane && open != null) 0.9f else 1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (rows.isEmpty()) item { StaffEmpty() }
+                                items(rows, key = { "${it.companyId}-${it.id}" }) { row ->
+                                    val selected = open != null && open.id == row.id && open.companyId == row.companyId
+                                    Box(
+                                        Modifier.handCursor().then(
+                                            if (selected) Modifier.border(2.dp, Staff.LimeStrong, RoundedCornerShape(24.dp)) else Modifier,
+                                        ),
+                                    ) { threadLine(row) }
+                                }
+                                item { Spacer(Modifier.height(24.dp)) }
+                            }
+                            if (twoPane && open != null) {
+                                Box(
+                                    Modifier.weight(1.2f).fillMaxHeight().padding(bottom = 16.dp)
+                                        .clip(RoundedCornerShape(26.dp)).border(1.dp, Staff.Line, RoundedCornerShape(26.dp)),
+                                ) { androidx.compose.runtime.key(open.companyId, open.id) { threadPane!!(open) { picked = null } } }
+                            }
+                        }
+                        return@Loadable
+                    }
                     Column(Modifier.fillMaxSize()) {
                     if (companyIds.isNotEmpty()) {
                         // Without a way to change the alerts, the card hides the switch (it only shows changeable mailboxes).
@@ -528,31 +657,20 @@ fun StaffEmailSmsScreen(
                             StatBento(stringResource(R.string.stat_threads), rows.size.toString(), Icons.Outlined.Inbox, lime = false, modifier = Modifier.weight(1f),
                                 pill = stringResource(R.string.stat_mailboxes) + " " + shownBoxes.size, pillTint = Tint.Sky)
                         },
-                    ) { row ->
-                        StaffRow(
-                            Icons.Outlined.Mail, if (row.unreadCount > 0) Tint.Lime else Tint.Plain,
-                            title = row.subject,
-                            note = listOfNotNull(row.contactName, row.contactEmail).joinToString(" · ").ifBlank { row.snippet },
-                            onClick = { onOpenThread(row) },
-                            showArrow = row.unreadCount == 0,
-                        ) {
-                            if (row.unreadCount > 0) StaffPill(row.unreadCount.toString(), Tint.Lime, height = 22.dp)
-                        }
-                    }
+                    ) { row -> threadLine(row) }
                     }
                 }
             }
         }
         // Gmail's bottom bar inside the page (owner 2026-12-15): Inbox · Sent · round Compose · SMS.
-        val composeBoxes = latestList?.mailboxes.orEmpty().filter { company == null || it.companyId == company }
-        MailBottomBar(
+        if (!desktop) MailBottomBar(
             tabs = listOf(
                 MailBarTab("inbox", stringResource(R.string.email_tab_inbox), Icons.Outlined.Inbox, if (tab == "inbox") latestList?.items.orEmpty().filter { company == null || it.companyId == company }.sumOf { it.unreadCount } else 0),
                 MailBarTab("sent", stringResource(R.string.email_tab_sent), Icons.Outlined.Send),
                 MailBarTab("sms", stringResource(R.string.email_tab_sms), Icons.Outlined.Sms),
             ),
             selected = tab,
-            canWrite = latestList?.canSend == true && composeBoxes.isNotEmpty(),
+            canWrite = canCompose,
             onSelect = { tab = it },
             onCompose = { showCompose = true },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBarSpace.current),

@@ -44,6 +44,22 @@ fun <T> LazyListScope.gridItems(
     }
 }
 
+/**
+ * [items] as a grid of [columns] cards on a desktop, or as the usual one-per-row list when
+ * [columns] is 1 (the phone), so the phone keeps exactly its LazyColumn items.
+ */
+fun <T> LazyListScope.adaptiveItems(
+    items: List<T>,
+    columns: Int,
+    key: (T) -> Any,
+    gap: Dp = 12.dp,
+    horizontalPadding: Dp = 0.dp,
+    cell: @Composable (T) -> Unit,
+) {
+    if (columns > 1) gridItems(items, columns, key, gap, horizontalPadding, cell)
+    else items(items.size, key = { key(items[it]) }) { cell(items[it]) }
+}
+
 /** One row of an evenly divided grid ([columns] cells), used by [gridItems] and plain Columns. */
 @Composable
 fun <T> GridRow(row: List<T>, columns: Int, gap: Dp = 12.dp, horizontalPadding: Dp = 0.dp, cell: @Composable (T) -> Unit) {

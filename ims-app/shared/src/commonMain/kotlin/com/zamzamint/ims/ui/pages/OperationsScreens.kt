@@ -1,5 +1,11 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.desktop.adaptiveItems
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.isWideDesktop
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -133,6 +139,19 @@ fun ReportsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     report.companies.forEach { co ->
+                        // Desktop: the summary and the full figures of one company side by side.
+                        val wideRow: @Composable (@Composable () -> Unit, @Composable () -> Unit) -> Unit = { a, b ->
+                            if (isWideDesktop()) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+                                    Column(Modifier.weight(1f)) { a() }
+                                    Column(Modifier.weight(1f)) { b() }
+                                }
+                            } else {
+                                a()
+                                b()
+                            }
+                        }
+                        wideRow({
                         BentoSummary(
                             value = Money.short(co.periodSales, co.currency),
                             label = "${co.companyName} · ${stringResource(R.string.report_period_sales)}",
@@ -143,6 +162,7 @@ fun ReportsScreen(
                                 BentoStat(Money.short(co.expensesToday, co.currency), stringResource(R.string.stat_spent), CeoIcons.Receipt, Pastel.Peach),
                             ),
                         )
+                        }, {
                         OpsCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(co.companyName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
@@ -170,6 +190,7 @@ fun ReportsScreen(
                                 }
                             }
                         }
+                        })
                     }
                     Spacer(Modifier.height(pageBottom()))
                 }
@@ -218,6 +239,8 @@ fun CourierScreen(
                     SoftSearchField(query, { query = it }, stringResource(R.string.orders_search_hint))
                     Loadable(load = { loadBookings(bookingStatus, query) }, onSignedOut = onSignedOut, reloadKey = "$bookingStatus|$query|$reload") { items ->
                         run {
+                            // Desktop: the cards in a grid (DESKTOP-WEB-PLAN.md); the phone keeps one per row.
+                            val cols = desktopColumns(minCell = 380.dp, max = 3)
                             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 item {
                                     BentoSummary(
@@ -232,7 +255,7 @@ fun CourierScreen(
                                     )
                                 }
                                 if (items.isEmpty()) item { SoftEmpty() }
-                                items(items, key = { "${it.companyId}-${it.id}" }) { b ->
+                                adaptiveItems(items, cols, key = { "${it.companyId}-${it.id}" }) { b ->
                                     OpsCard {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(b.orderNumber.ifBlank { b.trackingId.orEmpty() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
@@ -266,7 +289,11 @@ fun CourierScreen(
                 }
 
                 "fraud" -> {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.fillMaxSize().then(if (isDesktop()) Modifier.widthIn(max = 760.dp) else Modifier)
+                            .verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         OpsCard {
                             OutlinedTextField(
                                 value = fraudPhone, onValueChange = { fraudPhone = it },
@@ -319,6 +346,8 @@ fun CourierScreen(
                 else -> {
                     Loadable(load = loadReturns, onSignedOut = onSignedOut, reloadKey = reload) { items ->
                         run {
+                            // Desktop: the cards in a grid (DESKTOP-WEB-PLAN.md); the phone keeps one per row.
+                            val cols = desktopColumns(minCell = 380.dp, max = 3)
                             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 item {
                                     BentoSummary(
@@ -332,7 +361,7 @@ fun CourierScreen(
                                     )
                                 }
                                 if (items.isEmpty()) item { SoftEmpty() }
-                                items(items, key = { "${it.companyId}-${it.id}" }) { r ->
+                                adaptiveItems(items, cols, key = { "${it.companyId}-${it.id}" }) { r ->
                                     OpsCard {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(r.orderNumber.ifBlank { r.trackingId.orEmpty() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
@@ -496,7 +525,13 @@ fun EmailThreadScreen(
 
     PageFrame(stringResource(R.string.erp_email_sms), session, onBack) {
         Loadable(load = load, onSignedOut = onSignedOut, reloadKey = reload) { thread ->
-            Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.fillMaxSize()
+                    // Desktop: a reading column no wider than reads well.
+                    .then(if (isDesktop()) Modifier.wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 960.dp) else Modifier)
+                    .imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(thread.subject, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(thread.messages, key = { it.id }) { m ->
@@ -615,6 +650,8 @@ fun ResellersScreen(
                 SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
                 Loadable(load = { loadResellers(query) }, onSignedOut = onSignedOut, reloadKey = "$query|$reload") { items ->
                     run {
+                        // Desktop: the cards in a grid (DESKTOP-WEB-PLAN.md); the phone keeps one per row.
+                        val cols = desktopColumns(minCell = 380.dp, max = 3)
                         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item {
                                 BentoSummary(
@@ -629,7 +666,7 @@ fun ResellersScreen(
                                 )
                             }
                             if (items.isEmpty()) item { SoftEmpty() }
-                            items(items, key = { "${it.companyId}-${it.id}" }) { r ->
+                            adaptiveItems(items, cols, key = { "${it.companyId}-${it.id}" }) { r ->
                                 OpsCard {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
@@ -675,6 +712,8 @@ fun ResellersScreen(
             } else {
                 Loadable(load = loadPayouts, onSignedOut = onSignedOut, reloadKey = reload) { items ->
                     run {
+                        // Desktop: the cards in a grid (DESKTOP-WEB-PLAN.md); the phone keeps one per row.
+                        val cols = desktopColumns(minCell = 380.dp, max = 3)
                         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item {
                                 BentoSummary(
@@ -688,7 +727,7 @@ fun ResellersScreen(
                                 )
                             }
                             if (items.isEmpty()) item { SoftEmpty() }
-                            items(items, key = { "${it.companyId}-${it.id}" }) { p ->
+                            adaptiveItems(items, cols, key = { "${it.companyId}-${it.id}" }) { p ->
                                 OpsCard {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(p.resellerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
