@@ -187,7 +187,7 @@ fun PageFrame(
                     }
                     Text(
                         title, style = MaterialTheme.typography.headlineMedium, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 760.dp),
                     )
                     if (session.sample) { Spacer(Modifier.width(12.dp)); SampleBadge(stringResource(R.string.sample_badge)) }
                     Spacer(Modifier.weight(1f).widthIn(min = 12.dp))

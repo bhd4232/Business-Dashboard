@@ -2526,7 +2526,11 @@ private fun DesktopMenu(
             {
                 com.zamzamint.ims.ui.desktop.SideProfile(
                     name = user.name,
-                    role = if (investor) stringResource(R.string.investor_title) else com.zamzamint.ims.ui.home.erpRoleLabel(user.erpRole, user.isOwner),
+                    role = when {
+                        investor -> stringResource(R.string.investor_title)
+                        user.isManager -> stringResource(R.string.role_manager)
+                        else -> com.zamzamint.ims.ui.home.erpRoleLabel(user.erpRole, user.isOwner)
+                    },
                     look = look,
                     expanded = expanded,
                     avatar = { com.zamzamint.ims.ui.components.LimeAvatar(user.name, size = 38.dp, photo = photo) },
