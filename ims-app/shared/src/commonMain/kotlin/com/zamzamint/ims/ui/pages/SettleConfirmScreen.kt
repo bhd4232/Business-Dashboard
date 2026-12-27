@@ -277,7 +277,7 @@ private fun ConfirmBody(
             }
         }
         // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
-        if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+        if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 16.dp, vertical = 6.dp)) {
                 com.zamzamint.ims.ui.desktop.DeskSplit(
                     sideWidth = 420.dp,
@@ -314,7 +314,7 @@ private fun ConfirmBody(
         ConfirmBar(
             figures, d.currency, mode, enabled = ready,
             // Desktop: the bar sits under the figures column on the right.
-            modifier = if (com.zamzamint.ims.ui.desktop.isDesktop()) Modifier.align(Alignment.BottomEnd).widthIn(max = 444.dp) else Modifier.align(Alignment.BottomCenter),
+            modifier = if (com.zamzamint.ims.ui.desktop.deskSplitFits()) Modifier.align(Alignment.BottomEnd).widthIn(max = 444.dp) else Modifier.align(Alignment.BottomCenter),
         ) { onAsk(true) }
     }
 

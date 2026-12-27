@@ -300,7 +300,7 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
  */
 @Composable
 private fun CeoDeskBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
-    val wide = com.zamzamint.ims.ui.desktop.isWideDesktop()
+    val wide = com.zamzamint.ims.ui.desktop.deskSplitFits()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The tile block is about 2.74 tile widths tall: size it from the window's height so all of it
         // shows without scrolling, never wider than 760 dp.
@@ -735,7 +735,7 @@ private fun InvestmentDeskBody(
     onOpenProject: (com.zamzamint.ims.data.GroupRow, com.zamzamint.ims.data.GroupProjectLine) -> Unit,
     onOpen: (InvestmentArea) -> Unit,
 ) {
-    val wide = com.zamzamint.ims.ui.desktop.isWideDesktop()
+    val wide = com.zamzamint.ims.ui.desktop.deskSplitFits()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.handCursor()) { GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack, size = 44.dp) }

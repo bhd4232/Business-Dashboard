@@ -79,7 +79,7 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | Area | Status |
 |---|---|
 | Shell: window classes, side menu, bars hidden, centred frames, grid `CardList` | ✅ 2026-12-27 |
-| ceo | in progress |
+| ceo | ✅ 2026-12-27 — CEO home (tiles + figures column), Investment Center, groups, investors, projects, profit, settle, forms, health, updates (`feature/zamzam-one-desktop-ceo`) |
 | warehouse | in progress |
 | staff | in progress |
 | manager | in progress |

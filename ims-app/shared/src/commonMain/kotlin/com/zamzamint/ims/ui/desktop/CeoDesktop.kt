@@ -186,3 +186,10 @@ fun DeskDialogFrame(maxWidth: Dp = 760.dp, content: @Composable () -> Unit) {
         ) { content() }
     }
 }
+
+/**
+ * True when the page has room for a main column beside a side column (about 1000 dp of page
+ * width). A narrower desktop or tablet window keeps the one-column layout.
+ */
+@Composable
+fun deskSplitFits(): Boolean = isDesktop() && LocalContentWidth.current >= 1000.dp

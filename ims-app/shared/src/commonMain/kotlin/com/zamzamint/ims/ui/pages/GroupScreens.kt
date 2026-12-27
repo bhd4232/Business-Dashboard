@@ -433,7 +433,7 @@ fun GroupDetailScreen(
             }
             }
             // Desktop (DESKTOP-WEB-PLAN.md): projects and members on the left, the group's figures and notes on the right.
-            if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+            if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
                     com.zamzamint.ims.ui.desktop.DeskSplit(
                         sideWidth = 400.dp,

@@ -405,7 +405,7 @@ private fun ReportBody(
         }
     }
     // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
-    if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+    if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
             com.zamzamint.ims.ui.desktop.DeskSplit(
                 sideWidth = 400.dp,
