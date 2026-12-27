@@ -9,7 +9,7 @@
 - The e-mail format sentences were still English; they are translated.
 - The wording rule is written in `docs/i18n-bangla-english-plan.md` section 0.
 
-Verification: browser check of the order form ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে") and the customer form ("নাম লিখতে হবে"); the message tests pass. The full test suite was still running when this was committed.
+Verification: browser check of the order form ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে") and the customer form ("নাম লিখতে হবে"); the message tests pass. Full suite with this and the later wording fix: 6561 passed, 2 skipped.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
@@ -25,7 +25,7 @@ Not covered: messages that are not form errors (access-refused pages, plain exce
 
 Important files: `lang/bn/validation.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/BanglaErrorMessagesTest.php`, the services, models and pages that raise the messages.
 
-Verification: 2657 related tests pass; the order form was looked at in Bangla in the browser (two required fields, and a taken invoice number). The full test suite was still running when this was committed.
+Verification: 2657 related tests pass; the order form was looked at in Bangla in the browser (two required fields, and a taken invoice number). Full suite with this and the later wording fix: 6561 passed, 2 skipped.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
