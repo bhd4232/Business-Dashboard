@@ -83,6 +83,6 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | warehouse | in progress |
 | staff | in progress |
 | manager | in progress |
-| investor | in progress |
+| investor | ✅ 2026-12-27 (branch `feature/zamzam-one-desktop-investor`): every investor page laid out for desktop; phone pixel-identical |
 | website | in progress |
 | lead: sign-in, shared components, polish | in progress |
