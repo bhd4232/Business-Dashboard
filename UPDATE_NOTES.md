@@ -8,6 +8,11 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Verification so far: `./gradlew :shared:webAppDevelopment` passes; sample CEO / Staff / Investor / Manager checked at 1440 × 900 in a browser.
 
 <!-- desktop-notes:ceo -->
+### 2026-12-27 — ZamZam One desktop: CEO area (branch `feature/zamzam-one-desktop-ceo`)
+- Reason: owner wants a real desktop layout on wide browser windows (`docs/mobile-app/DESKTOP-WEB-PLAN.md`).
+- Files: `ui/desktop/CeoDesktop.kt` (new: `deskCentre`, `DeskSplit`, `DeskGrid`, `DeskKpiCard`), `ui/home/HomeScreens.kt` (CEO home + Investment Center desktop bodies; the tile block moved into `CeoTiles` unchanged).
+- Verification: `:shared:webAppDevelopment` builds; screenshots at 1440×900 and 900×1000; at 390×844 the CEO home and Investment Center are pixel-identical to the base branch.
+- Status: committed and pushed to `feature/zamzam-one-desktop-ceo`.
 
 <!-- desktop-notes:warehouse -->
 

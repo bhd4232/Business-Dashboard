@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.zamzamint.ims.ui.desktop.handCursor
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -269,99 +271,10 @@ fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
 
 @Composable
 private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
-    val soon = stringResource(R.string.soon)
+    // Desktop (DESKTOP-WEB-PLAN.md): the tiles at a fixed size beside the home's figures.
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) return CeoDeskBody(home, user, onOpen)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBarSpace.current)) {
-        // Laid out like the owner's image (references/ceo-four-tiles-final.png, 2026-12-10). Everything
-        // follows the tile width, so the proportions hold on any phone: tiles almost edge to edge, a
-        // narrow channel between the columns, a wider one between the rows, and the hub in the round
-        // recess where the four plates meet.
-        // Drawn once into its own picture (an offscreen layer) and only moved while the page scrolls: the four
-        // 3D slabs, their shadows, the hub and its glow are not drawn again every frame (owner 2026-12-17:
-        // "scroll করতে একটু lag"). The picture is the full width with room above and below, so the slabs'
-        // soft shadows are never cut at its edge. The web draws on its own canvas, where an offscreen layer
-        // would cost more, so it keeps the plain layer.
-        Box(
-            Modifier.fillMaxWidth().graphicsLayer {
-                compositingStrategy = if (com.zamzamint.ims.platform.isWeb) androidx.compose.ui.graphics.CompositingStrategy.Auto
-                else androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-            },
-        ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 22.dp)) {
-            val gapX = 12.dp
-            val gapY = 12.dp
-            val tileWidth = (maxWidth - gapX) / 2
-            val topHeight = tileWidth / 0.72f
-            val bottomHeight = tileWidth / 0.74f
-            val hub = tileWidth * 0.92f
-            val recess = tileWidth * 0.37f
-            val halfX = gapX / 2
-            val halfY = gapY / 2
-            Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
-                    CommandTile(
-                        stringResource(R.string.tile_investment), TileGlyph.Investment, CeoIcons.Lock,
-                        onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_investment_safe",
-                        awayFromHub = Alignment.Start, hubCorner = 2, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.66f, plateFrom = 0.42f,
-                    ) { TileLimePill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), true) }
-                    CommandTile(
-                        stringResource(R.string.tile_warehouse), TileGlyph.Warehouse, CeoIcons.Warehouse,
-                        onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_warehouse",
-                        awayFromHub = Alignment.End, hubCorner = 3, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.8f, plateFrom = 0.42f,
-                    ) {
-                        if (home.warehouseInStock == null) {
-                            StatusPill(soon, PillTone.Neutral)
-                        } else {
-                            // Late or stuck imports turn the second pill red with a count (CEO-007).
-                            val problems = home.health?.alerts.orEmpty().filter { it.key == "port_overdue" || it.key == "imports_late" }.sumOf { it.count }
-                            // Two pale pills side by side, centred; they wrap only when a language makes them too wide.
-                            androidx.compose.foundation.layout.FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                TileDotPill(stringResource(R.string.in_stock), if (home.warehouseInStock) TileDot.Green else TileDot.Grey)
-                                if (problems > 0) TileDotPill(stringResource(R.string.late_pill, problems), TileDot.Red)
-                                else TileDotPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) TileDot.Amber else TileDot.Grey)
-                            }
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
-                    CommandTile(
-                        stringResource(R.string.tile_website), TileGlyph.Website, CeoIcons.Storefront,
-                        onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_website_store",
-                        awayFromHub = Alignment.Start, hubCorner = 1, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.7f,
-                    ) {
-                        val online = home.websiteOnline
-                        if (online == null) StatusPill(soon, PillTone.Neutral)
-                        // The black ONLINE pill with the lime switch, as in the owner's image. It only shows the
-                        // state: a tap opens the Website page like the rest of the tile (the page only reads, CEO-019).
-                        else SwitchPill(stringResource(if (online) R.string.online else R.string.offline), online)
-                    }
-                    CommandTile(
-                        stringResource(R.string.tile_office), TileGlyph.Office, CeoIcons.MeetingRoom,
-                        onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_office_room",
-                        awayFromHub = Alignment.End, hubCorner = 0, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.72f,
-                    ) {
-                        TileLimePill(
-                            if (home.officePending > 0) stringResource(R.string.pending_count, home.officePending) else stringResource(R.string.all_done),
-                            home.officePending > 0,
-                        )
-                    }
-                }
-            }
-            // The hub sits where the four plates meet (the rows differ in height, so it is placed, not centred);
-            // its lime light runs round the ring and out along the lower plates' edges.
-            HubGlow(
-                Modifier.matchParentSize(),
-                hubCenter = androidx.compose.ui.unit.DpOffset(maxWidth / 2, topHeight + halfY),
-                recess = recess, gapX = halfX, gapY = halfY, reach = tileWidth * 0.16f,
-            )
-            CommandHub(
-                stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) },
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = topHeight + halfY - hub / 2),
-            )
-        }
-        }
+        CeoTiles(home, onOpen)
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
         val tools = moreWorkTiles(user)
@@ -376,6 +289,256 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
             com.zamzamint.ims.ui.pages.DocumentScannerHomeCard(onOpen = { onOpen(CeoArea.Scanner) })
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * The CEO home on a desktop (DESKTOP-WEB-PLAN.md, owner 2026-12-27): the four tiles and the hub at
+ * a fixed size that fits above the fold, and beside them the same figures the home already
+ * receives as soft Bento cards (no new figures): investment pool, warehouse, website, office,
+ * business health and what is waiting. "More work" and the scanner sit under the tiles.
+ */
+@Composable
+private fun CeoDeskBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
+    val wide = com.zamzamint.ims.ui.desktop.isWideDesktop()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The tile block is about 2.74 tile widths tall: size it from the window's height so all of it
+        // shows without scrolling, never wider than 760 dp.
+        val fromHeight = ((maxHeight - 64.dp) / 2.74f) * 2 + 24.dp
+        val sideWidth = 420.dp
+        val room = if (wide) maxWidth - sideWidth - 56.dp else maxWidth - 32.dp
+        val tilesWidth = minOf(fromHeight, 760.dp, room).coerceAtLeast(440.dp)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (wide) {
+                Row(
+                    Modifier.widthIn(max = com.zamzamint.ims.ui.desktop.DesktopMaxWidth),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(Modifier.width(tilesWidth)) {
+                        CeoTiles(home, onOpen)
+                        CeoDeskMoreWork(user, onOpen)
+                    }
+                    Column(Modifier.width(sideWidth).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        CeoDeskFigures(home, onOpen, columns = 2)
+                    }
+                }
+            } else {
+                Column(Modifier.widthIn(max = 760.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.width(tilesWidth).align(Alignment.CenterHorizontally)) { CeoTiles(home, onOpen) }
+                    CeoDeskFigures(home, onOpen, columns = 2)
+                    CeoDeskMoreWork(user, onOpen)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** The desktop home's side column: title, the four tile figures, business health, waiting work. */
+@Composable
+private fun CeoDeskFigures(home: CeoHome, onOpen: (CeoArea) -> Unit, columns: Int) {
+    val soon = stringResource(R.string.soon)
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        Text(stringResource(R.string.ceo_title), style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+        Text(stringResource(R.string.ceo_subtitle), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
+    }
+    val cards: List<@Composable (Modifier) -> Unit> = listOf(
+        { m ->
+            com.zamzamint.ims.ui.desktop.DeskKpiCard(CeoIcons.Lock, Pastel.Lime, stringResource(R.string.tile_investment), m, onClick = { onOpen(CeoArea.Investment) }) {
+                com.zamzamint.ims.ui.desktop.DeskKpiValue(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)))
+            }
+        },
+        { m ->
+            com.zamzamint.ims.ui.desktop.DeskKpiCard(CeoIcons.Warehouse, Pastel.Sky, stringResource(R.string.tile_warehouse), m, onClick = { onOpen(CeoArea.Warehouse) }) {
+                if (home.warehouseInStock == null) {
+                    StatusPill(soon, PillTone.Neutral)
+                } else {
+                    val problems = home.health?.alerts.orEmpty().filter { it.key == "port_overdue" || it.key == "imports_late" }.sumOf { it.count }
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TileDotPill(stringResource(R.string.in_stock), if (home.warehouseInStock) TileDot.Green else TileDot.Grey)
+                        if (problems > 0) TileDotPill(stringResource(R.string.late_pill, problems), TileDot.Red)
+                        else TileDotPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) TileDot.Amber else TileDot.Grey)
+                    }
+                }
+            }
+        },
+        { m ->
+            com.zamzamint.ims.ui.desktop.DeskKpiCard(CeoIcons.Storefront, Pastel.Lavender, stringResource(R.string.tile_website), m, onClick = { onOpen(CeoArea.Website) }) {
+                val online = home.websiteOnline
+                if (online == null) StatusPill(soon, PillTone.Neutral)
+                else SwitchPill(stringResource(if (online) R.string.online else R.string.offline), online)
+            }
+        },
+        { m ->
+            com.zamzamint.ims.ui.desktop.DeskKpiCard(CeoIcons.MeetingRoom, Pastel.Amber, stringResource(R.string.tile_office), m, onClick = { onOpen(CeoArea.Office) }) {
+                com.zamzamint.ims.ui.desktop.DeskKpiValue(
+                    if (home.officePending > 0) stringResource(R.string.pending_count, home.officePending) else stringResource(R.string.all_done),
+                )
+            }
+        },
+    )
+    cards.chunked(columns).forEach { row ->
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            row.forEach { card -> card(Modifier.weight(1f).fillMaxHeight()) }
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    // Business health (the hub's page) and today's sales, as on the health card.
+    if (home.health != null) {
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.HealthCard(home) { onOpen(CeoArea.Dashboard) } }
+    }
+    // What is waiting for the office, oldest first; a tap opens the office's approvals.
+    if (home.todo.isNotEmpty()) {
+        BentoCard(Modifier.fillMaxWidth().handCursorDesk(), onClick = { onOpen(CeoArea.Office) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastelBadge(CeoIcons.Checklist, Pastel.Amber, 44.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.todo_section), style = MaterialTheme.typography.titleMedium, color = Ims.Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                home.todo.take(6).forEach { item ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            com.zamzamint.ims.ui.pages.todoLabel(item), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            Modifier.size(width = 36.dp, height = 26.dp).clip(CircleShape).background(if (item.tone == "danger") Ims.Red else Ims.Lime),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                Money.digits(if (item.count > 99) "99+" else item.count.toString()),
+                                color = if (item.tone == "danger") Color.White else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "More office work" and the scanner card on the desktop home, under the tiles. */
+@Composable
+private fun CeoDeskMoreWork(user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
+    val tools = moreWorkTiles(user)
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
+        Spacer(Modifier.height(10.dp))
+        if (tools.isNotEmpty()) {
+            Box(Modifier.handCursorDesk()) { MoreWorkTiles(tools, onOpen) }
+            Spacer(Modifier.height(14.dp))
+        }
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.DocumentScannerHomeCard(onOpen = { onOpen(CeoArea.Scanner) }) }
+    }
+}
+
+/** A hand cursor over the clickables inside (desktop only). */
+@Composable
+private fun Modifier.handCursorDesk(): Modifier =
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) this.handCursor() else this
+
+/** The four 3D tiles around the "Business Command" hub, as wide as they are given. */
+@Composable
+private fun CeoTiles(home: CeoHome, onOpen: (CeoArea) -> Unit, modifier: Modifier = Modifier) {
+    val soon = stringResource(R.string.soon)
+    // Laid out like the owner's image (references/ceo-four-tiles-final.png, 2026-12-10). Everything
+    // follows the tile width, so the proportions hold on any phone: tiles almost edge to edge, a
+    // narrow channel between the columns, a wider one between the rows, and the hub in the round
+    // recess where the four plates meet.
+    // Drawn once into its own picture (an offscreen layer) and only moved while the page scrolls: the four
+    // 3D slabs, their shadows, the hub and its glow are not drawn again every frame (owner 2026-12-17:
+    // "scroll করতে একটু lag"). The picture is the full width with room above and below, so the slabs'
+    // soft shadows are never cut at its edge. The web draws on its own canvas, where an offscreen layer
+    // would cost more, so it keeps the plain layer.
+    Box(
+        modifier.fillMaxWidth().graphicsLayer {
+            compositingStrategy = if (com.zamzamint.ims.platform.isWeb) androidx.compose.ui.graphics.CompositingStrategy.Auto
+            else androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+        },
+    ) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 22.dp)) {
+        val gapX = 12.dp
+        val gapY = 12.dp
+        val tileWidth = (maxWidth - gapX) / 2
+        val topHeight = tileWidth / 0.72f
+        val bottomHeight = tileWidth / 0.74f
+        val hub = tileWidth * 0.92f
+        val recess = tileWidth * 0.37f
+        val halfX = gapX / 2
+        val halfY = gapY / 2
+        Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
+                CommandTile(
+                    stringResource(R.string.tile_investment), TileGlyph.Investment, CeoIcons.Lock,
+                    onClick = { onOpen(CeoArea.Investment) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_investment_safe",
+                    awayFromHub = Alignment.Start, hubCorner = 2, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.66f, plateFrom = 0.42f,
+                ) { TileLimePill(stringResource(R.string.pool_amount, Money.short(home.investmentPool, home.currency)), true) }
+                CommandTile(
+                    stringResource(R.string.tile_warehouse), TileGlyph.Warehouse, CeoIcons.Warehouse,
+                    onClick = { onOpen(CeoArea.Warehouse) }, modifier = Modifier.weight(1f).height(topHeight), art = "ill_warehouse",
+                    awayFromHub = Alignment.End, hubCorner = 3, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.8f, plateFrom = 0.42f,
+                ) {
+                    if (home.warehouseInStock == null) {
+                        StatusPill(soon, PillTone.Neutral)
+                    } else {
+                        // Late or stuck imports turn the second pill red with a count (CEO-007).
+                        val problems = home.health?.alerts.orEmpty().filter { it.key == "port_overdue" || it.key == "imports_late" }.sumOf { it.count }
+                        // Two pale pills side by side, centred; they wrap only when a language makes them too wide.
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            TileDotPill(stringResource(R.string.in_stock), if (home.warehouseInStock) TileDot.Green else TileDot.Grey)
+                            if (problems > 0) TileDotPill(stringResource(R.string.late_pill, problems), TileDot.Red)
+                            else TileDotPill(stringResource(R.string.in_transit), if (home.warehouseInTransit == true) TileDot.Amber else TileDot.Grey)
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
+                CommandTile(
+                    stringResource(R.string.tile_website), TileGlyph.Website, CeoIcons.Storefront,
+                    onClick = { onOpen(CeoArea.Website) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_website_store",
+                    awayFromHub = Alignment.Start, hubCorner = 1, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.7f,
+                ) {
+                    val online = home.websiteOnline
+                    if (online == null) StatusPill(soon, PillTone.Neutral)
+                    // The black ONLINE pill with the lime switch, as in the owner's image. It only shows the
+                    // state: a tap opens the Website page like the rest of the tile (the page only reads, CEO-019).
+                    else SwitchPill(stringResource(if (online) R.string.online else R.string.offline), online)
+                }
+                CommandTile(
+                    stringResource(R.string.tile_office), TileGlyph.Office, CeoIcons.MeetingRoom,
+                    onClick = { onOpen(CeoArea.Office) }, modifier = Modifier.weight(1f).height(bottomHeight), art = "ill_office_room",
+                    awayFromHub = Alignment.End, hubCorner = 0, hubRadius = recess, gapX = halfX, gapY = halfY, artShare = 0.72f,
+                ) {
+                    TileLimePill(
+                        if (home.officePending > 0) stringResource(R.string.pending_count, home.officePending) else stringResource(R.string.all_done),
+                        home.officePending > 0,
+                    )
+                }
+            }
+        }
+        // The hub sits where the four plates meet (the rows differ in height, so it is placed, not centred);
+        // its lime light runs round the ring and out along the lower plates' edges.
+        HubGlow(
+            Modifier.matchParentSize(),
+            hubCenter = androidx.compose.ui.unit.DpOffset(maxWidth / 2, topHeight + halfY),
+            recess = recess, gapX = halfX, gapY = halfY, reach = tileWidth * 0.16f,
+        )
+        CommandHub(
+            stringResource(R.string.hub_line1), stringResource(R.string.hub_line2), size = hub, onClick = { onOpen(CeoArea.Dashboard) },
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = topHeight + halfY - hub / 2),
+        )
+    }
     }
 }
 
@@ -490,6 +653,8 @@ private fun InvestmentBody(
     onOpenProject: (com.zamzamint.ims.data.GroupRow, com.zamzamint.ims.data.GroupProjectLine) -> Unit,
     onOpen: (InvestmentArea) -> Unit,
 ) {
+    // Desktop (DESKTOP-WEB-PLAN.md): the money and the timeline on the left, the way in to each part on the right.
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) return InvestmentDeskBody(data, groups, onBack, onOpenGroup, onOpenProject, onOpen)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = LocalBarSpace.current)) {
         // Documents & agreements are a small icon now (owner, 2026-12-08): groups and investors come first.
         Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -553,6 +718,121 @@ private fun InvestmentBody(
         // A soft pill, not a bare word, at the end of the page (DESIGN.md §9 rule 4).
         com.zamzamint.ims.ui.components.TintPillButton(stringResource(R.string.back), onBack, Modifier.align(Alignment.CenterHorizontally), tone = com.zamzamint.ims.ui.components.Pastel.Neutral)
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * The Investment Center on a desktop: the same parts as on the phone, laid out in two columns —
+ * the money card (its four figures in one row) and the Overview timeline on the left; groups,
+ * investors, profit distribution, projects and the companies on the right.
+ */
+@Composable
+private fun InvestmentDeskBody(
+    data: InvestmentCenter,
+    groups: List<com.zamzamint.ims.data.GroupRow>?,
+    onBack: () -> Unit,
+    onOpenGroup: (com.zamzamint.ims.data.GroupRow) -> Unit,
+    onOpenProject: (com.zamzamint.ims.data.GroupRow, com.zamzamint.ims.data.GroupProjectLine) -> Unit,
+    onOpen: (InvestmentArea) -> Unit,
+) {
+    val wide = com.zamzamint.ims.ui.desktop.isWideDesktop()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.handCursor()) { GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack, size = 44.dp) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.investment_center_title), style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(stringResource(R.string.investment_money_title), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
+            }
+            com.zamzamint.ims.ui.components.TintPillButton(
+                stringResource(R.string.tile_documents_agreements), { onOpen(InvestmentArea.Documents) }, Modifier.handCursor(), tone = Pastel.Neutral,
+            )
+        }
+        val main: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+            (data.totals.firstOrNull { it.currency == "BDT" } ?: data.totals.firstOrNull())?.let { t -> CapitalDeskCard(t, onOpen) }
+            if (!groups.isNullOrEmpty()) {
+                com.zamzamint.ims.ui.pages.InvestmentOverview(groups, onOpenGroup, onOpenProject, onOpenAll = { onOpen(InvestmentArea.Groups) })
+            }
+        }
+        val side: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MiniTile(stringResource(R.string.groups_title), CeoIcons.Workspaces, Modifier.weight(1f).handCursor(), { onOpen(InvestmentArea.Groups) }, "ill_my_projects") {}
+                MiniTile(stringResource(R.string.tile_investors), CeoIcons.Groups, Modifier.weight(1f).handCursor(), { onOpen(InvestmentArea.Investors) }, "ill_investors_people") {}
+            }
+            com.zamzamint.ims.ui.components.SoftListRow(
+                CeoIcons.Payments, Pastel.Lime, stringResource(R.string.tile_profit_distribution), Modifier.handCursor(),
+                subtitle = stringResource(R.string.investment_profit_note), onClick = { onOpen(InvestmentArea.Profit) },
+            )
+            com.zamzamint.ims.ui.components.SoftListRow(
+                CeoIcons.Work, Pastel.Sky, stringResource(R.string.projects_all), Modifier.handCursor(),
+                subtitle = stringResource(R.string.projects_all_note), onClick = { onOpen(InvestmentArea.Projects) },
+            )
+            if (data.companies.size > 1) {
+                Text(stringResource(R.string.companies_title), style = MaterialTheme.typography.titleLarge, color = Ims.Ink, modifier = Modifier.padding(top = 4.dp))
+                SoftCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        data.companies.forEach { c ->
+                            Row(Modifier.fillMaxWidth().handCursor().pressable { onOpen(InvestmentArea.Companies) }, verticalAlignment = Alignment.CenterVertically) {
+                                Icon(CeoIcons.Business, contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(c.name, style = MaterialTheme.typography.titleMedium, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (c.currency == "BDT") Text(Money.full(c.capitalAtWork, c.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                                }
+                                if (c.waiting > 0) StatusPill(stringResource(R.string.waiting_count, c.waiting), PillTone.Amber)
+                                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (wide) {
+            com.zamzamint.ims.ui.desktop.DeskSplit(sideWidth = 400.dp, main = main, side = side)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { main(); side() }
+        }
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+/** The money card on a desktop: capital at work with its share bar, then the four figures in one row. */
+@Composable
+private fun CapitalDeskCard(t: com.zamzamint.ims.data.CurrencyTotals, onOpen: (InvestmentArea) -> Unit) {
+    val atWork = t.capitalAtWork.toBigDecimalOrNull() ?: com.zamzamint.ims.platform.DecimalZero
+    val invested = t.invested.toBigDecimalOrNull() ?: com.zamzamint.ims.platform.DecimalZero
+    val share = if (invested.signum() > 0) (atWork.toFloat() / invested.toFloat()).coerceIn(0f, 1f) else 0f
+    SoftCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IllustrationPuck(CeoIcons.Lock, size = 64.dp, art = "ill_investment_safe")
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.capital_at_work), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+                        Spacer(Modifier.width(4.dp))
+                        com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.investment_totals_info), size = 24.dp)
+                    }
+                    Text(Money.full(t.capitalAtWork, t.currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (invested.signum() > 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Ims.LimeSoft)) {
+                                Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(Ims.Lime))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.capital_share_at_work, (share * 100).toInt()), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MoneyTile(CeoIcons.Savings, Pastel.Lime, stringResource(R.string.total_invested), Money.short(t.invested, t.currency), null, Modifier.weight(1f).fillMaxHeight().handCursor()) { onOpen(InvestmentArea.Projects) }
+                MoneyTile(CeoIcons.AccountBalanceWallet, Pastel.Sky, stringResource(R.string.received_this_month), Money.short(t.receivedThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight(), null)
+                MoneyTile(CeoIcons.Payments, Pastel.Lime, stringResource(R.string.profit_paid_this_month), Money.short(t.profitPaidThisMonth, t.currency), null, Modifier.weight(1f).fillMaxHeight().handCursor()) { onOpen(InvestmentArea.Profit) }
+                MoneyTile(CeoIcons.Checklist, Pastel.Amber, stringResource(R.string.payouts_due), Money.short(t.payoutsDue, t.currency), stringResource(R.string.payouts_due_count, t.payoutsDueCount), Modifier.weight(1f).fillMaxHeight().handCursor()) { onOpen(InvestmentArea.Profit) }
+            }
+        }
     }
 }
 
