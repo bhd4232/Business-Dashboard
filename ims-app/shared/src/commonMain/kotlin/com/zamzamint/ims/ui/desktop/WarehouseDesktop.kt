@@ -28,6 +28,9 @@ val WhFormMaxWidth = 760.dp
 /** The side column of a detail page on a desktop (status, totals, actions). */
 val WhSideWidth = 400.dp
 
+/** Below this page width a [WhSplit] stacks its two columns. */
+val WhSplitMinWidth = 1000.dp
+
 /**
  * [items] as cards in a LazyColumn. With [columns] = 1 (the phone app) this is exactly
  * `items(items, key) { content(it) }`; on a desktop the cards sit [columns] to a row.
@@ -85,6 +88,14 @@ fun WhSplit(
     main: @Composable ColumnScope.() -> Unit,
     side: @Composable ColumnScope.() -> Unit,
 ) {
+    // A narrow window (tablet): one column, the side's status and actions first.
+    if (LocalContentWidth.current < WhSplitMinWidth) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            side()
+            main()
+        }
+        return
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), content = main)
         Column(Modifier.width(sideWidth), verticalArrangement = Arrangement.spacedBy(14.dp), content = side)

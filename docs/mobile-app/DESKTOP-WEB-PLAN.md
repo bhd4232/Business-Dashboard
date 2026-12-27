@@ -80,7 +80,7 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 |---|---|
 | Shell: window classes, side menu, bars hidden, centred frames, grid `CardList` | ✅ 2026-12-27 |
 | ceo | in progress |
-| warehouse | in progress |
+| warehouse | ✅ 2026-12-27 — grids, two-column detail pages (Purchasing, import journey, LC file, purchase, product), centred forms (branch `feature/zamzam-one-desktop-warehouse`) |
 | staff | in progress |
 | manager | in progress |
 | investor | in progress |

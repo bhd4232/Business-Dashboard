@@ -7,7 +7,7 @@
 <!-- desktop:ceo -->
 
 <!-- desktop:warehouse -->
-- **ZamZam One desktop layout — Warehouse, stock and products (2026-12-27):** on a wide browser window the Warehouse Center shows its two doors side by side; Purchasing, Imports, LC files, Shipments, Suppliers and Landed cost lay their cards in a grid; Purchasing, the import journey, the LC file and the purchase detail get a main column plus a side column (progress, next step, totals); the new-purchase form keeps a comfortable width with a line's four fields in one row; Inventory, Purchases, Suppliers and Products show their cards in a grid; the product detail gets a side column for prices, stock and buttons; the new-product and website-product forms keep a comfortable width, with English and বাংলা fields side by side. The phone app is unchanged. New helper `ui/desktop/WarehouseDesktop.kt`.
+- **ZamZam One desktop layout — Warehouse, stock and products (2026-12-27):** on a wide browser window the Warehouse Center shows its two doors side by side; Purchasing, Imports, LC files, Shipments, Suppliers and Landed cost lay their cards in a grid; Purchasing, the import journey, the LC file and the purchase detail get a main column plus a side column (progress, next step, totals); the new-purchase form keeps a comfortable width with a line's four fields in one row; Inventory, Purchases, Suppliers and Products show their cards in a grid; the product detail gets a side column for prices, stock and buttons; the new-product and website-product forms keep a comfortable width, with English and বাংলা fields side by side. On a tablet-width window the two columns stack (status and actions first). The phone app is unchanged. New helper `ui/desktop/WarehouseDesktop.kt`.
 
 <!-- desktop:staff -->
 

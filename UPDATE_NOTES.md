@@ -14,7 +14,8 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`), warehouse area of the work split.
 - Files: `ui/pages/WarehouseScreens.kt`, `InventoryScreens.kt`, `ProductsScreens.kt`, `WebsiteProductScreen.kt`, new `ui/desktop/WarehouseDesktop.kt` (`whGridItems`, `WhGrid`, `WhSplit`, `WhNarrow`).
 - Every change sits behind `isDesktop()` / `desktopColumns() > 1`; with one column the helpers emit exactly what the phone had.
-- Verification: `./gradlew :shared:webAppDevelopment`; screenshots at 1440×900 and 390×844 with `?agent=sample`.
+- Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` pass. Desktop screenshots (1440×900, English and বাংলা; 900×1000 tablet) of Warehouse Center, Purchasing, Imports, import journey (all three tabs), LC files, LC file, Landed cost, Shipments, Stock, Products, product detail, new product, new purchase. Phone (390×844) screenshots of Warehouse Center, Stock, Purchasing, Imports, import journey, LC files, Shipments, Suppliers and New purchase are pixel-identical to the base branch `feature/zamzam-one-desktop`.
+- Not seen on screen: the website product page (`WebProductScreen`) is not reachable with sample data (its button is hidden in the sample); its desktop form (920 dp wide, English/বাংলা fields side by side) is checked by the build only.
 - Commit status: committed and pushed to `feature/zamzam-one-desktop-warehouse`.
 
 <!-- desktop-notes:staff -->

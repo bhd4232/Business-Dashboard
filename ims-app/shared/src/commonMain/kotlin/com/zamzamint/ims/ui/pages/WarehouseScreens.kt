@@ -942,7 +942,7 @@ private fun PurchasingDesktop(
             },
             side = {
                 if (onCreatePurchase != null) {
-                    LimeActionButton(stringResource(R.string.wh_new_purchase), onCreatePurchase, Modifier.fillMaxWidth())
+                    LimeActionButton(stringResource(R.string.wh_new_purchase), onCreatePurchase, Modifier.widthIn(max = 420.dp).fillMaxWidth())
                 }
                 if (home.canImports && home.moneyInImports.isNotEmpty()) ImportMoneyCard(home, onOpenImports)
                 SoftSection(stringResource(R.string.wh_modules))

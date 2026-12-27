@@ -86,6 +86,7 @@ import com.zamzamint.ims.ui.components.SoftSurface
 import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.theme.Ims
 import com.zamzamint.ims.ui.desktop.WhNarrow
+import com.zamzamint.ims.ui.desktop.WhPair
 import com.zamzamint.ims.ui.desktop.WhSplit
 import com.zamzamint.ims.ui.desktop.whGridItems
 import com.zamzamint.ims.ui.desktop.desktopColumns
@@ -423,8 +424,11 @@ fun CreateProductScreen(
                 }
 
                 ProdCard {
-                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.product_name_en)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(nameBn, { nameBn = it }, label = { Text(stringResource(R.string.product_name_bn)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    // Desktop: the English and বাংলা names side by side.
+                    WhPair(
+                        { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.product_name_en)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+                        { OutlinedTextField(nameBn, { nameBn = it }, label = { Text(stringResource(R.string.product_name_bn)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+                    )
                     OutlinedTextField(sku, { sku = it }, label = { Text(stringResource(R.string.product_sku)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     if (companyCats.isNotEmpty()) {
                         Text(stringResource(R.string.product_category), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
