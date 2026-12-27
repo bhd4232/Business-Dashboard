@@ -95,6 +95,9 @@ class OfficeController extends Controller
                 'website_online' => OfficeWebsiteController::anyOnline($this->openCompanies($request)),
                 // The Accounts card under the four tiles (owner 2026-12-26): null for someone who may not see accounts.
                 'accounts' => $this->accountsCard($request, $currency),
+
+                // CEO Quotations card under the four tiles (owner 2026-12-26); null without crm.view.
+                'quotations' => app(OfficeCeoQuotationsController::class)->homeBlock($request->attributes->get('mobile_app_user')),
                 // Business health and today's sales, for the CEO's 5-second look (CEO-007/025, owner 2026-12-10).
                 ...$this->health($request, $todo),
                 'companies' => count($rows),

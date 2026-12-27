@@ -33,7 +33,7 @@ class QuotationPdfService
 
     public function render(Quotation $quotation): string
     {
-        $quotation->loadMissing(['items.product', 'items.productVariant', 'company', 'customer', 'lead']);
+        $quotation->loadMissing(['items.product', 'items.productVariant', 'company', 'customer', 'lead', 'creator']);
         $locale = app()->getLocale();
         app()->setLocale('en');
 

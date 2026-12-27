@@ -82,6 +82,11 @@ class LeadConversionService
                 throw new \RuntimeException('Quotation must have a customer or lead to convert.');
             }
 
+            // A line typed by hand (no catalogue product, app quotations since 2026-12-26) cannot become an order line.
+            if ($quotation->items()->whereNull('product_id')->exists()) {
+                throw new \RuntimeException(__('Every line needs a product from the catalogue before the quotation can become an order.'));
+            }
+
             $order = Order::query()->create([
                 'company_id' => $quotation->company_id,
                 'customer_id' => $customer->getKey(),

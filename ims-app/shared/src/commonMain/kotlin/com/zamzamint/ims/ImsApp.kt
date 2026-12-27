@@ -96,6 +96,10 @@ import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.AccountPageScreen
 import com.zamzamint.ims.ui.pages.AccountsActions
 import com.zamzamint.ims.ui.pages.AccountsCenterScreen
+
+import com.zamzamint.ims.ui.pages.CeoQuotationFormScreen
+import com.zamzamint.ims.ui.pages.CeoQuotationScreen
+import com.zamzamint.ims.ui.pages.CeoQuotationsScreen
 import com.zamzamint.ims.ui.pages.DocumentScannerScreen
 import com.zamzamint.ims.ui.pages.DocumentsScreen
 import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
@@ -268,6 +272,9 @@ import com.zamzamint.ims.ui.pages.PlaceInvestorScreen
 import kotlinx.coroutines.launch
 import androidx.savedstate.read
 import com.zamzamint.ims.Res as R
+import com.zamzamint.ims.ui.staff.StaffQuotationFormScreen
+import com.zamzamint.ims.ui.staff.StaffQuotationScreen
+import com.zamzamint.ims.ui.staff.StaffQuotationsScreen
 
 private object Routes {
     const val Splash = "splash"
@@ -278,6 +285,15 @@ private object Routes {
     const val Staff = "staff"
     // Document Scanner (owner 2026-12-13): CEO home "More work" and the Staff home.
     const val Scanner = "scanner"
+    // CEO Quotations (owner 2026-12-26): the card under the CEO home's four tiles.
+    const val CeoQuotations = "ceo/quotations"
+    const val CeoQuotationOne = "ceo/quotations/{company}/{id}"
+    const val CeoQuotationNew = "ceo/quotation-new/{company}"
+    // Quotations (Noor Solar, owner 2026-12-26, NOOR-SOLAR-PORTAL-PLAN.md): a page of the Staff portal.
+    const val Quotations = "quotations"
+    const val QuotationNew = "quotations/new"
+    const val Quotation = "quotations/{company}/{id}"
+    const val QuotationEdit = "quotations/{company}/{id}/edit"
     // Manager portal (owner 2026-12-11, MANAGER-PORTAL-PLAN.md): the web Trade Portal for a Trade-only role.
     const val Manager = "manager"
     const val ManagerMenu = "manager/menu"
@@ -837,10 +853,43 @@ fun ImsApp() {
                         CeoArea.AddInvestor -> nav.navigate(Routes.AddInvestor)
                         CeoArea.Scanner -> nav.navigate(Routes.Scanner)
                         CeoArea.Accounts -> nav.navigate(Routes.Accounts)
+
+                        CeoArea.Quotations -> nav.navigate(Routes.CeoQuotations)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
                 }
+            }
+            // CEO Quotations (CEO-QUOTATIONS-PLAN.md): read only; "New quotation" opens the staff quotation form.
+            composable(Routes.CeoQuotations) {
+                val s = session ?: return@composable
+                CeoQuotationsScreen(
+                    s,
+                    load = { cId, period, status, q -> repo.ceoQuotations(s, cId, period, status, q) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpen = { cId, id -> nav.navigate("ceo/quotations/$cId/$id") },
+                    // The one quotation form (QuoteFormBody, QuotationService) in the CEO look (owner 2026-12-26).
+                    onNewQuotation = { cId -> nav.navigate("ceo/quotation-new/$cId") },
+                )
+            }
+            composable(Routes.CeoQuotationNew, arguments = listOf(navArgument("company") { type = NavType.LongType })) { e ->
+                val s = session ?: return@composable
+                val company = e.argLong("company") ?: 0L
+                CeoQuotationFormScreen(s, repo, company, onBack = back, onSignedOut = ::signedOut) { c, id ->
+                    nav.navigate("ceo/quotations/$c/$id") { popUpTo(Routes.CeoQuotationNew) { inclusive = true } }
+                }
+            }
+            composable(Routes.CeoQuotationOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                CeoQuotationScreen(
+                    s,
+                    load = { repo.ceoQuotation(s, company, id) },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                    onOpenOrder = { cId, oId -> nav.navigate("orders/$cId/$oId") },
+                )
             }
             // CEO-006/007/025: the all-business health page (hub and "Go to Dashboard").
             composable(Routes.Health) {
@@ -893,7 +942,35 @@ fun ImsApp() {
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                         StaffArea.Websites -> nav.navigate(Routes.Website)
                         StaffArea.Scanner -> nav.navigate(Routes.Scanner)
+                        StaffArea.Quotations -> nav.navigate(Routes.Quotations)
                     }
+                }
+            }
+            composable(Routes.Quotations) {
+                val s = session ?: return@composable
+                StaffQuotationsScreen(
+                    s, repo, onBack = back, onSignedOut = ::signedOut,
+                    onOpen = { company, id -> nav.navigate("quotations/$company/$id") },
+                    onNew = { nav.navigate(Routes.QuotationNew) },
+                )
+            }
+            composable(Routes.QuotationNew) {
+                val s = session ?: return@composable
+                StaffQuotationFormScreen(s, repo, companyId = null, editId = null, onBack = back, onSignedOut = ::signedOut) { company, id ->
+                    // The saved quotation opens in place of the form.
+                    nav.navigate("quotations/$company/$id") { popUpTo(Routes.QuotationNew) { inclusive = true } }
+                }
+            }
+            composable(Routes.Quotation, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                StaffQuotationScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut) { c, i -> nav.navigate("quotations/$c/$i/edit") }
+            }
+            composable(Routes.QuotationEdit, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                StaffQuotationFormScreen(s, repo, companyId = company, editId = id, onBack = back, onSignedOut = ::signedOut) { c, i ->
+                    nav.navigate("quotations/$c/$i") { popUpTo(Routes.Quotations) }
                 }
             }
             composable(Routes.Manager) {

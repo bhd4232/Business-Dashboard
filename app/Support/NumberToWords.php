@@ -74,6 +74,45 @@ class NumberToWords
         return $words.' Only';
     }
 
+    /**
+     * Taka in the Bangladeshi system (crore / lakh), as the Noor Solar quotation printed it, e.g.
+     * 125000 => "One Lakh Twenty Five Thousand Taka Only"; paisa are added when there are any.
+     */
+    public static function takaInWords(float $amount): string
+    {
+        $whole = (int) floor(round(abs($amount), 2));
+        $paisa = (int) round((round(abs($amount), 2) - $whole) * 100);
+        $words = $whole === 0 ? 'Zero' : self::southAsian($whole);
+
+        return $words.' Taka'.($paisa > 0 ? ' And '.self::convertChunk($paisa).' Paisa' : '').' Only';
+    }
+
+    protected static function southAsian(int $number): string
+    {
+        $parts = [];
+        $crore = intdiv($number, 10_000_000);
+        $number %= 10_000_000;
+
+        if ($crore > 0) {
+            $parts[] = ($crore > 999 ? self::southAsian($crore) : self::convertChunk($crore)).' Crore';
+        }
+
+        foreach ([[100_000, 'Lakh'], [1_000, 'Thousand']] as [$size, $word]) {
+            $count = intdiv($number, $size);
+            $number %= $size;
+
+            if ($count > 0) {
+                $parts[] = self::convertChunk($count).' '.$word;
+            }
+        }
+
+        if ($number > 0) {
+            $parts[] = self::convertChunk($number);
+        }
+
+        return implode(' ', $parts);
+    }
+
     protected static function convertChunk(int $chunk): string
     {
         $hundreds = intdiv($chunk, 100);

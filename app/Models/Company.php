@@ -79,6 +79,7 @@ class Company extends Model
         'signatory_title',
         'signature_path',
         'trade_portal_enabled',
+        'quotation_portal_enabled',
         'registered_address',
         'factory_address',
         'challan_bin_number',
@@ -95,6 +96,7 @@ class Company extends Model
         'investor_portal_enabled' => 'boolean',
         'ims_enabled' => 'boolean',
         'trade_portal_enabled' => 'boolean',
+        'quotation_portal_enabled' => 'boolean',
         'bank_accounts' => 'array',
         'settings' => 'array',
     ];

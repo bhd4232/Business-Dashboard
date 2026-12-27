@@ -12,7 +12,7 @@ class QuotationItem extends Model
 
     protected $fillable = [
         'company_id', 'quotation_id', 'product_id', 'product_variant_id',
-        'variant_label', 'quantity', 'unit_price', 'subtotal',
+        'variant_label', 'quantity', 'unit_price', 'subtotal', 'item_name', 'model', 'unit',
     ];
 
     protected $casts = [
@@ -38,6 +38,14 @@ class QuotationItem extends Model
         static::deleted(function (QuotationItem $item): void {
             $item->quotation?->recalculateTotal();
         });
+    }
+
+    /** The line's name: the catalogue product (with its variation), else the typed name. */
+    public function displayName(): string
+    {
+        $name = $this->product?->name ?? (string) $this->item_name;
+
+        return $this->variant_label ? $name.' ('.$this->variant_label.')' : $name;
     }
 
     public function quotation(): BelongsTo

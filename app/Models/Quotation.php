@@ -22,13 +22,22 @@ class Quotation extends Model
         'expired' => 'Expired',
     ];
 
+    /** Retail (খুচরা) or wholesale (পাইকারি) pricing (Noor Solar quotations, owner 2026-12-26). */
+    public const PRICE_TYPES = [
+        'retail' => 'Retail',
+        'wholesale' => 'Wholesale',
+    ];
+
     protected $fillable = [
         'company_id', 'lead_id', 'customer_id', 'quotation_number', 'status',
         'valid_until', 'discount_amount', 'total_amount', 'converted_order_id', 'created_by',
+        'price_type', 'referred_by', 'customer_source', 'customer_name', 'customer_phone', 'customer_email', 'customer_company',
+        'customer_address', 'required_by', 'payment_terms', 'delivery_terms', 'notes', 'sent_at',
     ];
 
     protected $casts = [
         'valid_until' => 'date',
+        'sent_at' => 'datetime',
         'discount_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',
     ];
@@ -38,6 +47,13 @@ class Quotation extends Model
         static::creating(function (Quotation $quotation): void {
             $quotation->quotation_number ??= static::nextQuotationNumber();
             $quotation->status ??= 'draft';
+            $quotation->price_type ??= 'retail';
+        });
+        // When it was first sent (app and web alike).
+        static::saving(function (Quotation $quotation): void {
+            if ($quotation->status === 'sent' && $quotation->sent_at === null) {
+                $quotation->sent_at = now();
+            }
         });
         static::updated(function (Quotation $quotation): void {
             if ($quotation->wasChanged('status') && $quotation->status === 'sent' && $quotation->lead_id) {
@@ -106,6 +122,17 @@ class Quotation extends Model
         if ((float) $this->total_amount !== $total) {
             $this->forceFill(['total_amount' => $total])->saveQuietly();
         }
+    }
+
+    /** The name printed on the paper: the snapshot, else the customer's or the lead's name. */
+    public function recipientName(): ?string
+    {
+        return filled($this->customer_name) ? $this->customer_name : ($this->customer?->name ?? $this->lead?->name);
+    }
+
+    public function recipientPhone(): ?string
+    {
+        return filled($this->customer_phone) ? $this->customer_phone : ($this->customer?->phone ?? $this->lead?->phone);
     }
 
     public function isExpired(): bool

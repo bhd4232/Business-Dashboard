@@ -229,6 +229,19 @@ class CompanyResource extends Resource
                 ->collapsible()
                 ->visible(fn (): bool => SchemaFacade::hasColumn('companies', 'trade_portal_enabled')),
 
+            Section::make(__('Quotation portal'))
+                ->infoTip(__('Staff of this company make quotations in the app (customer by name and mobile number, reference, retail or wholesale price). People need the "Quotations (app)" permissions.'))
+                ->columnSpanFull()
+                ->schema([
+                    Toggle::make('quotation_portal_enabled')
+                        ->label(__('Quotation portal is on for this company'))
+                        ->infoTip(__('Only a Super Admin can switch it on or off.'))
+                        ->disabled(fn (): bool => ! (Auth::user()?->isSuperAdmin() ?? false))
+                        ->columnSpanFull(),
+                ])
+                ->collapsible()
+                ->visible(fn (): bool => SchemaFacade::hasColumn('companies', 'quotation_portal_enabled')),
+
             Section::make(__('Localization'))
                 ->columnSpanFull()
                 ->schema([
