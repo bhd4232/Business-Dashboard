@@ -90,6 +90,10 @@ import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.components.WhitePillButton
+import com.zamzamint.ims.ui.desktop.LocalContentWidth
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.whGridItems
+import com.zamzamint.ims.ui.desktop.whRowColumns
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 
@@ -137,13 +141,28 @@ fun WarehouseSellingScreen(
     }
 }
 
+/** The widest the Selling pages get on a desktop. */
+private val SellingDeskWidth = 1080.dp
+
+/** A Selling list's own modifier: on the phone the 16 dp sides it always had; on a desktop the whole width (it scrolls anywhere). */
+@Composable
+private fun sellingListModifier(): Modifier =
+    if (isDesktop()) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(horizontal = 16.dp)
+
+/** On a desktop the list's content centred no wider than [SellingDeskWidth]; nothing on the phone. */
+@Composable
+private fun sellingListPadding(): PaddingValues =
+    if (isDesktop()) PaddingValues(horizontal = ((LocalContentWidth.current - SellingDeskWidth) / 2).coerceAtLeast(16.dp)) else PaddingValues(0.dp)
+
 /** The days: Today / 7 days / This month / any days on the calendar (as on Reports). */
 @Composable
 private fun PeriodChips(period: String, onChange: (String) -> Unit) {
     val chipScroll = rememberScrollState()
     LaunchedEffect(period) { if (period.startsWith("range:")) chipScroll.animateScrollTo(chipScroll.maxValue) }
+    // On a desktop the chips line up with the centred list under them.
+    val side = if (isDesktop()) ((LocalContentWidth.current - SellingDeskWidth) / 2).coerceAtLeast(16.dp) else 16.dp
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(chipScroll).padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().horizontalScroll(chipScroll).padding(horizontal = side, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SoftChip(stringResource(R.string.report_today), period == "today", { onChange("today") })
@@ -172,9 +191,13 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
     val sold = OrderFilter(companyId = company, period = period, counted = true)
     val openSold: (() -> Unit)? = if (canOrders) { { actions.openOrders(sold, "all") } } else null
     var allResellers by remember(data) { mutableStateOf(false) }
+    // Desktop (DESKTOP-WEB-PLAN.md): the list centred no wider than SellingDeskWidth, rows two to a line;
+    // the phone keeps one column with the same 16 dp sides.
+    val cols = whRowColumns()
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        sellingListModifier(),
+        contentPadding = sellingListPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -253,7 +276,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
                     InfoTipButton(stringResource(R.string.sell_attention_info), stringResource(R.string.sell_attention))
                 }
             }
-            items(att.loss, key = { "loss-${it.productId}" }) { p ->
+            whGridItems(att.loss, cols, key = { "loss-${it.productId}" }, spacing = 12.dp) { p ->
                 SoftListRow(
                     icon = CeoIcons.WarningAmber, tone = Pastel.Rose,
                     title = p.name,
@@ -262,7 +285,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
                     onClick = { actions.openProduct(company, p.productId, period) },
                 )
             }
-            items(att.lowStock, key = { "low-${it.productId}" }) { p ->
+            whGridItems(att.lowStock, cols, key = { "low-${it.productId}" }, spacing = 12.dp) { p ->
                 SoftListRow(
                     icon = CeoIcons.Inventory2, tone = Pastel.Amber,
                     title = p.name,
@@ -283,7 +306,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
                     InfoTipButton(stringResource(R.string.sell_where_info), stringResource(R.string.sell_where))
                 }
             }
-            items(data.sources, key = { "src-${it.key}" }) { src ->
+            whGridItems(data.sources, cols, key = { "src-${it.key}" }, spacing = 12.dp) { src ->
                 ShareRow(sourceIcon(src.source), src.source, src.label, listOfNotNull(src.site, stringResource(R.string.sell_orders_count, src.orders)).joinToString(" · "), Money.short(src.sales, cur), src.sharePercent, onClick = if (canOrders) {
                     { actions.openOrders(sold.copy(source = src.source, site = src.storefrontSettingId ?: 0L), "all") }
                 } else null)
@@ -299,7 +322,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
             if (data.products.isEmpty()) {
                 item { EmptyBento(stringResource(R.string.sell_no_products), compact = true) }
             } else {
-                items(data.products.take(5), key = { "p-${it.productId}-${it.name}" }) { p ->
+                whGridItems(data.products.take(5), cols, key = { "p-${it.productId}-${it.name}" }, spacing = 12.dp) { p ->
                     ProductRow(p, cur, onClick = p.productId?.let { id -> { actions.openProduct(company, id, period) } })
                 }
             }
@@ -314,7 +337,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
             // Customers who bought most, and what customers owe.
             if (data.customers.isNotEmpty()) {
                 item { SoftSection(stringResource(R.string.sell_top_customers)) }
-                items(data.customers, key = { "c-${it.customerId}" }) { c ->
+                whGridItems(data.customers, cols, key = { "c-${it.customerId}" }, spacing = 12.dp) { c ->
                     CustomerRow(c, cur, onClick = if (data.can.customers) { { actions.openCustomer(company, c.customerId) } } else null)
                 }
             }
@@ -342,7 +365,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
                 }
             }
             val shown = if (allResellers) resellers else resellers.take(5)
-            items(shown, key = { "r-${it.id}" }) { r -> ResellerRow(r, cur) }
+            whGridItems(shown, cols, key = { "r-${it.id}" }, spacing = 12.dp) { r -> ResellerRow(r, cur) }
             if (resellers.size > 5) {
                 item {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -652,15 +675,17 @@ fun WarehouseSellingProductsScreen(
             }
             Loadable(load = { load(companyId, period, query, sort) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$period|$query|$sort") { data ->
                 LaunchedEffect(data.can.costPrice) { canSortByProfit = data.can.costPrice }
+                val cols = whRowColumns()
                 LazyColumn(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    sellingListModifier(),
+                    contentPadding = sellingListPadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item { Spacer(Modifier.height(2.dp)) }
                     if (data.items.isEmpty()) {
                         item { EmptyBento(stringResource(R.string.sell_no_products), compact = true) }
                     }
-                    items(data.items, key = { "p-${it.productId}-${it.name}" }) { p ->
+                    whGridItems(data.items, cols, key = { "p-${it.productId}-${it.name}" }, spacing = 10.dp) { p ->
                         ProductRow(p, data.currency, onClick = p.productId?.let { id -> { onOpenProduct(companyId, id, period) } })
                     }
                     item { Spacer(Modifier.height(pageBottom())) }
@@ -700,7 +725,8 @@ fun WarehouseSellingProductScreen(
 private fun ProductBody(d: SellingProductDetail, onOpenOrder: (companyId: Long, orderId: Long) -> Unit) {
     val cur = d.currency
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        sellingListModifier(),
+        contentPadding = sellingListPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // The product: picture, name, stock now, when it last sold.
@@ -808,7 +834,8 @@ fun WarehouseSellingDuesScreen(
     PageFrame(stringResource(R.string.sell_customers_owe), session, onBack) {
         Loadable(load = { load(companyId) }, onSignedOut = onSignedOut, reloadKey = companyId) { d ->
             LazyColumn(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                sellingListModifier(),
+                contentPadding = sellingListPadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {

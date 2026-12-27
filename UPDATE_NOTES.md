@@ -14,6 +14,9 @@ What changed:
 - ওয়েবের মতো অ্যাপেও এখন লাভ, মার্জিন, "লোকসানে বিক্রি", পণ্যের কেনা দাম, লাভ দিয়ে সাজানো, স্টকের দাম, নিট সম্পদ আর Profit রিপোর্ট শুধু তাঁরাই দেখবেন যাঁদের *Inventory: See product cost price* অনুমতি আছে (বা Super Admin)।
 - Selling রিপোর্টের PDF এখন ওয়েবের মতো (বাংলা লেখা আর ৳ চিহ্নসহ)।
 
+- Web version (desktop): the CEO home shows the Accounts and Quotations cards; the side menu has Accounts; the Accounts Center has two columns; Selling pages are centred with rows two to a line. The phone is unchanged.
+- ওয়েব ভার্সন (কম্পিউটার): CEO হোমে হিসাব আর কোটেশন কার্ড, পাশের মেনুতে হিসাব, হিসাব পেজ দুই কলামে, বিক্রি পেজ মাঝখানে আর এক লাইনে দুটি করে। মোবাইল আগের মতোই।
+
 Important files: `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `ims-app/.../ui/pages/WarehouseSellingScreens.kt`, `ims-app/.../ui/pages/AccountsScreens.kt`, `ims-app/.../data/Api.kt`
 
 Commit status: on branch `feature/ims-app-owner-test`, not on `main` (needs the owner's approval).

@@ -404,6 +404,13 @@ private fun CeoDeskFigures(home: CeoHome, onOpen: (CeoArea) -> Unit, columns: In
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
+    // Accounts and Quotations (owner 2026-12-26): the same two cards as on the phone home, same order.
+    home.accounts?.let { card ->
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.AccountsHomeCard(card, home.currency) { onOpen(CeoArea.Accounts) } }
+    }
+    home.quotations?.let { q ->
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.CeoQuotationsCard(q, onOpen = { onOpen(CeoArea.Quotations) }) }
+    }
     // Business health (the hub's page) and today's sales, as on the health card.
     if (home.health != null) {
         Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.HealthCard(home) { onOpen(CeoArea.Dashboard) } }

@@ -96,6 +96,14 @@ import com.zamzamint.ims.ui.components.SoftListRow
 import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
+import com.zamzamint.ims.ui.desktop.CeoReadingWidth
+import com.zamzamint.ims.ui.desktop.DeskSplit
+import com.zamzamint.ims.ui.desktop.DesktopMaxWidth
+import com.zamzamint.ims.ui.desktop.WhGrid
+import com.zamzamint.ims.ui.desktop.deskCentre
+import com.zamzamint.ims.ui.desktop.deskSplitFits
+import com.zamzamint.ims.ui.desktop.whRowColumns
+import com.zamzamint.ims.ui.desktop.whSplitRowColumns
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
 import kotlinx.coroutines.launch
@@ -196,8 +204,158 @@ private fun AccountsBody(
     val company = data.companyId
     var form by remember { mutableStateOf<MoneyForm?>(null) }
 
+    // Desktop (DESKTOP-WEB-PLAN.md): two columns when the window is wide enough; the phone keeps one
+    // column in the same order as before.
+    val split = deskSplitFits()
+    val moneyPart: @Composable () -> Unit = {
+            // The money: every account now; in and out for the days picked.
+            BentoSummary(
+                value = Money.short(data.money.total, cur),
+                label = stringResource(R.string.acc_home_sub),
+                icon = CeoIcons.AccountBalance,
+                statsInside = true,
+                stats = listOf(
+                    BentoStat(Money.short(data.money.moneyIn, cur), stringResource(R.string.acc_in), CeoIcons.Savings, Pastel.Mint),
+                    BentoStat(Money.short(data.money.moneyOut, cur), stringResource(R.string.acc_out), CeoIcons.Payments, Pastel.Peach),
+                    BentoStat(Money.short(data.money.cash, cur), stringResource(R.string.acc_cash), CeoIcons.AccountBalanceWallet, Pastel.Sky),
+                ),
+            )
+    }
+    val recordPart: @Composable () -> Unit = {
+            // Money came or went: pick the account from the list (owner: no bank integration, a dropdown).
+            if (data.can.move || data.can.paySupplier || data.can.cost) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SoftSection(stringResource(R.string.acc_record), Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.acc_record_info), stringResource(R.string.acc_record))
+                }
+                if (data.can.move) {
+                    SoftListRow(CeoIcons.SwapHoriz, Pastel.Sky, stringResource(R.string.acc_move), subtitle = stringResource(R.string.acc_move_sub), onClick = { form = MoneyForm.Move })
+                }
+                if (data.can.paySupplier) {
+                    SoftListRow(CeoIcons.LocalShipping, Pastel.Peach, stringResource(R.string.acc_pay_supplier), subtitle = stringResource(R.string.acc_pay_supplier_sub), onClick = { form = MoneyForm.Supplier })
+                }
+                if (data.can.cost) {
+                    SoftListRow(CeoIcons.Receipt, Pastel.Rose, stringResource(R.string.acc_cost), subtitle = stringResource(R.string.acc_cost_sub), onClick = { form = MoneyForm.Cost })
+                }
+            }
+    }
+    val attentionPart: @Composable () -> Unit = {
+            // What wants the boss's eye.
+            val att = data.attention
+            if (att.belowZero.isNotEmpty() || att.vouchers.count > 0 || att.suppliers.count > 0 || att.customers.count > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SoftSection(stringResource(R.string.acc_attention), Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.acc_attention_info), stringResource(R.string.acc_attention))
+                }
+                att.belowZero.forEach { a ->
+                    SoftListRow(
+                        CeoIcons.WarningAmber, Pastel.Rose, a.name,
+                        subtitle = a.typeLabel + " · " + stringResource(R.string.acc_below_zero),
+                        onClick = { actions.openAccount(company, a.id) },
+                        trailing = { StatusPill(Money.short(a.balance, cur), PillTone.Red, compact = true) },
+                    )
+                }
+                if (att.vouchers.count > 0) {
+                    SoftListRow(
+                        CeoIcons.HourglassTop, Pastel.Amber, stringResource(R.string.acc_vouchers_waiting),
+                        subtitle = Money.digits(stringResource(R.string.acc_vouchers_line, att.vouchers.count, att.vouchers.oldestDays ?: 0)),
+                        trailing = { StatusPill(Money.short(att.vouchers.amount, cur), PillTone.Amber, compact = true) },
+                    )
+                }
+                if (att.suppliers.count > 0) {
+                    SoftListRow(
+                        CeoIcons.LocalShipping, Pastel.Peach, stringResource(R.string.acc_suppliers_owed),
+                        subtitle = Money.digits(stringResource(R.string.acc_suppliers_line, att.suppliers.count)),
+                        onClick = if (data.can.paySupplier) { { form = MoneyForm.Supplier } } else null,
+                        trailing = { StatusPill(Money.short(att.suppliers.amount, cur), PillTone.Amber, compact = true) },
+                    )
+                }
+                if (att.customers.count > 0) {
+                    SoftListRow(
+                        CeoIcons.Groups, Pastel.Sky, stringResource(R.string.acc_customers_owe),
+                        subtitle = Money.digits(stringResource(R.string.acc_customers_line, att.customers.count)),
+                        trailing = { StatusPill(Money.short(att.customers.amount, cur), PillTone.Neutral, compact = true) },
+                    )
+                }
+            }
+    }
+    val accountsPart: @Composable () -> Unit = {
+            // Each bank / cash / bKash account: tap for its lines.
+            SoftSection(stringResource(R.string.acc_accounts))
+            if (data.accounts.isEmpty()) {
+                EmptyBento(stringResource(R.string.acc_no_accounts), compact = true)
+            }
+            // Phone: one under the other, as before; desktop: side by side.
+            WhGrid(data.accounts, if (split) whSplitRowColumns() else whRowColumns(), spacing = 12.dp) { a ->
+                SoftListRow(
+                    accountIcon(a.type), accountTone(a.type), a.name,
+                    subtitle = a.typeLabel,
+                    onClick = { actions.openAccount(company, a.id) },
+                    trailing = {
+                        val below = (a.balance.toDoubleOrNull() ?: 0.0) < 0
+                        Text(Money.short(a.balance, cur), color = if (below) Ims.Red else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
+                    },
+                )
+            }
+    }
+    val positionPart: @Composable () -> Unit = {
+            // What the company has and owes today.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SoftSection(stringResource(R.string.acc_position), Modifier.weight(1f))
+                InfoTipButton(stringResource(R.string.acc_position_info), stringResource(R.string.acc_position))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(Money.short(data.position.receivable, cur), stringResource(R.string.acc_receivable), CeoIcons.Groups, Pastel.Sky, Modifier.weight(1f))
+                    MetricTile(Money.short(data.position.payable, cur), stringResource(R.string.acc_payable), CeoIcons.LocalShipping, Pastel.Peach, Modifier.weight(1f))
+                }
+                // Stock value and net worth come from cost prices: only for someone who may see them.
+                if (data.can.costPrice) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricTile(Money.short(data.position.stock, cur), stringResource(R.string.acc_stock), CeoIcons.Inventory2, Pastel.Lavender, Modifier.weight(1f))
+                    MetricTile(Money.short(data.position.net, cur), stringResource(R.string.acc_net), CeoIcons.TrendingUp, if ((data.position.net.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f))
+                }
+            }
+    }
+    val kindsPart: @Composable () -> Unit = {
+            // Profit on sales for the days picked, then in and out by kind.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SoftSection(stringResource(R.string.acc_by_kind), Modifier.weight(1f))
+                InfoTipButton(stringResource(R.string.acc_by_kind_info), stringResource(R.string.acc_by_kind))
+            }
+            if (data.can.costPrice) Row(verticalAlignment = Alignment.CenterVertically) {
+                MetricTile(
+                    Money.short(data.profit, cur), stringResource(R.string.acc_profit), CeoIcons.ShowChart,
+                    if ((data.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f),
+                )
+                InfoTipButton(stringResource(R.string.acc_profit_info), stringResource(R.string.acc_profit))
+            }
+            if (data.kinds.isEmpty()) {
+                EmptyBento(stringResource(R.string.acc_no_lines), compact = true)
+            }
+            data.kinds.forEach { k -> KindRow(k.key, k.label, k.moneyIn, k.moneyOut, cur) }
+    }
+    val costsPart: @Composable () -> Unit = {
+            if (data.costs.isNotEmpty()) {
+                SoftSection(stringResource(R.string.acc_costs))
+                data.costs.forEach { c -> CostRow(c.label, Money.short(c.amount, cur), c.sharePercent) }
+            }
+    }
+    val reportsPart: @Composable () -> Unit = {
+            // The ERP's own report files.
+            if (data.can.export) {
+                SoftSection(stringResource(R.string.acc_reports))
+                val forDays = R.string.acc_report_sub
+                val asOfToday = R.string.acc_report_now_sub
+                ReportRow(R.string.acc_report_expenses, forDays, CeoIcons.Receipt, Pastel.Rose, onSignedOut) { f -> actions.downloadReport(company, "expenses", period, f) }
+                ReportRow(R.string.acc_report_ledger, forDays, CeoIcons.ReceiptLong, Pastel.Sky, onSignedOut) { f -> actions.downloadReport(company, "ledger", period, f) }
+                if (data.can.costPrice) ReportRow(R.string.acc_report_profit, forDays, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) }
+                ReportRow(R.string.acc_report_customer_dues, asOfToday, CeoIcons.Groups, Pastel.Peach, onSignedOut) { f -> actions.downloadReport(company, "customer-dues", period, f) }
+                ReportRow(R.string.acc_report_supplier_dues, asOfToday, CeoIcons.LocalShipping, Pastel.Amber, onSignedOut) { f -> actions.downloadReport(company, "supplier-dues", period, f) }
+            }
+    }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).deskCentre(DesktopMaxWidth).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (data.companies.isNotEmpty()) {
@@ -205,141 +363,20 @@ private fun AccountsBody(
         }
         PeriodChips(period, onPeriod)
 
-        // The money: every account now; in and out for the days picked.
-        BentoSummary(
-            value = Money.short(data.money.total, cur),
-            label = stringResource(R.string.acc_home_sub),
-            icon = CeoIcons.AccountBalance,
-            statsInside = true,
-            stats = listOf(
-                BentoStat(Money.short(data.money.moneyIn, cur), stringResource(R.string.acc_in), CeoIcons.Savings, Pastel.Mint),
-                BentoStat(Money.short(data.money.moneyOut, cur), stringResource(R.string.acc_out), CeoIcons.Payments, Pastel.Peach),
-                BentoStat(Money.short(data.money.cash, cur), stringResource(R.string.acc_cash), CeoIcons.AccountBalanceWallet, Pastel.Sky),
-            ),
-        )
-
-        // Money came or went: pick the account from the list (owner: no bank integration, a dropdown).
-        if (data.can.move || data.can.paySupplier || data.can.cost) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SoftSection(stringResource(R.string.acc_record), Modifier.weight(1f))
-                InfoTipButton(stringResource(R.string.acc_record_info), stringResource(R.string.acc_record))
-            }
-            if (data.can.move) {
-                SoftListRow(CeoIcons.SwapHoriz, Pastel.Sky, stringResource(R.string.acc_move), subtitle = stringResource(R.string.acc_move_sub), onClick = { form = MoneyForm.Move })
-            }
-            if (data.can.paySupplier) {
-                SoftListRow(CeoIcons.LocalShipping, Pastel.Peach, stringResource(R.string.acc_pay_supplier), subtitle = stringResource(R.string.acc_pay_supplier_sub), onClick = { form = MoneyForm.Supplier })
-            }
-            if (data.can.cost) {
-                SoftListRow(CeoIcons.Receipt, Pastel.Rose, stringResource(R.string.acc_cost), subtitle = stringResource(R.string.acc_cost_sub), onClick = { form = MoneyForm.Cost })
-            }
-        }
-
-        // What wants the boss's eye.
-        val att = data.attention
-        if (att.belowZero.isNotEmpty() || att.vouchers.count > 0 || att.suppliers.count > 0 || att.customers.count > 0) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SoftSection(stringResource(R.string.acc_attention), Modifier.weight(1f))
-                InfoTipButton(stringResource(R.string.acc_attention_info), stringResource(R.string.acc_attention))
-            }
-            att.belowZero.forEach { a ->
-                SoftListRow(
-                    CeoIcons.WarningAmber, Pastel.Rose, a.name,
-                    subtitle = a.typeLabel + " · " + stringResource(R.string.acc_below_zero),
-                    onClick = { actions.openAccount(company, a.id) },
-                    trailing = { StatusPill(Money.short(a.balance, cur), PillTone.Red, compact = true) },
-                )
-            }
-            if (att.vouchers.count > 0) {
-                SoftListRow(
-                    CeoIcons.HourglassTop, Pastel.Amber, stringResource(R.string.acc_vouchers_waiting),
-                    subtitle = Money.digits(stringResource(R.string.acc_vouchers_line, att.vouchers.count, att.vouchers.oldestDays ?: 0)),
-                    trailing = { StatusPill(Money.short(att.vouchers.amount, cur), PillTone.Amber, compact = true) },
-                )
-            }
-            if (att.suppliers.count > 0) {
-                SoftListRow(
-                    CeoIcons.LocalShipping, Pastel.Peach, stringResource(R.string.acc_suppliers_owed),
-                    subtitle = Money.digits(stringResource(R.string.acc_suppliers_line, att.suppliers.count)),
-                    onClick = if (data.can.paySupplier) { { form = MoneyForm.Supplier } } else null,
-                    trailing = { StatusPill(Money.short(att.suppliers.amount, cur), PillTone.Amber, compact = true) },
-                )
-            }
-            if (att.customers.count > 0) {
-                SoftListRow(
-                    CeoIcons.Groups, Pastel.Sky, stringResource(R.string.acc_customers_owe),
-                    subtitle = Money.digits(stringResource(R.string.acc_customers_line, att.customers.count)),
-                    trailing = { StatusPill(Money.short(att.customers.amount, cur), PillTone.Neutral, compact = true) },
-                )
-            }
-        }
-
-        // Each bank / cash / bKash account: tap for its lines.
-        SoftSection(stringResource(R.string.acc_accounts))
-        if (data.accounts.isEmpty()) {
-            EmptyBento(stringResource(R.string.acc_no_accounts), compact = true)
-        }
-        data.accounts.forEach { a ->
-            SoftListRow(
-                accountIcon(a.type), accountTone(a.type), a.name,
-                subtitle = a.typeLabel,
-                onClick = { actions.openAccount(company, a.id) },
-                trailing = {
-                    val below = (a.balance.toDoubleOrNull() ?: 0.0) < 0
-                    Text(Money.short(a.balance, cur), color = if (below) Ims.Red else Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1)
-                },
+        if (split) {
+            DeskSplit(
+                main = { moneyPart(); attentionPart(); accountsPart(); kindsPart(); costsPart() },
+                side = { recordPart(); positionPart(); reportsPart() },
             )
-        }
-
-        // What the company has and owes today.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SoftSection(stringResource(R.string.acc_position), Modifier.weight(1f))
-            InfoTipButton(stringResource(R.string.acc_position_info), stringResource(R.string.acc_position))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricTile(Money.short(data.position.receivable, cur), stringResource(R.string.acc_receivable), CeoIcons.Groups, Pastel.Sky, Modifier.weight(1f))
-                MetricTile(Money.short(data.position.payable, cur), stringResource(R.string.acc_payable), CeoIcons.LocalShipping, Pastel.Peach, Modifier.weight(1f))
-            }
-            // Stock value and net worth come from cost prices: only for someone who may see them.
-            if (data.can.costPrice) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricTile(Money.short(data.position.stock, cur), stringResource(R.string.acc_stock), CeoIcons.Inventory2, Pastel.Lavender, Modifier.weight(1f))
-                MetricTile(Money.short(data.position.net, cur), stringResource(R.string.acc_net), CeoIcons.TrendingUp, if ((data.position.net.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f))
-            }
-        }
-
-        // Profit on sales for the days picked, then in and out by kind.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SoftSection(stringResource(R.string.acc_by_kind), Modifier.weight(1f))
-            InfoTipButton(stringResource(R.string.acc_by_kind_info), stringResource(R.string.acc_by_kind))
-        }
-        if (data.can.costPrice) Row(verticalAlignment = Alignment.CenterVertically) {
-            MetricTile(
-                Money.short(data.profit, cur), stringResource(R.string.acc_profit), CeoIcons.ShowChart,
-                if ((data.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f),
-            )
-            InfoTipButton(stringResource(R.string.acc_profit_info), stringResource(R.string.acc_profit))
-        }
-        if (data.kinds.isEmpty()) {
-            EmptyBento(stringResource(R.string.acc_no_lines), compact = true)
-        }
-        data.kinds.forEach { k -> KindRow(k.key, k.label, k.moneyIn, k.moneyOut, cur) }
-
-        if (data.costs.isNotEmpty()) {
-            SoftSection(stringResource(R.string.acc_costs))
-            data.costs.forEach { c -> CostRow(c.label, Money.short(c.amount, cur), c.sharePercent) }
-        }
-
-        // The ERP's own report files.
-        if (data.can.export) {
-            SoftSection(stringResource(R.string.acc_reports))
-            val forDays = R.string.acc_report_sub
-            val asOfToday = R.string.acc_report_now_sub
-            ReportRow(R.string.acc_report_expenses, forDays, CeoIcons.Receipt, Pastel.Rose, onSignedOut) { f -> actions.downloadReport(company, "expenses", period, f) }
-            ReportRow(R.string.acc_report_ledger, forDays, CeoIcons.ReceiptLong, Pastel.Sky, onSignedOut) { f -> actions.downloadReport(company, "ledger", period, f) }
-            if (data.can.costPrice) ReportRow(R.string.acc_report_profit, forDays, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) }
-            ReportRow(R.string.acc_report_customer_dues, asOfToday, CeoIcons.Groups, Pastel.Peach, onSignedOut) { f -> actions.downloadReport(company, "customer-dues", period, f) }
-            ReportRow(R.string.acc_report_supplier_dues, asOfToday, CeoIcons.LocalShipping, Pastel.Amber, onSignedOut) { f -> actions.downloadReport(company, "supplier-dues", period, f) }
+        } else {
+            moneyPart()
+            recordPart()
+            attentionPart()
+            accountsPart()
+            positionPart()
+            kindsPart()
+            costsPart()
+            reportsPart()
         }
     }
 
@@ -360,8 +397,9 @@ fun AccountPageScreen(
     PageFrame(stringResource(R.string.acc_title), session, onBack) {
         Loadable(load = { load(period) }, onSignedOut = onSignedOut, reloadKey = period) { page ->
             val cur = page.currency
+            // Desktop: one account's lines at reading width, centred (the phone is unchanged).
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).deskCentre(CeoReadingWidth).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PeriodChips(period) { period = it }

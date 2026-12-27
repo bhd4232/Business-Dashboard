@@ -28,6 +28,7 @@
 
 - **ZamZam One app: Selling and Accounts follow the web's cost-price rule.** Profit, margin, "Sold at a loss", a product's cost, sorting by profit, stock value and net worth, and the Profit report are shown only to someone who may see cost prices (Super Admin, or a role given *Inventory: See product cost price*), the same as the web Reports. Everyone else still sees sales, money collected, dues and the other reports.
 - **ZamZam One app: the Selling report PDF is the web's PDF** (Bangla text and the ৳ sign), not the older one.
+- **ZamZam One web version: Accounts, Selling and Quotations laid out for a computer screen.** The desktop CEO home shows the Accounts and Quotations cards beside the tiles; the side menu has Accounts; the Accounts Center uses two columns (money and accounts on the left; actions, what the company has and owes, and reports on the right); Selling pages are centred with products, customers and sources two to a row. The phone app looks exactly as before.
 
 ### Technical Notes
 

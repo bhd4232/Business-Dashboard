@@ -2828,7 +2828,7 @@ private class DesktopModule(val route: String, val label: org.jetbrains.compose.
 
 /** Every route a desktop module link can open, so the side menu can light the open one. */
 private val desktopModuleRoutes = setOf(
-    Routes.Investment, Routes.Warehouse, Routes.Website, Routes.Investors, Routes.Feed,
+    Routes.Investment, Routes.Warehouse, Routes.Accounts, Routes.Website, Routes.Investors, Routes.Feed,
     Routes.Orders, Routes.Courier, Routes.Products, Routes.Inventory, Routes.Purchases, Routes.Reports, Routes.EmailSms, Routes.Resellers,
 )
 
@@ -2839,9 +2839,12 @@ private val desktopModuleRoutes = setOf(
  */
 private fun desktopModules(user: AppUser, ceoLook: Boolean, staffLook: Boolean, investor: Boolean): List<DesktopModule> = when {
     investor || user.isManager -> emptyList()
-    ceoLook -> listOf(
+    ceoLook -> listOfNotNull(
         DesktopModule(Routes.Investment, R.string.tile_investment, CeoLine.Savings),
         DesktopModule(Routes.Warehouse, R.string.tile_warehouse, CeoLine.Warehouse),
+        // Accounts (owner 2026-12-26) for the people the server lets open it (OfficeAccountsController::canSee()).
+        DesktopModule(Routes.Accounts, R.string.acc_title, CeoLine.AccountBalance)
+            .takeIf { user.hasPermission("accounts.view") || user.hasPermission("finance.dashboard") },
         DesktopModule(Routes.Website, R.string.tile_website, CeoLine.Globe),
         DesktopModule(Routes.Investors, R.string.tile_investors, CeoLine.Groups),
         DesktopModule(Routes.Feed, R.string.feed_title, CeoLine.DynamicFeed),
