@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One web: side menu opens the clicked section
+
+Reason: owner report (live web app): "Home" in the side menu did not leave Warehouse (CEO) or Orders (Staff), and some tabs did not open in the Staff and Investment sides.
+
+- Cause: the desktop side menu used the phone tab rule `goTab` (`popUpTo(home) { saveState = true }` + `restoreState = true`). A non-inclusive pop to Home with `saveState` stores the popped pages under Home, so Home restored them; a tab with an inner page open restored that inner page.
+- Fix: `ImsApp.kt` `goSection(route, home)`, used only by `DesktopMenu.onSelect`: Home pops back to the home page, any other item replaces what is above Home; nothing is saved or restored. The phone bottom bar keeps `goTab`.
+- বাংলায়: কম্পিউটারে পাশের মেনুর প্রতিটা বোতাম এখন নিজের পাতার শুরুতে নেয়; ফোনের নিচের বার আগের মতোই।
+
+Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build at 1440×900 with `?agent=sample`: Staff Orders → Home, Staff Approvals inner page → Notifications → Approvals, CEO Warehouse → Home all open the right page.
+
+Commit status: owner approved merging fixes to `main` on their own (2026-12-27, "main-এ merge করে দিও নিজ দায়িত্বে"); branch `feature/ims-web-menu-fix`.
+
 ## 2026-12-27 — ZamZam One Staff: "+" for quotation / sale, Noor Solar quotation PDF, battery QR scan
 
 Reason: owner request (Bangla, with two photos of a LiFePO4 cell's QR code). Branch `claude/inspiring-cannon-e8db84`.

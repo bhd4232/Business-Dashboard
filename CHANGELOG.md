@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+
+- **ZamZam One on a computer (web): the side menu always opens the section you click.** Home, Approvals and the other side-menu items did nothing in some places: after opening Warehouse or Orders from the menu, Home showed the same page again, and a tab whose inner page was open stayed on that inner page. Now every item opens that section's own first page, for the CEO, Staff and Investor sides. The phone's bottom bar is unchanged.
+  বাংলায়: কম্পিউটারে (ওয়েব) পাশের মেনুর Home, Approvals ইত্যাদি এখন সবসময় নিজের পাতা খোলে। আগে Warehouse বা Orders খোলার পর Home চাপলে একই পাতা থেকে যেত।
+
 ## [2.192.0] - 2026-12-27
 
 **Release type:** Minor Feature Update

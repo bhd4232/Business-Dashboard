@@ -732,10 +732,9 @@ fun ImsApp() {
             expanded = windowClass == com.zamzamint.ims.ui.desktop.WindowClass.Expanded,
             user = session?.user,
             photo = myPhoto,
-            onSelect = { r ->
-                if (tabs.any { it.route == r }) nav.goTab(r, tabs.first().route)
-                else nav.navigate(r) { popUpTo(tabs.first().route); launchSingleTop = true }
-            },
+            // A side-menu item always opens that section's own first page (goSection), never the page the
+            // phone's tab memory kept (goTab restores it: Home after Orders showed Orders again).
+            onSelect = { r -> nav.goSection(r, tabs.first().route) },
             onProfile = { nav.navigate(Routes.Profile) { launchSingleTop = true } },
         )
     }
@@ -2541,6 +2540,24 @@ private fun productCreateRoute(company: Long): String =
     if (company > 0) "${Routes.ProductCreate}?company=$company" else Routes.ProductCreate
 
 /** Switches to a tab: one copy of each tab, Home at the bottom of the stack, preserving tab state. */
+/**
+ * The desktop side menu (owner 2026-12-27): every item opens the first page of its section. Home goes back
+ * to the home page itself; any other item replaces what is above Home. Nothing is saved or restored,
+ * unlike [goTab], whose tab memory (popUpTo(home) { saveState } + restoreState) made Home reopen a page
+ * opened from the side menu, and a tab reopen its own inner page. The phone's bottom bar keeps [goTab].
+ */
+private fun NavHostController.goSection(route: String, home: String) {
+    if (currentDestination?.route == route) return
+    if (route == home) {
+        if (!popBackStack(home, inclusive = false)) navigate(home) { launchSingleTop = true }
+        return
+    }
+    navigate(route) {
+        popUpTo(home)
+        launchSingleTop = true
+    }
+}
+
 private fun NavHostController.goTab(route: String, home: String) {
     if (currentDestination?.route == route) return
     navigate(route) {
