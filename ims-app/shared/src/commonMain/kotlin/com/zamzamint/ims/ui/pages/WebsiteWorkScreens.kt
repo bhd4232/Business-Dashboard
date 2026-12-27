@@ -1476,7 +1476,7 @@ private fun desktopFieldRows(fields: List<WebField>): List<List<WebField>> {
         } else if (pending == null) {
             pending = f
         } else {
-            rows.add(listOf(pending!!, f))
+            rows.add(listOf(pending, f))
             pending = null
         }
     }

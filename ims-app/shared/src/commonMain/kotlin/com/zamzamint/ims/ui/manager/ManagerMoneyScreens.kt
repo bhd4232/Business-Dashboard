@@ -343,7 +343,7 @@ private fun CashBookBody(
                 Text(book.dateText, style = staffText(15.sp, FontWeight.SemiBold))
             }
             Spacer(Modifier.width(8.dp))
-            if (book.next != null) CircleButton(Icons.Outlined.ChevronRight, stringResource(R.string.mgr_later), { book.next?.let(onDate) }, size = 40.dp)
+            if (book.next != null) CircleButton(Icons.Outlined.ChevronRight, stringResource(R.string.mgr_later), { onDate(book.next) }, size = 40.dp)
             else Spacer(Modifier.size(40.dp))
         }
         }

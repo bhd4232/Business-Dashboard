@@ -1904,7 +1904,7 @@ fun WarehouseImportDetailScreen(
                                     side = {
                                         WarehouseHeroProgressCard(detail)
                                         if (detail.canUpdate && detail.nextStatus != null) {
-                                            val next = detail.nextStatus!!
+                                            val next = detail.nextStatus
                                             WarehouseAdvancePillBar(
                                                 label = stringResource(R.string.wh_advance_to, shortStepLabel(next.key, next.label)),
                                                 icon = stepIcon(next.key, detail.transportMode),
@@ -1955,7 +1955,7 @@ fun WarehouseImportDetailScreen(
 
                 // 4. Floating Bottom Advance Pill Bar (matching approved design)
                 if (hasFloatingBar && !isDesktop()) {
-                    val next = detail.nextStatus!!
+                    val next = detail.nextStatus
                     // CEO-033: the pill stands on a strip in the page colour, so the step's papers
                     // ("Proforma Invoice" …) scroll behind the strip instead of showing through under the pill.
                     Box(

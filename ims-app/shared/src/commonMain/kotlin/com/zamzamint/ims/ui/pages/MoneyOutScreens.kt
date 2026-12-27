@@ -180,7 +180,7 @@ fun SettlementDetailScreen(
                                 Buttons {
                                     if (d.canConfirm) InkButton(stringResource(R.string.acct_show), onClick = { confirming = true }, enabled = !actions.busy)
                                     if (canChange) {
-                                        TextButton(onClick = { onChangeAccount?.invoke(d) }, enabled = !actions.busy) {
+                                        TextButton(onClick = { onChangeAccount(d) }, enabled = !actions.busy) {
                                             Text(stringResource(R.string.acct_change), color = Ims.Ink, style = MaterialTheme.typography.labelLarge)
                                         }
                                     }

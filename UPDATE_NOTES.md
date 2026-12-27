@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One app: small code clean-up
+
+Reason: owner (2026-12-27): remove useless code, make it lighter.
+
+- Deleted `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/ImsApp.kt.orig`, a 2,300-line copy of `ImsApp.kt` left by an old merge (on `main` since `39712131`, never built).
+- Removed the needless `!!` / `?.` the compiler warned about (EmailInbox, StaffModules, StaffPages, Warehouse, WebsiteWork, ManagerMoney, MoneyOut, Scanner.android) and a redundant `toLong()` in `Time.kt`. No behaviour change. The `else` fallbacks to "coming soon" stay on purpose; old icon names (AutoMirrored) left as they are.
+- বাংলায়: পুরনো merge-এর ফেলে যাওয়া অপ্রয়োজনীয় ফাইল মুছে ফেলা হলো আর কম্পাইলারের দেখানো অপ্রয়োজনীয় কোড পরিষ্কার করা হলো; কাজের কোনো পরিবর্তন নেই।
+
+Verification: `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
 ## 2026-12-27 — ZamZam One web: lighter updates, camera for QR scan, section jumps on a computer
 
 Reason: owner (2026-12-27): the web app still loads heavily at times; fix the small bugs, keep the computer version easy to work in; merge to `main` without asking.
