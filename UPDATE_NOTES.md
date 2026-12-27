@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-27 — A shorter form for a new investor
+
+Reason: the next heavy form of the redesign; the owner agreed to the proposed picture.
+
+- `InvestorResource`: the Nominees, Security Documents and Paper copies sections are `collapsed()` when there is no record yet. An existing investor opens with them open, so nothing that is stored is hidden.
+- Test: `InvestorFormTest` (closed on create, open on edit).
+
+Verification: 138 investor and ⓘ tests pass; in the browser a new investor was saved with a file attached in the opened "Paper copies" section, and the file reached the investor. The full suite on the commit before this one: 6565 passed, 2 skipped.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-27 — Error wording, as the owner asked
 
 "কাস্টমার দিতে হবে" and "প্রোডাক্ট দিতে হবে" were wrong Bangla. The owner gave the words: select the customer, add the product.

@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Investor;
 use App\Models\User;
 use App\Services\CompanyContext;
+use Filament\Schemas\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
@@ -33,6 +34,23 @@ class InvestorFormTest extends TestCase
         ]);
         app(CompanyContext::class)->set($this->company);
         Auth::login(User::factory()->create(['role' => 'super_admin']));
+    }
+
+    public function test_the_optional_sections_start_closed_for_a_new_investor_only(): void
+    {
+        $closed = fn ($page): array => collect($page->instance()->form->getComponents())
+            ->filter(fn ($component): bool => $component instanceof Section && $component->isCollapsed())
+            ->map(fn (Section $section): string => (string) $section->getHeading())
+            ->values()->all();
+
+        $this->assertSame(
+            [__('Nominees'), __('Security Documents'), __('Paper copies')],
+            $closed(Livewire::test(CreateInvestor::class)),
+        );
+
+        $investor = Investor::query()->create(['name' => 'Selina Akter', 'phone' => '01912345678', 'nid_number' => '1985000000001']);
+
+        $this->assertSame([], $closed(Livewire::test(EditInvestor::class, ['record' => $investor->getRouteKey()])));
     }
 
     public function test_the_investor_form_captures_identity_nominee_and_security_document_fields(): void
