@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeTradeMoneyController as MobileAppOf
 use App\Http\Controllers\Api\MobileApp\OfficeTradeSetupController as MobileAppOfficeTradeSetupController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeSalesController as MobileAppOfficeTradeSalesController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
+use App\Http\Controllers\Api\MobileApp\OfficeQuotationsController as MobileAppOfficeQuotationsController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
@@ -215,6 +216,13 @@ Route::prefix('v1/app')
             Route::post('orders/{company}/{order}/payment', [MobileAppOfficeOrdersController::class, 'recordPayment'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
             Route::post('orders/{company}/{order}/book-courier', [MobileAppOfficeOrdersController::class, 'bookCourier'])->whereNumber(['company', 'order'])->middleware('throttle:20,1');
             Route::post('orders/{company}/{order}/handover', [MobileAppOfficeOrdersController::class, 'handover'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            // Quick sale & quotation from the Staff home's "+" (owner 2026-12-27): crm.view / crm.manage, + sales.create to sell.
+            Route::get('quotations', [MobileAppOfficeQuotationsController::class, 'index']);
+            Route::get('quotations/create-options', [MobileAppOfficeQuotationsController::class, 'createOptions']);
+            Route::post('quotations/{company}', [MobileAppOfficeQuotationsController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('quotations/{company}/{quotation}', [MobileAppOfficeQuotationsController::class, 'show'])->whereNumber(['company', 'quotation']);
+            Route::get('quotations/{company}/{quotation}/pdf', [MobileAppOfficeQuotationsController::class, 'pdf'])->whereNumber(['company', 'quotation'])->middleware('throttle:30,1');
+            Route::post('quotations/{company}/{quotation}/convert', [MobileAppOfficeQuotationsController::class, 'convert'])->whereNumber(['company', 'quotation'])->middleware('throttle:20,1');
             Route::get('customers', [MobileAppOfficeOrdersController::class, 'customers']);
             Route::get('customers/{company}/{customer}', [MobileAppOfficeOrdersController::class, 'customerShow'])->whereNumber(['company', 'customer']);
             Route::post('customers/{company}/{customer}/payments', [MobileAppOfficeOrdersController::class, 'recordCustomerPayment'])->whereNumber(['company', 'customer'])->middleware('throttle:20,1');

@@ -121,6 +121,10 @@ import com.zamzamint.ims.ui.pages.WarehouseLcListScreen
 import com.zamzamint.ims.ui.pages.WarehouseShipmentsScreen
 import com.zamzamint.ims.ui.pages.WarehouseSuppliersScreen
 import com.zamzamint.ims.ui.staff.StaffLookProvider
+import com.zamzamint.ims.ui.staff.QuickMode
+import com.zamzamint.ims.ui.staff.QuickSaleScreen
+import com.zamzamint.ims.ui.staff.QuoteDetailScreen
+import com.zamzamint.ims.ui.staff.QuotesScreen
 import com.zamzamint.ims.ui.staff.StaffApprovalsScreen
 import com.zamzamint.ims.ui.staff.StaffMoreScreen
 import com.zamzamint.ims.ui.staff.StaffNotificationsScreen
@@ -344,6 +348,10 @@ private object Routes {
     const val Orders = "orders"
     const val OrderCreate = "orders/new"
     const val OrderOne = "orders/{company}/{id}"
+    const val QuickQuote = "quick/quote"
+    const val QuickSale = "quick/sale"
+    const val Quotes = "quotes"
+    const val QuoteOne = "quotes/{company}/{id}"
     const val Customers = "customers"
     const val CustomerOne = "customers/{company}/{id}"
     const val Inventory = "inventory"
@@ -886,6 +894,9 @@ fun ImsApp() {
                         StaffArea.Resellers -> nav.navigate(Routes.Resellers)
                         StaffArea.Websites -> nav.navigate(Routes.Website)
                         StaffArea.Scanner -> nav.navigate(Routes.Scanner)
+                        StaffArea.QuickQuote -> nav.navigate(Routes.QuickQuote)
+                        StaffArea.QuickSale -> nav.navigate(Routes.QuickSale)
+                        StaffArea.Quotes -> nav.navigate(Routes.Quotes)
                     }
                 }
             }
@@ -1413,6 +1424,51 @@ fun ImsApp() {
                             popUpTo(Routes.OrderCreate) { inclusive = true }
                         }
                     },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            // Quick sale & quotation from the Staff home "+" (owner 2026-12-27).
+            for ((quickRoute, quickMode) in listOf(Routes.QuickQuote to QuickMode.Quote, Routes.QuickSale to QuickMode.Sale)) {
+                composable(quickRoute) {
+                    val s = session ?: return@composable
+                    QuickSaleScreen(
+                        s,
+                        initialMode = quickMode,
+                        loadOptions = { companyId, q -> repo.quoteCreateOptions(s, companyId, q) },
+                        onCreateQuote = { companyId, body -> repo.createQuotation(s, companyId, body) },
+                        onCreateSale = { companyId, body -> repo.createOrder(s, companyId, body) },
+                        onQuoteCreated = { q ->
+                            nav.navigate("quotes/${q.companyId}/${q.id}") { popUpTo(quickRoute) { inclusive = true } }
+                        },
+                        onSaleCreated = { o ->
+                            nav.navigate("orders/${o.companyId}/${o.id}") { popUpTo(quickRoute) { inclusive = true } }
+                        },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                    )
+                }
+            }
+            composable(Routes.Quotes) {
+                val s = session ?: return@composable
+                QuotesScreen(
+                    s,
+                    load = { q -> repo.quotations(s, q) },
+                    onOpen = { r -> nav.navigate("quotes/${r.companyId}/${r.id}") },
+                    onNew = if (s.user.hasPermission("crm.manage")) ({ nav.navigate(Routes.QuickQuote) }) else null,
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.QuoteOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                QuoteDetailScreen(
+                    s,
+                    load = { repo.quotation(s, company, id) },
+                    onDownloadPdf = { q -> repo.downloadQuotationPdf(s, company, id, q.number) },
+                    onConvert = { repo.convertQuotation(s, company, id) },
+                    onOpenOrder = { c, orderId -> nav.navigate("orders/$c/$orderId") },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )

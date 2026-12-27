@@ -12,13 +12,14 @@ class QuotationItem extends Model
 
     protected $fillable = [
         'company_id', 'quotation_id', 'product_id', 'product_variant_id',
-        'variant_label', 'quantity', 'unit_price', 'subtotal',
+        'variant_label', 'quantity', 'unit_price', 'subtotal', 'serial_numbers',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
         'unit_price' => 'decimal:2',
         'subtotal' => 'decimal:2',
+        'serial_numbers' => 'array',
     ];
 
     protected static function booted(): void

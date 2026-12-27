@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Receipt
@@ -77,6 +78,9 @@ import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.staff.BarItem
 import com.zamzamint.ims.ui.staff.CardHeader
 import com.zamzamint.ims.ui.staff.CircleButton
+import com.zamzamint.ims.ui.staff.QuickAction
+import com.zamzamint.ims.ui.staff.QuickActionSheet
+import com.zamzamint.ims.ui.staff.canQuickSell
 import com.zamzamint.ims.ui.staff.HeroTile
 import com.zamzamint.ims.ui.staff.LimeHeroCard
 import com.zamzamint.ims.ui.staff.ModuleTile
@@ -127,6 +131,9 @@ enum class StaffArea {
     ImsCompanies,
     Websites,
     Scanner,
+    QuickQuote,
+    QuickSale,
+    Quotes,
 }
 
 private data class ErpModuleTile(
@@ -279,6 +286,22 @@ fun StaffHomeScreen(
         }
     }
 
+    // "+" at the far right of the top bar: new quotation, new sale or the quotation list (owner 2026-12-27).
+    var quickOpen by remember { mutableStateOf(false) }
+    val showQuick = user.canQuickSell()
+    if (quickOpen) {
+        QuickActionSheet(session, onDismiss = { quickOpen = false }) { action ->
+            quickOpen = false
+            onOpen(
+                when (action) {
+                    QuickAction.NewQuote -> StaffArea.QuickQuote
+                    QuickAction.NewSale -> StaffArea.QuickSale
+                    QuickAction.Quotes -> StaffArea.Quotes
+                },
+            )
+        }
+    }
+
     StaffBackground {
         if (isDesktop()) {
             StaffHomeDesktop(
@@ -315,6 +338,7 @@ fun StaffHomeScreen(
                 },
                 counts = counts?.takeIf { showOrders && it.all > 0 },
                 pendingCount = pendingCount,
+                onQuick = if (showQuick) ({ quickOpen = true }) else null,
                 onOpen = onOpen,
             )
             return@StaffBackground
@@ -343,6 +367,10 @@ fun StaffHomeScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(initials(user.name), style = staffText(15.sp, FontWeight.Bold))
+                }
+                if (showQuick) {
+                    Spacer(Modifier.width(8.dp))
+                    QuickPlusButton { quickOpen = true }
                 }
             }
 
@@ -478,6 +506,7 @@ private fun StaffHomeDesktop(
     modules: List<DeskModule>,
     counts: OrderCounts?,
     pendingCount: Int?,
+    onQuick: (() -> Unit)?,
     onOpen: (StaffArea) -> Unit,
 ) {
     val user = session.user
@@ -515,6 +544,10 @@ private fun StaffHomeDesktop(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(initials(user.name), style = staffText(15.sp, FontWeight.Bold))
+                }
+                if (onQuick != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.handCursor()) { QuickPlusButton(onQuick) }
                 }
             }
 
@@ -648,3 +681,19 @@ private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
     // Website-admin move step 4: the website work (leads, forms, stock desk, content, sheets), by the web's permissions.
     ErpModuleTile(StaffArea.Websites, R.string.tile_website, Icons.Outlined.Language, Tint.Sky, com.zamzamint.ims.ui.pages.WebTool.forUser(user).isNotEmpty()),
 ).filter { it.permitted }
+
+/** The black "+" circle at the far right of the Staff home top bar. */
+@Composable
+private fun QuickPlusButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(46.dp).clip(CircleShape).background(Staff.Ink).pressable(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Outlined.Add,
+            stringResource(R.string.qs_plus),
+            tint = androidx.compose.ui.graphics.Color.White,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}

@@ -11923,5 +11923,13 @@
     "Channel of that order": "Channel of that order",
     "Same customer and same number of pieces, on the same day or from two different channels within 3 days. They can also be two real orders: open both before you cancel one.": "Same customer and same number of pieces, on the same day or from two different channels within 3 days. They can also be two real orders: open both before you cancel one.",
     "Other orders (:count)": "Other orders (:count)",
-    "Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see \"Units sold and stock taken out\".": "Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see \"Units sold and stock taken out\"."
+    "Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see \"Units sold and stock taken out\".": "Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see \"Units sold and stock taken out\".",
+    "A scanned code is too long (at most :max characters).": "A scanned code is too long (at most :max characters).",
+    "The code :code is scanned twice.": "The code :code is scanned twice.",
+    ":product has more scanned codes than its quantity.": ":product has more scanned codes than its quantity.",
+    "The code :code was already sold on order :order.": "The code :code was already sold on order :order.",
+    "A product": "A product",
+    "The validity date cannot be in the past.": "The validity date cannot be in the past.",
+    "The discount is more than the total.": "The discount is more than the total.",
+    "This quotation is :status and cannot become a sale.": "This quotation is :status and cannot become a sale."
 }

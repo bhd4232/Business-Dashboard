@@ -104,6 +104,8 @@ class LeadConversionService
                     'variant_label' => $item->variant_label,
                     'quantity' => $item->quantity,
                     'unit_price' => $item->unit_price,
+                    // Scanned battery codes go with the line (UnitSerials, owner 2026-12-27).
+                    'serial_numbers' => $item->serial_numbers ?: null,
                     'unit_cost' => ($item->productVariant?->cost_price
                         ?? $item->product?->cost_price) ?? 0,
                 ]);

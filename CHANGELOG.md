@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One Staff: a "+" at the far right of the Staff home for a new quotation or a new sale (owner request 2026-12-27).** The black "+" opens three choices by permission: New quotation (`crm.manage`), New sale (`sales.create`) and Quotations (`crm.view`). One form serves both: pick the company (Noor Solar Energy comes first, with its logo), a saved customer or a new one (name, phone, address), then products from a list, with variant, quantity and price. A quotation adds discount, valid until and a note; a sale adds delivery, shipping, advance and payment method. Works in the Android app and the web app.
+- **Professional quotation PDF with the company's letterhead.** Logo, address, phone, hotline, e-mail and website of the company are printed at the top (Noor Solar's own details for Noor Solar), a band in the company's theme colour, the customer, date, valid until, who prepared it, each line with its battery codes, note & terms, totals, a signature line and page numbers. Bangla names print correctly. From the quotation page the PDF can be shared (WhatsApp or any app), opened to print, or saved, and the customer's link can be sent. The same PDF is used by the ERP's e-mail "Attach quotation PDF".
+- **QR scan for each lithium battery.** When a lithium-ion / LiFePO4 product is added (found by the words lithium, Li-ion, LiFePO4 or LFP in the product or its category), each unit gets its own code field with a scan button. The camera reads the battery's QR code and writes it next to that unit; it can also be typed. A code scanned twice on the form, or a code already sold on another live order, is refused. The codes print on the quotation PDF, are kept on the order line, and move to the order when a quotation becomes a sale.
+- **Quotation → sale.** On a quotation, "Customer said yes: make it a sale" marks it accepted and makes the order with the same lines and codes (needs `sales.create`).
+
+### Technical Notes
+
+- New `Api\MobileApp\OfficeQuotationsController` and routes under `api/mobile-app/office/quotations…`; new `App\Support\UnitSerials`; migration `2026_12_27_100000_add_unit_serials_to_quotation_and_order_items` (JSON `serial_numbers` on `quotation_items` and `order_items`, `quotations.note`). `OfficeOrdersController` accepts `items.*.serial_numbers` and sends `needs_serial`. `QuotationPdfService` now renders through mPDF (`BanglaPdf`) with the company letterhead.
+- App: new `ui/staff/QuickSaleScreens.kt` (sheet, form, quotation detail, quotation list), `platform/QrScanner` (Android: Google Play services code scanner `play-services-code-scanner` 16.1.0, no camera permission needed; web: the browser's `BarcodeDetector`, or the bundled jsQR 1.4.0 (Apache-2.0) where it is missing). New strings in English and বাংলা.
+
 ## [2.191.1] - 2026-12-27
 
 **Release type:** Patch/Fix Update

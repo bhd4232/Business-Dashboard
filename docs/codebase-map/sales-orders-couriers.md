@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-27, branch `claude/inspiring-cannon-e8db84` (battery codes per unit: `order_items.serial_numbers` (JSON) set by the app's sale form and copied from a quotation; `App\Support\UnitSerials` cleans them, finds lithium products and refuses a code already sold; `OfficeOrdersController::store` accepts `items.*.serial_numbers`, `createOptions` adds `needs_serial`)
 > Last checked: 2026-12-25 (duplicate orders: `DuplicateOrderService`, columns `orders.duplicate_checked_at` / `duplicate_checked_by`, tab `ListOrders::TAB_DUPLICATES`, action `notDuplicate`, `filament/orders/warnings.blade.php`; the same transaction ID twice: `PaymentTransactionCheckService`)
 > Last checked: 2026-12-24 (whose order it is: `OrderBuyerService`; column `orders.delivery_address`, `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`)
 > Last checked: 2026-12-24 (courier lot count and lot stickers)
@@ -30,7 +31,8 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | Path | What it does |
 | --- | --- |
 | `app/Models/Order.php` | Main sales order entity tracking items, total, shipping, courier booking, payment status and the `warehouse_id` its stock comes from (default warehouse on create). |
-| `app/Models/OrderItem.php` | Line items attached to an order, recording unit price, variant ID, and quantity. |
+| `app/Models/OrderItem.php` | Line items attached to an order, recording unit price, variant ID, and quantity. `serial_numbers` (JSON list, nullable) holds one scanned code per unit, e.g. each lithium battery's QR code. |
+| `app/Support/UnitSerials.php` | Unit codes on a line: `needsScan(Product)` (lithium / Li-ion / LiFePO4 / LFP in the product or category name), `clean()` (trim, no blanks or repeats, at most the quantity, 120 characters), `assertUniqueAcross()` (one code on one line) and `assertNotSold()` (refuses a code on a live order; cancelled, returned and refunded orders do not count). |
 | `app/Models/OrderCost.php` | Operational costs associated with fulfilling an order (packaging, ad allocation, handling). |
 | `app/Models/OrderSample.php` | A sample a wholesale customer took or was sent with an order (owner requests 2026-11-28 / 2026-11-29): day, how handed over (office / sent / other), `items` JSON lines (`product_id`, `name`, `quantity`; `normalizeItems()`), who took it, note, for a courier sample the courier, `tracking_id`, `tracking_link`, `charge_paid_by` (none / customer / shop), `delivery_charge`, `goods_cost` and the two order-cost ids. Soft-deleted (the order's Samples Trash), company scoped, `Order::samples()`, `sales` module for delete / restore. Its delete / restore events give back / re-book stock and costs. |
 | `app/Services/OrderSampleService.php` | `record()` / `update()` (stock check naming the short products; products picked from the list leave stock as `sale` movements with `reference_type` `OrderSample`; cost x quantity booked as the order cost `sample_goods`; the shop's delivery charge as `sample_delivery`), `applyEffects()` / `revokeEffects()`, `assertStockFor()`. |

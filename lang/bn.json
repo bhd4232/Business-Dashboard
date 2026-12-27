@@ -11923,5 +11923,13 @@
     "Channel of that order": "ওই অর্ডারের চ্যানেল",
     "Same customer and same number of pieces, on the same day or from two different channels within 3 days. They can also be two real orders: open both before you cancel one.": "একই কাস্টমার ও একই সংখ্যক পিস, একই দিনে অথবা ৩ দিনের মধ্যে দুই আলাদা চ্যানেল থেকে। দুটোই আসল অর্ডারও হতে পারে: একটা বাতিল করার আগে দুটোই খুলে দেখুন।",
     "Other orders (:count)": "অন্যান্য অর্ডার (:count)",
-    "Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see \"Units sold and stock taken out\".": "কনফার্ম, প্রসেসিং ও সম্পন্ন অর্ডারের পিস, পরে ফেরত আসা পিসসহ। অর্ডারের পিস স্টক থেকে না কমলেও এখানে গোনা হয়: \"বিক্রি হওয়া পিস ও স্টক থেকে কমা\" দেখুন।"
+    "Pieces on confirmed, processing and completed orders, also the ones marked returned later. An order counts here even if its pieces were never taken out of stock: see \"Units sold and stock taken out\".": "কনফার্ম, প্রসেসিং ও সম্পন্ন অর্ডারের পিস, পরে ফেরত আসা পিসসহ। অর্ডারের পিস স্টক থেকে না কমলেও এখানে গোনা হয়: \"বিক্রি হওয়া পিস ও স্টক থেকে কমা\" দেখুন।",
+    "A scanned code is too long (at most :max characters).": "স্ক্যান করা কোডটি অনেক লম্বা (সর্বোচ্চ :max অক্ষর)।",
+    "The code :code is scanned twice.": ":code কোডটি দুইবার স্ক্যান হয়েছে।",
+    ":product has more scanned codes than its quantity.": ":product-এর পরিমাণের চেয়ে বেশি কোড স্ক্যান হয়েছে।",
+    "The code :code was already sold on order :order.": ":code কোডটি আগেই :order অর্ডারে বিক্রি হয়েছে।",
+    "A product": "একটি পণ্য",
+    "The validity date cannot be in the past.": "মেয়াদের তারিখ আজকের আগের হতে পারবে না।",
+    "The discount is more than the total.": "ছাড় মোট দামের চেয়ে বেশি।",
+    "This quotation is :status and cannot become a sale.": "এই কোটেশনটি :status, তাই এটি বিক্রিতে নেওয়া যাবে না।"
 }

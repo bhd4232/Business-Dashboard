@@ -34,6 +34,7 @@ class OrderItem extends Model
         'subtotal',
         'discount_amount',
         'is_upsell',
+        'serial_numbers',
     ];
 
     protected $casts = [
@@ -46,6 +47,7 @@ class OrderItem extends Model
         'reseller_retail_price' => 'decimal:2',
         'subtotal' => 'decimal:2',
         'is_upsell' => 'boolean',
+        'serial_numbers' => 'array',
     ];
 
     protected static function booted(): void
