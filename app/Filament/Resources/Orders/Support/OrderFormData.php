@@ -5,11 +5,11 @@ namespace App\Filament\Resources\Orders\Support;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use Carbon\Carbon;
 use Filament\Schemas\Schema;
 use Throwable;
-use App\Support\Lang;
 
 /**
  * What the new-order and edit-order pages draw about the form so far (owner request 2026-11-05, redesign): the top
@@ -81,18 +81,10 @@ class OrderFormData
             : self::summary($schema->getRawState());
     }
 
-    /** Title of an item card: product name and SKU, plus the chosen variation. */
-    public static function itemTitle(mixed $productId, ?string $variantLabel = null): string
+    /** A product in the order's picker: its name and SKU. */
+    public static function productLabel(Product $product): string
     {
-        $product = filled($productId) ? Product::query()->find($productId) : null;
-
-        if (! $product) {
-            return __('Product');
-        }
-
-        $title = $product->sku ? "{$product->name} · {$product->sku}" : (string) $product->name;
-
-        return filled($variantLabel) ? "{$title} · {$variantLabel}" : $title;
+        return filled($product->sku) ? "{$product->name} · {$product->sku}" : (string) $product->name;
     }
 
     /**

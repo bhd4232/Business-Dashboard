@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-27 (order form layout in `Orders/Schemas/OrderForm.php`: items as a table repeater, Delivery and closed "More options" sections, header card on edit only; `OrderFormData::productLabel()`)
 > Last checked: 2026-12-25 (duplicate orders: `DuplicateOrderService`, columns `orders.duplicate_checked_at` / `duplicate_checked_by`, tab `ListOrders::TAB_DUPLICATES`, action `notDuplicate`, `filament/orders/warnings.blade.php`; the same transaction ID twice: `PaymentTransactionCheckService`)
 > Last checked: 2026-12-24 (whose order it is: `OrderBuyerService`; column `orders.delivery_address`, `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`)
 > Last checked: 2026-12-24 (courier lot count and lot stickers)

@@ -40,13 +40,18 @@ class OrderFormRedesignTest extends TestCase
         $this->earbuds = Product::query()->create(['name' => 'Wireless Earbuds Pro', 'sku' => 'WE-1', 'price' => 900, 'sale_price' => 900, 'cost_price' => 600, 'stock' => 20, 'is_active' => true, 'status' => Product::STATUS_AVAILABLE]);
     }
 
-    public function test_the_new_order_page_shows_the_top_card_the_columns_and_the_phone_footer(): void
+    public function test_the_new_order_page_shows_the_columns_the_item_table_and_the_phone_footer(): void
     {
         Livewire::test(CreateOrder::class)
             ->assertSuccessful()
-            ->assertSee('No customer chosen yet')
+            // The top card only repeated the form on a new order; the edit page keeps it.
+            ->assertDontSee('zz-pe-head', false)
             ->assertSee('Customer')
             ->assertSee('Items')
+            ->assertSee('fi-fo-table-repeater', false)
+            ->assertSee('Delivery')
+            ->assertSee('More options')
+            ->assertSee('RDC-')
             ->assertSee('Totals')
             ->assertSee('Payment')
             ->assertSee('Create order')
@@ -58,7 +63,7 @@ class OrderFormRedesignTest extends TestCase
             ->assertSee('zz-pf-payment', false);
     }
 
-    public function test_the_top_card_and_the_summary_follow_the_form(): void
+    public function test_the_summary_follows_the_form(): void
     {
         $page = Livewire::test(CreateOrder::class)->set('data.customer_id', $this->customer->id);
         $itemKey = array_key_first($page->get('data.items'));
@@ -100,6 +105,7 @@ class OrderFormRedesignTest extends TestCase
 
         Livewire::test(EditOrder::class, ['record' => $order->getKey()])
             ->assertSuccessful()
+            ->assertSee('zz-pe-head', false)
             ->assertSee($order->order_number)
             ->assertSee('Rahim Uddin')
             ->assertSee('Wireless Earbuds Pro')
@@ -129,7 +135,6 @@ class OrderFormRedesignTest extends TestCase
         $this->assertSame(1850.0, $summary['totalRaw']);
         $this->assertSame(1350.0, $summary['dueRaw']);
         $this->assertSame(27, $summary['paidPercent']);
-        $this->assertSame('Wireless Earbuds Pro · WE-1', OrderFormData::itemTitle($this->earbuds->id));
-        $this->assertSame('Wireless Earbuds Pro · WE-1 · Red', OrderFormData::itemTitle($this->earbuds->id, 'Red'));
+        $this->assertSame('Wireless Earbuds Pro · WE-1', OrderFormData::productLabel($this->earbuds));
     }
 }

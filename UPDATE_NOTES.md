@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-12-27 — A simpler order form
+
+The order form was the next heavy screen: 20 fields, and no product in view when the page opened. A proposal was shown in pictures first; the owner said to carry on.
+
+- Items are a table (one line each). The SKU moved from the old card title into the product picker, which also searches it.
+- "Invoice Details" became **Delivery** (status, method, courier or rider) and **More options** (invoice number, date, warehouse, reseller, delivery status), closed. A mistake inside it opens it.
+- The note is closed while empty. The header card is left on the edit page only.
+- The proposal also merged the Totals and Payment cards. That was not done: the advance has its own card by the owner's request of 2026-10-23 (`OrderFormTest`).
+
+Important files: `app/Filament/Resources/Orders/Schemas/OrderForm.php`, `Support/OrderFormData.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/OrderFormRedesignTest.php`.
+
+Verification: order tests pass; looked at in Bangla and English at 1366 and 360 pixels, with a variation product, a taken invoice number, an order saved in the browser, the edit page and the phone pop-up. "Fill with AI" was checked by test only. The full test suite was still running when this was committed.
+
+Noticed, not changed: validation messages stay English on a Bangla screen (for example "The ... has already been taken").
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-27 — The two longest settings pages in tabs
 
 Next heavy forms after the product form: Reseller Settings (44 fields, about six screens) and Company Settings (30 fields, about four).

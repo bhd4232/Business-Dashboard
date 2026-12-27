@@ -1,5 +1,5 @@
 {{--
-    New order / Edit order, under the item cards (owner request 2026-11-05, redesign): how many products and pieces the
+    New order / Edit order, under the item lines (owner request 2026-11-05, redesign): how many products and pieces the
     order has and their worth before discount, VAT and shipping. CSS: theme.css (.zz-pw-strip, shared with the Purchase pages).
 --}}
 @php

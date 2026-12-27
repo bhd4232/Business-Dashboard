@@ -24570,3 +24570,13 @@ a.zz-ai-tool-card:hover {
 .zz-integrations.is-cards .zz-integration-tabs { display: none; }
 .zz-integrations.is-service .zz-integration-tabs > .fi-tabs .fi-tabs-item:not(.fi-active),
 .zz-integrations.is-service .zz-integration-tabs > .fi-tabs > .fi-dropdown { display: none !important; }
+
+/* Order form: item rows stack on a narrow screen with quantity and price side by side, and the values shown in the
+   "More options" heading are quieter than its name (below it on a phone). */
+@container (max-width: 575px) {
+    .zz-pf-items .fi-fo-table-repeater > table > tbody > tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 0.875rem; }
+    .zz-pf-items .fi-fo-table-repeater > table > tbody > tr > td:first-child { grid-column: 1 / -1; }
+    .zz-pf-items .fi-fo-table-repeater > table > tbody > tr > td:last-child { align-self: end; justify-self: end; }
+}
+.zz-pf-more-sum { margin-inline-start: 0.5rem; font-weight: 400; color: var(--gray-500); }
+@media (max-width: 639px) { .zz-pf-more-sum { display: block; margin-inline-start: 0; } }
