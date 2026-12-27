@@ -102,3 +102,12 @@ CEO home-এর চারটা 3D tile মালিকের নিজের �
 2. **প্রতি পিসের খরচ দুই রকম:** purchase পাতার হিসাব (`purchase_items.landed_unit_cost`, মাল + চীন থেকে দেশে আনার খরচ) আর LC-র হিসাব (`LandedCostService`, LC-র দাম × রেট + LC খরচ)। দুটো আলাদা হতে পারে; app দুটোই দেখায়, কোনটা ঠিক তা ঠিক করেনি।
 3. **লাভ থাকছে কি না** (বিক্রির দাম − প্রতি পিসের খরচ) ERP কোথাও এভাবে হিসাব করে না; app দুটো সংখ্যা পাশাপাশি দেখায়, বিয়োগ করে না।
 4. **web-এর purchase পাতা** কেনা দাম আর প্রতি পিসের খরচ cost-price অনুমতি ছাড়াও দেখায়; app এগুলো cost-price অনুমতিতে আটকে রাখে। দুটোকে এক করতে হবে কি না, মালিক ঠিক করবেন।
+
+## ধাপ ৩: যা বানানো হলো (2026-12-27, branch `feature/ims-app-owner-test-vouchers`)
+
+- "দেখা দরকার"-এর ভাউচার সারি → অপেক্ষার ভাউচারের পাতা (`AccountsVouchersScreen`)। যাচাই / অনুমোদন / বাতিল ওয়েবের `VoucherService` দিয়ে, ওয়েবের অনুমতি (`voucher.verify`, `voucher.approve`, `voucher.reject`) মেনে।
+- API: `GET office/accounts/{company}/vouchers`, `POST office/accounts/{company}/vouchers/{voucher}/verify|approve|reject` (বাতিলে `reason` লাগে)। Route ফাইল `routes/app/accounts-vouchers.php`।
+- রিসেলারের টাকা তোলার ভাউচার এখানে অনুমোদন হয় না (ওয়েব সেখানে কোন অ্যাকাউন্ট থেকে দেবে জিজ্ঞেস করে); Resellers → টাকা তোলার অনুরোধ-এ হয়।
+- "টাকা এলো" (credit voucher লেখা) এখনো বানানো হয়নি।
+- Test: `MobileAppAccountsVouchersTest.php`, `ApiJsonAccountsVouchersTest.kt`।
+

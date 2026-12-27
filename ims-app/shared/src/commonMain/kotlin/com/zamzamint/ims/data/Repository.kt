@@ -1391,6 +1391,21 @@ class Repository {
     suspend fun accountPage(session: Session, companyId: Long, accountId: Long, period: String): AccountPage =
         if (session.sample) SampleData.accountPage(companyId, accountId) else call { it.accountPage(companyId, accountId, period) }
 
+    // Accounts Center phase 3: the waiting vouchers (sample mode shows samples and saves nothing).
+    suspend fun accountsVouchers(session: Session, companyId: Long): WaitingVouchers =
+        if (session.sample) VoucherSamples.waiting(companyId) else call { it.accountsVouchers(companyId) }
+
+    /** action: verify / approve / reject (reject needs [reason]). */
+    suspend fun decideVoucher(session: Session, companyId: Long, id: Long, action: String, reason: String? = null): VoucherDone =
+        if (session.sample) sampleRefused()
+        else call {
+            when (action) {
+                "verify" -> it.accountsVoucherVerify(companyId, id)
+                "approve" -> it.accountsVoucherApprove(companyId, id)
+                else -> it.accountsVoucherReject(companyId, id, VoucherRejectBody(reason.orEmpty().trim()))
+            }
+        }
+
     suspend fun accountsOptions(session: Session, companyId: Long): AccountsOptions =
         if (session.sample) SampleData.accountsOptions(companyId) else call { it.accountsOptions(companyId) }
 

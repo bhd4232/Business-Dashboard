@@ -3233,6 +3233,19 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun accountsCost(company: Long, body: TradeCostBody): TradeDone =
         http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost", body = http.json(body))
 
+    // Accounts Center phase 3: the waiting vouchers and the web's Verify / Approve / Reject (AccountsVouchers.kt).
+    suspend fun accountsVouchers(company: Long): WaitingVouchers =
+        http.call<WaitingVouchers>("GET", "api/v1/app/office/accounts/${http.path(company)}/vouchers")
+
+    suspend fun accountsVoucherVerify(company: Long, id: Long): VoucherDone =
+        http.call<VoucherDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/vouchers/${http.path(id)}/verify")
+
+    suspend fun accountsVoucherApprove(company: Long, id: Long): VoucherDone =
+        http.call<VoucherDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/vouchers/${http.path(id)}/approve")
+
+    suspend fun accountsVoucherReject(company: Long, id: Long, body: VoucherRejectBody): VoucherDone =
+        http.call<VoucherDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/vouchers/${http.path(id)}/reject", body = http.json(body))
+
     /** type: expenses / ledger / customer-dues / supplier-dues / profit; format: pdf / xlsx. */
     suspend fun accountsReport(company: Long, type: String, period: String, format: String): Response<ResponseBody> =
         http.response<ResponseBody>("GET", "api/v1/app/office/accounts/${http.path(company)}/report/${http.path(type)}", query = accountsPeriod(period) + listOf("format" to format))
