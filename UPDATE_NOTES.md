@@ -20,6 +20,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:website -->
 
 <!-- desktop-notes:lead -->
+- Lead: desktop sign-in (`ui/auth/AuthLook.kt` `AuthDesktopFrame`, used by `AuthFrame`), side-menu module links (`ImsApp.kt` `desktopModules`, same permission checks as `StaffHomeScreen`). Checked at 1440 × 900 (sign-in, Staff home with modules) and 390 × 844 (sign-in unchanged).
 
 Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
 

@@ -17,6 +17,7 @@
 <!-- desktop:website -->
 
 <!-- desktop:lead -->
+- **Desktop sign-in and side-menu modules (ZamZam One desktop, owner request 2026-12-27).** On a desktop every sign-in page (Log in, SMS code, forgot password, join) shows the hero photo and the ZamZam One logo on the left and the form in a centred column on the right. The side menu also lists the side's modules under the bar pages: the CEO's Investment, Warehouse, Website, Investors and Feed; the Staff modules (Orders & Sales, Courier, Products, Inventory, Purchasing, Sales Reports, Email & SMS, Resellers, Website), each only with the same permission the Staff home checks.
 
 ## [2.190.1] - 2026-12-26
 

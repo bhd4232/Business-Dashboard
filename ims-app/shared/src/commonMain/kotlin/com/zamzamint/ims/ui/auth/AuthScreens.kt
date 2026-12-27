@@ -109,6 +109,11 @@ internal fun plainReason(raw: String): String = raw
  */
 @Composable
 internal fun AuthFrame(title: String, subtitle: String, hero: Boolean = false, onBack: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    // Desktop (DESKTOP-WEB-PLAN.md): the photo and logo fill the left half, the form sits on the right.
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+        CompositionLocalProvider(LocalAuthLook provides true) { AuthDesktopFrame(title, subtitle, onBack, content) }
+        return
+    }
     CompositionLocalProvider(LocalAuthLook provides true) {
         Column(
             Modifier.fillMaxSize().background(Auth.Page)

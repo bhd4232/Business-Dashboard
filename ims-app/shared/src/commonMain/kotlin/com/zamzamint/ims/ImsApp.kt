@@ -19,6 +19,17 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Warehouse
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Language
+import com.zamzamint.ims.ui.home.canSeeOrders
+import com.zamzamint.ims.ui.home.canSeeSalesReport
 import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
@@ -699,7 +710,7 @@ fun ImsApp() {
     val desktop = windowClass != com.zamzamint.ims.ui.desktop.WindowClass.Compact && session != null && route != null && route !in publicRoutes
     // The side menu keeps the last bar page lit while a page opened from it is on top.
     var sideActive by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(route, tabs) { if (tabs.any { it.route == route }) sideActive = route }
+    LaunchedEffect(route, tabs) { if (tabs.any { it.route == route } || route in desktopModuleRoutes) sideActive = route }
     FinTheme(enabled = investor) {
     androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
     if (desktop) CompositionLocalProvider(LocalFinLook provides investor, LocalStaffLook provides staffLook, LocalCeoLook provides ceoLook) {
@@ -713,7 +724,10 @@ fun ImsApp() {
             expanded = windowClass == com.zamzamint.ims.ui.desktop.WindowClass.Expanded,
             user = session?.user,
             photo = myPhoto,
-            onSelect = { r -> nav.goTab(r, tabs.first().route) },
+            onSelect = { r ->
+                if (tabs.any { it.route == r }) nav.goTab(r, tabs.first().route)
+                else nav.navigate(r) { popUpTo(tabs.first().route); launchSingleTop = true }
+            },
             onProfile = { nav.navigate(Routes.Profile) { launchSingleTop = true } },
         )
     }
@@ -2496,8 +2510,14 @@ private fun DesktopMenu(
         ceoLook -> stringResource(R.string.ceo_title)
         else -> null
     }
+    // The side's own modules under the bar pages (the same ones its home offers, with the same permission checks).
+    val modules = user?.let { desktopModules(it, ceoLook, staffLook, investor) }.orEmpty()
+        .map { m -> com.zamzamint.ims.ui.desktop.SideItem(m.route, stringResource(m.label), m.icon) }
     com.zamzamint.ims.ui.desktop.DesktopSideNav(
-        sections = listOf(com.zamzamint.ims.ui.desktop.SideSection(sideTitle, items)),
+        sections = listOf(
+            com.zamzamint.ims.ui.desktop.SideSection(sideTitle, items),
+            com.zamzamint.ims.ui.desktop.SideSection(null, modules),
+        ),
         current = current,
         onSelect = onSelect,
         look = look,
@@ -2515,4 +2535,41 @@ private fun DesktopMenu(
             }
         },
     )
+}
+
+/** A module link in the desktop side menu, below the bar pages. */
+private class DesktopModule(val route: String, val label: org.jetbrains.compose.resources.StringResource, val icon: ImageVector)
+
+/** Every route a desktop module link can open, so the side menu can light the open one. */
+private val desktopModuleRoutes = setOf(
+    Routes.Investment, Routes.Warehouse, Routes.Website, Routes.Investors, Routes.Feed,
+    Routes.Orders, Routes.Courier, Routes.Products, Routes.Inventory, Routes.Purchases, Routes.Reports, Routes.EmailSms, Routes.Resellers,
+)
+
+/**
+ * The modules the desktop side menu lists for this person: the CEO's command areas (the home tiles), or
+ * the Staff modules with the same permission checks as the Staff home's module grid. Investors and
+ * Managers keep only their bar pages (their home / Menu page holds the rest).
+ */
+private fun desktopModules(user: AppUser, ceoLook: Boolean, staffLook: Boolean, investor: Boolean): List<DesktopModule> = when {
+    investor || user.isManager -> emptyList()
+    ceoLook -> listOf(
+        DesktopModule(Routes.Investment, R.string.tile_investment, CeoLine.Savings),
+        DesktopModule(Routes.Warehouse, R.string.tile_warehouse, CeoLine.Warehouse),
+        DesktopModule(Routes.Website, R.string.tile_website, CeoLine.Globe),
+        DesktopModule(Routes.Investors, R.string.tile_investors, CeoLine.Groups),
+        DesktopModule(Routes.Feed, R.string.feed_title, CeoLine.DynamicFeed),
+    )
+    staffLook -> listOfNotNull(
+        DesktopModule(Routes.Orders, R.string.erp_orders_sales, Icons.Outlined.ShoppingCart).takeIf { user.canSeeOrders() },
+        DesktopModule(Routes.Courier, R.string.erp_courier, Icons.Outlined.LocalShipping).takeIf { user.hasPermission("sales.view") },
+        DesktopModule(Routes.Products, R.string.erp_products, Icons.Outlined.Inventory2).takeIf { user.hasPermission("inventory.view") },
+        DesktopModule(Routes.Inventory, R.string.erp_inventory, Icons.Outlined.Warehouse).takeIf { user.hasPermission("inventory.view") },
+        DesktopModule(Routes.Purchases, R.string.erp_purchasing, Icons.AutoMirrored.Outlined.Assignment).takeIf { user.hasPermission("purchasing.view") },
+        DesktopModule(Routes.Reports, R.string.erp_reports, Icons.Outlined.BarChart).takeIf { user.canSeeSalesReport() },
+        DesktopModule(Routes.EmailSms, R.string.erp_email_sms, Icons.Outlined.Mail).takeIf { user.hasPermission("crm.view") || user.hasPermission("marketing.view") },
+        DesktopModule(Routes.Resellers, R.string.erp_resellers, Icons.Outlined.Storefront).takeIf { user.hasPermission("sales.view") },
+        DesktopModule(Routes.Website, R.string.tile_website, Icons.Outlined.Language).takeIf { com.zamzamint.ims.ui.pages.WebTool.forUser(user).isNotEmpty() },
+    )
+    else -> emptyList()
 }

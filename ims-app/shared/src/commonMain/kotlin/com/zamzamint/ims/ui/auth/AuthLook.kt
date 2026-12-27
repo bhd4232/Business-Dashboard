@@ -10,6 +10,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -367,5 +374,56 @@ private fun LanguageSwitch(onDark: Boolean, modifier: Modifier = Modifier) {
         Icon(Icons.Rounded.Language, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, color = tint, fontFamily = Urbanist, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1)
+    }
+}
+
+/**
+ * Every sign-in page on a desktop (DESKTOP-WEB-PLAN.md): the hero photo with the navy veil and the
+ * white ZamZam One logo fills the left side; the same title, form and links sit in a centred column
+ * (max 440 dp) on the white right side, with the back button and the language switch above them.
+ */
+@Composable
+internal fun AuthDesktopFrame(title: String, subtitle: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxSize().background(Auth.Page)) {
+        Box(Modifier.weight(1.05f).fillMaxHeight().padding(14.dp).clip(RoundedCornerShape(28.dp)).background(Auth.Ink)) {
+            Image(
+                painterResource(R.drawable.auth_hero),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x33101C3A), Color(0x66101C3A)))))
+            Image(
+                painterResource(R.drawable.logo_zamzam_one_white),
+                contentDescription = stringResource(R.string.brand_name),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.64f).widthIn(max = 460.dp),
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    Box(
+                        Modifier.size(42.dp).clip(CircleShape).background(Auth.Field).pressable(onBack).pointerHoverIcon(PointerIcon.Hand),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.back), tint = Auth.Text, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                LanguageSwitch(onDark = false)
+            }
+            Column(
+                Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth().padding(horizontal = 28.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Spacer(Modifier.height(72.dp))
+                AuthTitle(title, subtitle, onHero = false)
+                Spacer(Modifier.height(6.dp))
+                content()
+                Spacer(Modifier.height(40.dp))
+            }
+        }
     }
 }
