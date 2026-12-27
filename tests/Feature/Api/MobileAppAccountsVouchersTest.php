@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Http\Middleware\AuthenticateMobileApp;
+use App\Http\Middleware\EnsureMobileImsOfficeAccess;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Models\Account;
 use App\Models\Company;
@@ -43,11 +44,12 @@ class MobileAppAccountsVouchersTest extends TestCase
         Http::fake();
         config(['login_protection.enabled' => false, 'security.staff_two_factor_required' => false]);
 
-        // routes/app/accounts-vouchers.php is loaded by routes/api.php inside the office group; until that
-        // line is there (the lead adds it), the test loads the same file under the same middleware.
+        // routes/app/accounts-vouchers.php is loaded by routes/api.php inside the office group's IMS part
+        // (next to the other accounts routes); until that line is there (the lead adds it), the test loads
+        // the same file under the same middleware.
         if (! Route::has('api.mobile.office.accounts.vouchers') && ! collect(Route::getRoutes()->getRoutes())->contains(fn ($r) => $r->uri() === 'api/v1/app/office/accounts/{company}/vouchers')) {
             Route::prefix('api/v1/app/office')
-                ->middleware(['api', 'throttle:120,1', ForceJsonResponse::class, AuthenticateMobileApp::class.':office'])
+                ->middleware(['api', 'throttle:120,1', ForceJsonResponse::class, AuthenticateMobileApp::class.':office', EnsureMobileImsOfficeAccess::class])
                 ->group(base_path('routes/app/accounts-vouchers.php'));
             Route::getRoutes()->refreshNameLookups();
         }
@@ -145,6 +147,8 @@ class MobileAppAccountsVouchersTest extends TestCase
     /** @param  list<string>  $permissions */
     private function staff(array $companies, array $permissions, string $slug): User
     {
+        // The Accounts Center is an IMS office page (EnsureMobileImsOfficeAccess): everyone here may open the office.
+        $permissions = array_values(array_unique([...$permissions, 'ims.office.access']));
         UserRole::query()->firstOrCreate(['slug' => $slug], ['name' => 'Role '.$slug, 'permissions' => $permissions, 'is_active' => true]);
         $user = User::factory()->create(['role' => $slug, 'is_active' => true, 'password' => self::PASSWORD]);
         $sync = [];
@@ -166,6 +170,10 @@ class MobileAppAccountsVouchersTest extends TestCase
             'invoice_prefix' => 'AV'.(++self::$prefix),
             'currency' => 'BDT',
             'is_active' => true,
+            'ims_enabled' => true,
+            'ims_domain' => 'ims-'.self::$prefix.'.test',
+            'investor_portal_enabled' => true,
+            'investor_portal_domain' => 'investor-'.self::$prefix.'.test',
         ]);
 
         StorefrontSetting::query()->withoutGlobalScopes()->create([

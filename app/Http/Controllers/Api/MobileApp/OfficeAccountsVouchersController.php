@@ -28,6 +28,9 @@ use Symfony\Component\HttpFoundation\Response;
  * - a reseller's withdrawal voucher is approved where the web asks for its paying account (Resellers →
  *   withdrawal requests), so this list offers no Approve for it.
  *
+ * The routes (routes/app/accounts-vouchers.php) sit with the other Accounts Center routes in the office group's
+ * IMS part (EnsureMobileImsOfficeAccess).
+ *
  * No new rule and no figure the web Voucher page does not show.
  */
 class OfficeAccountsVouchersController extends Controller
