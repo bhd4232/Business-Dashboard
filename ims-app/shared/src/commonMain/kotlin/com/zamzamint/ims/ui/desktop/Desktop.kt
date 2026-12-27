@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -134,6 +135,14 @@ fun DesktopBody(maxWidth: Dp = DesktopMaxWidth, modifier: Modifier = Modifier, c
         Column(modifier.widthIn(max = maxWidth).fillMaxSize().padding(horizontal = 12.dp), content = content)
     }
 }
+
+/**
+ * A comfortable reading width for a list of text rows (notifications, messages) on a desktop:
+ * at most [max] wide, lined up with the page title. Nothing changes on the phone app. Put it after `fillMaxSize()`.
+ */
+@Composable
+fun Modifier.desktopReading(max: Dp = 880.dp): Modifier =
+    if (isDesktop()) this.wrapContentWidth(Alignment.Start).widthIn(max = max).fillMaxWidth() else this
 
 /** A hand cursor over something clickable, on the desktop (no effect on a phone). */
 fun Modifier.handCursor(): Modifier = pointerHoverIcon(PointerIcon.Hand)

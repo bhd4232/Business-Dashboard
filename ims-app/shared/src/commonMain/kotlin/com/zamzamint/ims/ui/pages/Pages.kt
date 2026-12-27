@@ -3,6 +3,7 @@ package com.zamzamint.ims.ui.pages
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
+import com.zamzamint.ims.ui.desktop.desktopReading
 
 import com.zamzamint.ims.ui.investor.FinLookFrame
 import com.zamzamint.ims.ui.components.CeoIcons
@@ -174,6 +175,30 @@ fun PageFrame(
     SoftBackground {
         // Desktop (DESKTOP-WEB-PLAN.md): the page body is centred and no wider than DesktopMaxWidth.
         com.zamzamint.ims.ui.desktop.DesktopBody(modifier = Modifier.safeDrawingPadding()) {
+            // Desktop (DESKTOP-WEB-PLAN.md): the title on the left as in a desktop app, the sample tag beside it.
+            if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBack != null) {
+                        GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack)
+                        Spacer(Modifier.width(14.dp))
+                    }
+                    Text(
+                        title, style = MaterialTheme.typography.headlineMedium, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (session.sample) { Spacer(Modifier.width(12.dp)); SampleBadge(stringResource(R.string.sample_badge)) }
+                    Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
+                    when {
+                        action != null -> action()
+                        artId != null -> Image(painterResource(artId), contentDescription = null, modifier = Modifier.size(52.dp))
+                    }
+                }
+                content()
+                return@DesktopBody
+            }
             // Soft Minimalist header (DESIGN.md §9): a frosted round back button, the title in
             // the middle, and the page's action or its small 3D illustration on the right.
             Row(
@@ -399,6 +424,57 @@ fun OfficeWorkScreen(
             val total = items.sumOf { it.count }
             val sla = home.health?.approvalSlaDays ?: 2
             val ic = ceoIconSet // icons for the side on screen (lists below are not @Composable)
+            // Desktop (DESKTOP-WEB-PLAN.md): the waiting lines on the left, "More work" in a column on the right.
+            if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+                val moreTools = listOf(
+                    OfficeTool(R.string.drafts_title, R.string.office_hint_drafts, ic.NoteAdd, Pastel.Sky, onDrafts),
+                    OfficeTool(R.string.proposals_title, R.string.office_hint_proposals, ic.Lightbulb, Pastel.Lavender, onProposals),
+                    OfficeTool(R.string.settlements_title, R.string.office_hint_settlements, ic.AccountBalance, Pastel.Lime, onSettlements),
+                    OfficeTool(R.string.capital_title, R.string.office_hint_capital, ic.Savings, Pastel.Amber, onCapital),
+                    OfficeTool(R.string.batches_title, R.string.office_hint_batches, ic.Layers, Pastel.Mint, onBatches),
+                    OfficeTool(R.string.support_title, R.string.office_hint_support, ic.SupportAgent, Pastel.Sky, onSupport),
+                    OfficeTool(R.string.project_updates_title, R.string.office_hint_updates, ic.PhotoCamera, Pastel.Peach, onUpdates),
+                    OfficeTool(R.string.feed_title, R.string.office_hint_feed, ic.DynamicFeed, Pastel.Lavender, onFeed),
+                    OfficeTool(R.string.invites_title, R.string.office_hint_invites, ic.PersonAdd, Pastel.Mint, onInvites),
+                    OfficeTool(R.string.all_companies_title, R.string.office_hint_companies, ic.Apartment, Pastel.Neutral, onCompanies),
+                )
+                Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    LazyColumn(
+                        Modifier.weight(1.45f).fillMaxHeight(),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = pageBottom()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (showTabs) item {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GlassChip(stringResource(R.string.filter_all), selected == null, { tab = null })
+                                companies.forEach { c -> GlassChip(c.companyName, selected == c.companyId, { tab = c.companyId }) }
+                            }
+                        }
+                        item {
+                            Text(
+                                if (total > 0) stringResource(R.string.approvals_waiting_line, total) else stringResource(R.string.approvals_all_clear),
+                                fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+                            )
+                        }
+                        if (items.isEmpty()) item { EmptyBento(stringResource(R.string.approvals_all_clear), "ill_approvals") }
+                        items(items.sortedByDescending { waitingDays(it.oldestAt) ?: -1L }, key = { "${it.companyId ?: 0}-${it.key}" }) { item ->
+                            ApprovalRow(item, sla) { open(item.key) }
+                        }
+                    }
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = pageBottom()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        item { SoftSection(stringResource(R.string.more_office_work)) }
+                        items(moreTools) { t ->
+                            SoftListRow(t.icon, t.tone, stringResource(t.title), subtitle = stringResource(t.hint), subtitleLines = 1, onClick = t.open)
+                        }
+                    }
+                }
+                return@Loadable
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
@@ -801,7 +877,7 @@ fun NotificationsScreen(
             val unread = all.count { !it.read }
             val rows = if (onlyNew) all.filter { !it.read } else all
             LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().desktopReading(900.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
