@@ -13,6 +13,7 @@
 <!-- desktop:manager -->
 
 <!-- desktop:investor -->
+- **Investor side on a desktop (area investor, 2026-12-27).** Home is a dashboard: both glass cards side by side (no swiping), the next-profit strip, the actions and the menu as one compact row of eight, and the transactions as a white panel in a right-hand column. Analytics: the three figures in one row and the two charts side by side on glass cards. Projects: every project card at once in a grid, each with its own Ask and Open buttons. Project detail: card, story and updates on the left, figures and milestones beside them. Activity: transactions panel with search, kind, period, project and PDF in a glass column beside it. Profit history, Documents and Notifications: a centred reading column. Phone layout unchanged. New `ui/desktop/InvestorDesktop.kt`.
 
 <!-- desktop:website -->
 

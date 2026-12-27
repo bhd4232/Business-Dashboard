@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -111,6 +112,15 @@ import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Fin
 import com.zamzamint.ims.ui.theme.Urbanist
+import com.zamzamint.ims.ui.desktop.DesktopBody
+import com.zamzamint.ims.ui.desktop.InvestorCentered
+import com.zamzamint.ims.ui.desktop.InvestorGrid
+import com.zamzamint.ims.ui.desktop.InvestorReadWidth
+import com.zamzamint.ims.ui.desktop.InvestorSplit
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.isWideDesktop
 import kotlinx.coroutines.launch
 import com.zamzamint.ims.platform.time.LocalDate
 import com.zamzamint.ims.platform.time.DateTimeFormatter
@@ -207,6 +217,21 @@ private fun <T> ColumnScope.DayGroups(rows: List<T>, day: (T) -> String?, row: @
 }
 
 private val sidePad = Modifier.padding(horizontal = 20.dp)
+
+/** A list page's sheet on a desktop is a reading column, not a strip across the window. */
+@Composable
+private fun readWidth(): Modifier = if (isDesktop()) Modifier.widthIn(max = InvestorReadWidth) else Modifier
+
+/** Centres the reading column on a desktop (on the phone the children fill the width anyway). */
+@Composable
+private fun readAlign(): Alignment.Horizontal = if (isDesktop()) Alignment.CenterHorizontally else Alignment.Start
+
+/** A bar page's column: as before on the phone; centred and no wider than the desktop maximum on a desktop. */
+@Composable
+private fun TabColumn(content: @Composable ColumnScope.() -> Unit) {
+    if (isDesktop()) DesktopBody(modifier = Modifier.safeDrawingPadding(), content = content)
+    else Column(Modifier.fillMaxSize().safeDrawingPadding(), content = content)
+}
 
 /*
  * A statement line in the person's own words (INV-004/009). The server signs amounts from the
@@ -340,7 +365,7 @@ private fun ReceiptDialog(title: String, amount: String, lines: List<Pair<String
 fun InvestorDashboardScreen(session: Session, load: suspend () -> InvestorDashboard, unread: Int, onSignedOut: () -> Unit, onOpen: (InvestorDest) -> Unit) {
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            FinLoadable(load, onSignedOut) { d -> HomeBody(session, d, unread, onOpen) }
+            FinLoadable(load, onSignedOut) { d -> if (isDesktop()) HomeBodyDesktop(session, d, unread, onOpen) else HomeBody(session, d, unread, onOpen) }
         }
     }
 }
@@ -416,23 +441,108 @@ private fun HomeBody(session: Session, d: InvestorDashboard, unread: Int, onOpen
 
         // The white Transactions sheet.
         WhiteSheet(Modifier.heightIn(min = 420.dp)) {
-            SheetHeader(
-                stringResource(R.string.fin_transactions),
-                left = FinIcons.Filter, onLeft = { filtering = !filtering }, leftOn = filtering || filter != 0,
-                right = FinIcons.Search, onRight = { onOpen(InvestorDest.Statement) },
-            )
-            AnimatedVisibility(filtering) {
-                Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    kindFilters().forEachIndexed { i, s -> SheetChip(s, filter == i) { filter = i } }
+            HomeTransactions(d, hidden, filter, { filter = it }, filtering, { filtering = !filtering }, { receipt = it }, onOpen)
+        }
+    }
+}
+
+/** The Transactions sheet's inside: header with filter and search, the newest lines by day, "View all". */
+@Composable
+private fun ColumnScope.HomeTransactions(
+    d: InvestorDashboard, hidden: Boolean, filter: Int, onFilter: (Int) -> Unit, filtering: Boolean, onFiltering: () -> Unit,
+    onReceipt: (StatementLine) -> Unit, onOpen: (InvestorDest) -> Unit,
+) {
+    SheetHeader(
+        stringResource(R.string.fin_transactions),
+        left = FinIcons.Filter, onLeft = onFiltering, leftOn = filtering || filter != 0,
+        right = FinIcons.Search, onRight = { onOpen(InvestorDest.Statement) },
+    )
+    AnimatedVisibility(filtering) {
+        Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            kindFilters().forEachIndexed { i, s -> SheetChip(s, filter == i) { onFilter(i) } }
+        }
+    }
+    val rows = d.recent.filter { matchesKind(it, filter) }
+    if (rows.isEmpty()) EmptyNote() else DayGroups(rows, { it.date }) { l -> StatementRow(l, hidden) { onReceipt(l) } }
+    Text(
+        stringResource(R.string.fin_view_all), color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp,
+        modifier = Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).pressable { onOpen(InvestorDest.Statement) }.then(if (isDesktop()) Modifier.handCursor() else Modifier).padding(horizontal = 16.dp, vertical = 12.dp),
+    )
+    Spacer(Modifier.height(12.dp))
+}
+
+/**
+ * Home on a desktop (DESKTOP-WEB-PLAN.md §4): both glass cards side by side (no swiping), the
+ * next-profit strip, the actions and the menu in the main column, and the transactions as a white
+ * panel in a right-hand column (below the main column on a narrow desktop window).
+ */
+@Composable
+private fun HomeBodyDesktop(session: Session, d: InvestorDashboard, unread: Int, onOpen: (InvestorDest) -> Unit) {
+    val h = d.home
+    var hidden by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var receipt by remember { mutableStateOf<StatementLine?>(null) }
+    receipt?.let { StatementReceipt(it) { receipt = null } }
+    val wide = isWideDesktop()
+    DesktopBody {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.inv_overview), color = Fin.Text, fontFamily = Urbanist, fontSize = 16.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.inv_welcome), color = Fin.Ink, fontFamily = Urbanist, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium)
+                }
+                Spacer(Modifier.width(8.dp))
+                if (session.sample) { SampleTag(); Spacer(Modifier.width(8.dp)) }
+                BellAndAvatar(h.name.ifBlank { session.user.name }, maxOf(unread, d.unread), { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
+            }
+            Spacer(Modifier.height(22.dp))
+            val main: @Composable ColumnScope.() -> Unit = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    PetalCard(Modifier.weight(1f).height(206.dp)) {
+                        BalanceCard(
+                            icon = FinIcons.Wallet, title = stringResource(R.string.inv_my_investment),
+                            label = stringResource(R.string.capital_at_work), amount = Money.full(h.capitalAtWork, h.currency), hidden = hidden, onEye = { hidden = !hidden },
+                            leftLabel = stringResource(R.string.inv_active_projects), leftValue = stringResource(R.string.inv_active_of, h.activeProjects, maxOf(h.projects, h.activeProjects)),
+                            rightLabel = stringResource(R.string.total_invested), rightValue = if (hidden) "••••" else Money.full(h.totalInvested, h.currency),
+                        )
+                    }
+                    PetalCard(Modifier.weight(1f).height(206.dp)) {
+                        BalanceCard(
+                            icon = FinIcons.TrendUp, title = stringResource(R.string.inv_my_profit),
+                            label = stringResource(R.string.profit_received), amount = Money.full(h.profitReceived, h.currency), hidden = hidden, onEye = { hidden = !hidden },
+                            leftLabel = stringResource(R.string.profit_pending), leftValue = if (hidden) "••••" else Money.full(h.profitPending, h.currency),
+                            rightLabel = stringResource(R.string.inv_next_profit_after), rightValue = prettyDate(h.nextSettlement?.endDate) ?: "—",
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                NextProfitStrip(h, d.safety, hidden, onOpen, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinePill(stringResource(R.string.projects_title), { onOpen(InvestorDest.Projects) }, FinIcons.ArrowUpRight, Modifier.handCursor())
+                    OutlinePill(stringResource(R.string.fin_profit_short), { onOpen(InvestorDest.Payouts) }, FinIcons.ArrowDownLeft, Modifier.handCursor())
+                    Box(Modifier.handCursor()) { OutlineCircle(FinIcons.More, stringResource(R.string.nav_more), { onOpen(InvestorDest.More) }) }
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.handCursor()) { BlackCircle(FinIcons.Plus, stringResource(R.string.request_new), { onOpen(InvestorDest.NewRequest) }) }
+                }
+                Spacer(Modifier.height(16.dp))
+                HomeMenu(onOpen, Modifier.fillMaxWidth(), perRow = 8)
+            }
+            val transactions: @Composable ColumnScope.() -> Unit = {
+                FinCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+                    HomeTransactions(d, hidden, filter, { filter = it }, filtering, { filtering = !filtering }, { receipt = it }, onOpen)
                 }
             }
-            val rows = d.recent.filter { matchesKind(it, filter) }
-            if (rows.isEmpty()) EmptyNote() else DayGroups(rows, { it.date }) { l -> StatementRow(l, hidden) { receipt = l } }
-            Text(
-                stringResource(R.string.fin_view_all), color = Fin.Muted, fontFamily = Urbanist, fontSize = 14.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).pressable { onOpen(InvestorDest.Statement) }.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-            Spacer(Modifier.height(12.dp))
+            if (wide) {
+                InvestorSplit(sideWidth = 420.dp, main = main, side = transactions)
+            } else {
+                main()
+                Spacer(Modifier.height(18.dp))
+                transactions()
+            }
+            Spacer(Modifier.height(32.dp))
         }
     }
 }
@@ -450,16 +560,17 @@ private val homeMenu = listOf(
 )
 
 @Composable
-private fun HomeMenu(onOpen: (InvestorDest) -> Unit) {
-    GlassCard(sidePad.fillMaxWidth(), padding = 14.dp, strong = true) {
+private fun HomeMenu(onOpen: (InvestorDest) -> Unit, modifier: Modifier = sidePad.fillMaxWidth(), perRow: Int = 4) {
+    val hand = if (isDesktop()) Modifier.handCursor() else Modifier
+    GlassCard(modifier, padding = 14.dp, strong = true) {
         Text(stringResource(R.string.inv_menu_title), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
-        homeMenu.chunked(4).forEachIndexed { row, cells ->
+        homeMenu.chunked(perRow).forEachIndexed { row, cells ->
             if (row > 0) Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth()) {
                 cells.forEach { (dest, label, icon) ->
                     Column(
-                        Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).pressable { onOpen(dest) }.padding(vertical = 4.dp),
+                        Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).pressable { onOpen(dest) }.then(hand).padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         IconDisc(icon, 52.dp, fill = Fin.White)
@@ -470,7 +581,7 @@ private fun HomeMenu(onOpen: (InvestorDest) -> Unit) {
                         )
                     }
                 }
-                repeat(4 - cells.size) { Spacer(Modifier.weight(1f)) }
+                repeat(perRow - cells.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -489,9 +600,9 @@ private fun SheetChip(text: String, selected: Boolean, onClick: () -> Unit) {
  * approved and waiting to be sent, when the next one can come, and the three account checks.
  */
 @Composable
-private fun NextProfitStrip(h: InvestorHome, safety: InvestorSafety?, hidden: Boolean, onOpen: (InvestorDest) -> Unit) {
+private fun NextProfitStrip(h: InvestorHome, safety: InvestorSafety?, hidden: Boolean, onOpen: (InvestorDest) -> Unit, modifier: Modifier = sidePad.fillMaxWidth()) {
     val pending = h.profitPending.toBigDecimalOrNull()?.signum() == 1
-    GlassCard(sidePad.fillMaxWidth(), padding = 14.dp, strong = true, onClick = { onOpen(InvestorDest.Payouts) }) {
+    GlassCard(if (isDesktop()) modifier.handCursor() else modifier, padding = 14.dp, strong = true, onClick = { onOpen(InvestorDest.Payouts) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconDisc(FinIcons.Calendar, 40.dp, fill = Fin.White)
             Spacer(Modifier.width(12.dp))
@@ -583,9 +694,9 @@ private fun BalanceCard(
 @Composable
 fun InvestorAnalyticsScreen(session: Session, load: suspend () -> InvestorAnalytics, unread: Int, onSignedOut: () -> Unit, onOpen: (InvestorDest) -> Unit) {
     SkyBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TabColumn {
             TabHeader(stringResource(R.string.inv_analytics), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
-            FinLoadable(load, onSignedOut) { a -> AnalyticsBody(a, onOpen) }
+            FinLoadable(load, onSignedOut) { a -> if (desktopColumns(minCell = 420.dp) > 1) AnalyticsBodyDesktop(a, onOpen) else AnalyticsBody(a, onOpen) }
         }
     }
 }
@@ -597,55 +708,11 @@ private fun AnalyticsBody(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         // ---- profit (the image's "My Income")
         Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.profit_received), color = Fin.Text, fontFamily = Urbanist, fontSize = 19.sp, modifier = Modifier.weight(1f))
-            RangePill(latest) { latest = it }
-        }
-        Spacer(Modifier.height(10.dp))
-        AmountText(Money.full(h.profitReceived, h.currency), 34.sp)
-        Spacer(Modifier.height(6.dp))
-        TrendLine(up = true, figure = Money.full(h.profitPending, h.currency), words = stringResource(R.string.inv_due_to_you))
-        Spacer(Modifier.height(8.dp))
-        // one column per payout, oldest first; payouts not paid yet come last
-        val payouts = a.payouts.sortedWith(compareBy<PayoutRow> { it.paidAt == null }.thenBy { it.paidAt }).let { if (latest) it.takeLast(7) else it }
-        if (payouts.isEmpty()) EmptyNote()
-        else LineBarChart(
-            payouts.map { p -> ChartPoint(month(p.paidAt) ?: stringResource(R.string.inv_due_short), num(p.profitShare), Money.full(p.profitShare, p.currency)) },
-        )
+        ProfitChart(a, latest) { latest = it }
         Box(Modifier.fillMaxWidth().padding(vertical = 22.dp).height(1.dp).background(Fin.Line))
 
         // ---- money put in (the image's "My Expenses")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.inv_money_invested), color = Fin.Text, fontFamily = Urbanist, fontSize = 19.sp, modifier = Modifier.weight(1f))
-            RangePill(latest) { latest = it }
-        }
-        Spacer(Modifier.height(10.dp))
-        AmountText(Money.full(h.totalInvested, h.currency), 34.sp)
-        Spacer(Modifier.height(6.dp))
-        TrendLine(up = false, figure = Money.full(h.paidOut, h.currency), words = stringResource(R.string.inv_paid_out_to_you))
-        Spacer(Modifier.height(8.dp))
-        val lines = a.statement.sortedBy { it.date }.let { if (latest) it.takeLast(12) else it }
-        val ins = lines.filter { kindOf(it) == LineKind.Invested }
-        val profits = lines.filter { kindOf(it) == LineKind.Profit }
-        val outs = lines.filter { kindOf(it) == LineKind.PaidToYou }
-        val main = ins.ifEmpty { lines }
-        if (main.isEmpty()) EmptyNote()
-        else {
-            val months = lines.mapNotNull { month(it.date) }.distinct()
-            val labels = if (months.size <= 7) months else List(7) { months[it * (months.size - 1) / 6] }
-            WaveChart(
-                series = listOf(main.map { num(it.amount) }, profits.map { num(it.amount) }, outs.map { num(it.amount) }),
-                labels = labels,
-                tooltips = main.map { Money.full(it.amount.removePrefix("-"), it.currency) },
-            )
-            // What the three lines are (INV-008); each line has its own scale, the tooltip gives the amount.
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LegendDot(Fin.Ink, stringResource(R.string.fin_tx_invested_short))
-                LegendDot(Fin.Income, stringResource(R.string.fin_profit_short))
-                LegendDot(Fin.Muted, stringResource(R.string.fin_tx_paid_short))
-            }
-        }
+        InvestedChart(a, latest) { latest = it }
         Spacer(Modifier.height(18.dp))
 
         // ---- the figures card (the image's "Food / Healthcare / Electricity")
@@ -655,6 +722,91 @@ private fun AnalyticsBody(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) 
             FigureLine(FinIcons.Money, stringResource(R.string.fin_paid_out), Money.full(h.paidOut, h.currency)) { onOpen(InvestorDest.Payouts) }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Analytics on a desktop: the three figures in one row, then the two charts side by side, each on its glass card. */
+@Composable
+private fun AnalyticsBodyDesktop(a: InvestorAnalytics, onOpen: (InvestorDest) -> Unit) {
+    val h = a.home
+    var latest by rememberSaveable { mutableStateOf(true) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FinCard(Modifier.weight(1f).handCursor(), padding = 10.dp) {
+                FigureLine(FinIcons.Wallet, stringResource(R.string.capital_at_work), Money.full(h.capitalAtWork, h.currency)) { onOpen(InvestorDest.Projects) }
+            }
+            FinCard(Modifier.weight(1f).handCursor(), padding = 10.dp) {
+                FigureLine(FinIcons.Wallet, stringResource(R.string.profit_pending), Money.full(h.profitPending, h.currency)) { onOpen(InvestorDest.Payouts) }
+            }
+            FinCard(Modifier.weight(1f).handCursor(), padding = 10.dp) {
+                FigureLine(FinIcons.Money, stringResource(R.string.fin_paid_out), Money.full(h.paidOut, h.currency)) { onOpen(InvestorDest.Payouts) }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            GlassCard(Modifier.weight(1f), padding = 22.dp, strong = true) { ProfitChart(a, latest) { latest = it } }
+            GlassCard(Modifier.weight(1f), padding = 22.dp, strong = true) { InvestedChart(a, latest) { latest = it } }
+        }
+        Spacer(Modifier.height(32.dp))
+    }
+}
+
+/** Profit received: the big figure, what is still due, one bar per payout. */
+@Composable
+private fun ColumnScope.ProfitChart(a: InvestorAnalytics, latest: Boolean, onLatest: (Boolean) -> Unit) {
+    val h = a.home
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.profit_received), color = Fin.Text, fontFamily = Urbanist, fontSize = 19.sp, modifier = Modifier.weight(1f))
+        RangePill(latest, onLatest)
+    }
+    Spacer(Modifier.height(10.dp))
+    AmountText(Money.full(h.profitReceived, h.currency), 34.sp)
+    Spacer(Modifier.height(6.dp))
+    TrendLine(up = true, figure = Money.full(h.profitPending, h.currency), words = stringResource(R.string.inv_due_to_you))
+    Spacer(Modifier.height(8.dp))
+    // one column per payout, oldest first; payouts not paid yet come last
+    val payouts = a.payouts.sortedWith(compareBy<PayoutRow> { it.paidAt == null }.thenBy { it.paidAt }).let { if (latest) it.takeLast(7) else it }
+    if (payouts.isEmpty()) EmptyNote()
+    else LineBarChart(
+        payouts.map { p -> ChartPoint(month(p.paidAt) ?: stringResource(R.string.inv_due_short), num(p.profitShare), Money.full(p.profitShare, p.currency)) },
+    )
+}
+
+/** Money put in: the big figure, what was paid out, the three lines (put in, profit, paid to you). */
+@Composable
+private fun ColumnScope.InvestedChart(a: InvestorAnalytics, latest: Boolean, onLatest: (Boolean) -> Unit) {
+    val h = a.home
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.inv_money_invested), color = Fin.Text, fontFamily = Urbanist, fontSize = 19.sp, modifier = Modifier.weight(1f))
+        RangePill(latest, onLatest)
+    }
+    Spacer(Modifier.height(10.dp))
+    AmountText(Money.full(h.totalInvested, h.currency), 34.sp)
+    Spacer(Modifier.height(6.dp))
+    TrendLine(up = false, figure = Money.full(h.paidOut, h.currency), words = stringResource(R.string.inv_paid_out_to_you))
+    Spacer(Modifier.height(8.dp))
+    val lines = a.statement.sortedBy { it.date }.let { if (latest) it.takeLast(12) else it }
+    val ins = lines.filter { kindOf(it) == LineKind.Invested }
+    val profits = lines.filter { kindOf(it) == LineKind.Profit }
+    val outs = lines.filter { kindOf(it) == LineKind.PaidToYou }
+    val main = ins.ifEmpty { lines }
+    if (main.isEmpty()) EmptyNote()
+    else {
+        val months = lines.mapNotNull { month(it.date) }.distinct()
+        val labels = if (months.size <= 7) months else List(7) { months[it * (months.size - 1) / 6] }
+        WaveChart(
+            series = listOf(main.map { num(it.amount) }, profits.map { num(it.amount) }, outs.map { num(it.amount) }),
+            labels = labels,
+            tooltips = main.map { Money.full(it.amount.removePrefix("-"), it.currency) },
+        )
+        // What the three lines are (INV-008); each line has its own scale, the tooltip gives the amount.
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LegendDot(Fin.Ink, stringResource(R.string.fin_tx_invested_short))
+            LegendDot(Fin.Income, stringResource(R.string.fin_profit_short))
+            LegendDot(Fin.Muted, stringResource(R.string.fin_tx_paid_short))
+        }
     }
 }
 
@@ -705,7 +857,7 @@ private fun FigureLine(icon: ImageVector, label: String, value: String, onClick:
 @Composable
 fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>, onSignedOut: () -> Unit, onDest: (InvestorDest) -> Unit = {}, onAsk: (MyProject) -> Unit = { onDest(InvestorDest.AskQuestion) }, onOpen: (MyProject) -> Unit) {
     SkyBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TabColumn {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.projects_title), style = MaterialTheme.typography.headlineMedium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (session.sample) SampleTag()
@@ -714,6 +866,11 @@ fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>
             FinLoadable(load, onSignedOut) { projects ->
                 if (projects.isEmpty()) {
                     EmptyNote()
+                    return@FinLoadable
+                }
+                val cols = desktopColumns(minCell = 360.dp)
+                if (cols > 1) {
+                    ProjectsGridDesktop(projects, cols, onDest, onAsk, onOpen)
                     return@FinLoadable
                 }
                 var front by rememberSaveable { mutableIntStateOf(0) }
@@ -734,6 +891,36 @@ fun InvestorProjectsScreen(session: Session, load: suspend () -> List<MyProject>
                 }
             }
         }
+    }
+}
+
+/**
+ * Projects on a desktop: every project's glass card at once in a grid (no stack to tap through),
+ * each with its own "ask" and "open" buttons; profit history and documents above the grid.
+ */
+@Composable
+private fun ProjectsGridDesktop(projects: List<MyProject>, cols: Int, onDest: (InvestorDest) -> Unit, onAsk: (MyProject) -> Unit, onOpen: (MyProject) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinePill(stringResource(R.string.tile_profit_history), { onDest(InvestorDest.Payouts) }, FinIcons.Money, Modifier.handCursor())
+            OutlinePill(stringResource(R.string.tile_documents), { onDest(InvestorDest.Documents) }, FinIcons.Document, Modifier.handCursor())
+        }
+        Spacer(Modifier.height(18.dp))
+        InvestorGrid(projects, cols, gap = 18.dp) { p ->
+            Column {
+                PetalCard(Modifier.fillMaxWidth().height(206.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).pressable { onOpen(p) }.handCursor(), padding = 16.dp) {
+                    ProjectCardFace(p)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinePill(stringResource(R.string.inv_ask_short), { onAsk(p) }, FinIcons.Chat, Modifier.handCursor())
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.handCursor()) { BlackCircle(FinIcons.ArrowUpRight, stringResource(R.string.inv_open_project_named, p.code.ifBlank { p.name }), { onOpen(p) }) }
+                }
+            }
+        }
+        Spacer(Modifier.height(32.dp))
     }
 }
 
@@ -805,88 +992,139 @@ private fun ProjectCardFace(p: MyProject, peek: Boolean = false) {
 fun InvestorProjectDetailScreen(session: Session, currency: String, load: suspend () -> MyProjectDetail, onSignedOut: () -> Unit, onBack: () -> Unit) {
     FinFrame(stringResource(R.string.tile_my_projects), session.sample, onBack) {
         FinLoadable(load, onSignedOut) { d ->
+            if (isWideDesktop()) {
+                // Desktop: the card, the story and the updates on the left; the figures and milestones beside them.
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                    Spacer(Modifier.height(2.dp))
+                    InvestorSplit(
+                        sideWidth = 440.dp,
+                        main = {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                DetailCard(d, currency)
+                                DetailDescription(d)
+                                DetailUpdates(d)
+                            }
+                        },
+                        side = {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                DetailFigures(d, currency)
+                                DetailMilestones(d)
+                            }
+                        },
+                    )
+                    Spacer(Modifier.height(32.dp))
+                }
+                return@FinLoadable
+            }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Spacer(Modifier.height(2.dp))
-                PetalCard(Modifier.fillMaxWidth().height(206.dp)) {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.plan.code.ifBlank { d.plan.name }, color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            projectPill(d.plan.status)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        d.figures?.let { f ->
-                            Text(stringResource(R.string.my_capital), color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp)
-                            AmountText(Money.full(f.myCapital, currency), 30.sp)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(d.plan.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        dates(d.plan.startDate, d.plan.endDate).takeIf { it.isNotBlank() }?.let {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(FinIcons.Calendar, contentDescription = null, tint = Fin.Muted, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(it, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
-                d.figures?.let { f ->
-                    FinCard(Modifier.fillMaxWidth(), padding = 14.dp) {
-                        if (f.estimated) Row(Modifier.padding(start = 6.dp, bottom = 4.dp)) { FinPill(stringResource(R.string.estimated), Tone.Amber) }
-                        FigureLine(FinIcons.Money, stringResource(R.string.my_share), Money.full(f.myShare, currency)) {}
-                        FigureLine(FinIcons.TrendUp, stringResource(R.string.net_profit), Money.full(f.netProfit, currency)) {}
-                        FigureLine(FinIcons.Wallet, stringResource(R.string.revenue), Money.full(f.revenue, currency)) {}
-                        // How the share was worked out, in plain words (INV-005).
-                        val pool = f.investorPool
-                        if (pool != null && (f.netProfit.toBigDecimalOrNull()?.signum() ?: 0) == 1) {
-                            Text(
-                                localDigits(
-                                    stringResource(
-                                        R.string.fin_share_explain,
-                                        Money.full(f.netProfit, currency), pct(f.investorSharePercent), Money.full(pool, currency),
-                                        Money.full(f.myCapital, currency), pct(f.myCapitalPercent), Money.full(f.myShare, currency),
-                                    ),
-                                ),
-                                color = Fin.Text, fontFamily = Urbanist, fontSize = 13.sp, lineHeight = 19.sp,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                            )
-                            if (f.estimated) Text(stringResource(R.string.fin_share_estimate_note), color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
-                        }
-                    }
-                }
-                d.plan.description?.takeIf { it.isNotBlank() }?.let { text ->
-                    GlassCard(Modifier.fillMaxWidth()) { Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp, lineHeight = 21.sp) }
-                }
-                if (d.milestones.isNotEmpty()) {
-                    FinCard(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.milestones_title), style = MaterialTheme.typography.titleLarge, color = Fin.Ink)
-                        Spacer(Modifier.height(6.dp))
-                        d.milestones.forEach { m ->
-                            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier.size(24.dp).clip(CircleShape).background(if (m.done) Fin.Ink else Fin.White).border(1.5.dp, if (m.done) Fin.Ink else Fin.Line, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) { if (m.done) Icon(FinIcons.Check, contentDescription = null, tint = Fin.White, modifier = Modifier.size(15.dp)) }
-                                Spacer(Modifier.width(12.dp))
-                                Text(m.title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                                Text(prettyDate(m.doneOn ?: m.dueOn).orEmpty(), color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-                if (d.updates.isNotEmpty()) {
-                    SectionHeader(stringResource(R.string.updates_title))
-                    d.updates.forEach { u ->
-                        GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                            Text(u.title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            u.publishedAt?.let { Text(dayLabel(it), color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp) }
-                            u.body?.takeIf { it.isNotBlank() }?.let {
-                                Spacer(Modifier.height(6.dp))
-                                Text(it, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp, lineHeight = 21.sp)
-                            }
-                        }
-                    }
-                }
+                DetailCard(d, currency)
+                DetailFigures(d, currency)
+                DetailDescription(d)
+                DetailMilestones(d)
+                DetailUpdates(d)
                 Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailCard(d: MyProjectDetail, currency: String) {
+    PetalCard(Modifier.fillMaxWidth().height(206.dp)) {
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(d.plan.code.ifBlank { d.plan.name }, color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                projectPill(d.plan.status)
+            }
+            Spacer(Modifier.weight(1f))
+            d.figures?.let { f ->
+                Text(stringResource(R.string.my_capital), color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp)
+                AmountText(Money.full(f.myCapital, currency), 30.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            Text(d.plan.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            dates(d.plan.startDate, d.plan.endDate).takeIf { it.isNotBlank() }?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(FinIcons.Calendar, contentDescription = null, tint = Fin.Muted, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(it, color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailFigures(d: MyProjectDetail, currency: String) {
+    d.figures?.let { f ->
+        FinCard(Modifier.fillMaxWidth(), padding = 14.dp) {
+            if (f.estimated) Row(Modifier.padding(start = 6.dp, bottom = 4.dp)) { FinPill(stringResource(R.string.estimated), Tone.Amber) }
+            FigureLine(FinIcons.Money, stringResource(R.string.my_share), Money.full(f.myShare, currency)) {}
+            FigureLine(FinIcons.TrendUp, stringResource(R.string.net_profit), Money.full(f.netProfit, currency)) {}
+            FigureLine(FinIcons.Wallet, stringResource(R.string.revenue), Money.full(f.revenue, currency)) {}
+            // How the share was worked out, in plain words (INV-005).
+            val pool = f.investorPool
+            if (pool != null && (f.netProfit.toBigDecimalOrNull()?.signum() ?: 0) == 1) {
+                Text(
+                    localDigits(
+                        stringResource(
+                            R.string.fin_share_explain,
+                            Money.full(f.netProfit, currency), pct(f.investorSharePercent), Money.full(pool, currency),
+                            Money.full(f.myCapital, currency), pct(f.myCapitalPercent), Money.full(f.myShare, currency),
+                        ),
+                    ),
+                    color = Fin.Text, fontFamily = Urbanist, fontSize = 13.sp, lineHeight = 19.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                )
+                if (f.estimated) Text(stringResource(R.string.fin_share_estimate_note), color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailDescription(d: MyProjectDetail) {
+    d.plan.description?.takeIf { it.isNotBlank() }?.let { text ->
+        GlassCard(Modifier.fillMaxWidth()) { Text(text, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp, lineHeight = 21.sp) }
+    }
+}
+
+@Composable
+private fun DetailMilestones(d: MyProjectDetail) {
+    if (d.milestones.isNotEmpty()) {
+        FinCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.milestones_title), style = MaterialTheme.typography.titleLarge, color = Fin.Ink)
+            Spacer(Modifier.height(6.dp))
+            d.milestones.forEach { m ->
+                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(if (m.done) Fin.Ink else Fin.White).border(1.5.dp, if (m.done) Fin.Ink else Fin.Line, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { if (m.done) Icon(FinIcons.Check, contentDescription = null, tint = Fin.White, modifier = Modifier.size(15.dp)) }
+                    Spacer(Modifier.width(12.dp))
+                    Text(m.title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(prettyDate(m.doneOn ?: m.dueOn).orEmpty(), color = Fin.Muted, fontFamily = Urbanist, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+/** The project's news, newest first. */
+@Composable
+private fun DetailUpdates(d: MyProjectDetail) {
+    if (d.updates.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SectionHeader(stringResource(R.string.updates_title))
+        d.updates.forEach { u ->
+            GlassCard(Modifier.fillMaxWidth(), strong = true) {
+                Text(u.title, color = Fin.Ink, fontFamily = Urbanist, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                u.publishedAt?.let { Text(dayLabel(it), color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp) }
+                u.body?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp, lineHeight = 21.sp)
+                }
             }
         }
     }
@@ -900,12 +1138,13 @@ fun InvestorPayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>,
     var open by remember { mutableStateOf<PayoutRow?>(null) }
     open?.let { PayoutReceipt(it) { open = null } }
     FinFrame(stringResource(R.string.tile_profit_history), session.sample, onBack) {
-        ChipRow(listOf(stringResource(R.string.fin_all), stringResource(R.string.payout_paid), stringResource(R.string.payout_pending)), filter) { filter = it }
+        if (isDesktop()) InvestorCentered(InvestorReadWidth) { ChipRow(listOf(stringResource(R.string.fin_all), stringResource(R.string.payout_paid), stringResource(R.string.payout_pending)), filter) { filter = it } }
+        else ChipRow(listOf(stringResource(R.string.fin_all), stringResource(R.string.payout_paid), stringResource(R.string.payout_pending)), filter) { filter = it }
         Spacer(Modifier.height(10.dp))
         FinLoadable(load, onSignedOut) { all ->
             val rows = all.filter { filter == 0 || (filter == 1) == (it.paymentStatus == "paid") }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                WhiteSheet(Modifier.heightIn(min = 560.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = readAlign()) {
+                WhiteSheet(readWidth().heightIn(min = 560.dp)) {
                     Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) EmptyNote()
                     DayGroups(rows, { it.paidAt }) { p ->
@@ -970,6 +1209,36 @@ fun InvestorStatementScreen(
     receipt?.let { StatementReceipt(it) { receipt = null } }
     val scope = rememberCoroutineScope()
     val pdfText = statementPdfText()
+    if (isDesktop()) {
+        SkyBackground {
+            DesktopBody(modifier = Modifier.safeDrawingPadding()) {
+                TabHeader(stringResource(R.string.inv_activity), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) }, onBack = onBack)
+                FinLoadable(load, onSignedOut) { all ->
+                    val q = query.trim()
+                    val titles = all.associateWith { lineTitle(it) }
+                    val projects = all.mapNotNull { l -> l.project?.let { (l.projectKey ?: it) to it } }.distinct()
+                    val rows = statementFilter(all, titles, filter, period, project, q)
+                    val shown = listOf(
+                        projects.firstOrNull { it.first == project }?.second ?: stringResource(R.string.fin_all_projects),
+                        stringResource(listOf(R.string.fin_period_all, R.string.fin_period_3m, R.string.fin_period_this_year, R.string.fin_period_last_year)[period]),
+                    ).joinToString(" · ")
+                    val pdf = {
+                        scope.launch {
+                            val summary = runCatching { loadSummary() }.getOrNull()
+                            shareStatement(pdfText, rows.map { l -> listOf(prettyDate(l.date).orEmpty(), titles[l].orEmpty(), l.project ?: l.company, lineAmount(l)) }, summary, shown)
+                        }
+                        Unit
+                    }
+                    StatementDesktop(
+                        rows = rows, projects = projects, query = query, onQuery = { query = it }, filter = filter, onFilter = { filter = it },
+                        period = period, onPeriod = { period = it }, project = project, onProject = { project = it },
+                        onPdf = pdf, onReceipt = { receipt = it },
+                    )
+                }
+            }
+        }
+        return
+    }
     SkyBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             TabHeader(stringResource(R.string.inv_activity), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) }, onBack = onBack)
@@ -991,22 +1260,8 @@ fun InvestorStatementScreen(
             FinLoadable(load, onSignedOut) { all ->
                 val q = query.trim()
                 val titles = all.associateWith { lineTitle(it) }
-                val since = when (period) {
-                    1 -> LocalDate.now().minusMonths(3)
-                    2 -> LocalDate.now().withDayOfYear(1)
-                    3 -> LocalDate.now().minusYears(1).withDayOfYear(1)
-                    else -> null
-                }
-                val until = if (period == 3) LocalDate.now().withDayOfYear(1).minusDays(1) else null
                 val projects = all.mapNotNull { l -> l.project?.let { (l.projectKey ?: it) to it } }.distinct()
-                val rows = all.filter { l ->
-                    val day = parseDay(l.date)
-                    matchesKind(l, filter) &&
-                        (since == null || (day != null && !day.isBefore(since))) &&
-                        (until == null || (day != null && !day.isAfter(until))) &&
-                        (project == null || (l.projectKey ?: l.project) == project) &&
-                        (q.isEmpty() || titles[l].orEmpty().contains(q, true) || l.project.orEmpty().contains(q, true) || l.company.contains(q, true))
-                }
+                val rows = statementFilter(all, titles, filter, period, project, q)
                 // Date range and project (INV-006); the PDF holds exactly the rows on screen.
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PeriodPill(period) { period = it }
@@ -1035,6 +1290,88 @@ fun InvestorStatementScreen(
                 }
             }
         }
+    }
+}
+
+/** The statement lines that match the kind chip, the period, the project and the search words. */
+private fun statementFilter(all: List<StatementLine>, titles: Map<StatementLine, String>, filter: Int, period: Int, project: String?, q: String): List<StatementLine> {
+    val since = when (period) {
+        1 -> LocalDate.now().minusMonths(3)
+        2 -> LocalDate.now().withDayOfYear(1)
+        3 -> LocalDate.now().minusYears(1).withDayOfYear(1)
+        else -> null
+    }
+    val until = if (period == 3) LocalDate.now().withDayOfYear(1).minusDays(1) else null
+    return all.filter { l ->
+        val day = parseDay(l.date)
+        matchesKind(l, filter) &&
+            (since == null || (day != null && !day.isBefore(since))) &&
+            (until == null || (day != null && !day.isAfter(until))) &&
+            (project == null || (l.projectKey ?: l.project) == project) &&
+            (q.isEmpty() || titles[l].orEmpty().contains(q, true) || l.project.orEmpty().contains(q, true) || l.company.contains(q, true))
+    }
+}
+
+/**
+ * Activity on a desktop: the transactions as a white panel, and the search, kind, period,
+ * project and PDF in a glass column beside it (on a narrow desktop window, above it).
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun StatementDesktop(
+    rows: List<StatementLine>, projects: List<Pair<String, String>>,
+    query: String, onQuery: (String) -> Unit, filter: Int, onFilter: (Int) -> Unit,
+    period: Int, onPeriod: (Int) -> Unit, project: String?, onProject: (String?) -> Unit,
+    onPdf: () -> Unit, onReceipt: (StatementLine) -> Unit,
+) {
+    val filters: @Composable ColumnScope.() -> Unit = {
+        GlassCard(Modifier.fillMaxWidth(), padding = 16.dp, strong = true) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQuery,
+                placeholder = { Text(stringResource(R.string.fin_search_statement), fontFamily = Urbanist, color = Fin.Muted) },
+                leadingIcon = { Icon(FinIcons.Search, contentDescription = null, tint = Fin.Ink) },
+                trailingIcon = if (query.isNotEmpty()) ({ Icon(FinIcons.Close, contentDescription = null, tint = Fin.Muted, modifier = Modifier.clip(CircleShape).pressable { onQuery("") }.handCursor().padding(6.dp)) }) else null,
+                singleLine = true,
+                shape = CircleShape,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Fin.GlassRim, unfocusedBorderColor = Fin.GlassRim,
+                    focusedContainerColor = Fin.White, unfocusedContainerColor = Fin.Glass, cursorColor = Fin.Ink,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(14.dp))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                kindFilters().forEachIndexed { i, o -> Box(Modifier.handCursor()) { FilterChip(o, i == filter) { onFilter(i) } } }
+            }
+            Spacer(Modifier.height(14.dp))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.handCursor()) { PeriodPill(period, onPeriod) }
+                Box(Modifier.handCursor()) { ProjectPill(projects, project, onProject) }
+            }
+            Spacer(Modifier.height(16.dp))
+            // The PDF holds exactly the rows on screen (INV-006).
+            Box(Modifier.handCursor()) { SmallWhitePill(stringResource(R.string.fin_pdf_button), onPdf) }
+        }
+    }
+    val list: @Composable ColumnScope.() -> Unit = {
+        FinCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+            SheetHeader(stringResource(R.string.fin_transactions), null, {}, null, {})
+            if (rows.isEmpty()) EmptyNote(if (query.isNotBlank()) stringResource(R.string.fin_no_match) else stringResource(R.string.empty_list))
+            DayGroups(rows, { it.date }) { l -> StatementRow(l) { onReceipt(l) } }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(8.dp))
+        if (isWideDesktop()) {
+            InvestorSplit(sideWidth = 360.dp, main = list, side = filters)
+        } else {
+            filters()
+            Spacer(Modifier.height(16.dp))
+            list()
+        }
+        Spacer(Modifier.height(32.dp))
     }
 }
 
@@ -1077,7 +1414,7 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
         FinLoadable(load, onSignedOut) { all ->
             val q = query.trim()
             val rows = all.filter { q.isEmpty() || it.label.contains(q, true) || it.about.contains(q, true) || it.company.contains(q, true) }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = readAlign()) {
                 // Search (INV-006): by paper or project.
                 OutlinedTextField(
                     value = query,
@@ -1090,10 +1427,10 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
                         focusedBorderColor = Fin.GlassRim, unfocusedBorderColor = Fin.GlassRim,
                         focusedContainerColor = Fin.GlassStrong, unfocusedContainerColor = Fin.Glass, cursorColor = Fin.Ink,
                     ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                    modifier = readWidth().fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                 )
                 Spacer(Modifier.height(6.dp))
-                WhiteSheet(Modifier.heightIn(min = 600.dp)) {
+                WhiteSheet(readWidth().heightIn(min = 600.dp)) {
                     Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) EmptyNote(if (q.isNotEmpty()) stringResource(R.string.fin_no_match) else stringResource(R.string.empty_list))
                     DayGroups(rows, { it.createdAt }) { doc ->
@@ -1143,9 +1480,9 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
 fun InvestorNotificationsScreen(session: Session, load: suspend () -> List<NotificationRow>, onSignedOut: () -> Unit, onBack: (() -> Unit)? = null) {
     FinFrame(stringResource(R.string.notifications_title), session.sample, onBack) {
         FinLoadable(load, onSignedOut) { rows ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = readAlign()) {
                 Spacer(Modifier.height(10.dp))
-                WhiteSheet(Modifier.heightIn(min = 600.dp)) {
+                WhiteSheet(readWidth().heightIn(min = 600.dp)) {
                     Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) EmptyNote()
                     DayGroups(rows, { it.createdAt }) { n ->
