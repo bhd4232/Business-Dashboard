@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.zamzamint.ims.ui.desktop.isDesktop
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -86,6 +89,44 @@ fun FeedPostScreen(
 
     PageFrame(stringResource(R.string.feed_post_title), session, onBack) {
         Loadable(load, onSignedOut, reloadKey = reload) { post ->
+            if (isDesktop()) {
+                // Desktop (DESKTOP-WEB-PLAN.md): the post and its comments in a centred ~680 dp column, like a
+                // social feed, with the seen / likes / comments card in a side column.
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Row(Modifier.widthIn(max = 1024.dp).fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.Top) {
+                        LazyColumn(Modifier.weight(1f).widthIn(max = 680.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item { Spacer(Modifier.height(4.dp)) }
+                            item { PostBody(post, loadImage) { preview = it } }
+                            item { Section(stringResource(R.string.feed_comments_title)) }
+                            if (post.comments.isEmpty()) {
+                                item {
+                                    EmptyBento(
+                                        stringResource(if (post.commentsEnabled) R.string.feed_no_comments else R.string.feed_comments_closed),
+                                        art = null, icon = CeoIcons.Comment, compact = true,
+                                    )
+                                }
+                            }
+                            items(post.comments, key = { it.id }) { c ->
+                                CommentCard(c, canHide = post.canHide, busy = actions.busy) { hiding = post to c }
+                            }
+                            item { Spacer(Modifier.height(pageBottom())) }
+                        }
+                        Spacer(Modifier.width(20.dp))
+                        Column(Modifier.width(320.dp).padding(top = 4.dp)) {
+                            BentoSummary(
+                                value = Money.digits(post.seen.toString()),
+                                label = stringResource(R.string.feed_seen_by),
+                                icon = CeoIcons.DynamicFeed,
+                                stats = listOf(
+                                    BentoStat(Money.digits(post.likes.toString()), stringResource(R.string.feed_likes), CeoIcons.Favorite, Pastel.Rose),
+                                    BentoStat(Money.digits(post.commentsCount.toString()), stringResource(R.string.feed_comments_title), CeoIcons.Comment, Pastel.Sky),
+                                ),
+                            )
+                        }
+                    }
+                }
+                return@Loadable
+            }
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

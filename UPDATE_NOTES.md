@@ -148,6 +148,63 @@ Verification: screens checked in a browser at 1366 and 360 pixels in English and
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main` (waits for the owner's approval).
 
+## 2026-12-27 — ZamZam One desktop layout (one address, desktop on wide screens)
+
+Owner: the same `/zamzam-one/` address must show a proper desktop layout on a desktop browser and the phone app on a phone. Plan: `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
+
+- Shell (lead): `ui/desktop/Desktop.kt` (new: window classes, side menu, `DesktopBody`, `desktopColumns`), `ImsApp.kt` (side menu on desktop, bottom bars hidden there), `PageFrame` / `StaffLookFrame` / `FinFrame` centred on desktop, `CardList` as a grid on desktop.
+- Verification so far: `./gradlew :shared:webAppDevelopment` passes; sample CEO / Staff / Investor / Manager checked at 1440 × 900 in a browser.
+
+<!-- desktop-notes:ceo -->
+### 2026-12-27 — ZamZam One desktop: CEO area (branch `feature/zamzam-one-desktop-ceo`)
+- Reason: owner wants a real desktop layout on wide browser windows (`docs/mobile-app/DESKTOP-WEB-PLAN.md`).
+- Files: `ui/desktop/CeoDesktop.kt` (new: `deskCentre`, `DeskSplit`, `DeskGrid`, `DeskFields`, `DeskKpiCard`, `DeskDialogFrame`), `ui/home/HomeScreens.kt` (CEO home + Investment Center desktop bodies; the tile block moved into `CeoTiles` unchanged), `GroupScreens.kt`, `InvestmentManageScreens.kt`, `InvestmentFormScreens.kt`, `PlaceMoneyForm.kt`, `SettleScreens.kt`, `SettleConfirmScreen.kt`, `BusinessHealth.kt`, `ReviewScreens.kt`, `ProjectUpdateScreens.kt`. Long pages keep their phone order: each part became a local composable that the phone draws in the old order and the desktop puts in a main or side column.
+- Verification: `:shared:webAppDevelopment` builds; screenshots at 1440×900 and 900×1000; at 390×844 the CEO home, Investment Center, Groups, a group, Investors, an investor, a project, Profit distribution, Add by the office, Business health, the profit report and Share profit are pixel-identical to the base branch. Two-column pages fall back to one column below ~1000 dp of page width (`deskSplitFits()`); checked at 1180×820 and 1280×800, and in বাংলা. `:shared:testAndroidHostTest` and `:app:assembleDebug` pass.
+- Status: committed and pushed to `feature/zamzam-one-desktop-ceo`.
+
+<!-- desktop-notes:warehouse -->
+### 2026-12-27 — Desktop layout, warehouse area (branch `feature/zamzam-one-desktop-warehouse`)
+- Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`), warehouse area of the work split.
+- Files: `ui/pages/WarehouseScreens.kt`, `InventoryScreens.kt`, `ProductsScreens.kt`, `WebsiteProductScreen.kt`, new `ui/desktop/WarehouseDesktop.kt` (`whGridItems`, `WhGrid`, `WhSplit`, `WhNarrow`).
+- Every change sits behind `isDesktop()` / `desktopColumns() > 1`; with one column the helpers emit exactly what the phone had.
+- Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` pass. Desktop screenshots (1440×900, English and বাংলা; 900×1000 tablet) of Warehouse Center, Purchasing, Imports, import journey (all three tabs), LC files, LC file, Landed cost, Shipments, Stock, Products, product detail, new product, new purchase. Phone (390×844) screenshots of Warehouse Center, Stock, Purchasing, Imports, import journey, LC files, Shipments, Suppliers and New purchase are pixel-identical to the base branch `feature/zamzam-one-desktop`.
+- Not seen on screen: the website product page (`WebProductScreen`) is not reachable with sample data (its button is hidden in the sample); its desktop form (920 dp wide, English/বাংলা fields side by side) is checked by the build only.
+- Commit status: committed and pushed to `feature/zamzam-one-desktop-warehouse`.
+
+<!-- desktop-notes:staff -->
+### 2026-12-27 — ZamZam One desktop: Staff side + office modules (branch `feature/zamzam-one-desktop-staff`)
+- Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`): a real desktop layout on wide browser windows; the phone app stays exactly as it is.
+- Files: `ui/desktop/StaffDesktop.kt` (new: `gridItems`, `GridRow`, `SimpleGrid`, `MainAndSide`, `DesktopFormWidth`), `ui/home/StaffHomeScreen.kt`, `ui/staff/StaffPages.kt`, `ui/staff/StaffModules.kt`, `ui/staff/StaffAccount.kt`, `ui/pages/OrdersScreens.kt`.
+- Every desktop change sits behind `isDesktop()`; the phone branches keep the same pieces in the same order.
+- `EmailInboxScreen` and `StaffEmailSmsScreen` have a new optional `threadPane` parameter (reading pane on a wide window, lead wires it in `ImsApp.kt`).
+- Also changed: `ui/pages/EmailInboxScreens.kt`, `ui/pages/OperationsScreens.kt` (new helper `adaptiveItems` in `StaffDesktop.kt`).
+- `StaffOrdersScreen` has a new optional `orderPane` parameter: when `ImsApp.kt` passes it (lead), a wide window shows the order next to the list instead of opening a new page.
+- Verification: `./gradlew :shared:webAppDevelopment` passes; screenshots at 1440×900 (Staff Home, Orders, Sales report, Approvals, Notifications, More, Courier, Resellers, Email & SMS, Executive e-mail inbox, Feed) and 390×844 (Staff Home, Orders, Courier, Email & SMS — unchanged).
+- Final checks: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` all pass; screenshots also at 900×1000 (Staff Home, narrow rail) and of Order detail, Customers, New order and Profile at 1440×900.
+- For the lead: no new strings were needed. To turn on the reading panes, pass `orderPane` to `StaffOrdersScreen` and `threadPane` to `EmailInboxScreen` / `StaffEmailSmsScreen` in `ImsApp.kt` (the pane can be the existing detail screen with `onBack = onClose`).
+- Status: committed and pushed to `feature/zamzam-one-desktop-staff`.
+
+<!-- desktop-notes:manager -->
+- Manager (branch `feature/zamzam-one-desktop-manager`): `ui/desktop/ManagerDesktop.kt` (new: `ManagerFrame` centres the Staff page frame on a desktop, `mgrGridItems` / `MgrGrid`, `MgrPair`, `MgrSplit`, `MgrBentoRow`, `MgrSearchBar`, `MgrButtonRow`, `LedgerHead` / `LedgerLine`); `ui/manager/*` use them behind `isDesktop()`. Pages done: Home, Menu, Sales, New challan, Challan, Dues, Stock, Cash and bank accounts, Cash book (day and month), Balance sheet, Imports, Import, Goods in, LC files, LC file, LC form, Landed cost, Serial numbers, Reports, Report, Bring in old data, Business profile (every Manager page). Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` passes; sample Manager checked page by page at 1440 × 900, Home / Challan at 900 × 1000 (columns stack), and Home, Sales, Stock, Dues, Menu, New challan, Challan, Cash book at 390 × 844 (phone unchanged).
+
+<!-- desktop-notes:investor -->
+- Investor area (desktop): `ui/investor/InvestorScreens.kt` (Home, Analytics, Projects, Project detail, Activity, Profit history, Documents, Notifications, More, Profile), `ui/pages/InvestorFeedScreens.kt`, `InvestorKycScreens.kt` (KYC, Agreements), `InvestorRequestScreens.kt` (My businesses, Requests, New request), `InvestorAccountScreens.kt` (Support, New question, My details, Add payment account); new `ui/desktop/InvestorDesktop.kt` (`InvestorCentered`, `InvestorGrid`, `InvestorGridRow`, `InvestorSplit`, `InvestorLazyColumn`, `Modifier.investorMaxWidth`). Every desktop layout sits behind `isDesktop()` / `desktopColumns()`; the phone branches are unchanged (shared pieces were only moved into their own functions). Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` passes; every investor page checked with the sample investor at 1440 × 900 (English and Bangla) and 900 × 1000; at 390 × 844, 17 investor screens are pixel-identical to the base branch build.
+
+<!-- desktop-notes:website -->
+- Website area (branch `feature/zamzam-one-desktop-website`): `WebsiteScreens.kt`, `WebsiteWorkScreens.kt`, `FeedPostScreen.kt`, `FeedComposer.kt`, `AccountScreens.kt`, new `ui/desktop/WebsiteDesktop.kt` (`DesktopNarrow`, `DesktopSplit`, `DesktopGrid`). Every change is behind `isDesktop()`; the phone path draws the same pieces in the same order.
+- Verification: `:shared:webAppDevelopment` passes; sample CEO Website page, more tools, leads, blog list checked at 1440 × 900 (lead, editor, stock and settings checked with local-only sample data, not committed).
+- Also checked: More, Profile, Feed post and composer at 1440 × 900; Website page at 900 × 1000; Website, leads, lead, More at 390 × 844 (same as before). `:shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` pass.
+
+<!-- desktop-notes:lead -->
+- Lead: desktop sign-in (`ui/auth/AuthLook.kt` `AuthDesktopFrame`, used by `AuthFrame`), side-menu module links (`ImsApp.kt` `desktopModules`, same permission checks as `StaffHomeScreen`). Checked at 1440 × 900 (sign-in, Staff home with modules) and 390 × 844 (sign-in unchanged).
+- Lead: desktop page header (`PageFrame`: title on the left with the sample tag beside it), Approvals as two columns (waiting lines | More work), Notifications at a reading width (`Modifier.desktopReading`).
+- Lead: Enter key logs in on the desktop sign-in page (`AuthFrame(onEnter)`); hand cursor over everything pressable on the web (`Modifier.pressable`, web only). Checked: Enter on an empty form shows "Please fill in every field".
+- Lead: wired the Staff side panes on a wide desktop: an order opens beside the Orders list, an e-mail beside the Email & SMS list and the executive inbox. `MainAndSide` keeps one column inside a pane (`LocalContentWidth` under 900 dp).
+- Lead: new string `mgr_lc_no_label` ("LC no." / "এলসি নম্বর") for the Manager LC number field labels; `mgr_lc_number` stays for the "LC <number>" lines.
+- Lead, final check after merging all six areas (2026-12-27): `:shared:webAppDevelopment`, `:app:assembleDebug` and `:shared:testAndroidHostTest` pass; screenshots at 1440×900 (CEO, Staff, Investor, Manager, Warehouse), 900×1000 (narrow rail) and 390×844 (phone bars and layout as before).
+
+Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
+
 ## 2026-12-26 — The invoice keeps its own barcode
 
 Owner: the invoice stays as it was; only the sticker barcodes were to change.
@@ -776,7 +833,6 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 **Server check before the deploy:** the owner set `memory_limit=512M` in the running container (lost at the next deploy) and the manual database backup reached R2 without any `-d` option. Full `php artisan test`: 6229 passed, 2 skipped.
 
 **Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
-
 
 
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
@@ -6941,7 +6997,6 @@ Owner request: a signed-in reseller who opens the portal link should go to the d
 - Known limit: the cookie is per browser. A reseller on a new phone, or after clearing browser data, is "new" and sees the landing page once.
 - Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
 - Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
-
 
 
 ## 2026-11-09 - Video guide in the reseller portal
@@ -21397,8 +21452,6 @@ Owner request: a signed-in reseller who opens the portal link should go to the d
 - Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
 
 
-
-
 ## 2026-11-09 - Video guide in the reseller portal
 
 Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
@@ -25878,7 +25931,6 @@ Tests: new `ResellerSettingsPageTest` (5: Super Admin saves everything; portal d
 Needs Bangla review: the new keys on the page ("টাকার নিয়ম", "রিসেলার মডিউল চালু", "নিজস্ব কুরিয়ারের অগ্রিম পেমেন্ট", …).
 
 Commit status: committed and pushed to the branch and main on owner approval ("কমিট এবং পুশ কর এবং মেইন এ পুশ কর", 2026-10-07), merged with `origin/main` v2.57.0 and v2.57.1 (separate Blade / Next.js storefront settings): the reseller settings keep using the Blade storefront row (`Company::storefrontSetting()`), as v2.57.0 intends; conflicts in CHANGELOG/UPDATE_NOTES, lang files and `PhaseFourAdminPagesTest` resolved by keeping both sides; `NextjsSiteSettingsTest` now expects no `reseller` section on the Blade site either. Full suite after the merges: **1890 passed, 1 skipped, 0 failed**.
-
 
 
 ## 2026-10-07 - Sign-up needs an SMS code (account takeover by phone number)

@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -100,7 +101,6 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.StaffSearch
@@ -158,7 +158,8 @@ fun ManagerImportsScreen(session: Session, repo: Repository, onBack: () -> Unit,
     )
     val head = list.head
     val cur = head?.currency ?: "BDT"
-    StaffPageFrame(session, stringResource(R.string.mgr_imports_a), stringResource(R.string.mgr_imports_b), onBack) {
+    val cols = desktopColumns(minCell = 380.dp, max = 3)
+    ManagerFrame(session, stringResource(R.string.mgr_imports_a), stringResource(R.string.mgr_imports_b), onBack) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -178,13 +179,14 @@ fun ManagerImportsScreen(session: Session, repo: Repository, onBack: () -> Unit,
                                 ),
                             )
                         }
-                        StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_imports))
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            IMPORT_FILTERS.forEach { f -> StaffChip(importFilterLabel(f), f == filter) { filter = f } }
+                        MgrSearchBar(search = { StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_imports)) }) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                IMPORT_FILTERS.forEach { f -> StaffChip(importFilterLabel(f), f == filter) { filter = f } }
+                            }
                         }
                     }
                 }
-                items(list.rows, key = { it.id }) { row -> ImportCard(row, cur) { onOpen(row.companyId, row.id) } }
+                mgrGridItems(list.rows, cols, key = { it.id }) { row -> ImportCard(row, cur) { onOpen(row.companyId, row.id) } }
                 if (!list.loading && list.error == null && head != null && list.rows.isEmpty()) {
                     item {
                         StaffRow(Icons.Outlined.LocalShipping, Tint.Plain, stringResource(R.string.mgr_no_import_yet), onClick = onNew, titleMaxLines = 2) {
@@ -253,7 +255,7 @@ internal fun StepBar(step: Int, total: Int, percent: Int) {
 /** New purchase: the web Goods in form (supplier, date, LC no., "already in the shop", note, items). */
 @Composable
 fun ManagerGoodsInScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit, onSaved: (companyId: Long, id: Long) -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_new_purchase_a), stringResource(R.string.mgr_new_purchase_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_new_purchase_a), stringResource(R.string.mgr_new_purchase_b), onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeGoodsInForm(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { form ->
             GoodsInForm(session, repo, form, onSignedOut, onSaved)
         }
@@ -288,12 +290,11 @@ private fun GoodsInForm(session: Session, repo: Repository, form: TradeGoodsInFo
     val canSave = supplier != null && date.isNotBlank() && lines.isNotEmpty() &&
         lines.all { it.product != null && (it.quantity.trim().toIntOrNull() ?: 0) >= 1 && (it.cost.trim().toBigDecimalOrNull()?.signum() ?: -1) >= 0 }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val part0: @Composable () -> Unit = {
         ManagerCompanyTabs(form.companies, form.companyId) { ManagerCompany.selected = it }
 
+    }
+    val part1: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.mgr_purchase))
             Spacer(Modifier.height(8.dp))
@@ -301,7 +302,7 @@ private fun GoodsInForm(session: Session, repo: Repository, form: TradeGoodsInFo
                 MgrPickField(stringResource(R.string.mgr_supplier), supplier?.name, stringResource(R.string.mgr_pick_supplier), onClear = null) { pickSupplier = true }
                 StaffActionPill("+ " + stringResource(R.string.mgr_add_supplier), Tint.Plain) { addingSupplier = true }
                 MgrDateField(date, { if (it.isNotBlank()) date = it }, stringResource(R.string.mgr_date), required = true)
-                MgrField(lcNumber, { lcNumber = it }, stringResource(R.string.mgr_lc_number))
+                MgrField(lcNumber, { lcNumber = it }, stringResource(R.string.mgr_lc_no_label))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { MgrLabel(stringResource(R.string.mgr_already_in_shop), stringResource(R.string.mgr_tip_already_in_shop)) }
                     Switch(
@@ -313,6 +314,8 @@ private fun GoodsInForm(session: Session, repo: Repository, form: TradeGoodsInFo
             }
         }
 
+    }
+    val part2: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.mgr_items))
             Spacer(Modifier.height(8.dp))
@@ -342,8 +345,14 @@ private fun GoodsInForm(session: Session, repo: Repository, form: TradeGoodsInFo
             }
         }
 
+    }
+    val part3: @Composable () -> Unit = {
         Text(stringResource(R.string.mgr_total_is, Money.full(total.toPlainString(), form.currency)), style = staffText(16.sp, FontWeight.Bold))
+    }
+    val part4: @Composable () -> Unit = {
         action.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
+    }
+    val part5: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StaffActionPill(stringResource(R.string.mgr_save_purchase), strong = true, enabled = canSave && !action.busy) {
                 val body = TradeGoodsInBody(
@@ -364,6 +373,37 @@ private fun GoodsInForm(session: Session, repo: Repository, form: TradeGoodsInFo
                 CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
             }
         }
+
+    }
+    if (isDesktop()) {
+        // Desktop: a main column and a side column of the same cards.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 420.dp,
+                main = {
+                    part0()
+                    part2()
+                },
+                aside = {
+                    part1()
+                    part3()
+                    part4()
+                    part5()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        part0()
+        part1()
+        part2()
+        part3()
+        part4()
+        part5()
+    }
     }
 
     if (pickSupplier) {
@@ -410,7 +450,7 @@ fun ManagerImportScreen(
     onNewLc: (purchaseId: Long) -> Unit,
 ) {
     var shown by remember { mutableStateOf<TradeImport?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_import_a), shown?.detail?.purchaseNumber ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_import_a), shown?.detail?.purchaseNumber ?: "", onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeImport(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             ImportBody(session, repo, shown ?: loaded, onSignedOut, onChanged = { shown = it }, onOpenLc = onOpenLc, onNewLc = onNewLc)
@@ -459,10 +499,7 @@ private fun ImportBody(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val part0: @Composable () -> Unit = {
         // The page's one lime card: how far the goods have come.
         LimeHeroCard(
             icon = if (d.transportMode == "air") Icons.Outlined.Flight else Icons.Outlined.DirectionsBoat,
@@ -474,16 +511,24 @@ private fun ImportBody(
                 HeroTile(stringResource(R.string.mgr_total_price), Money.full(d.totalAmount, cur), Icons.Outlined.Payments),
             ),
         )
+    }
+    val part1: @Composable () -> Unit = {
         if (d.late) Banner(stringResource(R.string.mgr_days_late, d.daysLate), Tint.Rose)
+    }
+    val part2: @Composable () -> Unit = {
         if (d.portOverdue) Banner(stringResource(R.string.mgr_days_at_port, d.daysAtPort), Tint.Amber)
+    }
+    val part3: @Composable () -> Unit = {
         // At factory pickup the bank's LC or TT copy comes first (owner 2026-12-13).
         if (d.needsBankCopy) {
             Banner(stringResource(R.string.wh_needs_bank_copy), Tint.Amber)
             if (d.canUpdate) StaffActionPill(stringResource(R.string.wh_upload_now), strong = true) { uploadKind = copyKind }
         }
 
+    }
+    val part4: @Composable () -> Unit = {
         // The page's buttons.
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        MgrButtonRow {
             if (d.canUpdate && d.allowedTransitions.isNotEmpty()) {
                 StaffActionPill(d.nextStatus?.let { stringResource(R.string.mgr_move_to, it.label) } ?: stringResource(R.string.mgr_change_step), strong = true) { moving = true }
             }
@@ -494,8 +539,12 @@ private fun ImportBody(
             if (d.canUpdate && d.bankLetter != null) StaffActionPill(stringResource(R.string.wh_bank_letter_title), Tint.Sky) { letterOpen = true }
             if (pdf.busy() || quick.busy || mail.openingKey() != null) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         }
+    }
+    val part5: @Composable () -> Unit = {
         quick.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
 
+    }
+    val part6: @Composable () -> Unit = {
         // Sea or air, LC or TT.
         StaffCard {
             CardHeader(Icons.Outlined.Tune, stringResource(R.string.mgr_route_and_payment))
@@ -523,6 +572,8 @@ private fun ImportBody(
             }
         }
 
+    }
+    val part7: @Composable () -> Unit = {
         // The steps, each with its papers.
         StaffCard {
             CardHeader(Icons.Outlined.Route, stringResource(R.string.mgr_journey_steps))
@@ -537,6 +588,8 @@ private fun ImportBody(
             }
         }
 
+    }
+    val part8: @Composable () -> Unit = {
         // Papers: the ERP's PI / CI / PL, and the uploaded ones.
         StaffCard {
             CardHeader(Icons.Outlined.Description, stringResource(R.string.mgr_papers))
@@ -567,6 +620,8 @@ private fun ImportBody(
             }
         }
 
+    }
+    val part9: @Composable () -> Unit = {
         // The LC file of this purchase.
         if (d.lcFile != null || d.canCreateLc) {
             StaffCard {
@@ -586,6 +641,8 @@ private fun ImportBody(
             }
         }
 
+    }
+    val part10: @Composable () -> Unit = {
         // Shipment details.
         StaffCard {
             CardHeader(Icons.Outlined.LocalShipping, stringResource(R.string.mgr_shipment))
@@ -595,7 +652,7 @@ private fun ImportBody(
             Fact2(stringResource(R.string.mgr_port_of_loading), d.portOfLoading)
             Fact2(stringResource(R.string.mgr_port_of_discharge), d.portOfDischarge)
             Fact2(stringResource(R.string.mgr_delivery_terms), d.deliveryTerms)
-            Fact2(stringResource(R.string.mgr_lc_number), d.lcNumber)
+            Fact2(stringResource(R.string.mgr_lc_no_label), d.lcNumber)
             Fact2(stringResource(R.string.mgr_eta), d.eta?.let(::shownDate))
             Fact2(stringResource(R.string.mgr_note), d.note)
             d.shipments.forEach { s ->
@@ -606,6 +663,8 @@ private fun ImportBody(
             }
         }
 
+    }
+    val part11: @Composable () -> Unit = {
         // Goods and money.
         StaffCard {
             CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.mgr_goods))
@@ -633,6 +692,8 @@ private fun ImportBody(
             }
         }
 
+    }
+    val part12: @Composable () -> Unit = {
         // Who moved which step, when.
         if (d.history.isNotEmpty()) {
             StaffCard {
@@ -646,6 +707,52 @@ private fun ImportBody(
                 }
             }
         }
+
+    }
+    if (isDesktop()) {
+        // Desktop: a main column and a side column of the same cards.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 400.dp,
+                asideFirst = true,
+                main = {
+                    part7()
+                    part11()
+                    part8()
+                    part12()
+                },
+                aside = {
+                    part0()
+                    part1()
+                    part2()
+                    part3()
+                    part4()
+                    part5()
+                    part6()
+                    part9()
+                    part10()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        part0()
+        part1()
+        part2()
+        part3()
+        part4()
+        part5()
+        part6()
+        part7()
+        part8()
+        part9()
+        part10()
+        part11()
+        part12()
+    }
     }
     MgrPdfError(pdf)
     mail.ErrorDialog()

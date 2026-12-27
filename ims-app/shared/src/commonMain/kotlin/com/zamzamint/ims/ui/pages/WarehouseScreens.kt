@@ -143,6 +143,7 @@ import com.zamzamint.ims.data.WarehouseImportRow
 import com.zamzamint.ims.data.WarehouseLandedCost
 import com.zamzamint.ims.data.WarehouseLandedCostLine
 import com.zamzamint.ims.data.WarehouseLcAttachment
+import com.zamzamint.ims.data.WarehouseLcPaper
 import com.zamzamint.ims.data.WarehouseLcCreateOptions
 import com.zamzamint.ims.data.WarehouseLcDetail
 import com.zamzamint.ims.data.WarehouseLcList
@@ -186,6 +187,15 @@ import kotlinx.coroutines.withContext
 import com.zamzamint.ims.platform.IoDispatcher
 import com.zamzamint.ims.platform.format
 import com.zamzamint.ims.platform.nowMillis
+import com.zamzamint.ims.ui.desktop.WhGrid
+import com.zamzamint.ims.ui.desktop.WhNarrow
+import com.zamzamint.ims.ui.desktop.WhSplit
+import com.zamzamint.ims.ui.desktop.whGridItems
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.whRowColumns
+import com.zamzamint.ims.ui.desktop.whSplitRowColumns
+import com.zamzamint.ims.ui.desktop.DesktopBody
 
 /*
  * Warehouse Center & China-to-Bangladesh Import Journey screens (W1–W6,
@@ -645,7 +655,9 @@ fun WarehouseCenterScreen(
                         chosenCompanyId = id
                     }
                 }
-                if (home.canStock) {
+                // Desktop: the two doors side by side (DESKTOP-WEB-PLAN.md §4); the phone keeps one under the other.
+                val doors = mutableListOf<@Composable () -> Unit>()
+                if (home.canStock) doors += {
                     WarehouseDoorCard(
                         title = stringResource(R.string.wh_door_stock),
                         line = stringResource(R.string.wh_door_stock_sub),
@@ -667,7 +679,7 @@ fun WarehouseCenterScreen(
                         onOpen = { onOpenStock(selectedCompanyId) },
                     )
                 }
-                if (canPurchasing) {
+                if (canPurchasing) doors += {
                     WarehouseDoorCard(
                         title = stringResource(R.string.wh_door_purchasing),
                         line = stringResource(R.string.wh_door_purchasing_sub),
@@ -683,6 +695,7 @@ fun WarehouseCenterScreen(
                         onOpen = { onOpenPurchasing(selectedCompanyId) },
                     )
                 }
+                WhGrid(doors, desktopColumns(minCell = 420.dp, max = 2), spacing = 18.dp) { it() }
                 if (!home.canStock && !canPurchasing) {
                     com.zamzamint.ims.ui.components.EmptyBento(stringResource(R.string.error_no_permission))
                 }
@@ -709,7 +722,8 @@ private fun WarehouseDoorCard(
     val shape = RoundedCornerShape(30.dp)
     val artId = art.map { com.zamzamint.ims.ui.components.illustrationId(it) }.firstOrNull { it != null }
     Box(
-        Modifier.fillMaxWidth().heightIn(min = 208.dp)
+        // Desktop: both doors stand side by side at the same height.
+        Modifier.fillMaxWidth().heightIn(min = if (isDesktop()) 236.dp else 208.dp)
             .shadow(14.dp, shape, ambientColor = Color(0x2E3B5200), spotColor = Color(0x223B5200))
             .clip(shape)
             .background(Brush.linearGradient(glow))
@@ -774,6 +788,18 @@ fun WarehousePurchasingScreen(
     ) {
       Box(Modifier.fillMaxSize()) {
         Loadable(load = { load(selectedCompanyId).also { canCreatePurchase = it.canCreatePurchase } }, onSignedOut = onSignedOut, reloadKey = selectedCompanyId ?: 0L) { home ->
+            if (isDesktop()) {
+                PurchasingDesktop(
+                    home = home,
+                    onCreatePurchase = if (home.canCreatePurchase) { { onCreatePurchase(selectedCompanyId) } } else null,
+                    onOpenImports = { onOpenImports(selectedCompanyId) },
+                    onOpenImport = onOpenImport,
+                    onOpenLcFiles = { onOpenLcFiles(selectedCompanyId) },
+                    onOpenShipments = { onOpenShipments(selectedCompanyId) },
+                    onOpenSuppliers = { onOpenSuppliers(selectedCompanyId) },
+                )
+                return@Loadable
+            }
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -863,10 +889,96 @@ fun WarehousePurchasingScreen(
                 item { Spacer(Modifier.height(pageBottom() + 64.dp)) }
             }
         }
-        if (canCreatePurchase) {
+        // Desktop: "New purchase" is a button in the side column, not a floating "+".
+        if (canCreatePurchase && !isDesktop()) {
             WhAddFab(stringResource(R.string.wh_new_purchase)) { onCreatePurchase(selectedCompanyId) }
         }
       }
+    }
+}
+
+/**
+ * Purchasing on a desktop (DESKTOP-WEB-PLAN.md §4): the in-transit summary across the top, the
+ * active journeys as a grid of cards on the left, and the money, the modules and "New purchase"
+ * in a side column on the right. Same cards as the phone, only arranged for the width.
+ */
+@Composable
+private fun PurchasingDesktop(
+    home: WarehouseHome,
+    onCreatePurchase: (() -> Unit)?,
+    onOpenImports: () -> Unit,
+    onOpenImport: (companyId: Long, purchaseId: Long) -> Unit,
+    onOpenLcFiles: () -> Unit,
+    onOpenShipments: () -> Unit,
+    onOpenSuppliers: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = pageBottom()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        BentoSummary(
+            value = home.inTransitCount.toString(),
+            label = stringResource(R.string.wh_in_transit),
+            icon = CeoIcons.DirectionsBoat,
+            action = if (home.canImports) {
+                { WhitePillButton(stringResource(R.string.wh_tile_imports), onOpenImports) }
+            } else null,
+            stats = listOf(
+                BentoStat(home.atPortCount.toString(), stringResource(R.string.wh_at_port), CeoIcons.Anchor, Pastel.Amber, onClick = if (home.canImports) onOpenImports else null),
+                BentoStat(home.openLcCount.toString(), stringResource(R.string.wh_open_lc), CeoIcons.AccountBalance, Pastel.Sky, onClick = if (home.canLc) onOpenLcFiles else null),
+                BentoStat(home.activeShipmentsCount.toString(), stringResource(R.string.wh_tile_shipments), CeoIcons.LocalShipping, Pastel.Lavender, onClick = if (home.canShipments) onOpenShipments else null),
+            ),
+        )
+        WhSplit(
+            main = {
+                SoftSection(stringResource(R.string.wh_active_journeys))
+                if (home.activeImports.isNotEmpty() && home.canImports) {
+                    WhGrid(home.activeImports, desktopColumns(minCell = 320.dp, max = 2)) { row ->
+                        WarehouseImportPreviewCard(row) { onOpenImport(row.companyId, row.id) }
+                    }
+                } else {
+                    SoftEmpty("ill_purchasing")
+                }
+            },
+            side = {
+                if (onCreatePurchase != null) {
+                    LimeActionButton(stringResource(R.string.wh_new_purchase), onCreatePurchase, Modifier.widthIn(max = 420.dp).fillMaxWidth())
+                }
+                if (home.canImports && home.moneyInImports.isNotEmpty()) ImportMoneyCard(home, onOpenImports)
+                SoftSection(stringResource(R.string.wh_modules))
+                if (home.canImports) {
+                    SoftListRow(
+                        icon = CeoIcons.DirectionsBoat, tone = Pastel.Lime,
+                        title = stringResource(R.string.wh_tile_imports), subtitle = stringResource(R.string.wh_tile_imports_sub),
+                        onClick = onOpenImports,
+                        trailing = { StatusPill(home.inTransitCount.toString(), PillTone.Lime, compact = true) },
+                    )
+                }
+                if (home.canLc) {
+                    SoftListRow(
+                        icon = CeoIcons.AccountBalance, tone = Pastel.Sky,
+                        title = stringResource(R.string.wh_tile_lc), subtitle = stringResource(R.string.wh_tile_lc_sub),
+                        onClick = onOpenLcFiles,
+                        trailing = { StatusPill(home.openLcCount.toString(), PillTone.Amber, compact = true) },
+                    )
+                }
+                if (home.canShipments) {
+                    SoftListRow(
+                        icon = CeoIcons.LocalShipping, tone = Pastel.Lavender,
+                        title = stringResource(R.string.wh_tile_shipments), subtitle = stringResource(R.string.wh_tile_shipments_sub),
+                        onClick = onOpenShipments,
+                        trailing = { StatusPill(home.activeShipmentsCount.toString(), PillTone.Neutral, compact = true) },
+                    )
+                }
+                if (home.canSuppliers) {
+                    SoftListRow(
+                        icon = CeoIcons.Groups, tone = Pastel.Peach,
+                        title = stringResource(R.string.wh_tile_suppliers), subtitle = stringResource(R.string.wh_tile_suppliers_sub),
+                        onClick = onOpenSuppliers,
+                    )
+                }
+            },
+        )
     }
 }
 
@@ -997,6 +1109,7 @@ fun WarehouseImportsScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_imports))
 
             Loadable(load = { load(filter, query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$filter|$query|${companyId ?: 0L}") { data ->
+                val columns = desktopColumns(minCell = 380.dp)
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1017,6 +1130,10 @@ fun WarehouseImportsScreen(
                             label = stringResource(R.string.wh_in_transit),
                             icon = CeoIcons.DirectionsBoat,
                             modifier = Modifier.padding(top = 4.dp),
+                            // Desktop: "New purchase" sits in the summary instead of a floating "+".
+                            action = if (data.canCreate && columns > 1) {
+                                { WhitePillButton(stringResource(R.string.wh_new_purchase), { onCreatePurchase(companyId) }, icon = CeoIcons.Add) }
+                            } else null,
                             stats = listOf(
                                 BentoStat(data.atPortCount.toString(), stringResource(R.string.wh_at_port), CeoIcons.Anchor, Pastel.Amber) { filter = "at_port" },
                                 BentoStat(data.receivedCount.toString(), stringResource(R.string.wh_filter_received), CeoIcons.CheckCircle, Pastel.Mint) { filter = "received" },
@@ -1025,14 +1142,15 @@ fun WarehouseImportsScreen(
                         )
                     }
                     if (data.items.isEmpty()) item { SoftEmpty() }
-                    items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
+                    // Desktop: the import cards in a grid (DESKTOP-WEB-PLAN.md §4).
+                    whGridItems(data.items, columns, key = { "${it.companyId}-${it.id}" }) { row ->
                         WarehouseImportPreviewCard(row) { onOpenImport(row) }
                     }
                     item { Spacer(Modifier.height(pageBottom() + 64.dp)) }
                 }
             }
         }
-        if (canCreate) {
+        if (canCreate && !isDesktop()) {
             WhAddFab(stringResource(R.string.wh_new_purchase)) { onCreatePurchase(companyId) }
         }
       }
@@ -1097,6 +1215,8 @@ fun WarehouseCreatePurchaseScreen(
             var busy by remember { mutableStateOf(false) }
             var error by remember { mutableStateOf<Throwable?>(null) }
 
+            // Desktop: the form keeps a comfortable width in the middle (DESKTOP-WEB-PLAN.md §4).
+            WhNarrow {
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1192,6 +1312,7 @@ fun WarehouseCreatePurchaseScreen(
                             if (onCreateProduct != null) {
                                 TintPillButton(text = stringResource(R.string.wh_new_item_btn), onClick = { newProductOpen = true }, tone = Pastel.Sky)
                             }
+                            val wideLines = isDesktop()
                             if (lines.isEmpty()) {
                                 Text(stringResource(R.string.wh_pick_product), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                             } else {
@@ -1231,24 +1352,45 @@ fun WarehouseCreatePurchaseScreen(
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1.4f),
                                             )
+                                            // Desktop: the four short fields of a line in one row (DESKTOP-WEB-PLAN.md §4).
+                                            if (wideLines) {
+                                                OutlinedTextField(
+                                                    value = line.usdPrice,
+                                                    onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(usdPrice = v.filter { ch -> ch.isDigit() || ch == '.' }) else l } },
+                                                    label = { Text(stringResource(R.string.wh_item_usd_price)) },
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(1.2f),
+                                                )
+                                                OutlinedTextField(
+                                                    value = line.hsCode,
+                                                    onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(hsCode = v) else l } },
+                                                    label = { Text(stringResource(R.string.wh_item_hs_code)) },
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                            }
                                         }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
-                                                value = line.usdPrice,
-                                                onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(usdPrice = v.filter { ch -> ch.isDigit() || ch == '.' }) else l } },
-                                                label = { Text(stringResource(R.string.wh_item_usd_price)) },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1.2f),
-                                            )
-                                            OutlinedTextField(
-                                                value = line.hsCode,
-                                                onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(hsCode = v) else l } },
-                                                label = { Text(stringResource(R.string.wh_item_hs_code)) },
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f),
-                                            )
+                                        if (!wideLines) {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedTextField(
+                                                    value = line.usdPrice,
+                                                    onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(usdPrice = v.filter { ch -> ch.isDigit() || ch == '.' }) else l } },
+                                                    label = { Text(stringResource(R.string.wh_item_usd_price)) },
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(1.2f),
+                                                )
+                                                OutlinedTextField(
+                                                    value = line.hsCode,
+                                                    onValueChange = { v -> lines = lines.mapIndexed { i, l -> if (i == idx) l.copy(hsCode = v) else l } },
+                                                    label = { Text(stringResource(R.string.wh_item_hs_code)) },
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                    singleLine = true,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1344,6 +1486,7 @@ fun WarehouseCreatePurchaseScreen(
                 }
 
                 item { Spacer(Modifier.height(pageBottom())) }
+            }
             }
 
             if (pickSupplierOpen) {
@@ -1653,6 +1796,107 @@ fun WarehouseImportDetailScreen(
                         GlassIconButton(CeoIcons.Description, stringResource(R.string.wh_tab_lc_docs), onClick = { selectedTab = 1 })
                     }
 
+                    // The pieces of the page, shared by the phone list and the desktop columns.
+                    val modeCard: @Composable () -> Unit = {
+                                WarehouseModeCard(
+                                    detail = detail,
+                                    busy = actionBusy,
+                                    onChange = if (detail.canChangeMode && onChangeMode != null) { m -> runAction { onChangeMode(m) } } else null,
+                                )
+                    }
+                    val stepper: @Composable () -> Unit = {
+                                WarehouseEditorialJourneyStepper(
+                                    detail = detail,
+                                    activeStepNum = activeStepNum,
+                                    showDetails = showDetails,
+                                    onSelectStep = { focusedStep = it },
+                                    onToggleDetails = { showDetails = !showDetails },
+                                    onEditLogistics = if (detail.canEditLogistics) { { editLogistics = true } } else null,
+                                    onEditDate = if (onCorrectStep != null) { step -> editingStep = step } else null,
+                                    papers = { step ->
+                                        WarehouseStepPapersCard(
+                                            detail = detail,
+                                            step = step,
+                                            pdfOpener = pdfOpener,
+                                            busy = actionBusy,
+                                            onDownloadDoc = onDownloadDoc,
+                                            onSetPayment = if (detail.canUpdate && onSetPayment != null) { r -> runAction { onSetPayment(r) } } else null,
+                                            onUpload = if (detail.canUpdate && onUploadPaper != null) { k -> uploadKind = k } else null,
+                                            onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
+                                            onDownloadDocx = onDownloadDocx,
+                                            onEditPi = if (detail.canUpdate && onSavePiDetails != null) { { editPi = true } } else null,
+                                            onOpenBankLetter = if (detail.canUpdate && onMakeBankLetter != null) { { bankLetterOpen = true } } else null,
+                                        )
+                                    },
+                                )
+                    }
+                    val detailsPanel: @Composable () -> Unit = {
+                                    WarehouseImportDetailsPanel(
+                                        detail = detail,
+                                        onCancelClick = if (detail.canCancel) { { confirmCancel = true } } else null,
+                                    )
+                    }
+                    val docsPanel: @Composable () -> Unit = {
+                                WarehouseDocsAndLcPanel(
+                                    detail = detail,
+                                    pdfOpener = pdfOpener,
+                                    onDownloadDoc = onDownloadDoc,
+                                    onOpenLc = onOpenLc,
+                                    onCreateLc = if (detail.canCreateLc) { { openNewLc = true } } else null,
+                                    onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
+                                    onUploadOther = if (detail.canUpdate && onUploadPaper != null) { { uploadKind = Choice("other", "") } } else null,
+                                )
+                    }
+                    val costsPanel: @Composable () -> Unit = {
+                                WarehouseImportCostsPanel(
+                                    detail = detail,
+                                    onOpenLandedCost = onOpenLandedCost,
+                                )
+                    }
+                    val tabs: @Composable () -> Unit = {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            WhPillTab(stringResource(R.string.wh_tab_journey), selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
+                            WhPillTab(stringResource(R.string.wh_tab_lc_docs), selectedTab == 1, Modifier.weight(1f)) { selectedTab = 1 }
+                            WhPillTab(stringResource(R.string.wh_tab_landed_cost), selectedTab == 2, Modifier.weight(1f)) { selectedTab = 2 }
+                        }
+                    }
+
+                    if (isDesktop()) {
+                        // Desktop (DESKTOP-WEB-PLAN.md §4): the journey, papers or costs on the left; the
+                        // progress, the import's facts and the next step in a side column on the right.
+                        DesktopBody {
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 28.dp),
+                            ) {
+                                WhSplit(
+                                    main = {
+                                        tabs()
+                                        when (selectedTab) {
+                                            0 -> stepper()
+                                            1 -> docsPanel()
+                                            else -> costsPanel()
+                                        }
+                                    },
+                                    side = {
+                                        WarehouseHeroProgressCard(detail)
+                                        if (detail.canUpdate && detail.nextStatus != null) {
+                                            val next = detail.nextStatus!!
+                                            WarehouseAdvancePillBar(
+                                                label = stringResource(R.string.wh_advance_to, shortStepLabel(next.key, next.label)),
+                                                icon = stepIcon(next.key, detail.transportMode),
+                                                onClick = { if (detail.needsBankCopy) needsCopyNotice = true else confirmAdvance = next },
+                                            )
+                                        }
+                                        modeCard()
+                                        detailsPanel()
+                                    },
+                                )
+                            }
+                        }
+                    } else {
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1663,92 +1907,33 @@ fun WarehouseImportDetailScreen(
                         }
 
                         // 2. Three Frosted Pill Tabs: Journey | LC & Docs | Landed Cost
-                        item {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                WhPillTab(stringResource(R.string.wh_tab_journey), selectedTab == 0, Modifier.weight(1f)) { selectedTab = 0 }
-                                WhPillTab(stringResource(R.string.wh_tab_lc_docs), selectedTab == 1, Modifier.weight(1f)) { selectedTab = 1 }
-                                WhPillTab(stringResource(R.string.wh_tab_landed_cost), selectedTab == 2, Modifier.weight(1f)) { selectedTab = 2 }
-                            }
-                        }
+                        item { tabs() }
 
                         // 3. Tab body
                         when (selectedTab) {
                             0 -> {
-                                item {
-                                    WarehouseModeCard(
-                                        detail = detail,
-                                        busy = actionBusy,
-                                        onChange = if (detail.canChangeMode && onChangeMode != null) { m -> runAction { onChangeMode(m) } } else null,
-                                    )
-                                }
-                                item {
-                                    WarehouseEditorialJourneyStepper(
-                                        detail = detail,
-                                        activeStepNum = activeStepNum,
-                                        showDetails = showDetails,
-                                        onSelectStep = { focusedStep = it },
-                                        onToggleDetails = { showDetails = !showDetails },
-                                        onEditLogistics = if (detail.canEditLogistics) { { editLogistics = true } } else null,
-                                        onEditDate = if (onCorrectStep != null) { step -> editingStep = step } else null,
-                                        papers = { step ->
-                                            WarehouseStepPapersCard(
-                                                detail = detail,
-                                                step = step,
-                                                pdfOpener = pdfOpener,
-                                                busy = actionBusy,
-                                                onDownloadDoc = onDownloadDoc,
-                                                onSetPayment = if (detail.canUpdate && onSetPayment != null) { r -> runAction { onSetPayment(r) } } else null,
-                                                onUpload = if (detail.canUpdate && onUploadPaper != null) { k -> uploadKind = k } else null,
-                                                onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
-                                                onDownloadDocx = onDownloadDocx,
-                                                onEditPi = if (detail.canUpdate && onSavePiDetails != null) { { editPi = true } } else null,
-                                                onOpenBankLetter = if (detail.canUpdate && onMakeBankLetter != null) { { bankLetterOpen = true } } else null,
-                                            )
-                                        },
-                                    )
-                                }
+                                item { modeCard() }
+                                item { stepper() }
                                 if (showDetails) {
-                                    item {
-                                        WarehouseImportDetailsPanel(
-                                            detail = detail,
-                                            onCancelClick = if (detail.canCancel) { { confirmCancel = true } } else null,
-                                        )
-                                    }
+                                    item { detailsPanel() }
                                 }
                             }
                             1 -> {
-                                item {
-                                    WarehouseDocsAndLcPanel(
-                                        detail = detail,
-                                        pdfOpener = pdfOpener,
-                                        onDownloadDoc = onDownloadDoc,
-                                        onOpenLc = onOpenLc,
-                                        onCreateLc = if (detail.canCreateLc) { { openNewLc = true } } else null,
-                                        onOpenPaper = onDownloadPaper?.let { dl -> { p: WarehouseImportPaper -> pdfOpener.open("paper-${p.id}") { dl(p) } } },
-                                        onUploadOther = if (detail.canUpdate && onUploadPaper != null) { { uploadKind = Choice("other", "") } } else null,
-                                    )
-                                }
+                                item { docsPanel() }
                             }
                             2 -> {
-                                item {
-                                    WarehouseImportCostsPanel(
-                                        detail = detail,
-                                        onOpenLandedCost = onOpenLandedCost,
-                                    )
-                                }
+                                item { costsPanel() }
                             }
                         }
 
                         // Room for the floating bar (64 dp + 24 dp padding) and the phone's own navigation bar (CEO-021).
                         item { Spacer(Modifier.navigationBarsPadding().height(if (hasFloatingBar) 104.dp else 28.dp)) }
                     }
+                    }
                 }
 
                 // 4. Floating Bottom Advance Pill Bar (matching approved design)
-                if (hasFloatingBar) {
+                if (hasFloatingBar && !isDesktop()) {
                     val next = detail.nextStatus!!
                     // CEO-033: the pill stands on a strip in the page colour, so the step's papers
                     // ("Proforma Invoice" …) scroll behind the strip instead of showing through under the pill.
@@ -3294,6 +3479,7 @@ fun WarehouseLcListScreen(
         Column(Modifier.fillMaxSize()) {
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_lc))
             Loadable(load = { load("", query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$query|${companyId ?: 0L}|$reload") { data ->
+                val columns = whRowColumns()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3324,7 +3510,7 @@ fun WarehouseLcListScreen(
                         )
                     }
                     if (data.items.isEmpty()) item { SoftEmpty() }
-                    items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
+                    whGridItems(data.items, columns, key = { "${it.companyId}-${it.id}" }) { row ->
                         SoftListRow(
                             icon = CeoIcons.AccountBalance,
                             tone = if (row.stage == "cleared") Pastel.Mint else Pastel.Sky,
@@ -3510,133 +3696,166 @@ fun WarehouseLcDetailScreen(
         },
     ) {
         Loadable(load = { load().also { latestLc = it } }, onSignedOut = onSignedOut, reloadKey = reload) { lc ->
+            // The pieces of the page, shared by the phone list and the desktop columns.
+            val summaryCard: @Composable () -> Unit = {
+                BentoSummary(
+                    value = lc.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened),
+                    label = listOfNotNull(lc.supplierName, lc.stageLabel).joinToString(" · "),
+                    icon = CeoIcons.AccountBalance,
+                    modifier = Modifier.padding(top = 4.dp),
+                    action = lc.nextStage?.let { next ->
+                        { WhitePillButton(stringResource(R.string.wh_lc_next_stage, next.label), { confirmNext = next }) }
+                    },
+                    stats = listOf(
+                        BentoStat(Money.full(lc.lcValueUsd, "USD"), stringResource(R.string.wh_lc_value), CeoIcons.Payments, Pastel.Lime),
+                        BentoStat(lc.docStatusLabel, stringResource(R.string.col_status), CeoIcons.Description, Pastel.Sky),
+                    ),
+                )
+            }
+            val stagesCard: @Composable () -> Unit = {
+                BentoCard(Modifier.fillMaxWidth()) {
+                    lc.stages.forEach { st ->
+                        Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(10.dp).clip(CircleShape)
+                                    .background(if (st.done) WhPalette.StageGreen else WhPalette.StemGrey),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                st.label,
+                                color = if (st.current) WhPalette.StageGreen else if (st.done) Ims.Ink else Ims.TextMuted,
+                                fontWeight = if (st.current) FontWeight.ExtraBold else FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
+            val bankCard: @Composable () -> Unit = {
+                BentoCard(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.wh_lc_bank_info), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                        if (lc.canEdit) {
+                            TintPillButton(text = stringResource(R.string.wh_lc_edit_btn), onClick = { editOpen = true }, tone = Pastel.Sky)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    lc.lcBank?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bank), it) }
+                    WhKeyValueRow(stringResource(R.string.wh_lc_value), Money.full(lc.lcValueUsd, "USD"), bold = true)
+                    lc.marginPercent?.let { WhKeyValueRow(stringResource(R.string.wh_lc_margin), "$it%") }
+                    lc.carrier?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_carrier), it) }
+                    lc.vesselName?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_vessel), it) }
+                    lc.blNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bl), it) }
+                    lc.containerNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_container), it) }
+                    lc.eta?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_eta), it) }
+                    if (lc.canLandedCost) {
+                        Spacer(Modifier.height(10.dp))
+                        LimeActionButton(
+                            text = stringResource(R.string.wh_open_landed_cost_btn),
+                            onClick = { onOpenLandedCost(lc.companyId, lc.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            compact = true,
+                        )
+                    }
+                }
+            }
+            val uploadsHeader: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { SoftSection(stringResource(R.string.wh_lc_uploads_section)) }
+                    if (lc.canEdit) {
+                        TintPillButton(text = stringResource(R.string.wh_lc_upload_btn), onClick = { uploadOpen = true }, tone = Pastel.Lime)
+                    }
+                }
+            }
+            val uploadsEmpty: @Composable () -> Unit = {
+                BentoCard(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.wh_lc_upload_empty), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                }
+            }
+            val attachmentRow: @Composable (WarehouseLcAttachment) -> Unit = { att ->
+                val opening = pdfOpener.openingKey() == "att-${att.id}"
+                SoftListRow(
+                    icon = CeoIcons.UploadFile,
+                    tone = Pastel.Sky,
+                    title = att.label?.takeIf { it.isNotBlank() } ?: att.filename,
+                    subtitle = listOfNotNull(att.filename.takeIf { !att.label.isNullOrBlank() }, att.uploadedBy, att.createdAt).joinToString(" · "),
+                    onClick = { pdfOpener.open("att-${att.id}") { onDownloadAttachment(att) } },
+                    trailing = {
+                        StatusPill(
+                            stringResource(if (opening) R.string.opening_document else R.string.download),
+                            PillTone.Lime,
+                            compact = true,
+                        )
+                    },
+                )
+
+            }
+            val paperRow: @Composable (WarehouseLcPaper) -> Unit = { paper ->
+                val opening = pdfOpener.openingKey() == "lc-${paper.key}"
+                SoftListRow(
+                    icon = CeoIcons.Description,
+                    tone = if (paper.ready) Pastel.Lime else Pastel.Amber,
+                    title = paper.title,
+                    subtitle = if (paper.ready) stringResource(R.string.wh_doc_ready) else stringResource(R.string.wh_lc_missing, paper.missing.joinToString(", ")),
+                    subtitleLines = 3,
+                    onClick = { pdfOpener.open("lc-${paper.key}") { onDownloadPaper(paper.key) } },
+                    trailing = {
+                        StatusPill(
+                            stringResource(if (opening) R.string.opening_document else R.string.download),
+                            if (paper.ready) PillTone.Lime else PillTone.Amber,
+                            compact = true,
+                        )
+                    },
+                )
+
+            }
+            if (isDesktop()) {
+                // Desktop (DESKTOP-WEB-PLAN.md §4): the summary across the top, the papers on the
+                // left in two columns, the stages and the bank facts in a side column.
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pageBottom()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    summaryCard()
+                    WhSplit(
+                        main = {
+                            uploadsHeader()
+                            if (lc.attachments.isEmpty()) uploadsEmpty() else WhGrid(lc.attachments, whSplitRowColumns()) { attachmentRow(it) }
+                            SoftSection(stringResource(R.string.wh_lc_papers))
+                            WhGrid(lc.papers, whSplitRowColumns()) { paperRow(it) }
+                        },
+                        side = {
+                            stagesCard()
+                            bankCard()
+                        },
+                    )
+                }
+            } else {
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
-                    BentoSummary(
-                        value = lc.lcNumber?.takeIf { it.isNotBlank() } ?: stringResource(R.string.wh_lc_not_opened),
-                        label = listOfNotNull(lc.supplierName, lc.stageLabel).joinToString(" · "),
-                        icon = CeoIcons.AccountBalance,
-                        modifier = Modifier.padding(top = 4.dp),
-                        action = lc.nextStage?.let { next ->
-                            { WhitePillButton(stringResource(R.string.wh_lc_next_stage, next.label), { confirmNext = next }) }
-                        },
-                        stats = listOf(
-                            BentoStat(Money.full(lc.lcValueUsd, "USD"), stringResource(R.string.wh_lc_value), CeoIcons.Payments, Pastel.Lime),
-                            BentoStat(lc.docStatusLabel, stringResource(R.string.col_status), CeoIcons.Description, Pastel.Sky),
-                        ),
-                    )
-                }
+                item { summaryCard() }
 
                 // 6-stage progress
-                item {
-                    BentoCard(Modifier.fillMaxWidth()) {
-                        lc.stages.forEach { st ->
-                            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier.size(10.dp).clip(CircleShape)
-                                        .background(if (st.done) WhPalette.StageGreen else WhPalette.StemGrey),
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    st.label,
-                                    color = if (st.current) WhPalette.StageGreen else if (st.done) Ims.Ink else Ims.TextMuted,
-                                    fontWeight = if (st.current) FontWeight.ExtraBold else FontWeight.Medium,
-                                )
-                            }
-                        }
-                    }
-                }
+                item { stagesCard() }
 
                 // Bank & Vessel details + Edit button
-                item {
-                    BentoCard(Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.wh_lc_bank_info), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
-                            if (lc.canEdit) {
-                                TintPillButton(text = stringResource(R.string.wh_lc_edit_btn), onClick = { editOpen = true }, tone = Pastel.Sky)
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        lc.lcBank?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bank), it) }
-                        WhKeyValueRow(stringResource(R.string.wh_lc_value), Money.full(lc.lcValueUsd, "USD"), bold = true)
-                        lc.marginPercent?.let { WhKeyValueRow(stringResource(R.string.wh_lc_margin), "$it%") }
-                        lc.carrier?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_carrier), it) }
-                        lc.vesselName?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_vessel), it) }
-                        lc.blNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_bl), it) }
-                        lc.containerNumber?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_container), it) }
-                        lc.eta?.takeIf { it.isNotBlank() }?.let { WhKeyValueRow(stringResource(R.string.wh_lc_eta), it) }
-                        if (lc.canLandedCost) {
-                            Spacer(Modifier.height(10.dp))
-                            LimeActionButton(
-                                text = stringResource(R.string.wh_open_landed_cost_btn),
-                                onClick = { onOpenLandedCost(lc.companyId, lc.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                                compact = true,
-                            )
-                        }
-                    }
-                }
+                item { bankCard() }
 
                 // Uploaded LC papers & scans (camera or PDF/JPG/PNG)
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { SoftSection(stringResource(R.string.wh_lc_uploads_section)) }
-                        if (lc.canEdit) {
-                            TintPillButton(text = stringResource(R.string.wh_lc_upload_btn), onClick = { uploadOpen = true }, tone = Pastel.Lime)
-                        }
-                    }
-                }
+                item { uploadsHeader() }
                 if (lc.attachments.isEmpty()) {
-                    item {
-                        BentoCard(Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.wh_lc_upload_empty), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                        }
-                    }
+                    item { uploadsEmpty() }
                 } else {
-                    items(lc.attachments, key = { "att-${it.id}" }) { att ->
-                        val opening = pdfOpener.openingKey() == "att-${att.id}"
-                        SoftListRow(
-                            icon = CeoIcons.UploadFile,
-                            tone = Pastel.Sky,
-                            title = att.label?.takeIf { it.isNotBlank() } ?: att.filename,
-                            subtitle = listOfNotNull(att.filename.takeIf { !att.label.isNullOrBlank() }, att.uploadedBy, att.createdAt).joinToString(" · "),
-                            onClick = { pdfOpener.open("att-${att.id}") { onDownloadAttachment(att) } },
-                            trailing = {
-                                StatusPill(
-                                    stringResource(if (opening) R.string.opening_document else R.string.download),
-                                    PillTone.Lime,
-                                    compact = true,
-                                )
-                            },
-                        )
-                    }
+                    items(lc.attachments, key = { "att-${it.id}" }) { att -> attachmentRow(att) }
                 }
 
                 // 5 LC PDF Papers (kept unchanged)
                 item { SoftSection(stringResource(R.string.wh_lc_papers)) }
-                items(lc.papers, key = { it.key }) { paper ->
-                    val opening = pdfOpener.openingKey() == "lc-${paper.key}"
-                    SoftListRow(
-                        icon = CeoIcons.Description,
-                        tone = if (paper.ready) Pastel.Lime else Pastel.Amber,
-                        title = paper.title,
-                        subtitle = if (paper.ready) stringResource(R.string.wh_doc_ready) else stringResource(R.string.wh_lc_missing, paper.missing.joinToString(", ")),
-                        subtitleLines = 3,
-                        onClick = { pdfOpener.open("lc-${paper.key}") { onDownloadPaper(paper.key) } },
-                        trailing = {
-                            StatusPill(
-                                stringResource(if (opening) R.string.opening_document else R.string.download),
-                                if (paper.ready) PillTone.Lime else PillTone.Amber,
-                                compact = true,
-                            )
-                        },
-                    )
-                }
+                items(lc.papers, key = { it.key }) { paper -> paperRow(paper) }
 
                 item { Spacer(Modifier.height(pageBottom())) }
+            }
             }
 
             if (editOpen) {
@@ -3883,6 +4102,7 @@ fun WarehouseLandedCostScreen(
 
     PageFrame(stringResource(R.string.wh_landed_title), session, onBack, info = stringResource(R.string.term_landed_cost)) {
         Loadable(load = load, onSignedOut = onSignedOut, reloadKey = reload) { sheet ->
+            val columns = desktopColumns(minCell = 380.dp, max = 2)
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3918,7 +4138,7 @@ fun WarehouseLandedCostScreen(
                 if (sheet.lines.isEmpty()) {
                     item { SoftEmpty() }
                 } else {
-                    items(sheet.lines, key = { it.id }) { line ->
+                    whGridItems(sheet.lines, columns, key = { it.id }) { line ->
                         SoftListRow(
                             icon = CeoIcons.ReceiptLong,
                             tone = Pastel.Amber,
@@ -3942,7 +4162,7 @@ fun WarehouseLandedCostScreen(
                 // Per-item landed unit cost share
                 if (sheet.items.isNotEmpty()) {
                     item { SoftSection(stringResource(R.string.wh_landed_items_share)) }
-                    items(sheet.items, key = { it.product }) { item ->
+                    whGridItems(sheet.items, columns, key = { it.product }) { item ->
                         SoftListRow(
                             icon = CeoIcons.Inventory2,
                             tone = Pastel.Lime,
@@ -3955,11 +4175,14 @@ fun WarehouseLandedCostScreen(
 
                 if (sheet.canApply) {
                     item {
-                        LimeActionButton(
-                            text = stringResource(R.string.wh_landed_apply_btn),
-                            onClick = { confirmApply = true },
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                        )
+                        // Desktop: a button that reads well, not one stretched across the page (DESKTOP-WEB-PLAN.md §4).
+                        WhNarrow(420.dp) {
+                            LimeActionButton(
+                                text = stringResource(R.string.wh_landed_apply_btn),
+                                onClick = { confirmApply = true },
+                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            )
+                        }
                     }
                 }
 
@@ -4140,6 +4363,7 @@ fun WarehouseShipmentsScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_shipments))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = "$query|$reload") { data ->
+                val columns = whRowColumns()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -4157,7 +4381,7 @@ fun WarehouseShipmentsScreen(
                     }
                     if (tab == 0) {
                         if (data.shipments.isEmpty()) item { SoftEmpty() }
-                        items(data.shipments, key = { "s-${it.companyId}-${it.id}" }) { s ->
+                        whGridItems(data.shipments, columns, key = { "s-${it.companyId}-${it.id}" }) { s ->
                             SoftListRow(
                                 icon = if (s.transportMode.equals("air", true)) CeoIcons.Flight else CeoIcons.DirectionsBoat,
                                 tone = if (s.status == "received") Pastel.Mint else Pastel.Lime,
@@ -4169,7 +4393,7 @@ fun WarehouseShipmentsScreen(
                         }
                     } else {
                         if (data.containers.isEmpty()) item { SoftEmpty() }
-                        items(data.containers, key = { "c-${it.companyId}-${it.id}" }) { c ->
+                        whGridItems(data.containers, columns, key = { "c-${it.companyId}-${it.id}" }) { c ->
                             SoftListRow(
                                 icon = CeoIcons.Inventory2,
                                 tone = if (c.status == "released") Pastel.Mint else Pastel.Sky,
@@ -4295,6 +4519,7 @@ fun WarehouseSuppliersScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_suppliers))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { data ->
+                val columns = whRowColumns()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -4313,7 +4538,7 @@ fun WarehouseSuppliersScreen(
                     }
                     if (tab == 0) {
                         if (data.suppliers.isEmpty()) item { SoftEmpty() }
-                        items(data.suppliers, key = { "sup-${it.companyId}-${it.id}" }) { sup ->
+                        whGridItems(data.suppliers, columns, key = { "sup-${it.companyId}-${it.id}" }) { sup ->
                             val hasDue = (sup.balance.toDoubleOrNull() ?: 0.0) > 0.0
                             SoftListRow(
                                 icon = CeoIcons.Store,
@@ -4331,7 +4556,7 @@ fun WarehouseSuppliersScreen(
                         }
                     } else {
                         if (data.payments.isEmpty()) item { SoftEmpty() }
-                        items(data.payments, key = { "pay-${it.companyId}-${it.id}" }) { p ->
+                        whGridItems(data.payments, columns, key = { "pay-${it.companyId}-${it.id}" }) { p ->
                             SoftListRow(
                                 icon = CeoIcons.Payments,
                                 tone = Pastel.Mint,

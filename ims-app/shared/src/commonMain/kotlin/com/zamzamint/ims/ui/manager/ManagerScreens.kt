@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -81,7 +82,6 @@ import com.zamzamint.ims.ui.staff.StaffBackground
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
 import com.zamzamint.ims.ui.staff.StaffLanguageCard
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.StaffSampleMark
@@ -222,9 +222,13 @@ fun ManagerHomeScreen(
     val companyId = ManagerCompany.selected
     StaffBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            ManagerTopBar(session) { onOpen(ManagerDest.Profile) }
-            Loadable(load = { load(companyId) }, onSignedOut = onSignedOut, reloadKey = companyId ?: 0L) { home ->
-                ManagerHomeBody(session, home, onCompany = { ManagerCompany.selected = it }, onOpen = onOpen)
+            ManagerCentered {
+                Column(Modifier.fillMaxSize()) {
+                    ManagerTopBar(session) { onOpen(ManagerDest.Profile) }
+                    Loadable(load = { load(companyId) }, onSignedOut = onSignedOut, reloadKey = companyId ?: 0L) { home ->
+                        ManagerHomeBody(session, home, onCompany = { ManagerCompany.selected = it }, onOpen = onOpen)
+                    }
+                }
             }
         }
     }
@@ -252,6 +256,10 @@ private fun ManagerHomeBody(session: Session, home: TradeHome, onCompany: (Long)
     val user = session.user
     val cur = home.currency
     fun link(dest: ManagerDest): (() -> Unit)? = if (ManagerPages.canOpen(user, dest)) { { onOpen(dest) } } else null
+    if (isDesktop()) {
+        ManagerHomeDesktop(home, onCompany, onOpen, ::link)
+        return
+    }
 
     Column(
         Modifier
@@ -297,52 +305,9 @@ private fun ManagerHomeBody(session: Session, home: TradeHome, onCompany: (Long)
         // ---- at a glance
         SectionHead(stringResource(R.string.mgr_at_a_glance))
         val dues = home.dues
-        val money = home.money
         val low = home.lowStock
         val lcs = home.openLcs
-        val glance = listOfNotNull(
-            Glance(
-                stringResource(R.string.mgr_dues), Icons.Outlined.Schedule, Tint.Amber,
-                value = dues?.let { Money.full(it.total, cur) },
-                note = when {
-                    dues == null -> stringResource(R.string.mgr_card_failed)
-                    dues.count == 0 -> stringResource(R.string.mgr_no_dues)
-                    else -> stringResource(R.string.mgr_dues_customers_n, dues.count.toString())
-                },
-                onClick = link(ManagerDest.Dues),
-            ),
-            // Only with "trade.cashbook", as the web card.
-            if (!home.moneyShown) null else Glance(
-                stringResource(R.string.mgr_cash_bank_now), Icons.Outlined.AccountBalanceWallet, Tint.Mint,
-                value = money?.takeIf { it.accounts > 0 }?.let { Money.full(it.total, cur) },
-                note = when {
-                    money == null -> stringResource(R.string.mgr_card_failed)
-                    money.accounts == 0 -> stringResource(R.string.mgr_add_accounts_first)
-                    else -> stringResource(R.string.mgr_cash_in_hand, Money.full(money.cash, cur))
-                },
-                onClick = link(ManagerDest.CashBook),
-            ),
-            Glance(
-                stringResource(R.string.mgr_low_stock), Icons.Outlined.WarningAmber, Tint.Rose,
-                value = low?.count?.toString(),
-                note = when {
-                    low == null -> stringResource(R.string.mgr_card_failed)
-                    low.count == 0 -> stringResource(R.string.mgr_stock_fine)
-                    else -> stringResource(R.string.mgr_low_stock_note)
-                },
-                onClick = link(ManagerDest.Stock),
-            ),
-            Glance(
-                stringResource(R.string.mgr_lc_files), Icons.Outlined.LocalShipping, Tint.Sky,
-                value = lcs?.count?.toString(),
-                note = when {
-                    lcs == null -> stringResource(R.string.mgr_card_failed)
-                    lcs.count == 0 -> stringResource(R.string.mgr_no_open_lc)
-                    else -> stringResource(R.string.mgr_open_lc_note)
-                },
-                onClick = link(ManagerDest.LcFiles) ?: link(ManagerDest.Imports),
-            ),
-        )
+        val glance = homeGlance(home, cur, ::link)
         glance.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { g -> GlanceCard(g, Modifier.weight(1f).fillMaxHeight()) }
@@ -392,6 +357,156 @@ private fun ManagerHomeBody(session: Session, home: TradeHome, onCompany: (Long)
             }
         }
     }
+}
+
+
+/**
+ * Manager Home on a desktop: the greeting, then today's sales (the lime card) beside the quick
+ * jobs, "At a glance" as one Bento row, and the three lists (dues, low stock, LC files) side by side.
+ * The same cards and figures as the phone layout, only arranged for the width.
+ */
+@Composable
+private fun ManagerHomeDesktop(home: TradeHome, onCompany: (Long) -> Unit, onOpen: (ManagerDest) -> Unit, link: (ManagerDest) -> (() -> Unit)?) {
+    val cur = home.currency
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text("${home.greeting}, ${home.name}", style = staffText(14.sp, FontWeight.Normal, Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+                TwoToneTitle(stringResource(R.string.mgr_title_a), stringResource(R.string.mgr_title_b))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StaffPill(stringResource(R.string.mgr_role), Tint.Lime, height = 28.dp)
+                StaffPill(home.companyName, white = true, height = 28.dp)
+            }
+        }
+        if (home.companies.size > 1) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                home.companies.forEach { c -> StaffChip(c.name, c.id == home.companyId) { if (c.id != home.companyId) onCompany(c.id) } }
+            }
+        }
+
+        // ---- today's sales (the one lime card) beside the quick jobs
+        val sales = home.sales
+        val quick = home.quick.mapNotNull(::quickDest)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.weight(1f)) {
+                LimeHeroCard(
+                    icon = Icons.Outlined.BarChart,
+                    title = stringResource(R.string.mgr_today_sales),
+                    note = when {
+                        sales == null -> stringResource(R.string.mgr_card_failed)
+                        sales.count == 0 -> stringResource(R.string.mgr_no_sale_today)
+                        else -> stringResource(R.string.mgr_sales_today_n, sales.count.toString())
+                    },
+                    amount = sales?.let { Money.full(it.total, cur) } ?: "—",
+                    tiles = emptyList(),
+                    onOpen = link(ManagerDest.Sales),
+                )
+            }
+            if (quick.isNotEmpty()) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHead(stringResource(R.string.mgr_quick_jobs))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        quick.forEachIndexed { i, dest ->
+                            val (icon, tint) = quickLook(dest)
+                            ModuleTile(
+                                title = managerTitle(dest), icon = icon, tint = tint, badge = null, featured = i == 0,
+                                onClick = { onOpen(dest) }, modifier = Modifier.weight(1f).handCursor(),
+                            )
+                        }
+                        repeat(4 - quick.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        // ---- at a glance: one Bento row
+        SectionHead(stringResource(R.string.mgr_at_a_glance))
+        val glance = homeGlance(home, cur, link)
+        MgrBentoRow(glance.size) { i, m ->
+            val g = glance[i]
+            GlanceCard(g, m.then(if (g.onClick != null) Modifier.handCursor() else Modifier))
+        }
+
+        // ---- the lists, side by side
+        val dues = home.dues
+        val low = home.lowStock
+        val lcs = home.openLcs
+        val cards = buildList<@Composable () -> Unit> {
+            if (dues != null && dues.count > 0) add {
+                ListCard(Icons.Outlined.Schedule, stringResource(R.string.mgr_dues), link(ManagerDest.Dues)) {
+                    dues.customers.forEach { row -> ListLine(row.name, null, Money.full(row.due, cur), Tint.Amber) }
+                }
+            }
+            if (low != null && low.count > 0) add {
+                ListCard(Icons.Outlined.WarningAmber, stringResource(R.string.mgr_low_stock), link(ManagerDest.Stock)) {
+                    low.products.forEach { row -> ListLine(row.name, null, stringResource(R.string.mgr_stock_left, plain(row.stock)), Tint.Rose) }
+                }
+            }
+            if (lcs != null && lcs.count > 0) add {
+                ListCard(Icons.Outlined.Public, stringResource(R.string.mgr_lc_files), link(ManagerDest.LcFiles) ?: link(ManagerDest.Imports)) {
+                    lcs.files.forEach { row -> ListLine(stringResource(R.string.mgr_lc_number, row.lc), row.supplier, row.stage, Tint.Sky) }
+                }
+            }
+        }
+        MgrGrid(cards, desktopColumns(minCell = 320.dp, max = 3), gap = 16.dp) { card -> card() }
+    }
+}
+
+/** The "At a glance" boxes of Manager Home, in the web's order (shared by the phone and desktop layouts). */
+@Composable
+private fun homeGlance(home: TradeHome, cur: String, link: (ManagerDest) -> (() -> Unit)?): List<Glance> {
+    val dues = home.dues
+    val money = home.money
+    val low = home.lowStock
+    val lcs = home.openLcs
+    return listOfNotNull(
+        Glance(
+            stringResource(R.string.mgr_dues), Icons.Outlined.Schedule, Tint.Amber,
+            value = dues?.let { Money.full(it.total, cur) },
+            note = when {
+                dues == null -> stringResource(R.string.mgr_card_failed)
+                dues.count == 0 -> stringResource(R.string.mgr_no_dues)
+                else -> stringResource(R.string.mgr_dues_customers_n, dues.count.toString())
+            },
+            onClick = link(ManagerDest.Dues),
+        ),
+        // Only with "trade.cashbook", as the web card.
+        if (!home.moneyShown) null else Glance(
+            stringResource(R.string.mgr_cash_bank_now), Icons.Outlined.AccountBalanceWallet, Tint.Mint,
+            value = money?.takeIf { it.accounts > 0 }?.let { Money.full(it.total, cur) },
+            note = when {
+                money == null -> stringResource(R.string.mgr_card_failed)
+                money.accounts == 0 -> stringResource(R.string.mgr_add_accounts_first)
+                else -> stringResource(R.string.mgr_cash_in_hand, Money.full(money.cash, cur))
+            },
+            onClick = link(ManagerDest.CashBook),
+        ),
+        Glance(
+            stringResource(R.string.mgr_low_stock), Icons.Outlined.WarningAmber, Tint.Rose,
+            value = low?.count?.toString(),
+            note = when {
+                low == null -> stringResource(R.string.mgr_card_failed)
+                low.count == 0 -> stringResource(R.string.mgr_stock_fine)
+                else -> stringResource(R.string.mgr_low_stock_note)
+            },
+            onClick = link(ManagerDest.Stock),
+        ),
+        Glance(
+            stringResource(R.string.mgr_lc_files), Icons.Outlined.LocalShipping, Tint.Sky,
+            value = lcs?.count?.toString(),
+            note = when {
+                lcs == null -> stringResource(R.string.mgr_card_failed)
+                lcs.count == 0 -> stringResource(R.string.mgr_no_open_lc)
+                else -> stringResource(R.string.mgr_open_lc_note)
+            },
+            onClick = link(ManagerDest.LcFiles) ?: link(ManagerDest.Imports),
+        ),
+    )
 }
 
 /** One "At a glance" box: label + icon, big figure (none when it could not be read), the web's short line. */
@@ -488,53 +603,75 @@ private val menuGroups: List<Pair<org.jetbrains.compose.resources.StringResource
 @Composable
 fun ManagerMenuScreen(session: Session, onOpen: (ManagerDest) -> Unit, onSignOut: () -> Unit) {
     val user = session.user
-    StaffPageFrame(session, stringResource(R.string.mgr_nav_menu), stringResource(R.string.mgr_menu_b), onBack = null) {
+    ManagerFrame(session, stringResource(R.string.mgr_nav_menu), stringResource(R.string.mgr_menu_b), onBack = null) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val desk = isDesktop()
             // Who is signed in.
-            StaffCard(onClick = { onOpen(ManagerDest.Profile) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(Staff.Ink), contentAlignment = Alignment.Center) {
-                        Text(initials(user.name), style = staffText(22.sp, FontWeight.SemiBold, Staff.Lime))
+            val who: @Composable (Modifier) -> Unit = { m ->
+                StaffCard(m, onClick = { onOpen(ManagerDest.Profile) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(58.dp).clip(CircleShape).background(Staff.Ink), contentAlignment = Alignment.Center) {
+                            Text(initials(user.name), style = staffText(22.sp, FontWeight.SemiBold, Staff.Lime))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(user.name, style = staffText(18.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(6.dp))
+                            StaffPill(stringResource(R.string.mgr_role), Tint.Lime, height = 24.dp)
+                        }
+                        ArrowButton(null)
                     }
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(user.name, style = staffText(18.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(6.dp))
-                        StaffPill(stringResource(R.string.mgr_role), Tint.Lime, height = 24.dp)
-                    }
-                    ArrowButton(null)
                 }
             }
-            if (user.companies.isNotEmpty()) {
+            val companies: @Composable (Modifier) -> Unit = { m ->
                 StatBento(
                     stringResource(R.string.companies_title),
                     if (user.companies.size == 1) user.companies.first().name else stringResource(R.string.mgr_companies_n, user.companies.size),
-                    Icons.Outlined.Apartment, lime = true, valueSize = 20.sp, modifier = Modifier.fillMaxWidth(),
+                    Icons.Outlined.Apartment, lime = true, valueSize = 20.sp, modifier = m,
                 )
+            }
+            if (desk && user.companies.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    who(Modifier.weight(1f).fillMaxHeight().handCursor())
+                    companies(Modifier.weight(1f).fillMaxHeight())
+                }
+            } else {
+                who(Modifier)
+                if (user.companies.isNotEmpty()) companies(Modifier.fillMaxWidth())
             }
 
             menuGroups.forEach { (heading, tiles) ->
                 val open = tiles.filter { ManagerPages.canOpen(user, it.dest) }
                 if (open.isNotEmpty()) {
                     SectionHead(stringResource(heading))
-                    open.chunked(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val perRow = if (desk) 6 else 3
+                    open.chunked(perRow).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (desk) 12.dp else 8.dp)) {
                             row.forEach { t ->
-                                ModuleTile(managerTitle(t.dest), t.icon, t.tint, badge = null, featured = false, onClick = { onOpen(t.dest) }, modifier = Modifier.weight(1f))
+                                ModuleTile(managerTitle(t.dest), t.icon, t.tint, badge = null, featured = false, onClick = { onOpen(t.dest) }, modifier = Modifier.weight(1f).then(if (desk) Modifier.handCursor() else Modifier))
                             }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
             }
 
             SectionHead(stringResource(R.string.profile_and_password))
-            StaffRow(Icons.Outlined.Person, Tint.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), onClick = { onOpen(ManagerDest.Profile) })
-            StaffLanguageCard()
-            StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut)
+            val account = listOf<@Composable () -> Unit>(
+                { StaffRow(Icons.Outlined.Person, Tint.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), onClick = { onOpen(ManagerDest.Profile) }) },
+                { StaffLanguageCard() },
+                { StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut) },
+            )
+            if (desk) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    account.forEach { item -> Box(Modifier.weight(1f).handCursor()) { item() } }
+                }
+            } else {
+                account.forEach { it() }
+            }
         }
     }
 }
@@ -547,7 +684,7 @@ fun ManagerMenuScreen(session: Session, onOpen: (ManagerDest) -> Unit, onSignOut
  */
 @Composable
 fun ManagerSoonScreen(session: Session, dest: ManagerDest, onBack: () -> Unit) {
-    StaffPageFrame(session, managerTitle(dest), stringResource(R.string.mgr_soon_b), onBack) {
+    ManagerFrame(session, managerTitle(dest), stringResource(R.string.mgr_soon_b), onBack) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             StaffRow(Icons.Outlined.Info, Tint.Plain, stringResource(R.string.coming_soon), onClick = null, titleMaxLines = 3)
         }

@@ -1541,6 +1541,7 @@
     <string name="mgr_see_all">সব দেখুন</string>
     <string name="mgr_stock_left">%1$s বাকি</string>
     <string name="mgr_lc_number">এলসি %1$s</string>
+    <string name="mgr_lc_no_label">এলসি নম্বর</string>
     <string name="mgr_card_failed">এই কার্ডটি দেখানো গেল না। একটু পরে আবার চেষ্টা করুন।</string>
     <string name="mgr_nav_menu">মেনু</string>
     <string name="mgr_nav_sales">বিক্রি</string>

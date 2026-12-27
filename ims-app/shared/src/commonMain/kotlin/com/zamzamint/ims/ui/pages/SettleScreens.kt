@@ -344,10 +344,7 @@ private fun ReportBody(
         working = false
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val deskRHead: @Composable () -> Unit = {
         BentoCard(Modifier.fillMaxWidth()) {
             Pills {
                 when {
@@ -362,9 +359,11 @@ private fun ReportBody(
             Line(stringResource(R.string.settle_invested), Money.full(d.invested, d.currency))
             Line(stringResource(R.string.pshare_investor_share), percent(d.investorSharePercent))
         }
-
+    }
+    val deskRFigures: @Composable () -> Unit = {
         FiguresCard(figures, d.currency, working)
-
+    }
+    val deskREdit: @Composable () -> Unit = {
         if (d.canEdit) {
             SoftSection(stringResource(R.string.pshare_machine))
             PlainField(machine, { if (it.length <= 255) machine = it }, hint = stringResource(R.string.pshare_machine_hint))
@@ -385,11 +384,14 @@ private fun ReportBody(
         } else {
             NoteBento(stringResource(R.string.pshare_no_permission))
         }
+    }
+    val deskRChange: @Composable () -> Unit = {
         // A made account nobody has been paid from can still be changed (owner 2026-12-15).
         if (!d.canEdit && d.canAccount) {
             Buttons { InkButton(stringResource(R.string.acct_change), onClick = onShare, enabled = !busy) }
         }
-
+    }
+    val deskRLines: @Composable () -> Unit = {
         if (d.lines.isNotEmpty()) {
             SoftSection(stringResource(R.string.pshare_lines))
             d.lines.forEach { line ->
@@ -401,7 +403,36 @@ private fun ReportBody(
                 }
             }
         }
-        Spacer(Modifier.height(pageBottom()))
+    }
+    // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
+    if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+            com.zamzamint.ims.ui.desktop.DeskSplit(
+                sideWidth = 400.dp,
+                main = {
+                    deskRHead()
+                    deskREdit()
+                    deskRChange()
+                    deskRLines()
+                },
+                side = {
+                    deskRFigures()
+                },
+            )
+            Spacer(Modifier.height(pageBottom()))
+        }
+    } else {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            deskRHead()
+            deskRFigures()
+            deskREdit()
+            deskRChange()
+            deskRLines()
+            Spacer(Modifier.height(pageBottom()))
+        }
     }
 }
 
