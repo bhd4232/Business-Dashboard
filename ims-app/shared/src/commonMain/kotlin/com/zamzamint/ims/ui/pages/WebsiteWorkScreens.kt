@@ -5,6 +5,12 @@ import com.zamzamint.ims.platform.*
 import com.zamzamint.ims.*
 
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.desktop.DesktopGrid
+import com.zamzamint.ims.ui.desktop.DesktopNarrow
+import com.zamzamint.ims.ui.desktop.DesktopSplit
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
 import com.zamzamint.ims.ui.components.CeoIconSet
 import com.zamzamint.ims.ui.components.ceoIconSet
 import androidx.compose.foundation.BorderStroke
@@ -24,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -192,7 +199,14 @@ fun WebMoreToolsScreen(session: Session, tools: List<WebTool>, onOpen: (WebTool)
         ) {
             val more = tools.filterNot { it.main }
             if (more.isEmpty()) EmptyBento(stringResource(R.string.empty_list), "ill_website_store")
-            more.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
+            if (isDesktop()) {
+                // Desktop: the tools as a grid of rows (DESKTOP-WEB-PLAN.md).
+                DesktopGrid(more, desktopColumns(minCell = 300.dp, max = 3)) { tool ->
+                    SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), modifier = Modifier.handCursor(), onClick = { onOpen(tool) })
+                }
+            } else {
+                more.forEach { tool -> SoftListRow(icon = tool.icon, tone = tool.tone, title = stringResource(tool.title), onClick = { onOpen(tool) }) }
+            }
             Spacer(Modifier.height(pageBottom()))
         }
     }
@@ -310,7 +324,8 @@ fun WebLeadsScreen(session: Session, load: suspend (String?, String) -> WebLeadL
             // Owner 2026-12-13: the leads card (total, follow-up today, not contacted yet) is the first thing on the page.
             // Counted from the whole list (no filter, no search), so it stays the same while the chips change.
             val summary by produceState<WebLeadList?>(null) { value = runCatching { load("", "") }.getOrNull() }
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            val desk = isDesktop()
+            val summaryCard: @Composable () -> Unit = {
                 summary?.let { all ->
                     BentoSummary(
                         value = Money.digits(all.items.size.toString()),
@@ -324,7 +339,7 @@ fun WebLeadsScreen(session: Session, load: suspend (String?, String) -> WebLeadL
                     )
                 }
             }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val filters: @Composable () -> Unit = {
                 SoftSearchField(query, { query = it; if (it.isBlank() || it.length >= 3) applied = it }, stringResource(R.string.web_leads_search))
                 OptionChips(
                     listOf(
@@ -334,6 +349,16 @@ fun WebLeadsScreen(session: Session, load: suspend (String?, String) -> WebLeadL
                     ),
                     filter,
                 ) { filter = it }
+            }
+            if (desk) {
+                // Desktop: the leads card and the search + filters side by side (DESKTOP-WEB-PLAN.md).
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { summaryCard() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { filters() }
+                }
+            } else {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { summaryCard() }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters() }
             }
             Loadable({ load(filter, applied) }, onSignedOut, reloadKey = filter + "|" + applied) { list ->
                 CardList(list.items) { lead ->
@@ -371,10 +396,7 @@ fun WebLeadScreen(
     PageFrame(stringResource(R.string.web_lead), session, onBack) {
         Loadable(load, onSignedOut, reloadKey = reload) { lead ->
             current = lead
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val details: @Composable () -> Unit = {
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,6 +423,8 @@ fun WebLeadScreen(
                         lead.note?.takeIf { it.isNotBlank() }?.let { Muted(it, maxLines = 6) }
                     }
                 }
+            }
+            val manageButtons: @Composable () -> Unit = {
                 if (lead.canManage) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LimeActionButton(stringResource(R.string.web_log_contact), { contactOpen = true }, Modifier.weight(1f), enabled = !actor.busy)
@@ -410,6 +434,8 @@ fun WebLeadScreen(
                         TintPillButton(stringResource(R.string.web_change_status), { statusOpen = true }, Modifier.weight(1f), tone = Pastel.Sky)
                     }
                 }
+            }
+            val itemsAndHistory: @Composable () -> Unit = {
                 if (lead.items.isNotEmpty()) {
                     SoftSection(stringResource(R.string.web_items))
                     BentoCard(Modifier.fillMaxWidth()) {
@@ -431,6 +457,27 @@ fun WebLeadScreen(
                         }
                     }
                 }
+            }
+            if (isDesktop()) {
+                // Desktop: the lead and its history on the left, the actions in a side column (DESKTOP-WEB-PLAN.md).
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    DesktopSplit(sideWidth = 340.dp, main = {
+                        details()
+                        itemsAndHistory()
+                    }, side = {
+                        manageButtons()
+                    })
+                    Spacer(Modifier.height(pageBottom()))
+                }
+                return@Loadable
+            }
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                details()
+                manageButtons()
+                itemsAndHistory()
                 Spacer(Modifier.height(pageBottom()))
             }
         }
@@ -615,6 +662,7 @@ fun WebStockScreen(
                 data.companies.forEach { co ->
                     SoftSection(co.companyName)
                     val s = co.summary
+                    val head: @Composable () -> Unit = {
                     BentoSummary(
                         value = Money.full(s.today.amount.toString(), co.currency),
                         label = stringResource(R.string.web_stock_today, s.today.count),
@@ -628,6 +676,8 @@ fun WebStockScreen(
                     s.stockValue?.let { Line(stringResource(R.string.web_stock_value), Money.full(it.toString(), co.currency)) }
                     val kinds = data.kinds.filter { it.value in co.canRecord }
                     if (kinds.isNotEmpty()) LimeActionButton(stringResource(R.string.web_stock_record), { recording = co to kinds }, Modifier.fillMaxWidth(), enabled = !actor.busy)
+                    }
+                    val lowCard: @Composable () -> Unit = {
                     if (s.lowStock.isNotEmpty()) {
                         BentoCard(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -636,6 +686,8 @@ fun WebStockScreen(
                             }
                         }
                     }
+                    }
+                    val ledgerCard: @Composable () -> Unit = {
                     if (co.ledger.isNotEmpty()) {
                         BentoCard(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -651,6 +703,18 @@ fun WebStockScreen(
                                 }
                             }
                         }
+                    }
+                    }
+                    if (isDesktop()) {
+                        // Desktop: the figures and low stock on the left, the ledger beside them (DESKTOP-WEB-PLAN.md).
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { head(); lowCard() }
+                            Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(12.dp)) { ledgerCard() }
+                        }
+                    } else {
+                        head()
+                        lowCard()
+                        ledgerCard()
                     }
                 }
                 Spacer(Modifier.height(pageBottom()))
@@ -842,7 +906,8 @@ fun WebContentListScreen(
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                SoftSearchField(query, { query = it; if (it.isBlank() || it.length >= 2) applied = it }, stringResource(R.string.web_search))
+                // Desktop: the search box keeps a reading width instead of running across the page.
+                SoftSearchField(query, { query = it; if (it.isBlank() || it.length >= 2) applied = it }, stringResource(R.string.web_search), if (isDesktop()) Modifier.widthIn(max = 560.dp) else Modifier)
             }
             Loadable({ load(applied) }, onSignedOut, reloadKey = applied) { list ->
                 if (type == "blog_posts") {
@@ -888,6 +953,11 @@ private fun BlogByCategory(items: List<JsonObject>, onOpen: (JsonObject) -> Unit
         map.entries.sortedWith(compareBy({ it.key == none }, { -it.value.size }, { it.key.lowercase() }))
     }
     var picked by remember(items) { mutableStateOf<String?>(null) }
+    val columns = desktopColumns()
+    if (columns > 1) {
+        BlogByCategoryGrid(items, groups, none, picked, { picked = it }, columns, onOpen)
+        return
+    }
     androidx.compose.foundation.lazy.LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -942,6 +1012,82 @@ private fun BlogByCategory(items: List<JsonObject>, onOpen: (JsonObject) -> Unit
             posts.forEach { post -> item(key = "p-$name-${post.long("company_id")}-${post.long("id")}") { ContentRow(post) { onOpen(post) } } }
         }
         item { Spacer(Modifier.height(pageBottom())) }
+    }
+}
+
+/** [BlogByCategory] on a desktop: the same parts, the posts of each group in a grid of cards (DESKTOP-WEB-PLAN.md). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BlogByCategoryGrid(
+    items: List<JsonObject>,
+    groups: List<Map.Entry<String, MutableList<JsonObject>>>,
+    none: String,
+    picked: String?,
+    onPick: (String?) -> Unit,
+    columns: Int,
+    onOpen: (JsonObject) -> Unit,
+) {
+    val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> androidx.compose.foundation.lazy.grid.GridItemSpan =
+        { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item(span = full) {
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    BentoSummary(
+                        value = Money.digits(items.size.toString()),
+                        label = stringResource(R.string.web_blog),
+                        icon = CeoIcons.Article,
+                        statsInside = true,
+                        stats = listOf(
+                            BentoStat(Money.digits(items.count { it.flag("is_published") }.toString()), stringResource(R.string.web_blog_published), CeoIcons.Article, Pastel.Mint),
+                            BentoStat(Money.digits(items.count { !it.flag("is_published") }.toString()), stringResource(R.string.web_blog_drafts), CeoIcons.EditNote, Pastel.Amber),
+                        ),
+                    )
+                }
+                if (groups.isNotEmpty()) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.categories_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                            com.zamzamint.ims.ui.components.InfoTipButton(stringResource(R.string.web_blog_categories_info), stringResource(R.string.categories_title), 34.dp)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SoftChip("${stringResource(R.string.web_filter_all)} · ${Money.digits(items.size.toString())}", picked == null, { onPick(null) })
+                            groups.forEach { (name, posts) -> SoftChip("$name · ${Money.digits(posts.size.toString())}", picked == name, { onPick(name) }) }
+                        }
+                    }
+                }
+            }
+        }
+        if (items.isEmpty()) item(span = full) { EmptyBento(stringResource(R.string.empty_list), "ill_empty_box") }
+        if (picked == null && items.size > 3) {
+            item(key = "h-latest", span = full) {
+                Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PastelBadge(CeoIcons.Article, Pastel.Lime, 30.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.web_blog_latest), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                }
+            }
+            items.take(3).forEach { post -> item(key = "latest-${post.long("company_id")}-${post.long("id")}") { ContentRow(post) { onOpen(post) } } }
+        }
+        val shown = if (picked == null) groups else groups.filter { it.key == picked }
+        shown.forEach { (name, posts) ->
+            item(key = "h-$name", span = full) {
+                Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PastelBadge(CeoIcons.Article, if (name == none) Pastel.Neutral else Pastel.Lavender, 30.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
+                    StatusPill(Money.digits(posts.size.toString()), PillTone.Neutral, compact = true)
+                }
+            }
+            posts.forEach { post -> item(key = "p-$name-${post.long("company_id")}-${post.long("id")}") { ContentRow(post) { onOpen(post) } } }
+        }
+        item(span = full) { Spacer(Modifier.height(pageBottom())) }
     }
 }
 
@@ -1007,11 +1153,10 @@ private fun ContentForm(
     var picking by remember { mutableStateOf<String?>(null) }
     val editable = id == null || loaded?.canEdit == true
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    val heading: @Composable () -> Unit = {
         Text(kind.label, style = MaterialTheme.typography.titleMedium, color = Ims.TextMuted)
+    }
+    val companyLine: @Composable () -> Unit = {
         // The website is picked once, on the Website page; the form asks only when nothing was picked there.
         if (id == null && company == null && companies.size > 1) {
             Muted(stringResource(R.string.web_which_company))
@@ -1021,6 +1166,8 @@ private fun ContentForm(
         } else {
             companies.firstOrNull { it.id == companyId }?.let { Muted(it.name, maxLines = 1) }
         }
+    }
+    val readonlyCard: @Composable () -> Unit = {
         // What the visitor sent (guest-post requests, subscribers): shown, never changed.
         if (item != null && kind.readonly.isNotEmpty()) {
             BentoCard(Modifier.fillMaxWidth()) {
@@ -1030,6 +1177,8 @@ private fun ContentForm(
                 }
             }
         }
+    }
+    val fieldInputs: @Composable () -> Unit = {
         kind.fields.forEach { f ->
             if (kind.type == "blog_posts" && f.name == "content") {
                 // The article text is Markdown, as on the web: a small toolbar, and pictures once the post exists.
@@ -1041,6 +1190,8 @@ private fun ContentForm(
                 FieldInput(f, values, flags, editable)
             }
         }
+    }
+    val saveButton: @Composable () -> Unit = {
         if (editable && kind.fields.isNotEmpty()) {
             LimeActionButton(stringResource(R.string.save), {
                 val cid = companyId ?: return@LimeActionButton
@@ -1051,6 +1202,8 @@ private fun ContentForm(
                 }
             }, Modifier.fillMaxWidth(), enabled = !actor.busy && companyId != null)
         }
+    }
+    val pictureCards: @Composable () -> Unit = {
         // Pictures: only once the item exists (the upload goes into its company's folder).
         if (item != null && kind.pictures.isNotEmpty() && editable) {
             SoftSection(stringResource(R.string.web_pictures))
@@ -1068,11 +1221,47 @@ private fun ContentForm(
                 }
             }
         }
+    }
+    val deleteButton: @Composable () -> Unit = {
         if (item != null && loaded.canDelete) {
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = { deleting = true }, enabled = !actor.busy) { Text(stringResource(R.string.web_delete), color = Ims.Red) }
         }
-        Spacer(Modifier.height(pageBottom()))
+    }
+    if (isDesktop()) {
+        // Desktop: the editor (max ~860 dp) with a side column for the website, Save, pictures and delete (DESKTOP-WEB-PLAN.md).
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+            DesktopSplit(sideWidth = 320.dp, mainMax = 860.dp, spacing = 10.dp, main = {
+                heading()
+                readonlyCard()
+                fieldInputs()
+            }, side = {
+                // The "publish" box: which website, and Save.
+                BentoCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        companyLine()
+                        saveButton()
+                    }
+                }
+                pictureCards()
+                deleteButton()
+            })
+            Spacer(Modifier.height(pageBottom()))
+        }
+    } else {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            heading()
+            companyLine()
+            readonlyCard()
+            fieldInputs()
+            saveButton()
+            pictureCards()
+            deleteButton()
+            Spacer(Modifier.height(pageBottom()))
+        }
     }
 
     picking?.let { field ->
@@ -1274,6 +1463,27 @@ private fun FieldInput(f: WebField, values: MutableMap<String, String>, flags: M
     }
 }
 
+/** Desktop form rows: two short one-line fields side by side; long text, switches, choices and fields with a Bangla box get a row each. */
+private fun desktopFieldRows(fields: List<WebField>): List<List<WebField>> {
+    val rows = mutableListOf<List<WebField>>()
+    var pending: WebField? = null
+    fields.forEach { f ->
+        val short = f.kind !in setOf("long", "bool", "enum") && !f.bangla
+        if (!short) {
+            pending?.let { rows.add(listOf(it)) }
+            pending = null
+            rows.add(listOf(f))
+        } else if (pending == null) {
+            pending = f
+        } else {
+            rows.add(listOf(pending!!, f))
+            pending = null
+        }
+    }
+    pending?.let { rows.add(listOf(it)) }
+    return rows
+}
+
 private fun formJson(fields: List<WebField>, values: Map<String, String>, flags: Map<String, Boolean>): JsonObject = buildJsonObject {
     fields.forEach { f ->
         when (f.kind) {
@@ -1328,6 +1538,30 @@ fun WebSettingsScreen(
             Loadable({ load(cid) }, onSignedOut, reloadKey = "$cid|$reload") { data ->
                 val values = remember(data) { mutableStateMapOf<String, String>().apply { data.fields.forEach { f -> put(f.name, data.settings.text(f.name)); if (f.bangla) put(f.name + "_bn", data.settings.text(f.name + "_bn")) } } }
                 val flags = remember(data) { mutableStateMapOf<String, Boolean>().apply { data.fields.filter { it.kind == "bool" }.forEach { f -> put(f.name, data.settings.flag(f.name)) } } }
+                if (isDesktop()) {
+                    // Desktop: a form of reading width, short fields two to a row (DESKTOP-WEB-PLAN.md).
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        DesktopNarrow(760.dp) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                desktopFieldRows(data.fields).forEach { row ->
+                                    if (row.size == 1) {
+                                        FieldInput(row[0], values, flags, data.canEdit)
+                                    } else {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                                            row.forEach { f -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { FieldInput(f, values, flags, data.canEdit) } }
+                                        }
+                                    }
+                                }
+                                if (data.canEdit) {
+                                    Spacer(Modifier.height(4.dp))
+                                    LimeActionButton(stringResource(R.string.save), { actor.go { save(cid, formJson(data.fields, values, flags)); null } }, Modifier.widthIn(max = 420.dp).fillMaxWidth().handCursor(), enabled = !actor.busy)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(pageBottom()))
+                    }
+                    return@Loadable
+                }
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1433,7 +1667,7 @@ fun WebSheetScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.web_sheet_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.web_sheet_name)) }, singleLine = true, modifier = if (isDesktop()) Modifier.widthIn(max = 560.dp).fillMaxWidth() else Modifier.fillMaxWidth())
                 Muted(listOfNotNull(sheet.companyName, sheet.visibilityLabel, sheet.updatedByName?.let { stringResource(R.string.web_sheet_saved_by, it) }).joinToString(" · "))
                 if (!canEdit) Muted(stringResource(R.string.web_sheet_too_big), maxLines = 3)
                 Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -1457,7 +1691,8 @@ fun WebSheetScreen(
                     }
                 }
                 if (canEdit) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Desktop: the two buttons keep a reading width (no buttons stretched across the page).
+                    Row(if (isDesktop()) Modifier.widthIn(max = 560.dp) else Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TintPillButton(stringResource(R.string.web_sheet_add_row), { grid.addRow() }, Modifier.weight(1f), tone = Pastel.Sky)
                         LimeActionButton(stringResource(R.string.save), {
                             actor.go {

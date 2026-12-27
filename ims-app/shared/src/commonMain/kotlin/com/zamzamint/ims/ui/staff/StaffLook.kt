@@ -376,7 +376,7 @@ private val Card = RoundedCornerShape(26.dp)
 @Composable
 fun StaffLookFrame(title: String, session: Session, onBack: (() -> Unit)?, action: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
     StaffBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        com.zamzamint.ims.ui.desktop.DesktopBody(modifier = Modifier.safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     CircleButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onBack)

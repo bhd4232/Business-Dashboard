@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -135,6 +136,8 @@ fun Modifier.pressable(onClick: () -> Unit): Modifier {
     val s by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
     return this
         .scale(s)
+        // Web (desktop browser): the hand cursor over everything that can be pressed (DESKTOP-WEB-PLAN.md).
+        .then(if (com.zamzamint.ims.platform.isWeb) Modifier.pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand) else Modifier)
         .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
 }
 

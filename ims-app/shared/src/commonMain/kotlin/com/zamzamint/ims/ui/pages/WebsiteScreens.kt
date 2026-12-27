@@ -67,6 +67,10 @@ import com.zamzamint.ims.ui.components.StatusPill
 import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.desktop.DesktopGrid
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
 
 /**
  * O21 Website (docs/mobile-app/WEBSITE-TILE-PLAN.md), redesigned by the owner on 2026-12-13:
@@ -111,6 +115,10 @@ fun WebsiteScreen(
             // The picker always has a website chosen; the first one until the person picks.
             val picked = withSites.firstOrNull { it.companyId == selected } ?: withSites.firstOrNull()
             LaunchedEffect(picked?.companyId) { picked?.let { if (it.companyId != selected) onSelect(it.companyId) } }
+            if (isDesktop()) {
+                WebsiteDesktop(data, withSites, picked, tools, onOpenTool, onMoreTools, onSelect)
+                return@Loadable
+            }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -148,6 +156,67 @@ fun WebsiteScreen(
     }
 }
 
+/**
+ * The Website page on a desktop (DESKTOP-WEB-PLAN.md): the live card and the website switch side by
+ * side, the tools as one row of four tiles, and each website's sales as a grid of cards.
+ */
+@Composable
+private fun WebsiteDesktop(
+    data: WebsiteResponse,
+    withSites: List<CompanyWebsite>,
+    picked: CompanyWebsite?,
+    tools: List<WebTool>,
+    onOpenTool: (WebTool) -> Unit,
+    onMoreTools: (() -> Unit)?,
+    onSelect: (Long) -> Unit,
+) {
+    val sites = withSites.flatMap { it.sites }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (sites.isEmpty()) {
+            EmptyBento(stringResource(R.string.website_none), "ill_website_store")
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            if (sites.isNotEmpty()) {
+                val live = sites.count { it.live }
+                Box(Modifier.weight(1f)) {
+                    BentoSummary(
+                        value = stringResource(if (live > 0) R.string.online else R.string.offline),
+                        label = stringResource(R.string.website_live_count, live, sites.size),
+                        icon = CeoIcons.Storefront,
+                        statsInside = true,
+                        stats = listOf(
+                            BentoStat(Money.digits(data.companies.sumOf { it.ordersToday }.toString()), stringResource(R.string.website_orders_today), CeoIcons.ShoppingBag, Pastel.Mint),
+                            BentoStat(Money.digits(data.companies.sumOf { it.pendingOrders }.toString()), stringResource(R.string.website_pending), CeoIcons.HourglassTop, Pastel.Amber),
+                        ),
+                    )
+                }
+            }
+            if (tools.isNotEmpty() && picked != null) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SoftSection(stringResource(R.string.web_work))
+                    if (withSites.size > 1) SitePicker(withSites, picked.companyId, onSelect)
+                    SiteStrip(picked)
+                }
+            }
+        }
+        if (tools.isNotEmpty()) {
+            if (picked == null) SoftSection(stringResource(R.string.web_work))
+            WebToolGrid(tools, onOpenTool, onMoreTools, withTitle = false)
+        }
+        if (withSites.isNotEmpty()) {
+            SoftSection(stringResource(R.string.website_sales))
+            val ordered = listOfNotNull(picked) + withSites.filter { it.companyId != picked?.companyId }
+            DesktopGrid(ordered, desktopColumns(minCell = 380.dp, max = 3)) { co ->
+                SalesCard(co, isPicked = co.companyId == picked?.companyId && withSites.size > 1)
+            }
+        }
+        Spacer(Modifier.height(pageBottom()))
+    }
+}
+
 // ================================================================ website picker
 
 /**
@@ -170,6 +239,7 @@ private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect:
             .background(Color.White)
             .border(1.dp, Color(0xFFEDEFEA), shape)
             .pressable { open = true }
+            .then(if (isDesktop()) Modifier.handCursor() else Modifier)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -217,6 +287,7 @@ private fun SitePicker(companies: List<CompanyWebsite>, picked: Long?, onSelect:
                             .background(Color.White)
                             .border(if (on) 1.5.dp else 1.dp, if (on) Ims.Lime else Color(0xFFECEFE9), rowShape)
                             .pressable { open = false; if (!on) onSelect(co.companyId) }
+                            .then(if (isDesktop()) Modifier.handCursor() else Modifier)
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -291,6 +362,13 @@ internal fun WebToolGrid(tools: List<WebTool>, onOpen: (WebTool) -> Unit, onMore
     data class Cell(val icon: ImageVector, val tone: Pastel, val title: String, val hint: String, val onClick: () -> Unit)
     val cells = main.map { tool -> Cell(tool.icon, tool.tone, stringResource(tool.title), stringResource(tool.hint)) { onOpen(tool) } } +
         if (hasMore && onMore != null) listOf(Cell(CeoIcons.GridView, Pastel.Neutral, stringResource(R.string.web_more), stringResource(R.string.web_hint_more), onMore)) else emptyList()
+    // Desktop (DESKTOP-WEB-PLAN.md): one row of up to five tiles; the phone keeps two.
+    val desk = isDesktop()
+    val perRow = if (desk) desktopColumns(minCell = 200.dp, max = 5).coerceAtMost(cells.size.coerceAtLeast(1)) else 2
+    if (desk) {
+        DesktopGrid(cells, perRow) { c -> ToolTile(c.icon, c.tone, c.title, c.hint, Modifier.fillMaxWidth().handCursor(), c.onClick) }
+        return
+    }
     cells.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             pair.forEach { c -> ToolTile(c.icon, c.tone, c.title, c.hint, Modifier.weight(1f), c.onClick) }
