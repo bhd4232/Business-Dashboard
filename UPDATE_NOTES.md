@@ -8,6 +8,11 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Verification so far: `./gradlew :shared:webAppDevelopment` passes; sample CEO / Staff / Investor / Manager checked at 1440 × 900 in a browser.
 
 <!-- desktop-notes:ceo -->
+### 2026-12-27 — ZamZam One desktop: CEO area (branch `feature/zamzam-one-desktop-ceo`)
+- Reason: owner wants a real desktop layout on wide browser windows (`docs/mobile-app/DESKTOP-WEB-PLAN.md`).
+- Files: `ui/desktop/CeoDesktop.kt` (new: `deskCentre`, `DeskSplit`, `DeskGrid`, `DeskFields`, `DeskKpiCard`, `DeskDialogFrame`), `ui/home/HomeScreens.kt` (CEO home + Investment Center desktop bodies; the tile block moved into `CeoTiles` unchanged), `GroupScreens.kt`, `InvestmentManageScreens.kt`, `InvestmentFormScreens.kt`, `PlaceMoneyForm.kt`, `SettleScreens.kt`, `SettleConfirmScreen.kt`, `BusinessHealth.kt`, `ReviewScreens.kt`, `ProjectUpdateScreens.kt`. Long pages keep their phone order: each part became a local composable that the phone draws in the old order and the desktop puts in a main or side column.
+- Verification: `:shared:webAppDevelopment` builds; screenshots at 1440×900 and 900×1000; at 390×844 the CEO home, Investment Center, Groups, a group, Investors, an investor, a project, Profit distribution, Add by the office, Business health, the profit report and Share profit are pixel-identical to the base branch. Two-column pages fall back to one column below ~1000 dp of page width (`deskSplitFits()`); checked at 1180×820 and 1280×800, and in বাংলা. `:shared:testAndroidHostTest` and `:app:assembleDebug` pass.
+- Status: committed and pushed to `feature/zamzam-one-desktop-ceo`.
 
 <!-- desktop-notes:warehouse -->
 
