@@ -50,6 +50,8 @@ import com.zamzamint.ims.ui.components.SoftSection
 import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.desktop.WhNarrow
+import com.zamzamint.ims.ui.desktop.WhPair
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -164,6 +166,8 @@ private fun WebProductForm(
         }
     }
 
+    // Desktop: the form keeps a comfortable width, English and বাংলা side by side (DESKTOP-WEB-PLAN.md §4).
+    WhNarrow(920.dp) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -190,12 +194,16 @@ private fun WebProductForm(
                 SwitchLine(stringResource(R.string.webp_preorder), preorder, editable) { preorder = it }
             }
         }
-        PlainBox(stringResource(R.string.webp_brand), texts, "brand", editable, 255)
-        PlainBox(stringResource(R.string.webp_model_number), texts, "model_number", editable, 120)
+        WhPair(
+            { PlainBox(stringResource(R.string.webp_brand), texts, "brand", editable, 255) },
+            { PlainBox(stringResource(R.string.webp_model_number), texts, "model_number", editable, 120) },
+        )
         WEB_PRODUCT_TEXTS.forEach { (key, label) ->
             val max = if (key == "short_description") 500 else 191
-            PlainBox(stringResource(label), texts, key, editable, max, lines = if (key == "short_description") 2 else 1)
-            PlainBox(stringResource(R.string.web_in_bangla, stringResource(label)), texts, key + "_bn", editable, max, lines = if (key == "short_description") 2 else 1)
+            WhPair(
+                { PlainBox(stringResource(label), texts, key, editable, max, lines = if (key == "short_description") 2 else 1) },
+                { PlainBox(stringResource(R.string.web_in_bangla, stringResource(label)), texts, key + "_bn", editable, max, lines = if (key == "short_description") 2 else 1) },
+            )
         }
 
         // ---------------------------------------------------------------- specification table
@@ -204,10 +212,14 @@ private fun WebProductForm(
         specs.forEachIndexed { index, row ->
             BentoCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SmallBox(stringResource(R.string.webp_spec_label), row.label, editable, 191) { row.label = it }
-                    SmallBox(stringResource(R.string.webp_spec_value), row.value, editable, 2000) { row.value = it }
-                    SmallBox(stringResource(R.string.web_in_bangla, stringResource(R.string.webp_spec_label)), row.labelBn, editable, 191) { row.labelBn = it }
-                    SmallBox(stringResource(R.string.web_in_bangla, stringResource(R.string.webp_spec_value)), row.valueBn, editable, 2000) { row.valueBn = it }
+                    WhPair(
+                        { SmallBox(stringResource(R.string.webp_spec_label), row.label, editable, 191) { row.label = it } },
+                        { SmallBox(stringResource(R.string.webp_spec_value), row.value, editable, 2000) { row.value = it } },
+                    )
+                    WhPair(
+                        { SmallBox(stringResource(R.string.web_in_bangla, stringResource(R.string.webp_spec_label)), row.labelBn, editable, 191) { row.labelBn = it } },
+                        { SmallBox(stringResource(R.string.web_in_bangla, stringResource(R.string.webp_spec_value)), row.valueBn, editable, 2000) { row.valueBn = it } },
+                    )
                     if (editable) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (index > 0) TintPillButton(stringResource(R.string.webp_move_up), { specs.add(index - 1, specs.removeAt(index)) }, Modifier.weight(1f), tone = Pastel.Sky)
@@ -228,8 +240,10 @@ private fun WebProductForm(
         } else {
             WEB_PRODUCT_SEO.forEach { (key, label) ->
                 val max = if (key == "meta_title") 191 else 320
-                PlainBox(stringResource(label), texts, key, editable, max, lines = if (key == "meta_title") 1 else 2)
-                PlainBox(stringResource(R.string.web_in_bangla, stringResource(label)), texts, key + "_bn", editable, max, lines = if (key == "meta_title") 1 else 2)
+                WhPair(
+                    { PlainBox(stringResource(label), texts, key, editable, max, lines = if (key == "meta_title") 1 else 2) },
+                    { PlainBox(stringResource(R.string.web_in_bangla, stringResource(label)), texts, key + "_bn", editable, max, lines = if (key == "meta_title") 1 else 2) },
+                )
             }
         }
 
@@ -272,6 +286,7 @@ private fun WebProductForm(
             }
         }
         Spacer(Modifier.height(pageBottom()))
+    }
     }
 
     if (picking) {

@@ -102,3 +102,31 @@ fun WhNarrow(maxWidth: Dp = WhFormMaxWidth, content: @Composable () -> Unit) {
         Box(Modifier.widthIn(max = maxWidth)) { content() }
     }
 }
+
+/**
+ * Two short fields side by side on a desktop (English + বাংলা, label + value …); on the phone
+ * both go straight into the caller's Column, one under the other, exactly as before.
+ */
+@Composable
+fun WhPair(first: @Composable () -> Unit, second: @Composable () -> Unit, spacing: Dp = 10.dp) {
+    if (!isDesktop()) {
+        first()
+        second()
+        return
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.Top) {
+        Box(Modifier.weight(1f)) { first() }
+        Box(Modifier.weight(1f)) { second() }
+    }
+}
+
+/**
+ * Columns for a list of row cards (icon, two lines, a pill): wider cells than [desktopColumns]'
+ * default so the second line is not cut short — 2 on a desktop, 1 on the phone.
+ */
+@Composable
+fun whRowColumns(): Int = desktopColumns(minCell = 420.dp, max = 2)
+
+/** Columns for row cards inside the main column of a [WhSplit]: 2 only on a very wide window. */
+@Composable
+fun whSplitRowColumns(): Int = if (isDesktop() && LocalContentWidth.current >= 1260.dp) 2 else 1

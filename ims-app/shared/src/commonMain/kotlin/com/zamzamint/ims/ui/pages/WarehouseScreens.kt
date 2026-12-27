@@ -193,6 +193,8 @@ import com.zamzamint.ims.ui.desktop.WhSplit
 import com.zamzamint.ims.ui.desktop.whGridItems
 import com.zamzamint.ims.ui.desktop.desktopColumns
 import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.whRowColumns
+import com.zamzamint.ims.ui.desktop.whSplitRowColumns
 import com.zamzamint.ims.ui.desktop.DesktopBody
 
 /*
@@ -1107,7 +1109,7 @@ fun WarehouseImportsScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_imports))
 
             Loadable(load = { load(filter, query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$filter|$query|${companyId ?: 0L}") { data ->
-                val columns = desktopColumns()
+                val columns = desktopColumns(minCell = 380.dp)
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3477,7 +3479,7 @@ fun WarehouseLcListScreen(
         Column(Modifier.fillMaxSize()) {
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_lc))
             Loadable(load = { load("", query, companyId).also { canCreate = it.canCreate } }, onSignedOut = onSignedOut, reloadKey = "$query|${companyId ?: 0L}|$reload") { data ->
-                val columns = desktopColumns()
+                val columns = whRowColumns()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3817,9 +3819,9 @@ fun WarehouseLcDetailScreen(
                     WhSplit(
                         main = {
                             uploadsHeader()
-                            if (lc.attachments.isEmpty()) uploadsEmpty() else WhGrid(lc.attachments, 2) { attachmentRow(it) }
+                            if (lc.attachments.isEmpty()) uploadsEmpty() else WhGrid(lc.attachments, whSplitRowColumns()) { attachmentRow(it) }
                             SoftSection(stringResource(R.string.wh_lc_papers))
-                            WhGrid(lc.papers, 2) { paperRow(it) }
+                            WhGrid(lc.papers, whSplitRowColumns()) { paperRow(it) }
                         },
                         side = {
                             stagesCard()
@@ -4361,7 +4363,7 @@ fun WarehouseShipmentsScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_shipments))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = "$query|$reload") { data ->
-                val columns = desktopColumns()
+                val columns = whRowColumns()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -4517,7 +4519,7 @@ fun WarehouseSuppliersScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.wh_search_suppliers))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { data ->
-                val columns = desktopColumns()
+                val columns = whRowColumns()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

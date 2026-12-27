@@ -107,6 +107,7 @@ import com.zamzamint.ims.ui.desktop.WhSplit
 import com.zamzamint.ims.ui.desktop.whGridItems
 import com.zamzamint.ims.ui.desktop.desktopColumns
 import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.whRowColumns
 import kotlinx.coroutines.launch
 
 /*
@@ -435,7 +436,7 @@ fun PurchasesScreen(
 
             Loadable(load = { load(inTransitOnly, query) }, onSignedOut = onSignedOut, reloadKey = "$inTransitOnly|$query") { items ->
                 run {
-                    val columns = desktopColumns()
+                    val columns = whRowColumns()
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -679,7 +680,7 @@ fun SuppliersScreen(
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { items ->
                 run {
-                    val columns = desktopColumns()
+                    val columns = whRowColumns()
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
