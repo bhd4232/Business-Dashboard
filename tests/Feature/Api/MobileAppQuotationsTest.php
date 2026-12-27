@@ -73,20 +73,20 @@ class MobileAppQuotationsTest extends TestCase
 
         // Without quotations.access: 403 everywhere.
         $sales = $this->user([$this->noor], ['sales.view'], 'sales_only');
-        $this->getJson('/api/v1/app/office/quotations?company='.$noor, $this->bearer($sales))->assertStatus(403)->assertJsonPath('error', 'no_permission');
+        $this->getJson('/api/v1/app/office/quotation-portal?company='.$noor, $this->bearer($sales))->assertStatus(403)->assertJsonPath('error', 'no_permission');
 
         // Another company (switched on, but not the person's) → 404.
-        $this->getJson('/api/v1/app/office/quotations?company='.$this->other->id, $this->headers)->assertNotFound();
-        $this->postJson('/api/v1/app/office/quotations/'.$this->other->id, $this->body(), $this->headers)->assertNotFound();
+        $this->getJson('/api/v1/app/office/quotation-portal?company='.$this->other->id, $this->headers)->assertNotFound();
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$this->other->id, $this->body(), $this->headers)->assertNotFound();
 
         // A quotation of another company is not found through Noor Solar.
         $foreign = $this->in($this->other, fn () => Quotation::query()->create(['company_id' => $this->other->id, 'status' => 'draft']));
-        $this->getJson("/api/v1/app/office/quotations/{$noor}/{$foreign->id}", $this->headers)->assertNotFound();
+        $this->getJson("/api/v1/app/office/quotation-portal/{$noor}/{$foreign->id}", $this->headers)->assertNotFound();
 
         // View only: may list and read, may not write.
         $viewer = $this->user([$this->noor], ['quotations.access'], 'quotes_viewer');
-        $this->getJson('/api/v1/app/office/quotations', $this->bearer($viewer))->assertOk()->assertJsonPath('can_manage', false);
-        $this->postJson('/api/v1/app/office/quotations/'.$noor, $this->body(), $this->bearer($viewer))->assertStatus(403);
+        $this->getJson('/api/v1/app/office/quotation-portal', $this->bearer($viewer))->assertOk()->assertJsonPath('can_manage', false);
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(), $this->bearer($viewer))->assertStatus(403);
 
         // A quotation-only person reaches no other office endpoint.
         $this->getJson('/api/v1/app/office/orders', $this->headers)->assertStatus(403);
@@ -103,11 +103,11 @@ class MobileAppQuotationsTest extends TestCase
         ]));
 
         // The price endpoint: retail = selling price; wholesale = the tier for the quantity.
-        $this->getJson("/api/v1/app/office/quotations/price?product={$panel->id}&quantity=20&price_type=retail", $this->headers)->assertOk()->assertJsonPath('unit_price', '14500.00');
-        $this->getJson("/api/v1/app/office/quotations/price?product={$panel->id}&quantity=20&price_type=wholesale", $this->headers)->assertOk()->assertJsonPath('unit_price', '13000.00');
-        $this->getJson("/api/v1/app/office/quotations/price?product={$panel->id}&quantity=60&price_type=wholesale", $this->headers)->assertOk()->assertJsonPath('unit_price', '12000.00');
+        $this->getJson("/api/v1/app/office/quotation-portal/price?product={$panel->id}&quantity=20&price_type=retail", $this->headers)->assertOk()->assertJsonPath('unit_price', '14500.00');
+        $this->getJson("/api/v1/app/office/quotation-portal/price?product={$panel->id}&quantity=20&price_type=wholesale", $this->headers)->assertOk()->assertJsonPath('unit_price', '13000.00');
+        $this->getJson("/api/v1/app/office/quotation-portal/price?product={$panel->id}&quantity=60&price_type=wholesale", $this->headers)->assertOk()->assertJsonPath('unit_price', '12000.00');
 
-        $response = $this->postJson('/api/v1/app/office/quotations/'.$noor, $this->body([
+        $response = $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body([
             'price_type' => 'wholesale',
             'referred_by' => 'Karim (installer)',
             'customer_source' => 'referral',
@@ -140,31 +140,31 @@ class MobileAppQuotationsTest extends TestCase
         $this->assertSame((int) $customer->id, $response->json('quotation.customer_id'));
 
         // The same phone again reuses the customer (no second row).
-        $this->postJson('/api/v1/app/office/quotations/'.$noor, $this->body(), $this->headers)->assertCreated()->assertJsonPath('quotation.customer_id', (int) $customer->id);
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(), $this->headers)->assertCreated()->assertJsonPath('quotation.customer_id', (int) $customer->id);
         $this->assertSame(1, $this->in($this->noor, fn () => Customer::query()->where('phone', '01711000111')->count()));
 
         // List, search and filter.
-        $this->getJson('/api/v1/app/office/quotations?q=Karim', $this->headers)->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $id);
-        $this->getJson('/api/v1/app/office/quotations?price_type=retail', $this->headers)->assertOk()->assertJsonCount(1, 'items');
-        $this->getJson('/api/v1/app/office/quotations', $this->headers)->assertOk()->assertJsonPath('counts.all', 2)->assertJsonPath('counts.draft', 2);
+        $this->getJson('/api/v1/app/office/quotation-portal?q=Karim', $this->headers)->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $id);
+        $this->getJson('/api/v1/app/office/quotation-portal?price_type=retail', $this->headers)->assertOk()->assertJsonCount(1, 'items');
+        $this->getJson('/api/v1/app/office/quotation-portal', $this->headers)->assertOk()->assertJsonPath('counts.all', 2)->assertJsonPath('counts.draft', 2);
     }
 
     public function test_update_status_and_pdf(): void
     {
         $noor = $this->noor->id;
-        $id = $this->postJson('/api/v1/app/office/quotations/'.$noor, $this->body(), $this->headers)->assertCreated()->json('quotation.id');
+        $id = $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(), $this->headers)->assertCreated()->json('quotation.id');
 
-        $this->putJson("/api/v1/app/office/quotations/{$noor}/{$id}", $this->body(['notes' => 'Roof top, 5 kW', 'status' => 'sent']), $this->headers)
+        $this->putJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}", $this->body(['notes' => 'Roof top, 5 kW', 'status' => 'sent']), $this->headers)
             ->assertOk()
             ->assertJsonPath('quotation.notes', 'Roof top, 5 kW')
             ->assertJsonPath('quotation.status', 'sent');
         $this->assertNotNull($this->in($this->noor, fn () => Quotation::query()->find($id)->sent_at));
 
-        $this->postJson("/api/v1/app/office/quotations/{$noor}/{$id}/status", ['status' => 'accepted'], $this->headers)->assertOk()->assertJsonPath('quotation.status', 'accepted');
-        $this->postJson("/api/v1/app/office/quotations/{$noor}/{$id}/status", ['status' => 'expired'], $this->headers)->assertUnprocessable();
+        $this->postJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}/status", ['status' => 'accepted'], $this->headers)->assertOk()->assertJsonPath('quotation.status', 'accepted');
+        $this->postJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}/status", ['status' => 'expired'], $this->headers)->assertUnprocessable();
 
         // Accepted cannot be changed by the form any more.
-        $this->putJson("/api/v1/app/office/quotations/{$noor}/{$id}", $this->body(), $this->headers)->assertUnprocessable();
+        $this->putJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}", $this->body(), $this->headers)->assertUnprocessable();
 
         // A hand-typed line cannot become an order line.
         $this->expectExceptionMessage('Every line needs a product from the catalogue');
@@ -174,25 +174,25 @@ class MobileAppQuotationsTest extends TestCase
     public function test_pdf_and_options(): void
     {
         $noor = $this->noor->id;
-        $id = $this->postJson('/api/v1/app/office/quotations/'.$noor, $this->body(), $this->headers)->assertCreated()->json('quotation.id');
+        $id = $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(), $this->headers)->assertCreated()->json('quotation.id');
 
-        $pdf = $this->get("/api/v1/app/office/quotations/{$noor}/{$id}/pdf", $this->headers)->assertOk();
+        $pdf = $this->get("/api/v1/app/office/quotation-portal/{$noor}/{$id}/pdf", $this->headers)->assertOk();
         $this->assertSame('application/pdf', $pdf->headers->get('Content-Type'));
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
 
-        $this->getJson('/api/v1/app/office/quotations/options', $this->headers)
+        $this->getJson('/api/v1/app/office/quotation-portal/options', $this->headers)
             ->assertOk()
             ->assertJsonPath('valid_days', 15)
             ->assertJsonPath('price_types.1.value', 'wholesale')
             ->assertJsonPath('units.0', 'pcs');
 
-        $this->getJson('/api/v1/app/office/quotations/customers?q=0171100', $this->headers)->assertOk()->assertJsonPath('items.0.name', 'Rahim Uddin');
+        $this->getJson('/api/v1/app/office/quotation-portal/customers?q=0171100', $this->headers)->assertOk()->assertJsonPath('items.0.name', 'Rahim Uddin');
     }
 
     public function test_validation_and_taka_in_words(): void
     {
-        $this->postJson('/api/v1/app/office/quotations/'.$this->noor->id, ['price_type' => 'retail', 'items' => []], $this->headers)->assertUnprocessable();
-        $this->postJson('/api/v1/app/office/quotations/'.$this->noor->id, $this->body(['items' => [['quantity' => 1]]]), $this->headers)->assertUnprocessable();
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$this->noor->id, ['price_type' => 'retail', 'items' => []], $this->headers)->assertUnprocessable();
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$this->noor->id, $this->body(['items' => [['quantity' => 1]]]), $this->headers)->assertUnprocessable();
 
         $this->assertSame('One Crore Two Lakh Three Thousand Four Hundred Five Taka Only', NumberToWords::takaInWords(10203405));
         $this->assertSame('Zero Taka Only', NumberToWords::takaInWords(0));

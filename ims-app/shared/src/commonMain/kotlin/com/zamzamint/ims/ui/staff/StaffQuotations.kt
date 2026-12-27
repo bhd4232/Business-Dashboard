@@ -68,12 +68,12 @@ import com.zamzamint.ims.data.QuoteBody
 import com.zamzamint.ims.data.QuoteChoice
 import com.zamzamint.ims.data.QuoteCustomer
 import com.zamzamint.ims.data.QuoteCustomerBody
-import com.zamzamint.ims.data.QuoteDetail
+import com.zamzamint.ims.data.PortalQuoteDetail
 import com.zamzamint.ims.data.QuoteLineBody
-import com.zamzamint.ims.data.QuoteList
+import com.zamzamint.ims.data.PortalQuoteList
 import com.zamzamint.ims.data.QuoteOptions
 import com.zamzamint.ims.data.QuoteProduct
-import com.zamzamint.ims.data.QuoteRow
+import com.zamzamint.ims.data.PortalQuoteRow
 import com.zamzamint.ims.data.Repository
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.platform.stringResource
@@ -127,7 +127,7 @@ fun StaffQuotationsScreen(
     var status by rememberSaveable { mutableStateOf("all") }
     var price by rememberSaveable { mutableStateOf("all") }
     var attempt by remember { mutableIntStateOf(0) }
-    var list by remember { mutableStateOf<QuoteList?>(null) }
+    var list by remember { mutableStateOf<PortalQuoteList?>(null) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     var loading by remember { mutableStateOf(true) }
     val company = QuoteCompany.selected
@@ -136,7 +136,7 @@ fun StaffQuotationsScreen(
         kotlinx.coroutines.delay(250)
         loading = true
         error = null
-        runCatching { repo.quotations(session, company, status, price, q) }
+        runCatching { repo.portalQuotations(session, company, status, price, q) }
             .onSuccess { list = it }
             .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
         loading = false
@@ -219,7 +219,7 @@ internal fun quoteStatusTint(status: String): Tint = when (status) {
 }
 
 @Composable
-private fun QuoteRowView(row: QuoteRow, currency: String, onClick: () -> Unit) {
+private fun QuoteRowView(row: PortalQuoteRow, currency: String, onClick: () -> Unit) {
     val priceLabel = stringResource(if (row.priceType == "wholesale") R.string.quote_wholesale else R.string.quote_retail)
     StaffRow(
         Icons.Outlined.Description,
@@ -246,9 +246,9 @@ fun StaffQuotationScreen(
     onSignedOut: () -> Unit,
     onEdit: (companyId: Long, id: Long) -> Unit,
 ) {
-    var shown by remember { mutableStateOf<QuoteDetail?>(null) }
+    var shown by remember { mutableStateOf<PortalQuoteDetail?>(null) }
     StaffPageFrame(session, stringResource(R.string.quote_list_a), shown?.number ?: "", onBack) {
-        Loadable(load = { repo.quotation(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
+        Loadable(load = { repo.portalQuotation(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             QuoteBodyView(session, repo, shown ?: loaded, onSignedOut, onEdit, onChanged = { shown = it })
         }
@@ -259,10 +259,10 @@ fun StaffQuotationScreen(
 private fun QuoteBodyView(
     session: Session,
     repo: Repository,
-    d: QuoteDetail,
+    d: PortalQuoteDetail,
     onSignedOut: () -> Unit,
     onEdit: (Long, Long) -> Unit,
-    onChanged: (QuoteDetail) -> Unit,
+    onChanged: (PortalQuoteDetail) -> Unit,
 ) {
     val cur = d.currency
     val pdf = rememberMgrPdf(onSignedOut)
@@ -270,7 +270,7 @@ private fun QuoteBodyView(
     val toast = rememberToast()
     val doneText = stringResource(R.string.quote_status_done)
     val canManage = session.user.hasPermission("quotations.manage")
-    val download: suspend () -> com.zamzamint.ims.data.DocFile = { repo.downloadQuotationPdf(session, d.companyId, d.id, d.number) }
+    val download: suspend () -> com.zamzamint.ims.data.DocFile = { repo.downloadPortalQuotationPdf(session, d.companyId, d.id, d.number) }
     val priceLabel = stringResource(if (d.priceType == "wholesale") R.string.quote_wholesale else R.string.quote_retail)
 
     // The page's parts, drawn once: the phone stacks them as before; a wide desktop window puts the
@@ -492,7 +492,7 @@ fun QuoteFormBody(
         load = {
             val company = companyId ?: QuoteCompany.selected
             val options = repo.quotationOptions(session, company)
-            val existing = if (editId != null && company != null) repo.quotation(session, company, editId) else null
+            val existing = if (editId != null && company != null) repo.portalQuotation(session, company, editId) else null
             options to existing
         },
         onSignedOut = onSignedOut,
@@ -504,7 +504,7 @@ private fun QuoteForm(
     session: Session,
     repo: Repository,
     options: QuoteOptions,
-    existing: QuoteDetail?,
+    existing: PortalQuoteDetail?,
     look: QuoteFormLook,
     onSignedOut: () -> Unit,
     onSaved: (Long, Long) -> Unit,

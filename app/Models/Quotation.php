@@ -30,7 +30,7 @@ class Quotation extends Model
 
     protected $fillable = [
         'company_id', 'lead_id', 'customer_id', 'quotation_number', 'status',
-        'valid_until', 'discount_amount', 'total_amount', 'converted_order_id', 'created_by',
+        'valid_until', 'discount_amount', 'total_amount', 'note', 'converted_order_id', 'created_by',
         'price_type', 'referred_by', 'customer_source', 'customer_name', 'customer_phone', 'customer_email', 'customer_company',
         'customer_address', 'required_by', 'payment_terms', 'delivery_terms', 'notes', 'sent_at',
     ];

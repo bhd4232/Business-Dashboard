@@ -11955,5 +11955,13 @@
     "Where the customer came from": "Where the customer came from",
     "Within 1 month": "Within 1 month",
     "Within 1 week": "Within 1 week",
-    "Write the customer's name and mobile number.": "Write the customer's name and mobile number."
+    "Write the customer's name and mobile number.": "Write the customer's name and mobile number.",
+    "A scanned code is too long (at most :max characters).": "A scanned code is too long (at most :max characters).",
+    "The code :code is scanned twice.": "The code :code is scanned twice.",
+    ":product has more scanned codes than its quantity.": ":product has more scanned codes than its quantity.",
+    "The code :code was already sold on order :order.": "The code :code was already sold on order :order.",
+    "A product": "A product",
+    "The validity date cannot be in the past.": "The validity date cannot be in the past.",
+    "The discount is more than the total.": "The discount is more than the total.",
+    "This quotation is :status and cannot become a sale.": "This quotation is :status and cannot become a sale."
 }

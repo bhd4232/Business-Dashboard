@@ -1,179 +1,192 @@
-{{-- The quotation as a PDF file (QuotationPdfService), drawn by dompdf in English. Layout of the Noor Solar quotation
-     (owner 2026-12-26, docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md §1): letterhead, Bill to + Quotation details, the
-     lines, sub total / grand total with the amount in words, notes, terms, and the two signature places. --}}
+{{--
+    The quotation as a branded PDF (QuotationPdfService, mPDF + Anek Bangla). Owner 2026-12-27: professional, with the
+    company's own logo, e-mail, phone numbers and website built in. Every company detail comes from $brand (the
+    company's settings); nothing about a company is written here. The Noor Solar quotation portal's own fields
+    (typed customer, retail / wholesale, reference, required by, payment / delivery terms, a line without a product)
+    print when they are filled.
+--}}
 @php
-    $company = $quotation->company;
-    $money = fn ($amount): string => \App\Support\MoneyFormatter::number((float) $amount);
-    $subtotal = (float) $quotation->items->sum('subtotal');
-    $recipient = $quotation->recipientName();
-    $phone = $quotation->recipientPhone();
-    $email = $quotation->customer_email ?: $quotation->customer?->email;
-    $address = $quotation->customer_address ?: $quotation->customer?->address;
-    $date = fn ($value): string => \Illuminate\Support\Carbon::parse($value)->format('d M Y');
+    $money = fn ($value): string => \App\Support\MoneyFormatter::number((float) $value);
+    $currency = strtoupper((string) ($quotation->company?->currency ?: 'BDT'));
+    $symbol = \App\Support\MoneyFormatter::symbol($currency);
+    $color = $brand['color'];
+    $fg = $brand['foreground'];
+    $recipient = $quotation->customer ?? $quotation->lead;
+    $recipientName = (string) ($quotation->recipientName() ?? '');
+    $recipientPhone = (string) ($quotation->recipientPhone() ?? '');
+    $recipientAddress = (string) ($quotation->customer_address ?: ($quotation->customer?->address ?? ''));
+    $recipientEmail = (string) ($quotation->customer_email ?: ($recipient?->email ?? ''));
     $terms = array_values(array_filter([
-        'All prices are in Bangladeshi Taka (BDT), per unit as listed.',
-        $quotation->valid_until ? 'This quotation is valid until '.$quotation->valid_until->format('d M Y').', subject to stock and shipment availability.' : null,
-        'Payment: '.($quotation->payment_terms ?: 'as per the commercial terms agreed with our sales desk.'),
-        'Delivery: '.($quotation->delivery_terms ?: 'delivery point and schedule confirmed at order.'),
-        'Warranty, transport scope, tax/AIT/VAT responsibility and handover follow the covering commercial terms.',
-        ($company?->name ?? 'We').' confirms model specifications in writing before dispatch.',
+        filled($quotation->payment_terms) ? 'Payment: '.$quotation->payment_terms : null,
+        filled($quotation->delivery_terms) ? 'Delivery: '.$quotation->delivery_terms : null,
     ]));
+    $noteText = trim(implode("\n\n", array_filter([(string) $quotation->note, (string) $quotation->notes])));
+    $subtotal = (float) $quotation->items->sum('subtotal');
+    $contact = array_values(array_filter([
+        $brand['phone'] !== '' ? 'Phone: '.$brand['phone'] : null,
+        $brand['hotline'] !== '' && $brand['hotline'] !== $brand['phone'] ? 'Hotline: '.$brand['hotline'] : null,
+        $brand['email'] !== '' ? 'E-mail: '.$brand['email'] : null,
+        $brand['website'] !== '' ? 'Web: '.$brand['website'] : null,
+    ]));
+    $footer = implode('  ·  ', array_values(array_filter([$brand['phone'] ?: $brand['hotline'], $brand['email'], $brand['website']])));
 @endphp
-<!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <title>Quotation {{ $quotation->quotation_number }}</title>
-    <style>
-        @page { margin: 0; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #17251F; margin: 0; }
-        .band { background: #074031; color: #fff; padding: 22px 36px 16px; border-bottom: 4px solid #FEBE16; }
-        .band table { width: 100%; border-collapse: collapse; }
-        .band td { vertical-align: top; padding: 0; border: none; }
-        .brand { font-size: 18px; font-weight: bold; letter-spacing: .5px; }
-        .gold { color: #FEBE16; }
-        .soft { color: #DDE7E2; font-size: 9px; }
-        .doc-title { font-size: 22px; font-weight: bold; text-align: right; }
-        .wrap { padding: 18px 36px 0; }
-        .boxes { width: 100%; border-collapse: separate; border-spacing: 0; }
-        .box { width: 49%; background: #F4F7F5; border: 1px solid #DCE4E0; border-left: 3px solid #074031; padding: 9px 10px; vertical-align: top; }
-        .gap { width: 2%; }
-        .label { color: #4F6B60; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 4px; }
-        .name { font-size: 12px; font-weight: bold; margin-bottom: 3px; }
-        .facts td { padding: 1px 0; border: none; }
-        .facts .k { color: #62706A; width: 42%; }
-        .facts .v { font-weight: bold; }
-        table.items { width: 100%; border-collapse: collapse; margin-top: 14px; }
-        table.items th { background: #074031; color: #fff; font-size: 8.5px; text-transform: uppercase; padding: 6px 5px; text-align: left; }
-        table.items td { padding: 6px 5px; border-bottom: 1px solid #E3E9E6; }
-        .num { text-align: right; }
-        .center { text-align: center; }
-        .muted { color: #62706A; }
-        .totals { width: 250px; margin-left: auto; margin-top: 10px; border-collapse: collapse; }
-        .totals td { padding: 4px 8px; border: none; }
-        .grand td { background: #074031; color: #fff; font-weight: bold; }
-        .grand .amount { color: #FEBE16; font-size: 11px; }
-        .words { margin-top: 6px; font-style: italic; text-align: right; color: #17251F; }
-        .section { margin-top: 16px; }
-        .section-title { background: #EEF3F0; color: #4F6B60; font-weight: bold; font-size: 9px; padding: 4px 8px; border-left: 3px solid #074031; margin-bottom: 6px; }
-        ol { margin: 0; padding-left: 16px; }
-        li { margin-bottom: 2px; }
-        .sign { width: 100%; margin-top: 40px; border-collapse: collapse; }
-        .sign td { width: 50%; border: none; padding: 0 10px 0 0; vertical-align: bottom; }
-        .sign .line { border-top: 1px solid #17251F; padding-top: 4px; }
-        .footer { position: fixed; bottom: 18px; left: 36px; right: 36px; border-top: 1px solid #DCE4E0; padding-top: 5px; font-size: 7.5px; color: #62706A; }
-    </style>
+<style>
+    body { font-family: anekbangla; font-size: 9.5pt; color: #1f2937; }
+    .muted { color: #6b7280; }
+    .label { color: #6b7280; font-size: 7.5pt; letter-spacing: 1pt; }
+    table.items { border-collapse: collapse; width: 100%; }
+    table.items th { background-color: #f3f4f6; color: #374151; font-size: 8pt; padding: 7pt 6pt; text-align: left; border-bottom: 1.2pt solid {{ $color }}; }
+    table.items td { padding: 7pt 6pt; border-bottom: 0.6pt solid #e5e7eb; vertical-align: top; }
+    .num { text-align: right; }
+    table.items th.num, table.items td.num { text-align: right; }
+    .serial { font-size: 7.5pt; color: #4b5563; }
+</style>
 </head>
 <body>
-    <div class="band">
-        <table>
-            <tr>
-                <td>
-                    <div class="brand">{{ \Illuminate\Support\Str::upper((string) $company?->name) }}</div>
-                    @if ($company?->address)<div class="soft">{{ $company->address }}</div>@endif
-                    <div class="soft">
-                        {{ collect([$company?->phone, $company?->email, $company?->domain])->filter()->implode('  |  ') }}
-                    </div>
-                </td>
-                <td style="text-align: right;">
-                    <div class="doc-title">QUOTATION</div>
-                    <div class="gold"><strong>No. {{ $quotation->quotation_number }}</strong></div>
-                    <div class="soft">Date: {{ $date($quotation->created_at ?? now()) }}</div>
-                </td>
-            </tr>
-        </table>
-    </div>
+<htmlpagefooter name="qfooter">
+    <table width="100%" style="border-top: 0.8pt solid #e5e7eb;">
+        <tr>
+            <td style="padding: 5pt 28pt 0 28pt; font-size: 7.5pt; color: #6b7280;">{{ $brand['name'] }}@if ($footer !== '') &nbsp;·&nbsp; {{ $footer }}@endif</td>
+            <td style="padding: 5pt 28pt 0 0; font-size: 7.5pt; color: #6b7280; text-align: right; width: 80pt;">Page {PAGENO} of {nbpg}</td>
+        </tr>
+    </table>
+</htmlpagefooter>
+<sethtmlpagefooter name="qfooter" value="on" />
 
-    <div class="wrap">
-        <table class="boxes">
-            <tr>
-                <td class="box">
-                    <div class="label">Bill to</div>
-                    <div class="name">{{ $recipient ?: '—' }}</div>
-                    @if ($quotation->customer_company)<div>{{ $quotation->customer_company }}</div>@endif
-                    @if ($phone)<div>Phone: {{ $phone }}</div>@endif
-                    @if ($email)<div>Email: {{ $email }}</div>@endif
-                    @if ($address)<div>Address: {{ $address }}</div>@endif
-                    @if ($quotation->lead?->reference)<div class="muted">Request: {{ $quotation->lead->reference }}</div>@endif
-                </td>
-                <td class="gap"></td>
-                <td class="box">
-                    <div class="label">Quotation details</div>
-                    <table class="facts">
-                        <tr><td class="k">Quotation No.</td><td class="v">{{ $quotation->quotation_number }}</td></tr>
-                        <tr><td class="k">Issue Date</td><td class="v">{{ $date($quotation->created_at ?? now()) }}</td></tr>
-                        @if ($quotation->valid_until)<tr><td class="k">Valid Until</td><td class="v">{{ $quotation->valid_until->format('d M Y') }}</td></tr>@endif
-                        <tr><td class="k">Price</td><td class="v">{{ $quotation->price_type === 'wholesale' ? 'Wholesale' : 'Retail' }}</td></tr>
-                        @if ($quotation->creator?->name)<tr><td class="k">Prepared By</td><td class="v">{{ $quotation->creator->name }}</td></tr>@endif
-                        @if ($quotation->required_by)<tr><td class="k">Required By</td><td class="v">{{ $quotation->required_by }}</td></tr>@endif
-                        @if ($quotation->referred_by)<tr><td class="k">Reference</td><td class="v">{{ $quotation->referred_by }}</td></tr>@endif
-                    </table>
-                </td>
-            </tr>
-        </table>
-
-        <table class="items">
-            <thead>
-                <tr>
-                    <th class="center" style="width: 22px;">#</th>
-                    <th>Item description</th>
-                    <th style="width: 80px;">Model</th>
-                    <th class="num" style="width: 40px;">Qty</th>
-                    <th class="center" style="width: 44px;">Unit</th>
-                    <th class="num" style="width: 75px;">Unit price</th>
-                    <th class="num" style="width: 85px;">Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($quotation->items as $index => $item)
-                    <tr>
-                        <td class="center">{{ $index + 1 }}</td>
-                        <td>{{ $item->displayName() }}</td>
-                        <td class="muted">{{ $item->model ?: ($item->product?->model_number ?: '—') }}</td>
-                        <td class="num">{{ $item->quantity }}</td>
-                        <td class="center">{{ $item->unit ?: 'pcs' }}</td>
-                        <td class="num">{{ $money($item->unit_price) }}</td>
-                        <td class="num">{{ $money($item->subtotal) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="muted">Items will be confirmed by our sales team.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-
-        <table class="totals">
-            <tr><td class="muted">Sub Total</td><td class="num"><strong>{{ $money($subtotal) }}</strong></td></tr>
-            @if ((float) $quotation->discount_amount > 0)
-                <tr><td class="muted">Discount</td><td class="num">- {{ $money($quotation->discount_amount) }}</td></tr>
+{{-- Letterhead: logo (or the name) left, contact lines right. --}}
+<table width="100%">
+    <tr>
+        <td style="padding: 24pt 0 12pt 28pt; vertical-align: middle;">
+            @if ($brand['logo'])
+                <img src="{{ $brand['logo'] }}" style="max-height: 52pt; max-width: 220pt;">
+                <div style="font-size: 12pt; font-weight: bold; color: #111827; padding-top: 4pt;">{{ $brand['name'] }}</div>
+            @else
+                <div style="font-size: 20pt; font-weight: bold; color: {{ $color }};">{{ $brand['name'] }}</div>
             @endif
-            <tr class="grand"><td>GRAND TOTAL (BDT)</td><td class="num amount">Tk {{ $money($quotation->total_amount) }}</td></tr>
-        </table>
-        <div class="words">In words: {{ \App\Support\NumberToWords::takaInWords((float) $quotation->total_amount) }}</div>
+            @if ($brand['address'] !== '')
+                <div class="muted" style="font-size: 8.5pt; padding-top: 2pt;">{{ $brand['address'] }}</div>
+            @endif
+        </td>
+        <td style="padding: 24pt 28pt 12pt 0; text-align: right; vertical-align: middle; width: 230pt;">
+            @foreach ($contact as $line)
+                <div style="font-size: 9pt; color: #374151; line-height: 13pt;">{{ $line }}</div>
+            @endforeach
+        </td>
+    </tr>
+</table>
 
-        @if ($quotation->notes)
-            <div class="section">
-                <div class="section-title">NOTES</div>
-                <div>{!! nl2br(e($quotation->notes)) !!}</div>
-            </div>
-        @endif
+{{-- Title band. --}}
+<table width="100%" style="background-color: {{ $color }};">
+    <tr>
+        <td style="padding: 9pt 0 9pt 28pt; color: {{ $fg }}; font-size: 17pt; font-weight: bold; letter-spacing: 3pt;">QUOTATION</td>
+        <td style="padding: 9pt 28pt 9pt 0; color: {{ $fg }}; font-size: 10.5pt; text-align: right;">No. <b>{{ $quotation->quotation_number }}</b></td>
+    </tr>
+</table>
 
-        <div class="section">
-            <div class="section-title">TERMS &amp; CONDITIONS</div>
-            <ol>
-                @foreach ($terms as $term)
-                    <li>{{ $term }}</li>
-                @endforeach
-            </ol>
-        </div>
+{{-- Prepared for / details. --}}
+<table width="100%" style="margin-top: 14pt;">
+    <tr>
+        <td style="padding: 0 10pt 0 28pt; vertical-align: top; width: 55%;">
+            <div class="label">PREPARED FOR</div>
+            <div style="font-size: 12pt; font-weight: bold; color: #111827; padding-top: 3pt;">{{ $recipientName !== '' ? $recipientName : '—' }}</div>
+            @if (filled($quotation->customer_company))<div style="padding-top: 1pt;">{{ $quotation->customer_company }}</div>@endif
+            @if ($recipientPhone !== '')<div style="padding-top: 1pt;">{{ $recipientPhone }}</div>@endif
+            @if ($recipientEmail !== '')<div style="padding-top: 1pt;">{{ $recipientEmail }}</div>@endif
+            @if ($recipientAddress !== '')<div class="muted" style="padding-top: 1pt;">{{ $recipientAddress }}</div>@endif
+        </td>
+        <td style="padding: 0 28pt 0 0; vertical-align: top;">
+            <table width="100%" style="border: 0.8pt solid #e5e7eb; background-color: #fafafa;">
+                <tr><td class="muted" style="padding: 5pt 8pt;">Date</td><td style="padding: 5pt 8pt; text-align: right;"><b>{{ \App\Support\LocalTime::date($quotation->created_at) }}</b></td></tr>
+                @if ($quotation->valid_until)
+                    <tr><td class="muted" style="padding: 5pt 8pt;">Valid until</td><td style="padding: 5pt 8pt; text-align: right;"><b>{{ \App\Support\LocalTime::date($quotation->valid_until) }}</b></td></tr>
+                @endif
+                @if ($quotation->price_type === 'wholesale' || filled($quotation->customer_source))
+                    <tr><td class="muted" style="padding: 5pt 8pt;">Price</td><td style="padding: 5pt 8pt; text-align: right;">{{ $quotation->price_type === 'wholesale' ? 'Wholesale' : 'Retail' }}</td></tr>
+                @endif
+                @if (filled($quotation->required_by))
+                    <tr><td class="muted" style="padding: 5pt 8pt;">Required by</td><td style="padding: 5pt 8pt; text-align: right;">{{ $quotation->required_by }}</td></tr>
+                @endif
+                @if (filled($quotation->referred_by))
+                    <tr><td class="muted" style="padding: 5pt 8pt;">Reference</td><td style="padding: 5pt 8pt; text-align: right;">{{ $quotation->referred_by }}</td></tr>
+                @endif
+                @if ($quotation->creator)
+                    <tr><td class="muted" style="padding: 5pt 8pt;">Prepared by</td><td style="padding: 5pt 8pt; text-align: right;">{{ $quotation->creator->name }}</td></tr>
+                @endif
+            </table>
+        </td>
+    </tr>
+</table>
 
-        <table class="sign">
+{{-- Lines. --}}
+<div style="padding: 16pt 28pt 0 28pt;">
+    <table class="items">
+        <thead>
             <tr>
-                <td><div class="line"><strong>Customer Acceptance</strong><br><span class="muted">Signature, name &amp; date</span></div></td>
-                <td><div class="line"><strong>For {{ $company?->name }}</strong><br><span class="muted">Authorized Signature{{ $quotation->creator?->name ? ' · '.$quotation->creator->name : '' }}</span></div></td>
+                <th style="width: 18pt;">#</th>
+                <th>Description</th>
+                <th class="num" style="width: 40pt;">Qty</th>
+                <th class="num" style="width: 82pt;">Unit price ({{ $symbol }})</th>
+                <th class="num" style="width: 90pt;">Amount ({{ $symbol }})</th>
             </tr>
-        </table>
-    </div>
+        </thead>
+        <tbody>
+            @foreach ($quotation->items as $index => $item)
+                @php($serials = array_values(array_filter((array) $item->serial_numbers)))
+                <tr>
+                    <td class="muted">{{ $index + 1 }}</td>
+                    <td>
+                        <b>{{ $item->product?->name ?? $item->item_name }}</b>@if ($item->variant_label) <span class="muted">({{ $item->variant_label }})</span>@endif
+                        @if ($item->product?->sku)<div class="serial">SKU: {{ $item->product->sku }}</div>@endif
+                        @if (filled($item->model))<div class="serial">Model: {{ $item->model }}</div>@endif
+                        @if ($serials !== [])
+                            <div class="serial" style="padding-top: 2pt;">Serial / QR: {{ implode(', ', $serials) }}</div>
+                        @endif
+                    </td>
+                    <td class="num">{{ $item->quantity }}@if (filled($item->unit)) <span class="muted">{{ $item->unit }}</span>@endif</td>
+                    <td class="num">{{ $money($item->unit_price) }}</td>
+                    <td class="num"><b>{{ $money($item->subtotal) }}</b></td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
 
-    <div class="footer">This is a computer-generated quotation from {{ $company?->name }}.@if ($company?->domain)  |  {{ $company->domain }}@endif</div>
+{{-- Note left, totals right. --}}
+<table width="100%" style="margin-top: 12pt;">
+    <tr>
+        <td style="padding: 0 16pt 0 28pt; vertical-align: top;">
+            @if ($noteText !== '' || $terms !== [])
+                <div class="label">NOTE &amp; TERMS</div>
+                @if ($noteText !== '')<div style="padding-top: 3pt; line-height: 13pt;">{!! nl2br(e($noteText)) !!}</div>@endif
+                @foreach ($terms as $term)<div style="padding-top: 3pt;">{{ $term }}</div>@endforeach
+            @endif
+        </td>
+        <td style="padding: 0 28pt 0 0; vertical-align: top; width: 220pt;">
+            <table width="100%" style="border-collapse: collapse;">
+                <tr><td class="muted" style="padding: 4pt 6pt;">Subtotal</td><td class="num" style="padding: 4pt 6pt;">{{ $symbol }} {{ $money($subtotal) }}</td></tr>
+                @if ((float) $quotation->discount_amount > 0)
+                    <tr><td class="muted" style="padding: 4pt 6pt;">Discount</td><td class="num" style="padding: 4pt 6pt;">− {{ $symbol }} {{ $money($quotation->discount_amount) }}</td></tr>
+                @endif
+                <tr>
+                    <td style="padding: 8pt 6pt; background-color: {{ $color }}; color: {{ $fg }}; font-weight: bold; font-size: 11pt;">Total</td>
+                    <td class="num" style="padding: 8pt 6pt; background-color: {{ $color }}; color: {{ $fg }}; font-weight: bold; font-size: 11pt;">{{ $symbol }} {{ $money($quotation->total_amount) }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<table width="100%" style="margin-top: 34pt;">
+    <tr>
+        <td style="padding: 0 0 0 28pt; vertical-align: bottom;" class="muted">
+            Thank you for your interest in {{ $brand['name'] }}.@if ($quotation->valid_until) This quotation is valid until {{ \App\Support\LocalTime::date($quotation->valid_until) }}.@endif
+        </td>
+        <td style="padding: 0 28pt 0 0; text-align: right; width: 180pt;">
+            <div style="border-top: 0.8pt solid #9ca3af; padding-top: 4pt;" class="muted">Authorised signature</div>
+        </td>
+    </tr>
+</table>
 </body>
 </html>

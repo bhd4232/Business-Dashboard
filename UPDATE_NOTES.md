@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-27 — main merged into `feature/ims-app-owner-test`: two Staff quotation builds side by side
+
+Reason: owner (2026-12-27) asked to bring the Accounts work live and to merge to `main` without asking. `main` had a second Staff quotation build (Staff "+" quick quotation / sale, letterhead PDF, battery QR) at the same addresses and with the same class names as this branch's Noor Solar quotation portal; git merged `routes/api.php` without a conflict, which would have let the portal answer the "+" addresses.
+
+- Server: the "+" build keeps `office/quotations*` (`OfficeQuotationsController`, unchanged). The Noor Solar portal moved to `office/quotation-portal*` (`OfficeQuotationPortalController`, same code). `Quotation` / `QuotationItem` take both sides' fields (`note` from the "+" build and `notes` from the portal both stay: both are in use).
+- PDF: one template, main's letterhead (`BanglaPdf`, logo, theme colour, scanned codes) plus the portal's fields when filled (typed customer and company, Retail / Wholesale, required by, reference, payment / delivery terms, model and unit, a line without a product).
+- App: the portal's data classes and calls are `PortalQuote*` / `portalQuotation*` / `downloadPortalQuotationPdf`; main's names are unchanged. Strings, `lang/*.json`, Staff home (the Quotations tile and the "+" both stay) and routes keep both sides.
+- বাংলায়: main-এর "+" কোটেশন/বিক্রি আর আমাদের Noor Solar কোটেশন পোর্টাল এখন একসাথে চলে; দুটো আলাদা ঠিকানায়, একই PDF ছাঁচে।
+- Follow-up for the owner: two quotation lists on the Staff side (the tile and "+" → Quotations); they can become one once the owner picks the rules (Noor portal: `quotations.*`; "+": `crm.*`).
+
+Verification: `php artisan test --filter=Quotation` 60 passed (477 assertions); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: merge commit on `feature/ims-app-owner-test`; goes to `main` with the owner's standing approval of 2026-12-27.
+
 ## 2026-12-27 — ZamZam One app: Accounts → Import money (phase 2)
 
 Owner (2026-12-24/26, ACCOUNTS-PLAN.md "ধাপ ২"): the money side of each import — invoice, advance paid, balance due, all landed costs, cost per piece against the selling price. Branch `feature/ims-app-owner-test-imports`, from `feature/ims-app-owner-test`.
@@ -89,6 +103,31 @@ Important files: `app/Ims/Accounts/AccountsFigures.php`, `app/Http/Controllers/A
 Verification: full `php artisan test` 6456 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); `MobileAppAccountsTest` 5 passed; `--filter='MobileApp|TranslationParity|LocalTimeGuard|TradeCashBook|CashBook'` 262 passed; `ImsAppStringsParityTest` passed; app `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed. The JSON test reads payloads taken from the server's real answers.
 
 Commit status: on branch `feature/ims-app-accounts`, not on `main` (needs the owner's approval).
+
+## 2026-12-27 — ZamZam One web: side menu opens the clicked section
+
+Reason: owner report (live web app): "Home" in the side menu did not leave Warehouse (CEO) or Orders (Staff), and some tabs did not open in the Staff and Investment sides.
+
+- Cause: the desktop side menu used the phone tab rule `goTab` (`popUpTo(home) { saveState = true }` + `restoreState = true`). A non-inclusive pop to Home with `saveState` stores the popped pages under Home, so Home restored them; a tab with an inner page open restored that inner page.
+- Fix: `ImsApp.kt` `goSection(route, home)`, used only by `DesktopMenu.onSelect`: Home pops back to the home page, any other item replaces what is above Home; nothing is saved or restored. The phone bottom bar keeps `goTab`.
+- বাংলায়: কম্পিউটারে পাশের মেনুর প্রতিটা বোতাম এখন নিজের পাতার শুরুতে নেয়; ফোনের নিচের বার আগের মতোই।
+
+Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build at 1440×900 with `?agent=sample`: Staff Orders → Home, Staff Approvals inner page → Notifications → Approvals, CEO Warehouse → Home all open the right page.
+
+Commit status: owner approved merging fixes to `main` on their own (2026-12-27, "main-এ merge করে দিও নিজ দায়িত্বে"); branch `feature/ims-web-menu-fix`.
+
+## 2026-12-27 — ZamZam One Staff: "+" for quotation / sale, Noor Solar quotation PDF, battery QR scan
+
+Reason: owner request (Bangla, with two photos of a LiFePO4 cell's QR code). Branch `claude/inspiring-cannon-e8db84`.
+
+- Server: `Api/MobileApp/OfficeQuotationsController.php` (new), routes in `routes/api.php`, `Support/UnitSerials.php` (new), migration `2026_12_27_100000_add_unit_serials_to_quotation_and_order_items.php`, `QuotationItem` / `OrderItem` (`serial_numbers`), `Quotation` (`note`), `OfficeOrdersController` (codes on a sale, `needs_serial`), `LeadConversionService` (codes copied to the order), `QuotationPdfService` + `resources/views/quotations/pdf.blade.php` (letterhead PDF through mPDF), `lang/en.json` + `lang/bn.json` (8 messages).
+- App: `ui/staff/QuickSaleScreens.kt` (new), `ui/home/StaffHomeScreen.kt` ("+" on phone and desktop), `ImsApp.kt` (routes `quick/quote`, `quick/sale`, `quotes`, `quotes/{company}/{id}`), `data/Api.kt` + `data/Repository.kt` (calls, sample data), `platform/QrScanner*.kt` (new; Android code scanner, web camera + jsQR in `wasmJsMain/resources/vendor/`), `gradle/libs.versions.toml` + `shared/build.gradle.kts`, strings (en + bn).
+- Verification: `php artisan test --filter=MobileAppQuotationsApiTest` (5 tests: lithium detection, quotation → PDF → sale → resale refused, sale keeps codes, permissions and company isolation, letterhead), translation parity, `ImsAppStringsParityTest`, InfoTip and multi-company isolation tests pass; the full `php artisan test` suite: 6,526 pass, 2 fail, both order-card picture tests and both from the test container: one needed the Imagick extension (passes once it is installed), the other fails the same way on the unchanged base code; a sample PDF was rendered and checked by eye; `./gradlew :shared:compileKotlinWasmJs`, `:shared:webAppDevelopment` and `:app:compileDebugKotlin` pass. The sample Staff user now has `crm.manage`, so sample mode shows New quotation.
+- Seen in the web app (sample mode, 390×844, Chromium with a fake camera showing a QR code): the "+" at the far right of Staff home, the three-choice sheet, the new quotation form, the battery line with one code field per unit, the scanner layer, a scanned code written into Unit 1, the same code refused on Unit 2, the Quotations list and a quotation page. Fixed while checking: the scanner layer is put on `<html>`, because the app draws in a shadow root on `<body>` that hides `<body>`'s own children. `:shared:testAndroidHostTest` passes.
+- Not seen on a device: the Android code scanner and a real phone camera, and the share / print / save buttons with a real PDF; please try them on a phone with a real battery.
+- Needs Bangla review: the new app strings (`qs_*`, `qr_scan_*`) and the 8 server messages.
+
+Commit status: committed and pushed to `claude/inspiring-cannon-e8db84`; goes to `main` on 2026-12-27 with the owner's approval (CI green: Android build and tests, MySQL migrations).
 
 ## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
 

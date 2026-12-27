@@ -5,399 +5,515 @@ namespace App\Http\Controllers\Api\MobileApp;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\CompanySettingsService;
+use App\Services\Crm\LeadConversionService;
 use App\Services\Crm\QuotationPdfService;
-use App\Services\Crm\QuotationService;
-use App\Services\QuotationPortalCompanies;
-use App\Support\NumberToWords;
+use App\Services\MobileAppStaffAccess;
+use App\Support\LocalTime;
+use App\Support\UnitSerials;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
- * Quotations on the mobile app's Staff portal (Noor Solar quotations, owner 2026-12-26,
- * docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md §4).
+ * Quick sale & quotation on the app's Staff portal (owner 2026-12-27; first for Noor Solar Energy).
  *
- * Every endpoint needs "quotations.access" (writes also "quotations.manage") and a
- * company from QuotationPortalCompanies (the switch on, the person's own company):
- * another company answers 404. All writing goes through QuotationService, the same
- * service the web quotation form uses; the PDF is QuotationPdfService's.
+ * The "+" on the Staff home opens one easy form: customer, products picked from lists, and a scan button beside every
+ * unit of a lithium battery (UnitSerials). Saved as a quotation it becomes the ERP's own Quotation (the web's CRM →
+ * Quotations, same number series, same public link) with a branded PDF (QuotationPdfService); saved as a sale it is
+ * the app's existing new-order form (OfficeOrdersController::store), which takes the scanned codes too.
+ *
+ * Permissions follow the web: viewing quotations `crm.view`, making them `crm.manage` (the Quotation gate), turning
+ * one into a sale also `sales.create`. Companies: the person's own (MobileAppStaffAccess).
  */
 class OfficeQuotationsController extends Controller
 {
     public const LIST_LIMIT = 80;
 
-    public const PRODUCT_LIMIT = 60;
+    public const VALID_DAYS = 7;
 
     public function __construct(
-        protected QuotationPortalCompanies $companies,
+        protected MobileAppStaffAccess $staffAccess,
         protected CompanyContext $context,
-        protected QuotationService $quotations,
         protected QuotationPdfService $pdf,
+        protected LeadConversionService $conversion,
     ) {}
 
-    public function index(Request $request): Response
+    /** What the form needs: companies (Noor Solar first), the chosen company's letterhead, products, recent customers. */
+    public function createOptions(Request $request): JsonResponse
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function (Company $company, User $user) use ($request): JsonResponse {
-            $status = trim((string) $request->query('status', ''));
-            $priceType = trim((string) $request->query('price_type', ''));
-            $search = trim((string) $request->query('q', ''));
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $canQuote = $user->hasPermission('crm.manage');
+        $canSell = $user->hasPermission('sales.create');
 
-            $counts = ['all' => Quotation::query()->count()];
+        if (! $canQuote && ! $canSell) {
+            return $this->forbidden();
+        }
 
-            foreach (array_keys(Quotation::STATUSES) as $key) {
-                $counts[$key] = Quotation::query()->where('status', $key)->count();
-            }
+        $companies = $this->ordered($this->staffAccess->companiesFor($user));
 
-            $rows = Quotation::query()
-                ->with('customer:id,name,phone')
-                ->withCount('items')
-                ->when(array_key_exists($status, Quotation::STATUSES), fn (Builder $q) => $q->where('status', $status))
-                ->when(array_key_exists($priceType, Quotation::PRICE_TYPES), fn (Builder $q) => $q->where('price_type', $priceType))
-                ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                    ->where('quotation_number', 'like', '%'.$search.'%')
-                    ->orWhere('customer_name', 'like', '%'.$search.'%')
-                    ->orWhere('customer_phone', 'like', '%'.$search.'%')
-                    ->orWhere('referred_by', 'like', '%'.$search.'%')
-                    ->orWhereHas('customer', fn (Builder $c) => $c->where('name', 'like', '%'.$search.'%')->orWhere('phone', 'like', '%'.$search.'%'))))
-                ->latest('id')
-                ->limit(self::LIST_LIMIT)
-                ->get();
+        if ($companies->isEmpty()) {
+            return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+        }
 
-            return response()->json([
-                'ok' => true,
-                'company' => $this->companyKeys($company),
-                'companies' => $this->companyList($user),
-                'can_manage' => $user->hasPermission('quotations.manage'),
-                'counts' => $counts,
-                'items' => $rows->map(fn (Quotation $quotation): array => $this->row($quotation))->values()->all(),
-            ]);
-        });
-    }
+        $requestedId = (int) $request->query('company_id', 0);
+        $company = $companies->first(fn (Company $c): bool => (int) $c->getKey() === $requestedId) ?? $companies->first();
+        $search = trim((string) $request->query('q', ''));
 
-    public function options(Request $request): Response
-    {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function (Company $company, User $user) use ($request): JsonResponse {
-            $search = trim((string) $request->query('q', ''));
-
+        $payload = $this->context->within($company, function () use ($company, $search): array {
             $products = Product::query()
-                ->with('activeVariants')
                 ->where('is_active', true)
-                ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->with(['category:id,name', 'variants' => fn ($q) => $q->where('is_active', true)->orderBy('id')])
+                ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                     ->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('model_number', 'like', '%'.$search.'%')
                     ->orWhere('sku', 'like', '%'.$search.'%')))
                 ->orderBy('name')
-                ->limit(self::PRODUCT_LIMIT)
-                ->get();
+                ->limit(60)
+                ->get()
+                ->map(fn (Product $product): array => $this->productOption($product))
+                ->values()->all();
 
-            return response()->json([
-                'ok' => true,
-                'company' => $this->companyKeys($company),
-                'statuses' => $this->choices(Quotation::STATUSES),
-                'form_statuses' => $this->choices(array_intersect_key(Quotation::STATUSES, array_flip(QuotationService::FORM_STATUSES))),
-                'price_types' => $this->choices(Quotation::PRICE_TYPES),
-                'customer_sources' => $this->choices(Customer::SOURCES),
-                'units' => QuotationService::UNITS,
-                'payment_terms' => $this->phrases(QuotationService::PAYMENT_TERMS),
-                'delivery_terms' => $this->phrases(QuotationService::DELIVERY_TERMS),
-                'required_by' => $this->phrases(QuotationService::REQUIRED_BY),
-                'valid_days' => QuotationService::VALID_DAYS,
-                'products' => $products->map(fn (Product $product): array => [
-                    'id' => (int) $product->getKey(),
-                    'name' => (string) $product->name,
-                    'model' => $product->model_number,
-                    'unit' => $product->unit ?: 'pcs',
-                    'retail_price' => $this->decimal($product->baseSellingPrice()),
-                    'wholesale_tiers' => collect($this->quotations->wholesaleTiers($product))
-                        ->map(fn (array $tier): array => ['min_qty' => $tier['min_qty'], 'price' => $this->decimal($tier['price'])])
-                        ->all(),
-                    'variants' => $product->has_variants
-                        ? $product->activeVariants->map(fn (ProductVariant $variant): array => [
-                            'id' => (int) $variant->getKey(),
-                            'label' => $variant->label(),
-                            'retail_price' => $this->decimal($variant->baseSalePrice()),
-                        ])->values()->all()
-                        : [],
-                ])->values()->all(),
-            ]);
+            $customers = Customer::query()
+                ->where('is_active', true)
+                ->latest('updated_at')
+                ->limit(50)
+                ->get(['id', 'name', 'phone', 'address'])
+                ->map(fn (Customer $c): array => [
+                    'id' => (int) $c->getKey(),
+                    'name' => (string) $c->name,
+                    'phone' => $c->phone,
+                    'address' => $c->address,
+                ])->values()->all();
+
+            return [
+                ...$this->companyKeys($company),
+                'brand' => $this->brandPayload($company),
+                'products' => $products,
+                'customers' => $customers,
+            ];
         });
+
+        return response()->json([
+            'ok' => true,
+            ...$payload,
+            'can_quote' => $canQuote,
+            'can_sell' => $canSell,
+            'default_valid_until' => LocalTime::now()->addDays(self::VALID_DAYS)->toDateString(),
+            'companies' => $companies->map(fn (Company $c): array => [
+                'id' => (int) $c->getKey(),
+                'name' => (string) $c->name,
+                'currency' => strtoupper((string) ($c->currency ?: 'BDT')),
+            ])->values()->all(),
+            'delivery_methods' => array_values(array_map(fn (string $label, string $key): array => [
+                'key' => $key,
+                'label' => __($label),
+            ], Order::DELIVERY_METHODS, array_keys(Order::DELIVERY_METHODS))),
+            'payment_methods' => array_values(array_map(fn (string $label, string $key): array => [
+                'key' => $key,
+                'label' => __($label),
+            ], OrderPayment::METHODS, array_keys(OrderPayment::METHODS))),
+        ]);
     }
 
-    public function customers(Request $request): Response
+    /** The newest quotations of every company the person may open, with a search on number, name or phone. */
+    public function index(Request $request): JsonResponse
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function (Company $company) use ($request): JsonResponse {
-            $search = trim((string) $request->query('q', ''));
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
 
-            $rows = Customer::query()
-                ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                    ->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('phone', 'like', '%'.$search.'%')))
-                ->orderBy('name')
-                ->limit(40)
-                ->get(['id', 'name', 'phone', 'email', 'address', 'customer_type', 'customer_source']);
+        if (! $user->hasPermission('crm.view')) {
+            return $this->forbidden();
+        }
 
-            return response()->json([
-                'ok' => true,
-                'items' => $rows->map(fn (Customer $customer): array => [
-                    'id' => (int) $customer->getKey(),
-                    'name' => (string) $customer->name,
-                    'phone' => $customer->phone,
-                    'email' => $customer->email,
-                    'address' => $customer->address,
-                    'customer_type' => $customer->customer_type,
-                    'customer_source' => $customer->customer_source,
-                ])->values()->all(),
-            ]);
-        });
+        $search = trim((string) $request->query('q', ''));
+        $items = [];
+
+        foreach ($this->ordered($this->staffAccess->companiesFor($user)) as $company) {
+            $this->context->within($company, function () use ($company, $search, &$items): void {
+                Quotation::query()
+                    ->with(['customer:id,name,phone', 'lead:id,name,phone'])
+                    ->withCount('items')
+                    ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
+                        ->where('quotation_number', 'like', '%'.$search.'%')
+                        ->orWhereHas('customer', fn (Builder $c) => $c->where('name', 'like', '%'.$search.'%')->orWhere('phone', 'like', '%'.$search.'%'))))
+                    ->latest('id')
+                    ->limit(self::LIST_LIMIT)
+                    ->get()
+                    ->each(function (Quotation $quotation) use ($company, &$items): void {
+                        $items[] = $this->rowPayload($company, $quotation);
+                    });
+            });
+        }
+
+        usort($items, fn (array $a, array $b): int => strcmp($b['created_at'], $a['created_at']) ?: $b['id'] <=> $a['id']);
+
+        return response()->json(['ok' => true, 'items' => array_slice($items, 0, self::LIST_LIMIT)]);
     }
 
-    public function price(Request $request): Response
+    public function store(Request $request, int $company): JsonResponse
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function () use ($request): JsonResponse {
+        return $this->inCompany($request, $company, 'crm.manage', function (Company $company, User $user) use ($request): JsonResponse {
             $data = $request->validate([
-                'product' => ['required', 'integer'],
-                'variant' => ['nullable', 'integer'],
-                'quantity' => ['nullable', 'integer', 'min:1'],
-                'price_type' => ['required', Rule::in(array_keys(Quotation::PRICE_TYPES))],
+                'customer_id' => ['nullable', 'integer'],
+                'customer_name' => ['required_without:customer_id', 'nullable', 'string', 'max:150'],
+                'customer_phone' => ['nullable', 'string', 'max:40'],
+                'customer_address' => ['nullable', 'string', 'max:400'],
+                'discount' => ['nullable', 'numeric', 'min:0'],
+                'valid_until' => ['nullable', 'date_format:Y-m-d'],
+                'note' => ['nullable', 'string', 'max:2000'],
+                'items' => ['required', 'array', 'min:1', 'max:40'],
+                'items.*.product_id' => ['required', 'integer'],
+                'items.*.product_variant_id' => ['nullable', 'integer'],
+                'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+                'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+                'items.*.serial_numbers' => ['nullable', 'array', 'max:1000'],
+                'items.*.serial_numbers.*' => ['nullable', 'string'],
             ]);
 
-            $product = Product::query()->find((int) $data['product']);
-            $variant = $product && ! empty($data['variant'])
-                ? ProductVariant::query()->where('product_id', $product->getKey())->find((int) $data['variant'])
-                : null;
-
-            if (! $product || (! empty($data['variant']) && ! $variant)) {
-                return $this->notFound();
+            if (filled($data['valid_until'] ?? null) && $data['valid_until'] < LocalTime::today()) {
+                return $this->refused(__('The validity date cannot be in the past.'));
             }
 
-            return response()->json([
-                'ok' => true,
-                'unit_price' => $this->decimal($this->quotations->suggestedUnitPrice($product, $variant, (int) ($data['quantity'] ?? 1), $data['price_type'])),
-            ]);
+            try {
+                $lines = $this->lines($data['items']);
+                $customer = $this->customer($company, $data);
+            } catch (ValidationException $exception) {
+                return $this->refused((string) (collect($exception->errors())->flatten()->first() ?? __('Not found.')));
+            }
+
+            $subtotal = collect($lines)->sum(fn (array $line): float => $line['quantity'] * $line['unit_price']);
+            $discount = round((float) ($data['discount'] ?? 0), 2);
+            if ($discount > $subtotal) {
+                return $this->refused(__('The discount is more than the total.'));
+            }
+
+            $quotation = DB::transaction(function () use ($company, $user, $customer, $data, $lines, $discount): Quotation {
+                $quotation = Quotation::query()->create([
+                    'company_id' => $company->getKey(),
+                    'customer_id' => $customer->getKey(),
+                    // Made to be shared at once (PDF, public link), so it is "sent" like the web's Send action.
+                    'status' => 'sent',
+                    'valid_until' => $data['valid_until'] ?? LocalTime::now()->addDays(self::VALID_DAYS)->toDateString(),
+                    'discount_amount' => $discount,
+                    'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+                    'created_by' => $user->getKey(),
+                ]);
+
+                foreach ($lines as $line) {
+                    QuotationItem::query()->create([
+                        'company_id' => $company->getKey(),
+                        'quotation_id' => $quotation->getKey(),
+                        'product_id' => $line['product_id'],
+                        'product_variant_id' => $line['product_variant_id'],
+                        'variant_label' => $line['variant_label'],
+                        'quantity' => $line['quantity'],
+                        'unit_price' => $line['unit_price'],
+                        'serial_numbers' => $line['serial_numbers'] ?: null,
+                    ]);
+                }
+
+                return $quotation->refresh();
+            });
+
+            return response()->json(['ok' => true, ...$this->detailPayload($company, $user, $quotation)], 201);
         });
     }
 
-    public function store(Request $request, int $company): Response
+    public function show(Request $request, int $company, int $quotation): JsonResponse
     {
-        return $this->inCompany($request, $company, 'quotations.manage', function (Company $open, User $user) use ($request): JsonResponse {
-            $quotation = $this->quotations->save($open, $user, $this->validated($request));
-
-            return response()->json(['ok' => true, 'quotation' => $this->detail($open, $quotation)], 201);
-        });
-    }
-
-    public function show(Request $request, int $company, int $quotation): Response
-    {
-        return $this->inCompany($request, $company, 'quotations.access', function (Company $open) use ($quotation): JsonResponse {
-            $record = Quotation::query()->find($quotation);
-
-            return $record ? response()->json(['ok' => true, 'quotation' => $this->detail($open, $record)]) : $this->notFound();
-        });
-    }
-
-    public function update(Request $request, int $company, int $quotation): Response
-    {
-        return $this->inCompany($request, $company, 'quotations.manage', function (Company $open, User $user) use ($request, $quotation): JsonResponse {
+        return $this->inCompany($request, $company, 'crm.view', function (Company $company, User $user) use ($quotation): JsonResponse {
             $record = Quotation::query()->find($quotation);
 
             if (! $record) {
-                return $this->notFound();
+                return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
             }
 
-            $record = $this->quotations->save($open, $user, $this->validated($request), $record);
-
-            return response()->json(['ok' => true, 'quotation' => $this->detail($open, $record)]);
-        });
-    }
-
-    public function status(Request $request, int $company, int $quotation): Response
-    {
-        return $this->inCompany($request, $company, 'quotations.manage', function (Company $open) use ($request, $quotation): JsonResponse {
-            $data = $request->validate(['status' => ['required', Rule::in(QuotationService::SETTABLE_STATUSES)]]);
-            $record = Quotation::query()->find($quotation);
-
-            if (! $record) {
-                return $this->notFound();
-            }
-
-            return response()->json(['ok' => true, 'quotation' => $this->detail($open, $this->quotations->changeStatus($record, $data['status']))]);
+            return response()->json(['ok' => true, ...$this->detailPayload($company, $user, $record)]);
         });
     }
 
     public function pdf(Request $request, int $company, int $quotation): Response
     {
-        return $this->inCompany($request, $company, 'quotations.access', function (Company $open) use ($quotation): Response {
+        return $this->inCompany($request, $company, 'crm.view', function () use ($quotation): Response {
             $record = Quotation::query()->find($quotation);
 
             if (! $record) {
-                return $this->notFound();
+                return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
             }
 
             return response($this->pdf->render($record), 200, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="'.$this->pdf->filename($record).'"',
+                'Content-Disposition' => 'attachment; filename="'.$this->pdf->filename($record).'"',
+                'Cache-Control' => 'private, no-store',
             ]);
         });
     }
 
-    /** @return array<string, mixed> */
-    protected function validated(Request $request): array
+    /** The customer said yes: the quotation is accepted and becomes a sale (the web's Convert to Order). */
+    public function convert(Request $request, int $company, int $quotation): JsonResponse
     {
-        return $request->validate([
-            'customer_id' => ['nullable', 'integer', 'required_without:customer'],
-            'customer' => ['nullable', 'array', 'required_without:customer_id'],
-            'customer.name' => ['required_with:customer', 'nullable', 'string', 'max:255'],
-            'customer.phone' => ['required_with:customer', 'nullable', 'string', 'max:40'],
-            'customer.email' => ['nullable', 'email', 'max:255'],
-            'customer.company' => ['nullable', 'string', 'max:255'],
-            'customer.address' => ['nullable', 'string', 'max:1000'],
-            'customer_source' => ['nullable', Rule::in(array_keys(Customer::SOURCES))],
-            'price_type' => ['required', Rule::in(array_keys(Quotation::PRICE_TYPES))],
-            'referred_by' => ['nullable', 'string', 'max:190'],
-            'valid_until' => ['nullable', 'date_format:Y-m-d'],
-            'required_by' => ['nullable', 'string', 'max:120'],
-            'payment_terms' => ['nullable', 'string', 'max:255'],
-            'delivery_terms' => ['nullable', 'string', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:4000'],
-            'discount_amount' => ['nullable', 'numeric', 'min:0'],
-            'status' => ['nullable', Rule::in(QuotationService::FORM_STATUSES)],
-            'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.product_id' => ['nullable', 'integer'],
-            'items.*.product_variant_id' => ['nullable', 'integer'],
-            'items.*.name' => ['nullable', 'string', 'max:255'],
-            'items.*.model' => ['nullable', 'string', 'max:120'],
-            'items.*.unit' => ['nullable', Rule::in(QuotationService::UNITS)],
-            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
-        ]);
+        return $this->inCompany($request, $company, 'crm.manage', function (Company $company, User $user) use ($quotation): JsonResponse {
+            if (! $user->hasPermission('sales.create')) {
+                return $this->forbidden();
+            }
+
+            $record = Quotation::query()->find($quotation);
+
+            if (! $record) {
+                return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+            }
+
+            if (! $record->converted_order_id && ! in_array($record->status, ['draft', 'sent', 'accepted'], true)) {
+                return $this->refused(__('This quotation is :status and cannot become a sale.', ['status' => __(Quotation::STATUSES[$record->status] ?? $record->status)]));
+            }
+
+            try {
+                $codes = $record->items->flatMap(fn (QuotationItem $item): array => (array) $item->serial_numbers)->filter()->values()->all();
+                UnitSerials::assertNotSold($codes);
+
+                $order = DB::transaction(function () use ($record): Order {
+                    if ($record->status !== 'accepted' && ! $record->converted_order_id) {
+                        $record->update(['status' => 'accepted']);
+                    }
+
+                    return $this->conversion->convertQuotationToOrder($record->refresh());
+                });
+            } catch (ValidationException $exception) {
+                return $this->refused((string) (collect($exception->errors())->flatten()->first() ?? __('Could not save order.')));
+            } catch (RuntimeException $exception) {
+                return $this->refused(__($exception->getMessage()));
+            }
+
+            return response()->json(['ok' => true, ...$this->detailPayload($company, $user, $record->refresh()), 'order_id' => (int) $order->getKey()]);
+        });
+    }
+
+    /**
+     * The lines checked against the products of this company, with each line's scanned codes cleaned.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return list<array{product_id: int, product_variant_id: ?int, variant_label: ?string, quantity: int, unit_price: float, serial_numbers: list<string>}>
+     */
+    protected function lines(array $rows): array
+    {
+        $lines = [];
+
+        foreach (array_values($rows) as $i => $row) {
+            $product = Product::query()->find((int) $row['product_id']);
+            if (! $product) {
+                throw ValidationException::withMessages(['items' => __('Not found.')]);
+            }
+
+            $variant = null;
+            if (! empty($row['product_variant_id'])) {
+                $variant = ProductVariant::query()->where('product_id', $product->getKey())->find((int) $row['product_variant_id']);
+                if (! $variant) {
+                    throw ValidationException::withMessages(['items' => __('Not found.')]);
+                }
+            }
+
+            $default = (float) ($variant?->sale_price ?: $variant?->price ?: $product->sale_price ?: $product->price ?: 0);
+            $quantity = (int) $row['quantity'];
+
+            $lines[] = [
+                'product_id' => (int) $product->getKey(),
+                'product_variant_id' => $variant ? (int) $variant->getKey() : null,
+                'variant_label' => $variant?->name ?: null,
+                'quantity' => $quantity,
+                'unit_price' => round(isset($row['unit_price']) ? (float) $row['unit_price'] : $default, 2),
+                'serial_numbers' => UnitSerials::clean($row['serial_numbers'] ?? null, $quantity, "items.$i.serial_numbers", (string) $product->name),
+            ];
+        }
+
+        UnitSerials::assertUniqueAcross(array_column($lines, 'serial_numbers'));
+
+        return $lines;
+    }
+
+    /** The chosen customer, or the one with this phone (brought back from Trash), or a new one — as the new-order form. */
+    protected function customer(Company $company, array $data): Customer
+    {
+        if (! empty($data['customer_id'])) {
+            $customer = Customer::query()->find((int) $data['customer_id']);
+            if (! $customer) {
+                throw ValidationException::withMessages(['customer_id' => __('Not found.')]);
+            }
+
+            return $customer;
+        }
+
+        $phone = trim((string) ($data['customer_phone'] ?? ''));
+        $name = trim((string) ($data['customer_name'] ?? ''));
+        $address = trim((string) ($data['customer_address'] ?? ''));
+        $customer = $phone !== '' ? Customer::matchOrRestore(fn (Builder $q) => $q->where('phone', $phone)) : null;
+
+        if (! $customer) {
+            return Customer::query()->create([
+                'company_id' => $company->getKey(),
+                'name' => $name,
+                'phone' => $phone !== '' ? $phone : null,
+                'address' => $address !== '' ? $address : null,
+                'is_active' => true,
+            ]);
+        }
+
+        if ($address !== '' && blank($customer->address)) {
+            $customer->forceFill(['address' => $address])->save();
+        }
+
+        return $customer;
     }
 
     /** @return array<string, mixed> */
-    protected function row(Quotation $quotation): array
+    protected function productOption(Product $product): array
     {
+        $unitPrice = (float) ($product->sale_price ?: $product->price ?: 0);
+
         return [
-            'id' => (int) $quotation->getKey(),
-            'quotation_number' => (string) $quotation->quotation_number,
-            'status' => (string) $quotation->status,
-            'status_label' => __(Quotation::STATUSES[$quotation->status] ?? ucfirst((string) $quotation->status)),
-            'price_type' => (string) $quotation->price_type,
-            'price_type_label' => __(Quotation::PRICE_TYPES[$quotation->price_type] ?? 'Retail'),
-            'customer_name' => (string) ($quotation->recipientName() ?? ''),
-            'customer_phone' => $quotation->recipientPhone(),
-            'referred_by' => $quotation->referred_by,
-            'total_amount' => $this->decimal($quotation->total_amount ?? 0),
-            'valid_until' => $quotation->valid_until?->toDateString(),
-            'created_at' => $quotation->created_at?->toDateString(),
-            'items_count' => (int) ($quotation->items_count ?? $quotation->items()->count()),
+            'id' => (int) $product->getKey(),
+            'name' => (string) $product->name,
+            'sku' => $product->sku,
+            'category' => $product->category?->name,
+            'price' => $this->decimal($unitPrice),
+            'stock' => (int) ($product->stock ?? 0),
+            'needs_serial' => UnitSerials::needsScan($product),
+            'variants' => $product->variants->map(fn (ProductVariant $v): array => [
+                'id' => (int) $v->getKey(),
+                'label' => (string) ($v->name ?: $v->sku ?: '#'.$v->getKey()),
+                'price' => $this->decimal($v->sale_price ?: $v->price ?: $unitPrice),
+                'stock' => (int) ($v->stock ?? 0),
+            ])->values()->all(),
         ];
     }
 
     /** @return array<string, mixed> */
-    protected function detail(Company $company, Quotation $quotation): array
+    protected function rowPayload(Company $company, Quotation $quotation): array
     {
-        $quotation->loadMissing(['items.product', 'customer', 'creator:id,name']);
-        $subtotal = (float) $quotation->items->sum('subtotal');
+        $person = $quotation->customer ?? $quotation->lead;
 
         return [
-            ...$this->row($quotation),
             ...$this->companyKeys($company),
-            'customer_id' => $quotation->customer_id ? (int) $quotation->customer_id : null,
-            'customer_email' => $quotation->customer_email,
-            'customer_company' => $quotation->customer_company,
-            'customer_address' => $quotation->customer_address,
-            'customer_source' => $quotation->customer_source,
-            'customer_source_label' => $quotation->customer_source ? __(Customer::SOURCES[$quotation->customer_source] ?? $quotation->customer_source) : null,
-            'required_by' => $quotation->required_by,
-            'payment_terms' => $quotation->payment_terms,
-            'delivery_terms' => $quotation->delivery_terms,
-            'notes' => $quotation->notes,
-            'sent_at' => $quotation->sent_at?->toIso8601String(),
-            'prepared_by' => $quotation->creator?->name,
-            'is_editable' => in_array($quotation->status, QuotationService::FORM_STATUSES, true),
-            'is_converted' => $quotation->converted_order_id !== null,
+            'id' => (int) $quotation->getKey(),
+            'number' => (string) $quotation->quotation_number,
+            'status' => (string) $quotation->status,
+            'status_label' => __(Quotation::STATUSES[$quotation->status] ?? $quotation->status),
+            'customer_name' => (string) ($person?->name ?? ''),
+            'customer_phone' => $person?->phone,
+            'total' => $this->decimal($quotation->total_amount),
+            'items_count' => (int) ($quotation->items_count ?? $quotation->items()->count()),
+            'created_at' => (string) $quotation->created_at?->toIso8601String(),
+            'created_on' => LocalTime::date($quotation->created_at),
+            'valid_until' => LocalTime::date($quotation->valid_until),
+            'converted_order_id' => $quotation->converted_order_id ? (int) $quotation->converted_order_id : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected function detailPayload(Company $company, User $user, Quotation $quotation): array
+    {
+        $quotation->load(['items.product:id,name,sku', 'customer:id,name,phone,address,email', 'lead:id,name,phone', 'creator:id,name', 'convertedOrder:id,order_number']);
+        $subtotal = (float) $quotation->items->sum('subtotal');
+        $shareable = in_array($quotation->status, ['sent', 'accepted'], true);
+
+        return [
+            ...$this->rowPayload($company, $quotation),
+            'customer_address' => $quotation->customer?->address,
+            'subtotal' => $this->decimal($subtotal),
+            'discount' => $this->decimal($quotation->discount_amount),
+            'note' => $quotation->note,
+            'created_by' => $quotation->creator?->name,
+            'converted_order_number' => $quotation->convertedOrder?->order_number,
+            'share_url' => $shareable ? URL::signedRoute('quotation.public', ['quotationNumber' => $quotation->quotation_number]) : null,
+            'pdf_name' => $this->pdf->filename($quotation),
+            'brand' => $this->brandPayload($company),
+            'can_convert' => ! $quotation->converted_order_id
+                && in_array($quotation->status, ['draft', 'sent', 'accepted'], true)
+                && $user->hasPermission('crm.manage') && $user->hasPermission('sales.create'),
             'items' => $quotation->items->map(fn (QuotationItem $item): array => [
                 'id' => (int) $item->getKey(),
-                'product_id' => $item->product_id ? (int) $item->product_id : null,
-                'product_variant_id' => $item->product_variant_id ? (int) $item->product_variant_id : null,
-                'name' => $item->displayName(),
-                'model' => $item->model,
-                'unit' => $item->unit ?: 'pcs',
+                'product_id' => (int) $item->product_id,
+                'name' => (string) ($item->product?->name ?? ''),
+                'variant' => $item->variant_label,
                 'quantity' => (int) $item->quantity,
                 'unit_price' => $this->decimal($item->unit_price),
-                'amount' => $this->decimal($item->subtotal),
+                'subtotal' => $this->decimal($item->subtotal),
+                'serial_numbers' => array_values(array_filter((array) $item->serial_numbers)),
             ])->values()->all(),
-            'subtotal' => $this->decimal($subtotal),
-            'discount_amount' => $this->decimal($quotation->discount_amount ?? 0),
-            'total_in_words' => NumberToWords::takaInWords((float) $quotation->total_amount),
-            'letterhead' => [
-                'name' => (string) $company->name,
-                'address' => $company->address,
-                'phone' => $company->phone,
-                'email' => $company->email,
-                'website' => $company->domain,
-            ],
-            'pdf_path' => '/api/v1/app/office/quotations/'.$company->getKey().'/'.$quotation->getKey().'/pdf',
+        ];
+    }
+
+    /** The letterhead shown on the form, so the person sees whose quotation it will be. @return array<string, ?string> */
+    protected function brandPayload(Company $company): array
+    {
+        $brand = $this->pdf->brand($company);
+        $logo = null;
+
+        try {
+            $logo = app(CompanySettingsService::class)->logoUrl($company);
+        } catch (Throwable) {
+        }
+
+        return [
+            'name' => $brand['name'],
+            'logo_url' => $logo,
+            'phone' => $brand['phone'] ?: ($brand['hotline'] ?: null),
+            'email' => $brand['email'] ?: null,
+            'website' => $brand['website'] ?: null,
+            'address' => $brand['address'] ?: null,
+            'color' => $brand['color'],
         ];
     }
 
     /**
-     * Runs $read inside the company; 403 without the permission (and quotations.access),
-     * 404 when the company is not one of the person's quotation companies.
+     * Noor Solar Energy first (owner 2026-12-27: the quotation is made first for Noor Solar), the rest by name.
      *
-     * @param  callable(Company, User): Response  $read
+     * @param  Collection<int, Company>  $companies
+     * @return Collection<int, Company>
      */
+    protected function ordered(Collection $companies): Collection
+    {
+        return $companies
+            ->sortBy(fn (Company $c): string => (stripos((string) $c->name, 'noor solar') !== false ? '0' : '1').mb_strtolower((string) $c->name))
+            ->values();
+    }
+
+    /** @param  callable(Company, User): Response  $read */
     protected function inCompany(Request $request, int $companyId, string $permission, callable $read): Response
     {
         /** @var User $user */
         $user = $request->attributes->get('mobile_app_user');
 
-        if (! $user->hasPermission('quotations.access') || ! $user->hasPermission($permission)) {
-            return response()->json(['ok' => false, 'error' => 'no_permission', 'message' => __('You do not have permission to open this.')], 403);
+        if (! $user->hasPermission($permission)) {
+            return $this->forbidden();
         }
 
-        $company = $this->companies->find($user, $companyId);
+        $company = $this->staffAccess->companiesFor($user)
+            ->first(fn (Company $open): bool => (int) $open->getKey() === $companyId);
 
         if (! $company) {
-            return $this->notFound();
+            return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
         }
 
         return $this->context->within($company, fn (): Response => $read($company, $user));
     }
 
-    /** The company the app asked for (?company=), else the person's default quotation company, else the first. */
-    protected function companyId(Request $request): int
-    {
-        $asked = (int) $request->query('company', 0);
-
-        if ($asked !== 0) {
-            return $asked;
-        }
-
-        /** @var User $user */
-        $user = $request->attributes->get('mobile_app_user');
-        $open = $this->companies->for($user);
-        $default = (int) ($user->defaultCompany()?->getKey() ?? 0);
-
-        return (int) (($open->first(fn (Company $company): bool => (int) $company->getKey() === $default) ?? $open->first())?->getKey() ?? 0);
-    }
-
-    /** @return list<array{id: int, name: string}> */
-    protected function companyList(User $user): array
-    {
-        return $this->companies->for($user)
-            ->map(fn (Company $company): array => ['id' => (int) $company->getKey(), 'name' => (string) $company->name])
-            ->values()->all();
-    }
-
-    /** @return array<string, mixed> */
+    /** @return array{company_id: int, company_name: string, currency: string} */
     protected function companyKeys(Company $company): array
     {
         return [
@@ -407,29 +523,14 @@ class OfficeQuotationsController extends Controller
         ];
     }
 
-    /**
-     * @param  array<string, string>  $map
-     * @return list<array{value: string, label: string}>
-     */
-    protected function choices(array $map): array
+    protected function refused(string $message): JsonResponse
     {
-        return collect($map)->map(fn (string $label, string $value): array => ['value' => $value, 'label' => __($label)])->values()->all();
+        return response()->json(['ok' => false, 'error' => 'refused', 'message' => $message], 422);
     }
 
-    /**
-     * Phrases stored in English (printed on the English PDF), shown in the app's language.
-     *
-     * @param  list<string>  $phrases
-     * @return list<array{value: string, label: string}>
-     */
-    protected function phrases(array $phrases): array
+    protected function forbidden(): JsonResponse
     {
-        return array_map(fn (string $phrase): array => ['value' => $phrase, 'label' => __($phrase)], $phrases);
-    }
-
-    protected function notFound(): JsonResponse
-    {
-        return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+        return response()->json(['ok' => false, 'error' => 'no_permission', 'message' => __('You do not have permission to open this.')], 403);
     }
 
     protected function decimal(float|int|string|null $value): string

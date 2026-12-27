@@ -25,6 +25,7 @@ use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusWorkflowService;
 use App\Services\OrderStockCheckService;
 use App\Services\OrderSummaryCardPdfService;
+use App\Support\UnitSerials;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -219,7 +220,7 @@ class OfficeOrdersController extends Controller
         $payload = $this->context->within($company, function () use ($company, $search): array {
             $products = Product::query()
                 ->where('is_active', true)
-                ->with(['variants' => fn ($q) => $q->where('is_active', true)->orderBy('id')])
+                ->with(['category:id,name', 'variants' => fn ($q) => $q->where('is_active', true)->orderBy('id')])
                 ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                     ->where('name', 'like', '%'.$search.'%')
                     ->orWhere('sku', 'like', '%'.$search.'%')))
@@ -235,6 +236,8 @@ class OfficeOrdersController extends Controller
                         'sku' => $product->sku,
                         'price' => $this->decimal($unitPrice),
                         'stock' => (int) ($product->stock ?? 0),
+                        // A lithium battery: each unit's QR code is scanned on the line (UnitSerials, owner 2026-12-27).
+                        'needs_serial' => UnitSerials::needsScan($product),
                         'variants' => $product->variants->map(fn (ProductVariant $v): array => [
                             'id' => (int) $v->getKey(),
                             'label' => (string) ($v->name ?: $v->sku ?: '#'.$v->getKey()),
@@ -301,7 +304,21 @@ class OfficeOrdersController extends Controller
                 'items.*.product_variant_id' => ['nullable', 'integer'],
                 'items.*.quantity' => ['required', 'integer', 'min:1'],
                 'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+                'items.*.serial_numbers' => ['nullable', 'array', 'max:1000'],
+                'items.*.serial_numbers.*' => ['nullable', 'string'],
             ]);
+
+            // Each unit's scanned code (lithium batteries): cleaned, once per order, never one that already left.
+            try {
+                $serials = [];
+                foreach (array_values($data['items']) as $i => $row) {
+                    $serials[$i] = UnitSerials::clean($row['serial_numbers'] ?? null, (int) $row['quantity'], "items.$i.serial_numbers", __('A product'));
+                }
+                UnitSerials::assertUniqueAcross($serials);
+                UnitSerials::assertNotSold(array_merge([], ...array_values($serials)));
+            } catch (ValidationException $exception) {
+                return response()->json(['ok' => false, 'error' => 'refused', 'message' => collect($exception->errors())->flatten()->first()], 422);
+            }
 
             $customer = null;
             if (! empty($data['customer_id'])) {
@@ -332,7 +349,7 @@ class OfficeOrdersController extends Controller
             }
 
             $lines = [];
-            foreach ($data['items'] as $row) {
+            foreach (array_values($data['items']) as $i => $row) {
                 $product = Product::query()->find((int) $row['product_id']);
                 if (! $product) {
                     return response()->json(['ok' => false, 'error' => 'refused', 'message' => __('Not found.')], 422);
@@ -354,6 +371,7 @@ class OfficeOrdersController extends Controller
                     'quantity' => (int) $row['quantity'],
                     'unit_price' => isset($row['unit_price']) ? round((float) $row['unit_price'], 2) : round($defaultPrice, 2),
                     'unit_cost' => round((float) ($variant?->cost_price ?? $product->cost_price ?? 0), 2),
+                    'serial_numbers' => $serials[$i] ?: null,
                 ];
             }
 

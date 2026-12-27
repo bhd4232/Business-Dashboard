@@ -108,6 +108,7 @@ kotlin {
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.datastore.preferences)
                 implementation(libs.mlkit.document.scanner)
+                implementation(libs.play.services.code.scanner)
                 implementation(project.dependencies.platform(libs.firebase.bom))
                 implementation(libs.firebase.messaging)
             }

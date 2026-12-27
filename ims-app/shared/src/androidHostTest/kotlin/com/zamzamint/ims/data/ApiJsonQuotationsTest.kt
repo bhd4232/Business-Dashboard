@@ -36,7 +36,7 @@ class ApiJsonQuotationsTest {
 
     @Test
     fun decodesTheListAndOneQuotation() {
-        val list = json.decodeFromString<QuoteList>(
+        val list = json.decodeFromString<PortalQuoteList>(
             """{"ok":true,"company":{"company_id":3,"company_name":"Noor Solar","currency":"BDT"},"companies":[{"id":3,"name":"Noor Solar"}],
                "can_manage":true,"counts":{"all":2,"draft":1,"sent":1,"accepted":0,"rejected":0,"expired":0},
                "items":[{"id":9,"quotation_number":"QT-20261226-0001","status":"draft","status_label":"Draft","price_type":"wholesale",

@@ -135,6 +135,10 @@ import com.zamzamint.ims.ui.pages.WarehouseLcListScreen
 import com.zamzamint.ims.ui.pages.WarehouseShipmentsScreen
 import com.zamzamint.ims.ui.pages.WarehouseSuppliersScreen
 import com.zamzamint.ims.ui.staff.StaffLookProvider
+import com.zamzamint.ims.ui.staff.QuickMode
+import com.zamzamint.ims.ui.staff.QuickSaleScreen
+import com.zamzamint.ims.ui.staff.QuoteDetailScreen
+import com.zamzamint.ims.ui.staff.QuotesScreen
 import com.zamzamint.ims.ui.staff.StaffApprovalsScreen
 import com.zamzamint.ims.ui.staff.StaffMoreScreen
 import com.zamzamint.ims.ui.staff.StaffNotificationsScreen
@@ -370,6 +374,10 @@ private object Routes {
     const val Orders = "orders"
     const val OrderCreate = "orders/new"
     const val OrderOne = "orders/{company}/{id}"
+    const val QuickQuote = "quick/quote"
+    const val QuickSale = "quick/sale"
+    const val Quotes = "quotes"
+    const val QuoteOne = "quotes/{company}/{id}"
     const val Customers = "customers"
     const val CustomerOne = "customers/{company}/{id}"
     const val Inventory = "inventory"
@@ -776,10 +784,9 @@ fun ImsApp() {
             expanded = windowClass == com.zamzamint.ims.ui.desktop.WindowClass.Expanded,
             user = session?.user,
             photo = myPhoto,
-            onSelect = { r ->
-                if (tabs.any { it.route == r }) nav.goTab(r, tabs.first().route)
-                else nav.navigate(r) { popUpTo(tabs.first().route); launchSingleTop = true }
-            },
+            // A side-menu item always opens that section's own first page (goSection), never the page the
+            // phone's tab memory kept (goTab restores it: Home after Orders showed Orders again).
+            onSelect = { r -> nav.goSection(r, tabs.first().route) },
             onProfile = { nav.navigate(Routes.Profile) { launchSingleTop = true } },
         )
     }
@@ -973,6 +980,10 @@ fun ImsApp() {
                         StaffArea.Websites -> nav.navigate(Routes.Website)
                         StaffArea.Scanner -> nav.navigate(Routes.Scanner)
                         StaffArea.Quotations -> nav.navigate(Routes.Quotations)
+
+                        StaffArea.QuickQuote -> nav.navigate(Routes.QuickQuote)
+                        StaffArea.QuickSale -> nav.navigate(Routes.QuickSale)
+                        StaffArea.Quotes -> nav.navigate(Routes.Quotes)
                     }
                 }
             }
@@ -1527,6 +1538,51 @@ fun ImsApp() {
                             popUpTo(Routes.OrderCreate) { inclusive = true }
                         }
                     },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            // Quick sale & quotation from the Staff home "+" (owner 2026-12-27).
+            for ((quickRoute, quickMode) in listOf(Routes.QuickQuote to QuickMode.Quote, Routes.QuickSale to QuickMode.Sale)) {
+                composable(quickRoute) {
+                    val s = session ?: return@composable
+                    QuickSaleScreen(
+                        s,
+                        initialMode = quickMode,
+                        loadOptions = { companyId, q -> repo.quoteCreateOptions(s, companyId, q) },
+                        onCreateQuote = { companyId, body -> repo.createQuotation(s, companyId, body) },
+                        onCreateSale = { companyId, body -> repo.createOrder(s, companyId, body) },
+                        onQuoteCreated = { q ->
+                            nav.navigate("quotes/${q.companyId}/${q.id}") { popUpTo(quickRoute) { inclusive = true } }
+                        },
+                        onSaleCreated = { o ->
+                            nav.navigate("orders/${o.companyId}/${o.id}") { popUpTo(quickRoute) { inclusive = true } }
+                        },
+                        onSignedOut = ::signedOut,
+                        onBack = back,
+                    )
+                }
+            }
+            composable(Routes.Quotes) {
+                val s = session ?: return@composable
+                QuotesScreen(
+                    s,
+                    load = { q -> repo.quotations(s, q) },
+                    onOpen = { r -> nav.navigate("quotes/${r.companyId}/${r.id}") },
+                    onNew = if (s.user.hasPermission("crm.manage")) ({ nav.navigate(Routes.QuickQuote) }) else null,
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.QuoteOne, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                QuoteDetailScreen(
+                    s,
+                    load = { repo.quotation(s, company, id) },
+                    onDownloadPdf = { q -> repo.downloadQuotationPdf(s, company, id, q.number) },
+                    onConvert = { repo.convertQuotation(s, company, id) },
+                    onOpenOrder = { c, orderId -> nav.navigate("orders/$c/$orderId") },
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
@@ -2759,6 +2815,24 @@ private fun productCreateRoute(company: Long): String =
     if (company > 0) "${Routes.ProductCreate}?company=$company" else Routes.ProductCreate
 
 /** Switches to a tab: one copy of each tab, Home at the bottom of the stack, preserving tab state. */
+/**
+ * The desktop side menu (owner 2026-12-27): every item opens the first page of its section. Home goes back
+ * to the home page itself; any other item replaces what is above Home. Nothing is saved or restored,
+ * unlike [goTab], whose tab memory (popUpTo(home) { saveState } + restoreState) made Home reopen a page
+ * opened from the side menu, and a tab reopen its own inner page. The phone's bottom bar keeps [goTab].
+ */
+private fun NavHostController.goSection(route: String, home: String) {
+    if (currentDestination?.route == route) return
+    if (route == home) {
+        if (!popBackStack(home, inclusive = false)) navigate(home) { launchSingleTop = true }
+        return
+    }
+    navigate(route) {
+        popUpTo(home)
+        launchSingleTop = true
+    }
+}
+
 private fun NavHostController.goTab(route: String, home: String) {
     if (currentDestination?.route == route) return
     navigate(route) {

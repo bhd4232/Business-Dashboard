@@ -11955,5 +11955,13 @@
     "Where the customer came from": "কাস্টমার কোথা থেকে এসেছেন",
     "Within 1 month": "১ মাসের মধ্যে",
     "Within 1 week": "১ সপ্তাহের মধ্যে",
-    "Write the customer's name and mobile number.": "কাস্টমারের নাম ও মোবাইল নম্বর লিখুন।"
+    "Write the customer's name and mobile number.": "কাস্টমারের নাম ও মোবাইল নম্বর লিখুন।",
+    "A scanned code is too long (at most :max characters).": "স্ক্যান করা কোডটি অনেক লম্বা (সর্বোচ্চ :max অক্ষর)।",
+    "The code :code is scanned twice.": ":code কোডটি দুইবার স্ক্যান হয়েছে।",
+    ":product has more scanned codes than its quantity.": ":product-এর পরিমাণের চেয়ে বেশি কোড স্ক্যান হয়েছে।",
+    "The code :code was already sold on order :order.": ":code কোডটি আগেই :order অর্ডারে বিক্রি হয়েছে।",
+    "A product": "একটি পণ্য",
+    "The validity date cannot be in the past.": "মেয়াদের তারিখ আজকের আগের হতে পারবে না।",
+    "The discount is more than the total.": "ছাড় মোট দামের চেয়ে বেশি।",
+    "This quotation is :status and cannot become a sale.": "এই কোটেশনটি :status, তাই এটি বিক্রিতে নেওয়া যাবে না।"
 }
