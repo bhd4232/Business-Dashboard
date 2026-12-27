@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.191.0] - 2026-12-27
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **ZamZam One on a desktop browser: one address, a desktop layout on wide screens (owner request 2026-12-27).** The web app (`/zamzam-one/`) now looks at the size of the browser window. On a desktop or laptop it shows a side menu in the side's own look (CEO ink + lime, Staff lime, Investor glass) in place of the bottom bar, with the person at its foot; page bodies are centred and no wider than 1320 dp, and card lists are laid out in two or three columns. A tablet or narrow window gets a narrow icon rail. A phone, or a phone held sideways, keeps the phone app exactly as before, and the Android app never changes. New `ui/desktop/Desktop.kt` (`WindowClass`, `isDesktop()`, `desktopColumns()`, `DesktopBody`, `DesktopSideNav`); plan and work split in `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
@@ -26,7 +30,6 @@
 - Fixed: the IMS app workflow's web build ran out of memory on `main` after the desktop layout (Wasm link step, "Java heap space"), so the web app was not released. The Kotlin compiler now gets 6 GB for the development web build and 7 GB for the production one (`.github/workflows/ims-app.yml`).
 - Fixed: the Manager "LC no." field label showed "LC %1$s" (Goods in, LC file form, import facts); it now has its own label in English and Bangla.
 - **Desktop sign-in and side-menu modules (ZamZam One desktop, owner request 2026-12-27).** On a desktop every sign-in page (Log in, SMS code, forgot password, join) shows the hero photo and the ZamZam One logo on the left and the form in a centred column on the right. The side menu also lists the side's modules under the bar pages: the CEO's Investment, Warehouse, Website, Investors and Feed; the Staff modules (Orders & Sales, Courier, Products, Inventory, Purchasing, Sales Reports, Email & SMS, Resellers, Website), each only with the same permission the Staff home checks.
-
 ## [2.190.1] - 2026-12-26
 
 **Release type:** Patch/Fix Update
