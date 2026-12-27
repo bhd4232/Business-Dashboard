@@ -42,6 +42,7 @@ import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -67,6 +68,7 @@ import com.zamzamint.ims.ui.auth.LoginScreen
 import com.zamzamint.ims.ui.components.GlassBarHeight
 import com.zamzamint.ims.ui.components.GlassBottomBar
 import com.zamzamint.ims.ui.components.LocalCeoLook
+import com.zamzamint.ims.ui.components.LocalStaffLook
 import com.zamzamint.ims.ui.components.CeoLine
 import com.zamzamint.ims.ui.components.CeoNavBar
 import com.zamzamint.ims.ui.components.GlassTab
@@ -691,17 +693,43 @@ fun ImsApp() {
         "${session?.user?.role}:${session?.user?.id}:${session?.sample}:${AppLanguage.activeTag}:web=$webCompany"
     }
 
+    // Desktop / tablet browser (owner 2026-12-27, DESKTOP-WEB-PLAN.md): the same address picks its layout from the
+    // window. A wide window gets the side menu in place of the bottom bar; the phone app is never touched.
+    com.zamzamint.ims.ui.desktop.ProvideWindowClass { windowClass ->
+    val desktop = windowClass != com.zamzamint.ims.ui.desktop.WindowClass.Compact && session != null && route != null && route !in publicRoutes
+    // The side menu keeps the last bar page lit while a page opened from it is on top.
+    var sideActive by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(route, tabs) { if (tabs.any { it.route == route }) sideActive = route }
     FinTheme(enabled = investor) {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+    if (desktop) CompositionLocalProvider(LocalFinLook provides investor, LocalStaffLook provides staffLook, LocalCeoLook provides ceoLook) {
+        DesktopMenu(
+            tabs = tabs,
+            investor = investor,
+            staffLook = staffLook,
+            ceoLook = ceoLook,
+            badges = mapOf(Routes.OfficeWork to pending, Routes.Notifications to unread),
+            current = sideActive,
+            expanded = windowClass == com.zamzamint.ims.ui.desktop.WindowClass.Expanded,
+            user = session?.user,
+            photo = myPhoto,
+            onSelect = { r -> nav.goTab(r, tabs.first().route) },
+            onProfile = { nav.navigate(Routes.Profile) { launchSingleTop = true } },
+        )
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+    val contentWidth = maxWidth
+    CompositionLocalProvider(com.zamzamint.ims.ui.desktop.LocalContentWidth provides if (desktop) contentWidth else 0.dp) {
     Scaffold(
         containerColor = if (investor) Fin.Page else Ims.Background,
         bottomBar = {
-            if (investor && showBar) {
+            if (investor && showBar && !desktop) {
                 FinBottomBar(investorBar, route, emptyMap()) { nav.goTab(it, Routes.Investor) }
             }
         },
     ) { inner ->
       CompositionLocalProvider(
-          LocalBarSpace provides if (showBar && !investor) GlassBarHeight else 0.dp,
+          LocalBarSpace provides if (showBar && !investor && !desktop) GlassBarHeight else 0.dp,
           LocalFinLook provides investor,
           LocalCeoLook provides ceoLook,
           LocalCacheScope provides cacheScope,
@@ -2357,7 +2385,7 @@ fun ImsApp() {
         }
         // "A new version is ready" (owner 2026-12-17): over every page, in this side's window look.
         com.zamzamint.ims.ui.components.AppUpdateHost()
-        if (showBar && !investor) {
+        if (showBar && !investor && !desktop) {
             // Approvals shows the waiting count, Notifications the unread count (CEO-030).
             val glassTabs = tabs.map { GlassTab(it.route, stringResource(it.label), it.icon, when (it.route) { Routes.OfficeWork -> pending; Routes.Notifications -> unread; else -> 0 }) }
             if (staffLook) {
@@ -2371,6 +2399,10 @@ fun ImsApp() {
         }
       }
       }
+    }
+    }
+    }
+    }
     }
     }
 }
@@ -2413,3 +2445,74 @@ private fun NavHostController.goTab(route: String, home: String) {
 
 private fun NavBackStackEntry.ids(): Pair<Long, Long> =
     (argLong("company") ?: 0L) to (argLong("id") ?: 0L)
+
+/**
+ * The desktop side menu (DESKTOP-WEB-PLAN.md): the same pages as this side's bottom bar, drawn in this
+ * side's look (CEO ink + lime, Staff lime, Investor glass black), with the person at the foot.
+ */
+@Composable
+private fun DesktopMenu(
+    tabs: List<Tab>,
+    investor: Boolean,
+    staffLook: Boolean,
+    ceoLook: Boolean,
+    badges: Map<String, Int>,
+    current: String?,
+    expanded: Boolean,
+    user: AppUser?,
+    photo: androidx.compose.ui.graphics.ImageBitmap?,
+    onSelect: (String) -> Unit,
+    onProfile: () -> Unit,
+) {
+    val look = when {
+        investor -> com.zamzamint.ims.ui.desktop.SideLook(
+            background = Fin.White, border = Fin.Line, text = Fin.Text, muted = Fin.Muted, hover = Fin.Field,
+            activeBackground = Fin.Ink, activeText = Fin.White, activeIcon = Fin.White,
+            badgeBackground = Fin.Transfer, badgeText = Fin.White, logoBackground = Fin.Ink,
+            font = com.zamzamint.ims.ui.theme.Urbanist,
+        )
+        staffLook -> com.zamzamint.ims.ui.desktop.SideLook(
+            background = androidx.compose.ui.graphics.Color.White, border = com.zamzamint.ims.ui.staff.Staff.Line,
+            text = com.zamzamint.ims.ui.staff.Staff.Ink, muted = com.zamzamint.ims.ui.staff.Staff.Muted,
+            hover = com.zamzamint.ims.ui.staff.Staff.PageSoft,
+            activeBackground = com.zamzamint.ims.ui.staff.Staff.Lime, activeText = com.zamzamint.ims.ui.staff.Staff.Ink,
+            activeIcon = com.zamzamint.ims.ui.staff.Staff.Ink,
+            badgeBackground = com.zamzamint.ims.ui.staff.Staff.Ink, badgeText = com.zamzamint.ims.ui.staff.Staff.Lime,
+            logoBackground = com.zamzamint.ims.ui.staff.Staff.Ink,
+        )
+        else -> com.zamzamint.ims.ui.desktop.SideLook(
+            background = Ims.Surface, border = Ims.Outline, text = Ims.Ink, muted = Ims.TextMuted, hover = Ims.SurfaceDim,
+            activeBackground = Ims.Ink, activeText = androidx.compose.ui.graphics.Color.White, activeIcon = Ims.Lime,
+            badgeBackground = Ims.Lime, badgeText = Ims.Ink, logoBackground = Ims.Ink,
+        )
+    }
+    val items = if (investor) {
+        investorBar.map { t -> com.zamzamint.ims.ui.desktop.SideItem(t.route, stringResource(t.label), t.icon, t.activeIcon, badges[t.route] ?: 0) }
+    } else {
+        tabs.map { t -> com.zamzamint.ims.ui.desktop.SideItem(t.route, stringResource(t.label), t.icon, t.icon, badges[t.route] ?: 0) }
+    }
+    val sideTitle = when {
+        investor -> stringResource(R.string.investor_title)
+        ceoLook -> stringResource(R.string.ceo_title)
+        else -> null
+    }
+    com.zamzamint.ims.ui.desktop.DesktopSideNav(
+        sections = listOf(com.zamzamint.ims.ui.desktop.SideSection(sideTitle, items)),
+        current = current,
+        onSelect = onSelect,
+        look = look,
+        expanded = expanded,
+        footer = if (user == null) null else {
+            {
+                com.zamzamint.ims.ui.desktop.SideProfile(
+                    name = user.name,
+                    role = if (investor) stringResource(R.string.investor_title) else com.zamzamint.ims.ui.home.erpRoleLabel(user.erpRole, user.isOwner),
+                    look = look,
+                    expanded = expanded,
+                    avatar = { com.zamzamint.ims.ui.components.LimeAvatar(user.name, size = 38.dp, photo = photo) },
+                    onClick = onProfile,
+                )
+            }
+        },
+    )
+}

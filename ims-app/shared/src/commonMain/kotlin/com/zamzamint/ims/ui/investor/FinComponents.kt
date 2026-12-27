@@ -133,7 +133,7 @@ fun FinFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SkyBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        com.zamzamint.ims.ui.desktop.DesktopBody(modifier = Modifier.safeDrawingPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp).heightIn(min = 52.dp),
                 verticalAlignment = Alignment.CenterVertically,

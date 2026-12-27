@@ -172,7 +172,8 @@ fun PageFrame(
     if (LocalStaffLook.current) return StaffLookFrame(title, session, onBack, action, content)
     val artId = illustrationId(art)
     SoftBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // Desktop (DESKTOP-WEB-PLAN.md): the page body is centred and no wider than DesktopMaxWidth.
+        com.zamzamint.ims.ui.desktop.DesktopBody(modifier = Modifier.safeDrawingPadding()) {
             // Soft Minimalist header (DESIGN.md §9): a frosted round back button, the title in
             // the middle, and the page's action or its small 3D illustration on the right.
             Row(
@@ -207,6 +208,25 @@ internal fun pageBottom() = 48.dp + LocalBarSpace.current
 
 @Composable
 internal fun <T> CardList(rows: List<T>, header: (@Composable () -> Unit)? = null, emptyArt: String = "ill_empty_box", bottomExtra: androidx.compose.ui.unit.Dp = 0.dp, row: @Composable (T) -> Unit) {
+    // Desktop (DESKTOP-WEB-PLAN.md): the cards sit in columns; the header and the empty card span the row.
+    val columns = com.zamzamint.ims.ui.desktop.desktopColumns()
+    if (columns > 1) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom() + bottomExtra),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (header != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
+            if (rows.isEmpty()) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Empty(emptyArt) }
+            } else {
+                items(rows.size) { i -> row(rows[i]) }
+            }
+        }
+        return
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom() + bottomExtra),

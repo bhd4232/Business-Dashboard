@@ -1,5 +1,23 @@
 ## [Unreleased]
 
+### Added
+
+- **ZamZam One on a desktop browser: one address, a desktop layout on wide screens (owner request 2026-12-27).** The web app (`/zamzam-one/`) now looks at the size of the browser window. On a desktop or laptop it shows a side menu in the side's own look (CEO ink + lime, Staff lime, Investor glass) in place of the bottom bar, with the person at its foot; page bodies are centred and no wider than 1320 dp, and card lists are laid out in two or three columns. A tablet or narrow window gets a narrow icon rail. A phone, or a phone held sideways, keeps the phone app exactly as before, and the Android app never changes. New `ui/desktop/Desktop.kt` (`WindowClass`, `isDesktop()`, `desktopColumns()`, `DesktopBody`, `DesktopSideNav`); plan and work split in `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
+
+<!-- desktop:ceo -->
+
+<!-- desktop:warehouse -->
+
+<!-- desktop:staff -->
+
+<!-- desktop:manager -->
+
+<!-- desktop:investor -->
+
+<!-- desktop:website -->
+
+<!-- desktop:lead -->
+
 ## [2.190.1] - 2026-12-26
 
 **Release type:** Patch/Fix Update

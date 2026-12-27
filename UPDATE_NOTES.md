@@ -1,5 +1,28 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One desktop layout (one address, desktop on wide screens)
+
+Owner: the same `/zamzam-one/` address must show a proper desktop layout on a desktop browser and the phone app on a phone. Plan: `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
+
+- Shell (lead): `ui/desktop/Desktop.kt` (new: window classes, side menu, `DesktopBody`, `desktopColumns`), `ImsApp.kt` (side menu on desktop, bottom bars hidden there), `PageFrame` / `StaffLookFrame` / `FinFrame` centred on desktop, `CardList` as a grid on desktop.
+- Verification so far: `./gradlew :shared:webAppDevelopment` passes; sample CEO / Staff / Investor / Manager checked at 1440 × 900 in a browser.
+
+<!-- desktop-notes:ceo -->
+
+<!-- desktop-notes:warehouse -->
+
+<!-- desktop-notes:staff -->
+
+<!-- desktop-notes:manager -->
+
+<!-- desktop-notes:investor -->
+
+<!-- desktop-notes:website -->
+
+<!-- desktop-notes:lead -->
+
+Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
+
 ## 2026-12-26 — The invoice keeps its own barcode
 
 Owner: the invoice stays as it was; only the sticker barcodes were to change.
