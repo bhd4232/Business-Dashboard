@@ -15,6 +15,7 @@
 <!-- desktop:investor -->
 
 <!-- desktop:website -->
+- **Desktop layout of the website tools, the office Feed post and composer, Profile and More (ZamZam One web).** On a wide window the Website page puts the live card beside the website switch, shows the tools as one row of tiles and each website's sales as a grid; leads show their card beside the search and filters, a lead's actions sit in a side column, the stock desk puts its ledger beside the figures, blog posts are a grid under their categories, the content editor has a side column for the website, Save, pictures and Delete, website settings are a centred form with short fields two to a row; a Feed post is a centred reading column with its figures on the side, the post composer is a centred card; Profile and More are two columns. Phones are unchanged.
 
 <!-- desktop:lead -->
 

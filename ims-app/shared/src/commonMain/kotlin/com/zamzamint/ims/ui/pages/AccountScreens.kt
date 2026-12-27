@@ -39,6 +39,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.zamzamint.ims.ui.desktop.DesktopBody
+import com.zamzamint.ims.ui.desktop.DesktopSplit
+import com.zamzamint.ims.ui.desktop.isDesktop
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -147,22 +151,11 @@ fun MoreScreen(
     val companyCount = user.companies.size.coerceAtLeast(1)
     // The page draws its own header (the image's big left-aligned title and two round buttons);
     // PageFrame only has the centred title. Back button and SAMPLE DATA tag are kept as there.
-    SoftBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            MoreHeader(
-                title = stringResource(R.string.more_title),
-                onBack = onBack,
-                unread = unread,
-                onNotifications = onNotifications,
-                onProfile = onProfile,
-            )
-            if (session.sample) Box(Modifier.padding(start = 22.dp, bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+    val profileCard: @Composable () -> Unit = {
                 MoreProfileCard(session, profile, photo, viewName, onProfile)
 
+    }
+    val bentoGrid: @Composable () -> Unit = {
                 // The 2-column bento grid: real figures only, each card opens its page.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MoreBentoCard(stringResource(R.string.nav_approvals), Money.digits(pending.toString()), stringResource(R.string.more_unit_waiting), onApprovals, Modifier.weight(1f))
@@ -173,6 +166,8 @@ fun MoreScreen(
                     MoreBentoCard(stringResource(R.string.settings_app_version), Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME), null, null, Modifier.weight(1f))
                 }
 
+    }
+    val accountGroups: @Composable () -> Unit = {
                 GroupLabel(stringResource(R.string.settings_group_account))
                 GroupCard {
                     SettingsRow(CeoLine.UserCircle, Pastel.Lavender, stringResource(R.string.settings_manage_profile), onClick = onProfile)
@@ -195,6 +190,8 @@ fun MoreScreen(
                     SettingsRow(CeoLine.Dashboard2, Pastel.Lime, stringResource(R.string.view_label), value = viewName)
                 }
 
+    }
+    val switchRow: @Composable () -> Unit = {
                 if (onSwitchOfficeMode != null) {
                     // Quiet, unhighlighted corner switch (owner, 2026-12-08). Above "Other" (CEO-033): below
                     // Sign out it sat under the floating bar until the page was scrolled.
@@ -219,12 +216,60 @@ fun MoreScreen(
                     }
                 }
 
+    }
+    val otherGroup: @Composable () -> Unit = {
                 GroupLabel(stringResource(R.string.settings_group_other))
                 GroupCard {
                     SettingsRow(CeoLine.InfoCircle, Pastel.Neutral, stringResource(R.string.settings_app_version), value = Money.digits(com.zamzamint.ims.BuildConfig.VERSION_NAME))
                     GroupDivider()
                     SettingsRow(CeoLine.Logout2, Pastel.Rose, stringResource(R.string.sign_out), onClick = onSignOut, danger = true)
                 }
+    }
+    if (isDesktop()) {
+        // Desktop (DESKTOP-WEB-PLAN.md): the profile card and figures on the left, the settings groups on the right.
+        SoftBackground {
+            DesktopBody(modifier = Modifier.safeDrawingPadding()) {
+                MoreHeader(
+                    title = stringResource(R.string.more_title),
+                    onBack = onBack,
+                    unread = unread,
+                    onNotifications = onNotifications,
+                    onProfile = onProfile,
+                )
+                if (session.sample) Box(Modifier.padding(start = 22.dp, bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom())) {
+                    DesktopSplit(sideWidth = 520.dp, gap = 24.dp, main = {
+                        profileCard()
+                        bentoGrid()
+                    }, side = {
+                        accountGroups()
+                        switchRow()
+                        otherGroup()
+                    })
+                }
+            }
+        }
+        return
+    }
+    SoftBackground {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            MoreHeader(
+                title = stringResource(R.string.more_title),
+                onBack = onBack,
+                unread = unread,
+                onNotifications = onNotifications,
+                onProfile = onProfile,
+            )
+            if (session.sample) Box(Modifier.padding(start = 22.dp, bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                profileCard()
+                bentoGrid()
+                accountGroups()
+                switchRow()
+                otherGroup()
             }
         }
     }
@@ -525,10 +570,7 @@ fun ProfileScreen(
             val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, hasPhoto, photoVersion) {
                 value = if (hasPhoto) runCatching { loadPhoto() }.getOrNull() else null
             }
-            Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val leftCards: @Composable () -> Unit = {
                 // Hero: avatar, name and role on the soft lime card.
                 LimeHighlightCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -549,8 +591,27 @@ fun ProfileScreen(
                     DetailTile(CeoIcons.Email, Pastel.Sky, stringResource(R.string.field_email), p.email?.replace("@", "@\u200B") ?: "—", Modifier.weight(1f).fillMaxHeight())
                 }
                 PhotoCard(session, hasPhoto, setPhoto = { setPhoto(it); hasPhoto = true; photoVersion++ }, removePhoto = { removePhoto(); hasPhoto = false })
+            }
+            val rightCards: @Composable () -> Unit = {
                 UsernameCard(session, p.username, saveUsername)
                 PasswordCard(session, p.role, changePassword, onPasswordChanged, onSignedOut)
+            }
+            if (isDesktop()) {
+                // Desktop (DESKTOP-WEB-PLAN.md): the person, contact and photo on the left; username and password on the right.
+                Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom())) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { leftCards() }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { rightCards() }
+                    }
+                }
+                return@Loadable
+            }
+            Column(
+                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = pageBottom()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                leftCards()
+                rightCards()
             }
         }
     }
