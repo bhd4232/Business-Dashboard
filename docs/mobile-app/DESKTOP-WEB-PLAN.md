@@ -89,6 +89,6 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | warehouse | in progress |
 | staff | ✅ 2026-12-27 — Staff Home dashboard, centred Staff pages, list grids, Orders (stage Bento row, grid, optional `orderPane`), Order/Customer detail main + side, New order form width, Reports, Approvals, Notifications, More, Profile, three-pane e-mail inbox (optional `threadPane`), Staff Email & SMS, Executive Reports/Courier/Resellers grids (branch `feature/zamzam-one-desktop-staff`) |
 | manager | in progress |
-| investor | in progress |
+| investor | ✅ 2026-12-27 (branch `feature/zamzam-one-desktop-investor`): every investor page laid out for desktop; phone pixel-identical |
 | website | ✅ 2026-12-27 — Website page, more tools, leads + lead, forms/comments/sheets (grid), stock desk, blog grid, content editor (side column), settings form, Feed post + composer, Profile, More |
 | lead: sign-in, shared components, polish | ✅ 2026-12-27: split sign-in page (Enter logs in), side-menu modules per role, desktop page header (title left), two-column Approvals, reading-width Notifications, hand cursor on the web, Z mark on the narrow rail |

@@ -1,5 +1,12 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.desktop.InvestorButtonWidth
+import com.zamzamint.ims.ui.desktop.InvestorLazyColumn
+import com.zamzamint.ims.ui.desktop.InvestorReadWidth
+import com.zamzamint.ims.ui.desktop.investorMaxWidth
+import com.zamzamint.ims.ui.desktop.isDesktop
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -142,6 +149,69 @@ fun MyKycScreen(
             }
             val ready = missing.isEmpty()
 
+            if (isDesktop()) {
+                // Desktop (plan §4.2): the status and the typed fields on the left, the three pictures and Send on the right.
+                val send: () -> Unit = {
+                    val uris = listOfNotNull(front, back, selfie)
+                    run {
+                        val photos = readPhotos(uris)?.takeIf { it.size == 3 }
+                            ?: throw AppException(AppError.Refused(Strings.get(R.string.photo_unreadable)))
+                        onSend(KycForm(item.companyId, photos[0], photos[1], photos[2], nid, dob)).also {
+                            // Sent: the ID card and selfie copies in the app's cache are not kept (security, 2026-12-16).
+                            com.zamzamint.ims.platform.forgetPhotoCopies()
+                        }
+                    }
+                }
+                Column(
+                    Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).investorMaxWidth(true, 1100.dp).padding(horizontal = 16.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            if (list.items.size > 1) {
+                                FormSection(stringResource(R.string.support_which_company)) {
+                                    PickList(list.items.map { Choice(it.companyId.toString(), it.company) }, companyId.toString()) { companyId = it.toLong() }
+                                }
+                            }
+                            KycStatusCard(item)
+                            if (item.canSend) {
+                                NoteBento(stringResource(R.string.kyc_tip))
+                                if (item.needsNidNumber) {
+                                    FormSection(stringResource(R.string.kyc_nid_number)) {
+                                        PlainField(nid, { nid = asciiDigits(it).filter { c -> c in '0'..'9' }.take(17) }, keyboard = KeyboardType.Number)
+                                    }
+                                }
+                                if (item.needsDateOfBirth) {
+                                    FormSection(stringResource(R.string.kyc_birth_date)) { BirthDateField(dob) { dob = it } }
+                                }
+                            }
+                        }
+                        if (item.canSend) {
+                            Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront)
+                                PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack)
+                                PictureSlot(stringResource(R.string.kyc_selfie), CeoIcons.Face, selfie, stringResource(R.string.kyc_take_selfie), actions.busy, takeSelfie)
+                                if (missing.isNotEmpty()) {
+                                    Text(
+                                        stringResource(R.string.kyc_still_needed, missing.joinToString(", ")),
+                                        style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                LimeActionButton(
+                                    stringResource(R.string.kyc_send),
+                                    onClick = send,
+                                    modifier = Modifier.align(Alignment.End).widthIn(max = InvestorButtonWidth).fillMaxWidth(),
+                                    enabled = ready && !actions.busy,
+                                )
+                            }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+                return@Loadable
+            }
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -350,7 +420,7 @@ fun MyAgreementsScreen(
         Column(Modifier.fillMaxSize()) {
             Loadable(load, onSignedOut, reloadKey = reload) { d ->
                 val many = (d.waiting + d.accepted).map { it.companyId }.distinct().size > 1
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val list: LazyListScope.() -> Unit = {
                     item {
                         BentoSummary(
                             value = d.waiting.size.toString(),
@@ -379,7 +449,7 @@ fun MyAgreementsScreen(
                             LimeActionButton(
                                 stringResource(R.string.agreements_agree),
                                 onClick = { confirm = a },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = if (isDesktop()) Modifier.align(Alignment.End).widthIn(max = InvestorButtonWidth).fillMaxWidth() else Modifier.fillMaxWidth(),
                                 enabled = !actions.busy,
                             )
                         }
@@ -388,6 +458,9 @@ fun MyAgreementsScreen(
                     items(d.accepted, key = { "a-${it.companyId}-${it.id}" }) { a -> AcceptedCard(a, many) }
                     item { Spacer(Modifier.height(pageBottom())) }
                 }
+                // Desktop: the agreements as one centred reading column (long texts read badly across the window).
+                if (isDesktop()) InvestorLazyColumn(InvestorReadWidth, content = list)
+                else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = list)
             }
         }
     }

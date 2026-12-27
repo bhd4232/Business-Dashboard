@@ -27,6 +27,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:manager -->
 
 <!-- desktop-notes:investor -->
+- Investor area (desktop): `ui/investor/InvestorScreens.kt` (Home, Analytics, Projects, Project detail, Activity, Profit history, Documents, Notifications, More, Profile), `ui/pages/InvestorFeedScreens.kt`, `InvestorKycScreens.kt` (KYC, Agreements), `InvestorRequestScreens.kt` (My businesses, Requests, New request), `InvestorAccountScreens.kt` (Support, New question, My details, Add payment account); new `ui/desktop/InvestorDesktop.kt` (`InvestorCentered`, `InvestorGrid`, `InvestorGridRow`, `InvestorSplit`, `InvestorLazyColumn`, `Modifier.investorMaxWidth`). Every desktop layout sits behind `isDesktop()` / `desktopColumns()`; the phone branches are unchanged (shared pieces were only moved into their own functions). Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` passes; every investor page checked with the sample investor at 1440 × 900 (English and Bangla) and 900 × 1000; at 390 × 844, 17 investor screens are pixel-identical to the base branch build.
 
 <!-- desktop-notes:website -->
 - Website area (branch `feature/zamzam-one-desktop-website`): `WebsiteScreens.kt`, `WebsiteWorkScreens.kt`, `FeedPostScreen.kt`, `FeedComposer.kt`, `AccountScreens.kt`, new `ui/desktop/WebsiteDesktop.kt` (`DesktopNarrow`, `DesktopSplit`, `DesktopGrid`). Every change is behind `isDesktop()`; the phone path draws the same pieces in the same order.
