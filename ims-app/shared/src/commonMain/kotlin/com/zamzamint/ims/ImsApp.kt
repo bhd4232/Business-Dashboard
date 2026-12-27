@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
@@ -2829,7 +2830,7 @@ private class DesktopModule(val route: String, val label: org.jetbrains.compose.
 /** Every route a desktop module link can open, so the side menu can light the open one. */
 private val desktopModuleRoutes = setOf(
     Routes.Investment, Routes.Warehouse, Routes.Accounts, Routes.Website, Routes.Investors, Routes.Feed,
-    Routes.Orders, Routes.Courier, Routes.Products, Routes.Inventory, Routes.Purchases, Routes.Reports, Routes.EmailSms, Routes.Resellers,
+    Routes.Quotations, Routes.Orders, Routes.Courier, Routes.Products, Routes.Inventory, Routes.Purchases, Routes.Reports, Routes.EmailSms, Routes.Resellers,
 )
 
 /**
@@ -2850,6 +2851,8 @@ private fun desktopModules(user: AppUser, ceoLook: Boolean, staffLook: Boolean, 
         DesktopModule(Routes.Feed, R.string.feed_title, CeoLine.DynamicFeed),
     )
     staffLook -> listOfNotNull(
+        // Quotations first, as on the Staff home (Noor Solar, owner 2026-12-26).
+        DesktopModule(Routes.Quotations, R.string.quote_tile, Icons.Outlined.Description).takeIf { user.canOpenQuotations },
         DesktopModule(Routes.Orders, R.string.erp_orders_sales, Icons.Outlined.ShoppingCart).takeIf { user.canSeeOrders() },
         DesktopModule(Routes.Courier, R.string.erp_courier, Icons.Outlined.LocalShipping).takeIf { user.hasPermission("sales.view") },
         DesktopModule(Routes.Products, R.string.erp_products, Icons.Outlined.Inventory2).takeIf { user.hasPermission("inventory.view") },
