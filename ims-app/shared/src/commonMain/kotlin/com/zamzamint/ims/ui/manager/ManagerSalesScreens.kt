@@ -341,11 +341,15 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
             CardHeader(Icons.Outlined.Payments, stringResource(R.string.mgr_money))
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MgrField(advance, { advance = it }, stringResource(R.string.mgr_advance), keyboard = KeyboardType.Decimal)
-                MgrDateField(advanceDate, { advanceDate = it }, stringResource(R.string.mgr_advance_date), optional = true)
+                MgrPair(
+                    first = { m -> MgrField(advance, { advance = it }, stringResource(R.string.mgr_advance), keyboard = KeyboardType.Decimal, modifier = m) },
+                    second = { m -> MgrDateField(advanceDate, { advanceDate = it }, stringResource(R.string.mgr_advance_date), optional = true, modifier = m) },
+                )
                 MgrField(advanceNote, { advanceNote = it }, stringResource(R.string.mgr_advance_note), hint = stringResource(R.string.mgr_advance_note_hint))
-                MgrField(cash, { cash = it }, stringResource(R.string.mgr_cash_paid), keyboard = KeyboardType.Decimal)
-                MgrDateField(cashDate, { cashDate = it }, stringResource(R.string.mgr_cash_paid_date), optional = true)
+                MgrPair(
+                    first = { m -> MgrField(cash, { cash = it }, stringResource(R.string.mgr_cash_paid), keyboard = KeyboardType.Decimal, modifier = m) },
+                    second = { m -> MgrDateField(cashDate, { cashDate = it }, stringResource(R.string.mgr_cash_paid_date), optional = true, modifier = m) },
+                )
                 val paid = (advance.toBigDecimalOrNull()?.signum() ?: 0) > 0 || (cash.toBigDecimalOrNull()?.signum() ?: 0) > 0
                 MgrAccountPicker(form.accounts, account, { account = it }, tip = stringResource(R.string.mgr_tip_where_money_went), required = paid)
                 Text(stringResource(R.string.mgr_due_is, Money.full(preview.due, cur)), style = staffText(16.sp, FontWeight.Bold))

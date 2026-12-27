@@ -93,12 +93,38 @@ fun ManagerDuesScreen(session: Session, repo: Repository, onSignedOut: () -> Uni
     )
     val head = list.head
     val cur = head?.currency ?: "BDT"
-    ManagerFrame(session, stringResource(R.string.mgr_nav_dues), stringResource(R.string.mgr_dues_b), onBack = null) {
+    val desk = isDesktop()
+    ManagerFrame(session, stringResource(R.string.mgr_nav_dues), stringResource(R.string.mgr_dues_b), onBack = null, maxWidth = MgrWidth.Detail) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (desk) {
+                // Desktop: the total beside the search, then the buyers as one table.
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (head != null) ManagerCompanyTabs(head.companies, head.companyId) { ManagerCompany.selected = it }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (head != null) StatBento(stringResource(R.string.mgr_total_to_collect), Money.full(head.total, cur), Icons.Outlined.Schedule, lime = true, modifier = Modifier.width(340.dp))
+                            Box(Modifier.width(420.dp)) { StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_buyers)) }
+                        }
+                    }
+                }
+                if (list.rows.isNotEmpty()) item {
+                    StaffCard {
+                        LedgerHead(stringResource(R.string.mgr_buyer_name), listOf(stringResource(R.string.mgr_due_now)), trailingWidth = 150.dp)
+                        list.rows.forEachIndexed { i, row ->
+                            if (i > 0) LedgerRule()
+                            LedgerLine(
+                                row.name, row.phone?.takeIf { it.isNotBlank() },
+                                figures = listOf(LedgerFigure(Money.full(row.due, cur), Tint.Amber.fg, strong = true)),
+                                onClick = { receiveFrom = row }, trailingWidth = 150.dp,
+                            ) { StaffActionPill(stringResource(R.string.mgr_receive_money), Tint.Mint) { receiveFrom = row } }
+                        }
+                    }
+                }
+            } else {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (head != null) {
@@ -117,6 +143,7 @@ fun ManagerDuesScreen(session: Session, repo: Repository, onSignedOut: () -> Uni
                     Spacer(Modifier.width(8.dp))
                     StaffPill(Money.full(row.due, cur), Tint.Amber)
                 }
+            }
             }
             if (!list.loading && list.error == null && head != null && list.rows.isEmpty()) {
                 item { StaffRow(Icons.Outlined.Schedule, Tint.Mint, stringResource(R.string.mgr_no_dues), onClick = null, titleMaxLines = 2) }
@@ -197,6 +224,7 @@ fun ManagerStockScreen(session: Session, repo: Repository, onSignedOut: () -> Un
     )
     val head = list.head
     val cur = head?.currency ?: "BDT"
+    val desk = isDesktop()
     ManagerFrame(
         session, stringResource(R.string.mgr_nav_stock), stringResource(R.string.mgr_stock_b), onBack = null,
         actions = { StaffActionPill("+ " + stringResource(R.string.mgr_new_item), strong = true) { creating = true } },
@@ -206,6 +234,53 @@ fun ManagerStockScreen(session: Session, repo: Repository, onSignedOut: () -> Un
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (desk) {
+                // Desktop: the low-stock box beside the search and filters, then the items as one table.
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (head != null) ManagerCompanyTabs(head.companies, head.companyId) { ManagerCompany.selected = it }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (head != null) {
+                                StatBento(
+                                    stringResource(R.string.mgr_low_stock), head.lowCount.toString(), Icons.Outlined.WarningAmber, lime = lowOnly,
+                                    modifier = Modifier.width(300.dp).handCursor(), pill = stringResource(R.string.mgr_only_low_stock), pillTint = Tint.Rose,
+                                ) { lowOnly = !lowOnly }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.width(420.dp)) { StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_items)) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StaffChip(stringResource(R.string.mgr_all), !lowOnly) { lowOnly = false }
+                                    StaffChip(stringResource(R.string.mgr_only_low_stock), lowOnly) { lowOnly = true }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (list.rows.isNotEmpty()) item {
+                    StaffCard {
+                        LedgerHead(
+                            stringResource(R.string.mgr_item_name),
+                            listOf(stringResource(R.string.mgr_sale_price), stringResource(R.string.mgr_nav_stock)),
+                            trailingWidth = 250.dp,
+                        )
+                        list.rows.forEachIndexed { i, row ->
+                            if (i > 0) LedgerRule()
+                            LedgerLine(
+                                row.name,
+                                note = if (row.isLow) stringResource(R.string.mgr_low) else null,
+                                figures = listOf(
+                                    LedgerFigure(Money.full(row.salePrice, cur)),
+                                    LedgerFigure("${row.stock} ${row.unit}", if (row.isLow) Tint.Rose.fg else Staff.Ink, strong = true),
+                                ),
+                                trailingWidth = 250.dp,
+                            ) {
+                                if (row.canCorrect) StaffActionPill(stringResource(R.string.mgr_correct_count), Tint.Sky) { correcting = row }
+                                StaffActionPill(stringResource(R.string.mgr_edit), Tint.Plain) { editing = row }
+                            }
+                        }
+                    }
+                }
+            } else {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (head != null) {
@@ -224,6 +299,7 @@ fun ManagerStockScreen(session: Session, repo: Repository, onSignedOut: () -> Un
             }
             items(list.rows, key = { it.id }) { row ->
                 StockCard(row, cur, onCorrect = { correcting = row }, onEdit = { editing = row })
+            }
             }
             if (!list.loading && list.error == null && head != null && list.rows.isEmpty()) {
                 item {

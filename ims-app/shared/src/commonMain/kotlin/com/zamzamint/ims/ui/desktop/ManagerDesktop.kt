@@ -188,7 +188,7 @@ val LedgerColumn: Dp = 170.dp
 
 /** The header line of a ledger table: the first column's name, then the figure columns' names (right-aligned). */
 @Composable
-fun LedgerHead(first: String, figures: List<String>, column: Dp = LedgerColumn) {
+fun LedgerHead(first: String, figures: List<String>, column: Dp = LedgerColumn, trailingWidth: Dp = 0.dp) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -200,6 +200,7 @@ fun LedgerHead(first: String, figures: List<String>, column: Dp = LedgerColumn) 
                 textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(column),
             )
         }
+        if (trailingWidth > 0.dp) Spacer(Modifier.width(trailingWidth + 12.dp))
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Staff.Line))
 }
@@ -221,6 +222,7 @@ fun LedgerLine(
     labelColor: Color = Staff.Ink,
     shaded: Boolean = false,
     onClick: (() -> Unit)? = null,
+    trailingWidth: Dp = 0.dp,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
@@ -241,9 +243,13 @@ fun LedgerLine(
                 textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(column),
             )
         }
-        if (trailing != null) {
+        if (trailing != null || trailingWidth > 0.dp) {
             Spacer(Modifier.width(12.dp))
-            trailing()
+            Row(
+                if (trailingWidth > 0.dp) Modifier.width(trailingWidth) else Modifier,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { trailing?.invoke(this) }
         }
     }
 }
@@ -251,7 +257,7 @@ fun LedgerLine(
 /** A thin rule between ledger lines. */
 @Composable
 fun LedgerRule() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Staff.Line.copy(alpha = 0.6f)))
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Staff.Line))
 }
 
 /**
