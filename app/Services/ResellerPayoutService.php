@@ -121,8 +121,8 @@ class ResellerPayoutService
     }
 
     /**
-     * The payer approves the verified voucher: if it does not yet say which account the money leaves and which
-     * category it is, they choose them now ($data fund_source_id / expense_category_id); the request is then paid.
+     * The payer approves the verified voucher: they confirm or change the account the money leaves, and choose the
+     * category when the voucher has none ($data fund_source_id / expense_category_id); the request is then paid.
      *
      * @param  array{fund_source_id?: int|string|null, expense_category_id?: int|string|null}  $data
      */
@@ -134,28 +134,40 @@ class ResellerPayoutService
             throw ValidationException::withMessages(['status' => __('This withdrawal request has no voucher waiting to be approved.')]);
         }
 
-        $this->completeApprovalDetails($voucher, $data);
-        $this->vouchers->approve($voucher->refresh(), $user);
+        $this->completeAndApprove($voucher, $data, $user);
 
         $request->refresh();
 
         return $voucher;
     }
 
-    /** Writes the account (from the fund source) and category the payer chose onto a voucher that lacks them. */
-    public function completeApprovalDetails(Voucher $voucher, array $data): void
+    /**
+     * Writes what the payer chose onto the voucher and approves it, both or neither: a refused approval (not enough
+     * money in the account, say) must not leave that account on the voucher, or no other could be chosen.
+     *
+     * @param  array{fund_source_id?: int|string|null, expense_category_id?: int|string|null}  $data
+     */
+    public function completeAndApprove(Voucher $voucher, array $data, User $user): void
+    {
+        DB::transaction(function () use ($voucher, $data, $user): void {
+            $this->completeApprovalDetails($voucher, $data);
+            $this->vouchers->approve($voucher->refresh(), $user);
+        });
+    }
+
+    /** Writes the account (from the fund source) the payer chose, and the category when the voucher has none. */
+    protected function completeApprovalDetails(Voucher $voucher, array $data): void
     {
         $update = [];
 
-        if (blank($voucher->account_id) && filled($data['fund_source_id'] ?? null)) {
-            $fundSource = FundSource::query()->findOrFail($data['fund_source_id']);
+        if (filled($data['fund_source_id'] ?? null)) {
+            $fundSource = $this->fundSourceFor($data['fund_source_id'], (int) $voucher->company_id);
 
-            if (! $fundSource->account_id) {
-                throw ValidationException::withMessages(['fund_source_id' => __('This fund source has no linked account.')]);
+            // Left on the account it was shown with, the voucher keeps the fund source it has.
+            if ((int) $fundSource->account_id !== (int) $voucher->account_id) {
+                $update['fund_source_id'] = $fundSource->getKey();
+                $update['account_id'] = $fundSource->account_id;
             }
-
-            $update['fund_source_id'] = $fundSource->getKey();
-            $update['account_id'] = $fundSource->account_id;
         }
 
         if (blank($voucher->expense_category_id) && filled($data['expense_category_id'] ?? null)) {
@@ -167,10 +179,20 @@ class ResellerPayoutService
         }
     }
 
-    /** Whether the voucher still needs the account or the category chosen before it can be approved. */
-    public function needsApprovalDetails(Voucher $voucher): bool
+    /** The chosen fund source: it must have an account, and be this company's own money. */
+    protected function fundSourceFor(int|string $id, int $companyId): FundSource
     {
-        return blank($voucher->account_id) || blank($voucher->expense_category_id);
+        $fundSource = FundSource::query()->findOrFail($id);
+
+        if (! $fundSource->account_id) {
+            throw ValidationException::withMessages(['fund_source_id' => __('This fund source has no linked account.')]);
+        }
+
+        if ((int) $fundSource->company_id !== $companyId) {
+            throw ValidationException::withMessages(['fund_source_id' => __('Choose a fund source of this company.')]);
+        }
+
+        return $fundSource;
     }
 
     /**
@@ -187,13 +209,7 @@ class ResellerPayoutService
                 ]);
             }
 
-            $fundSource = FundSource::query()->findOrFail($data['fund_source_id']);
-
-            if (! $fundSource->account_id) {
-                throw ValidationException::withMessages([
-                    'fund_source_id' => __('This fund source has no linked account.'),
-                ]);
-            }
+            $fundSource = $this->fundSourceFor($data['fund_source_id'], (int) $locked->company_id);
 
             $reseller = $locked->reseller;
 

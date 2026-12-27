@@ -23,7 +23,7 @@
 
 ### Fixed
 
-- **Error messages are Bangla on a Bangla screen (2026-12-27).** A field error read "The কাস্টমার field is required.": the field rules had no Bangla file and many messages were written in English in the code. All field rules are now in `lang/bn/validation.php`, and the messages raised with `ValidationException::withMessages()` or a rule's `$fail()` go through `__()` with their Bangla. English screens read as before. Expense-scan, CSV-import, storage-settings and checkout phone messages are included. An empty field says what to do by its kind ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে", "… লিখতে হবে"), in the owner's words. `BanglaErrorMessagesTest` stops a new bare English one written straight into those calls. Other kinds of message (for example an access-refused page) are not covered.
+- **Error messages are Bangla on a Bangla screen (2026-12-27).** A field error read "The কাস্টমার field is required.": the field rules had no Bangla file and many messages were written in English in the code. All field rules are now in `lang/bn/validation.php`, and the messages raised with `ValidationException::withMessages()` or a rule's `$fail()` go through `__()` with their Bangla. English screens read as before. Expense-scan, CSV-import, storage-settings and checkout phone messages are included. An empty field says what to do by its kind ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে", "… লিখতে হবে"), in the owner's words; an empty list and the order screen's start hint use the same words. `BanglaErrorMessagesTest` stops a new bare English one written straight into those calls. Other kinds of message (for example an access-refused page) are not covered.
 - Saving a product with the Cost Price left empty no longer fails with a server error; it is saved as 0.
 - The product list's "Low stock" and shared-stock words are in Bangla.
 - **Record names are in Bangla on a Bangla screen (owner request 2026-12-26):** buttons, page titles, tabs and empty tables no longer read half-English ("নতুন product", "Cost Items"). English reads as before.
@@ -33,6 +33,23 @@
 
 - `main` (v2.189.1) merged into the redesign. The Transaction ID column stays open on the payments list, because `main` now marks a repeated ID there; the 30 language keys that only named old menu paths stay removed.
 - The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.
+
+## [2.191.1] - 2026-12-27
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Reseller withdrawals: "Paid from (fund source)" lists the money accounts again (owner report 2026-12-26).** The list in "Approve and pay" was empty although bKash, Nagad and bank accounts exist: this one picker still read the old Fund Sources table, whose page is retired. It now lists the active cash, bank and mobile banking accounts of the request's company (Finance → Accounts), in "Approve and pay", "Mark paid" and the Vouchers list's Approve. An account of another company is neither listed nor accepted.
+- **A refused approval no longer keeps the chosen account.** Choosing an account without enough money saved it on the voucher although the approval failed, so no other account could be chosen. Choosing and approving now succeed or fail together.
+- "Expense category" and the account a pop-up starts with now come from the last payout of the same company.
+
+### Changed
+
+- **The account is shown at every withdrawal approval (owner request 2026-12-27).** "Approve and pay" and the Vouchers list's Approve show "Paid from (fund source)" each time, starting on the voucher's account (copied from the last payout), and the payer can change it. Before, a voucher that already had an account was approved from it without showing it. The expense category is still asked only when the voucher has none.
+## [2.191.0] - 2026-12-27
+
+**Release type:** Minor Feature Update
 
 ### Added
 
@@ -57,9 +74,9 @@
 - **Desktop layout of the website tools, the office Feed post and composer, Profile and More (ZamZam One web).** On a wide window the Website page puts the live card beside the website switch, shows the tools as one row of tiles and each website's sales as a grid; leads show their card beside the search and filters, a lead's actions sit in a side column, the stock desk puts its ledger beside the figures, blog posts are a grid under their categories, the content editor has a side column for the website, Save, pictures and Delete, website settings are a centred form with short fields two to a row; a Feed post is a centred reading column with its figures on the side, the post composer is a centred card; Profile and More are two columns. Phones are unchanged.
 
 <!-- desktop:lead -->
+- Fixed: the IMS app workflow's web build ran out of memory on `main` after the desktop layout (Wasm link step, "Java heap space"), so the web app was not released. The Kotlin compiler now gets 6 GB for the development web build and 7 GB for the production one (`.github/workflows/ims-app.yml`).
 - Fixed: the Manager "LC no." field label showed "LC %1$s" (Goods in, LC file form, import facts); it now has its own label in English and Bangla.
 - **Desktop sign-in and side-menu modules (ZamZam One desktop, owner request 2026-12-27).** On a desktop every sign-in page (Log in, SMS code, forgot password, join) shows the hero photo and the ZamZam One logo on the left and the form in a centred column on the right. The side menu also lists the side's modules under the bar pages: the CEO's Investment, Warehouse, Website, Investors and Feed; the Staff modules (Orders & Sales, Courier, Products, Inventory, Purchasing, Sales Reports, Email & SMS, Resellers, Website), each only with the same permission the Staff home checks.
-
 ## [2.190.1] - 2026-12-26
 
 **Release type:** Patch/Fix Update

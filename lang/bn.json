@@ -9832,7 +9832,7 @@
     "Enter the transaction ID or add a screenshot of the payment (or both).": "ট্রানজেকশন আইডি লিখুন অথবা পেমেন্টের স্ক্রিনশট দিন (দুটোও দেওয়া যায়)।",
     "Approve and pay": "অনুমোদন করে পরিশোধ করুন",
     "This voucher does not say which account the money is paid from yet. Choose it here.": "এই ভাউচারে এখনো লেখা নেই কোন অ্যাকাউন্ট থেকে টাকা যাবে। এখানে বাছুন।",
-    "The amount leaves the voucher's account and the reseller sees the request as paid.": "ভাউচারের অ্যাকাউন্ট থেকে টাকা যাবে, আর রিসেলার অনুরোধটা পরিশোধিত দেখবেন।",
+    "The amount leaves the account chosen below and the reseller sees the request as paid.": "নিচে বাছাই করা অ্যাকাউন্ট থেকে টাকা যাবে, আর রিসেলার অনুরোধটা পরিশোধিত দেখবেন।",
     "Could not verify voucher": "ভাউচার যাচাই করা গেল না",
     "Voucher :number is verified. It can be approved now.": "ভাউচার :number যাচাই হয়েছে। এখন অনুমোদন করা যাবে।",
     "This withdrawal request has no voucher waiting to be verified.": "এই উত্তোলনের অনুরোধের যাচাইয়ের অপেক্ষায় থাকা কোনো ভাউচার নেই।",

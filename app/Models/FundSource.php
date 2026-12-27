@@ -57,14 +57,16 @@ class FundSource extends Model
      * The current company's active money accounts (Finance > Accounts of type
      * cash / bank / mobile banking), name by id. Fund-source pickers offer
      * these: the Fund Sources page is retired, so the accounts are the list
-     * an admin actually maintains.
+     * an admin actually maintains. $companyId narrows the list to the company
+     * the money belongs to (a super admin may be looking at every company).
      *
      * @return array<int, string>
      */
-    public static function moneyAccountOptions(): array
+    public static function moneyAccountOptions(?int $companyId = null): array
     {
         return Account::query()
             ->manual()
+            ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
             ->where('is_active', true)
             ->whereIn('type', array_keys(Account::MANUAL_TYPES))
             ->orderBy('name')

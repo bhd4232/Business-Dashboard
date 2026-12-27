@@ -8,6 +8,7 @@
 - Messages without a known field (storefront, API) say "পূরণ করতে হবে". The other new messages use "সিলেক্ট" for choosing and "লিখতে / যোগ করতে" instead of "দিতে"; two older ones the same.
 - The e-mail format sentences were still English; they are translated.
 - The wording rule is written in `docs/i18n-bangla-english-plan.md` section 0.
+- Later the same day: the empty list ("একটি অপশন সিলেক্ট করুন", our line over Filament's in `lang/vendor`) and the order screen's start hint ("… প্রোডাক্ট যোগ করুন") use the same words. `origin/main` (v2.191.1) was merged into the branch; both sides of the two note files are kept.
 
 Verification: browser check of the order form ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে") and the customer form ("নাম লিখতে হবে"); the message tests pass. Full suite with this and the later wording fix: 6561 passed, 2 skipped.
 
@@ -194,6 +195,19 @@ Verification: screens checked in a browser at 1366 and 360 pixels in English and
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main` (waits for the owner's approval).
 
+## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
+
+Reason: the owner pressed Approve on a verified withdrawal and "Paid from (fund source)" offered nothing, although the accounts are there.
+
+- Cause: that picker listed rows of `fund_sources`. The Fund Sources page is retired; every other picker already uses `FundSourceSelect`, which lists the money accounts and makes the account's fund source on first use. This one was missed.
+- `ResellerPayoutRequestResource` uses `FundSourceSelect`, narrowed to the request's company (new optional company argument there and on `FundSource::moneyAccountOptions()`). The service refuses another company's fund source.
+- Second fault found while testing: a refused approval ("This expense would make the account balance negative.") left the chosen account on the voucher. `ResellerPayoutService::completeAndApprove()` does both in one transaction; the request list and the Vouchers list use it.
+- Unchanged: the category picker (as the owner asked).
+- Then, owner request 2026-12-27 ("show the account field every time, then push to main"): the account picker is in both approve windows even when the voucher already has an account, pre-selected and changeable. Left as shown, the voucher keeps the fund source it has. `needsApprovalDetails()` removed; one modal text reworded (en + bn).
+- Tests: `ResellerPayoutVoucherTest` (four new), `ResellerCommissionTest`, translation parity. No migration.
+
+Commit status: goes to `main` on 2026-12-27 with the owner's approval.
+
 ## 2026-12-27 — ZamZam One desktop layout (one address, desktop on wide screens)
 
 Owner: the same `/zamzam-one/` address must show a proper desktop layout on a desktop browser and the phone app on a phone. Plan: `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
@@ -249,7 +263,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Lead: new string `mgr_lc_no_label` ("LC no." / "এলসি নম্বর") for the Manager LC number field labels; `mgr_lc_number` stays for the "LC <number>" lines.
 - Lead, final check after merging all six areas (2026-12-27): `:shared:webAppDevelopment`, `:app:assembleDebug` and `:shared:testAndroidHostTest` pass; screenshots at 1440×900 (CEO, Staff, Investor, Manager, Warehouse), 900×1000 (narrow rail) and 390×844 (phone bars and layout as before).
 
-Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
+Commit status: merged to `main` 2026-12-27 with the owner's approval. The first `main` build ran out of memory in the web build step (Wasm link, 3 GB); the workflow now gives the Kotlin compiler 6 GB (development) and 7 GB (production). Both builds passed with those settings on a 16 GB / 4-core machine before the push (production in 14 min 36 s).
 
 ## 2026-12-26 — The invoice keeps its own barcode
 

@@ -14,10 +14,11 @@ use Filament\Forms\Components\Select;
  */
 class FundSourceSelect
 {
-    public static function make(string $field): Select
+    /** @param  int|null  $companyId  only this company's accounts, for a record that may belong to another company than the screen */
+    public static function make(string $field, ?int $companyId = null): Select
     {
         return Select::make($field)
-            ->options(fn (): array => FundSource::moneyAccountOptions())
+            ->options(fn (): array => FundSource::moneyAccountOptions($companyId))
             ->formatStateUsing(fn (mixed $state): ?int => FundSource::accountIdFor($state))
             ->dehydrateStateUsing(fn (mixed $state): ?int => FundSource::forAccount($state)?->getKey())
             ->searchable();
