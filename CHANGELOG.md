@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.193.0] - 2026-12-27
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **ZamZam One on a computer (web): the Staff portal's Quotations pages use the width.** The list shows the quotations as a grid of cards with the search box at a reading width; one quotation shows the items, the customer and the quotation details in a main column and the total, PDF / share / change buttons, status and totals in a side column (on a narrower window the customer and details cards sit side by side); the form is centred at about 720 dp with short fields side by side (name and mobile, company and e-mail, payment and delivery terms, valid until and discount). The phone layout is unchanged.
@@ -73,7 +77,6 @@
   বাংলায়: কম্পিউটারে পাতার ভেতরের কার্ড/লিংক থেকেও এখন সেই অংশের প্রথম পাতা খোলে।
 - **ZamZam One on a computer (web): the side menu always opens the section you click.** Home, Approvals and the other side-menu items did nothing in some places: after opening Warehouse or Orders from the menu, Home showed the same page again, and a tab whose inner page was open stayed on that inner page. Now every item opens that section's own first page, for the CEO, Staff and Investor sides. The phone's bottom bar is unchanged.
   বাংলায়: কম্পিউটারে (ওয়েব) পাশের মেনুর Home, Approvals ইত্যাদি এখন সবসময় নিজের পাতা খোলে। আগে Warehouse বা Orders খোলার পর Home চাপলে একই পাতা থেকে যেত।
-
 ## [2.192.0] - 2026-12-27
 
 **Release type:** Minor Feature Update
