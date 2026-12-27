@@ -24,7 +24,7 @@ Owner (2026-12-27): everything must work on the web/desktop as well as the phone
 
 Verification: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes. Web build checked with sample data at 1440×900 and 900×1000 (list, detail, form) and 390×844 (phone home card and list unchanged), in English and Bangla. No server change.
 
-Commit status: committed and pushed to `feature/ims-app-owner-test-ceo-quotes` (not on `main`).
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`).
 
 ## 2026-12-27 — ZamZam One: desktop/web layout of the Staff Quotations pages
 
@@ -38,7 +38,7 @@ Parent-session task (owner instruction 2026-12-27: everything working on the web
 
 বাংলায়: কম্পিউটারে (ওয়েব) Staff পোর্টালের কোটেশন পাতাগুলো এখন চওড়া জায়গা কাজে লাগায়: তালিকা কার্ডের গ্রিডে; একটা কোটেশনে বাঁ দিকে পণ্য, কাস্টমার ও তথ্য, ডান দিকে মোট টাকা, বোতাম, অবস্থা আর হিসাব; ফর্ম মাঝখানে ৭২০ dp চওড়া, ছোট ঘরগুলো পাশাপাশি। ফোনের চেহারা একদম আগের মতোই (স্ক্রিনশট মিলিয়ে দেখা)।
 
-Commit status: on branch `feature/ims-app-owner-test-staff-quotes` (pushed); not on `main`.
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`); the lead added Quotations to the Staff desktop side menu (`canOpenQuotations`).
 
 ## 2026-12-27 — ZamZam One: waiting vouchers in the CEO Accounts Center (Accounts phase 3)
 
@@ -51,7 +51,7 @@ Parent-session task (owner instruction 2026-12-27). Branch `feature/ims-app-owne
 
 বাংলায়: CEO-র Accounts পাতার "অনুমোদনের অপেক্ষায় ভাউচার" সারি চাপলে এখন অপেক্ষার ভাউচারগুলোর তালিকা খুলবে। প্রতিটায় কী, কত টাকা, কোন অ্যাকাউন্ট, কে লিখেছেন দেখা যাবে; ওয়েবের মতোই "যাচাই", "অনুমোদন" আর "বাতিল" (কারণ লিখে) করা যাবে, যার যে অনুমতি আছে শুধু সেই বোতাম দেখাবে। টাকা আসার ভাউচার আগে যাচাই, তারপর অনুমোদন। রিসেলারের টাকা তোলার ভাউচার Resellers পাতায় অনুমোদন হয়, ওয়েবের মতো। ফোনে ও কম্পিউটারে দুটোতেই চলে। নতুন কোনো নিয়ম বানানো হয়নি।
 
-Commit status: on branch `feature/ims-app-owner-test-vouchers` (pushed); not on `main`.
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`). The lead loads `routes/app/accounts-vouchers.php` in the office group of `routes/api.php` (so `EnsureMobileImsOfficeAccess` applies; the test now uses IMS companies and gives its roles `ims.office.access`), wired `Routes.AccountsVouchers` (`accounts-vouchers/{company}`) and the tap on *Vouchers waiting for approval* (for Super Admin or any `voucher.*`), and moved the `accv_*` strings into the main `strings.xml` files.
 
 ## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
 

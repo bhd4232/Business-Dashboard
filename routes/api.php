@@ -476,6 +476,8 @@ Route::prefix('v1/app')
             // Accounts → Import money (phase 2, read only): each import's invoice, paid, due and costs.
             Route::get('accounts/imports', [MobileAppOfficeAccountsImportsController::class, 'index']);
             Route::get('accounts/imports/{company}/{purchase}', [MobileAppOfficeAccountsImportsController::class, 'show'])->whereNumber(['company', 'purchase']);
+            // Accounts → waiting vouchers (phase 3): the web's Verify / Approve / Reject.
+            require __DIR__.'/app/accounts-vouchers.php';
             Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);
             Route::post('money/{company}/{kind}/{id}/confirm', [MobileAppOfficeRecordsController::class, 'confirmMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
             Route::post('money/{company}/{kind}/{id}/remove', [MobileAppOfficeRecordsController::class, 'removeMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');

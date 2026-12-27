@@ -123,6 +123,8 @@ class AccountsActions(
     /** The ERP's report file: type expenses / ledger / customer-dues / supplier-dues / profit, format pdf / xlsx. */
     val downloadReport: suspend (companyId: Long, type: String, period: String, format: String) -> DocFile,
     val openAccount: (companyId: Long, accountId: Long) -> Unit,
+    /** Accounts phase 3: the waiting vouchers (AccountsVoucherScreens.kt); null = the row only shows. */
+    val openVouchers: ((companyId: Long) -> Unit)? = null,
     /** Accounts → Import money; null hides the row (no purchasing view). */
     val openImports: (() -> Unit)? = null,
 )
@@ -261,6 +263,7 @@ private fun AccountsBody(
                     SoftListRow(
                         CeoIcons.HourglassTop, Pastel.Amber, stringResource(R.string.acc_vouchers_waiting),
                         subtitle = Money.digits(stringResource(R.string.acc_vouchers_line, att.vouchers.count, att.vouchers.oldestDays ?: 0)),
+                    onClick = actions.openVouchers?.let { open -> { open(company) } },
                         trailing = { StatusPill(Money.short(att.vouchers.amount, cur), PillTone.Amber, compact = true) },
                     )
                 }

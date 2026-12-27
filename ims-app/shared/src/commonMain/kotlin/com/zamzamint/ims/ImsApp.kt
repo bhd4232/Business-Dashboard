@@ -431,6 +431,8 @@ private object Routes {
     const val AccountsOne = "accounts-center/{company}/{id}"
     // Accounts → Import money (phase 2, 2026-12-27)
     const val AccountsImports = "accounts-imports"
+    // Accounts → waiting vouchers (phase 3, 2026-12-27)
+    const val AccountsVouchers = "accounts-vouchers/{company}"
     const val AccountsImport = "accounts-imports/{company}/{id}"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
@@ -2392,6 +2394,8 @@ fun ImsApp() {
                         cost = { cId, body -> repo.accountsCost(s, cId, body) },
                         downloadReport = { cId, type, period, format -> repo.accountsReport(s, cId, type, period, format) },
                         openAccount = { cId, id -> nav.navigate("accounts-center/$cId/$id") },
+                        // The voucher page opens for any voucher.* permission (the web Voucher page's rule).
+                        openVouchers = if (s.user.isOwner || s.user.permissions.any { it == "*" || it.startsWith("voucher.") }) { { cId -> nav.navigate("accounts-vouchers/$cId") } } else null,
                         // Import money needs the purchasing view as well (OfficeAccountsImportsController).
                         openImports = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.AccountsImports) } } else null,
                     ),
@@ -2403,6 +2407,10 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 val (company, id) = e.ids()
                 AccountPageScreen(s, load = { period -> repo.accountPage(s, company, id, period) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.AccountsVouchers, arguments = listOf(navArgument("company") { type = NavType.LongType })) { e ->
+                val s = session ?: return@composable
+                com.zamzamint.ims.ui.pages.AccountsVouchersScreen(s, repo, e.ids().first, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.AccountsImports) {
                 val s = session ?: return@composable
