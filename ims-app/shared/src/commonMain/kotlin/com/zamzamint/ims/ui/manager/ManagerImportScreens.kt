@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -100,7 +101,6 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.StaffSearch
@@ -158,7 +158,7 @@ fun ManagerImportsScreen(session: Session, repo: Repository, onBack: () -> Unit,
     )
     val head = list.head
     val cur = head?.currency ?: "BDT"
-    StaffPageFrame(session, stringResource(R.string.mgr_imports_a), stringResource(R.string.mgr_imports_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_imports_a), stringResource(R.string.mgr_imports_b), onBack) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -253,7 +253,7 @@ internal fun StepBar(step: Int, total: Int, percent: Int) {
 /** New purchase: the web Goods in form (supplier, date, LC no., "already in the shop", note, items). */
 @Composable
 fun ManagerGoodsInScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit, onSaved: (companyId: Long, id: Long) -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_new_purchase_a), stringResource(R.string.mgr_new_purchase_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_new_purchase_a), stringResource(R.string.mgr_new_purchase_b), onBack) {
         Loadable(load = { repo.tradeGoodsInForm(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { form ->
             GoodsInForm(session, repo, form, onSignedOut, onSaved)
         }
@@ -410,7 +410,7 @@ fun ManagerImportScreen(
     onNewLc: (purchaseId: Long) -> Unit,
 ) {
     var shown by remember { mutableStateOf<TradeImport?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_import_a), shown?.detail?.purchaseNumber ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_import_a), shown?.detail?.purchaseNumber ?: "", onBack) {
         Loadable(load = { repo.tradeImport(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             ImportBody(session, repo, shown ?: loaded, onSignedOut, onChanged = { shown = it }, onOpenLc = onOpenLc, onNewLc = onNewLc)

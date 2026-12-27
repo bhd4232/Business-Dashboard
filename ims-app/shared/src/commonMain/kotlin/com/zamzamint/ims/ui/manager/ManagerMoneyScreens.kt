@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -80,7 +81,6 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.Tint
@@ -133,7 +133,7 @@ fun ManagerAccountsScreen(session: Session, repo: Repository, onBack: () -> Unit
     var editing by remember { mutableStateOf<TradeMoneyAccount?>(null) }
     var types by remember { mutableStateOf<List<TradeKind>>(emptyList()) }
     var companyId by remember { mutableStateOf(0L) }
-    StaffPageFrame(
+    ManagerFrame(
         session, stringResource(R.string.mgr_money_accounts_a), stringResource(R.string.mgr_money_accounts_b), onBack,
         actions = { StaffActionPill("+ " + stringResource(R.string.mgr_new_account), strong = true) { creating = true } },
     ) {
@@ -246,7 +246,7 @@ fun ManagerCashBookScreen(session: Session, repo: Repository, onBack: () -> Unit
     var reload by remember { mutableIntStateOf(0) }
     var window by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf<TradeCashBook?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_cash_book_a), stringResource(R.string.mgr_cash_book_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_cash_book_a), stringResource(R.string.mgr_cash_book_b), onBack) {
         Loadable(
             load = { repo.tradeCashBook(session, ManagerCompany.selected, mode, date) },
             onSignedOut = onSignedOut,
@@ -534,7 +534,7 @@ private fun CostDialog(categories: List<TradeCostKind>, accounts: List<TradeAcco
 /** Balance sheet: what the business has, what it owes and what is left, today (the web's note in an ⓘ). */
 @Composable
 fun ManagerBalanceSheetScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_balance_sheet_a), stringResource(R.string.mgr_balance_sheet_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_balance_sheet_a), stringResource(R.string.mgr_balance_sheet_b), onBack) {
         Loadable(load = { repo.tradeBalanceSheet(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { sheet ->
             val cur = sheet.currency
             Column(

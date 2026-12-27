@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -84,7 +85,6 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.StaffSearch
@@ -118,7 +118,8 @@ fun ManagerSalesScreen(session: Session, repo: Repository, onSignedOut: () -> Un
         onSignedOut = onSignedOut,
     )
     val head = list.head
-    StaffPageFrame(
+    val cols = desktopColumns(minCell = 360.dp, max = 3)
+    ManagerFrame(
         session, stringResource(R.string.mgr_nav_sales), stringResource(R.string.mgr_sales_b), onBack = null,
         actions = { StaffActionPill("+ " + stringResource(R.string.mgr_new_challan), strong = true, onClick = onNew) },
     ) {
@@ -130,16 +131,17 @@ fun ManagerSalesScreen(session: Session, repo: Repository, onSignedOut: () -> Un
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (head != null) ManagerCompanyTabs(head.companies, head.companyId) { ManagerCompany.selected = it }
-                    StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_challans))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StaffChip(stringResource(R.string.mgr_all), status == "all") { status = "all" }
-                        StaffChip(stringResource(R.string.mgr_status_given), status == "given") { status = "given" }
-                        StaffChip(stringResource(R.string.mgr_status_cancelled), status == "cancelled") { status = "cancelled" }
-                        StaffChip(stringResource(R.string.mgr_only_with_due), withDue) { withDue = !withDue }
+                    MgrSearchBar(search = { StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_challans)) }) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StaffChip(stringResource(R.string.mgr_all), status == "all") { status = "all" }
+                            StaffChip(stringResource(R.string.mgr_status_given), status == "given") { status = "given" }
+                            StaffChip(stringResource(R.string.mgr_status_cancelled), status == "cancelled") { status = "cancelled" }
+                            StaffChip(stringResource(R.string.mgr_only_with_due), withDue) { withDue = !withDue }
+                        }
                     }
                 }
             }
-            items(list.rows, key = { it.id }) { row -> ChallanRow(row, head?.currency ?: "BDT") { onOpen(head?.companyId ?: 0, row.id) } }
+            mgrGridItems(list.rows, cols, key = { it.id }) { row -> ChallanRow(row, head?.currency ?: "BDT") { onOpen(head?.companyId ?: 0, row.id) } }
             if (!list.loading && list.error == null && head != null && list.rows.isEmpty()) {
                 item {
                     StaffRow(Icons.AutoMirrored.Outlined.ReceiptLong, Tint.Plain, stringResource(R.string.mgr_no_challan_yet), stringResource(R.string.mgr_no_challan_note), onClick = onNew, titleMaxLines = 2)
@@ -200,7 +202,7 @@ private class LineState {
  */
 @Composable
 fun ManagerNewChallanScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit, onSaved: (companyId: Long, id: Long) -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_new_challan_a), stringResource(R.string.mgr_new_challan_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_new_challan_a), stringResource(R.string.mgr_new_challan_b), onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeChallanForm(session, ManagerCompany.selected) }, onSignedOut = onSignedOut) { form ->
             ChallanForm(session, repo, form, onSignedOut, onSaved)
         }
@@ -255,30 +257,32 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
         runCatching { repo.tradeChallanPreview(session, form.companyId, body()) }.onSuccess { preview = it }
     }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (form.companies.size > 1) StaffPill(form.companyName, white = true, height = 28.dp)
-
-        // ---- Challan and buyer
+    val desk = isDesktop()
+    // ---- Challan and buyer
+    val buyerCard: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Person, stringResource(R.string.mgr_challan_and_buyer))
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MgrField(number, { number = it }, stringResource(R.string.mgr_challan_sl_no), tip = stringResource(R.string.mgr_tip_challan_no), required = true)
-                MgrDateField(date, { date = it.ifBlank { date } }, stringResource(R.string.mgr_date), required = true)
+                MgrPair(
+                    first = { m -> MgrField(number, { number = it }, stringResource(R.string.mgr_challan_sl_no), tip = stringResource(R.string.mgr_tip_challan_no), required = true, modifier = m) },
+                    second = { m -> MgrDateField(date, { date = it.ifBlank { date } }, stringResource(R.string.mgr_date), required = true, modifier = m) },
+                )
                 MgrPickField(
                     stringResource(R.string.mgr_buyer_from_list), customer?.name, stringResource(R.string.mgr_pick_buyer),
                     tip = stringResource(R.string.mgr_tip_buyer_from_list), onClear = { customer = null },
                 ) { pickCustomer = true }
-                MgrField(buyerName, { buyerName = it }, stringResource(R.string.mgr_buyer_name), required = true)
-                MgrField(buyerPhone, { buyerPhone = it }, stringResource(R.string.mgr_phone), keyboard = KeyboardType.Phone)
+                MgrPair(
+                    first = { m -> MgrField(buyerName, { buyerName = it }, stringResource(R.string.mgr_buyer_name), required = true, modifier = m) },
+                    second = { m -> MgrField(buyerPhone, { buyerPhone = it }, stringResource(R.string.mgr_phone), keyboard = KeyboardType.Phone, modifier = m) },
+                )
                 MgrField(buyerAddress, { buyerAddress = it }, stringResource(R.string.mgr_address), minLines = 2)
             }
         }
+    }
 
-        // ---- Goods
+    // ---- Goods
+    val goodsCard: @Composable () -> Unit = {
         StaffCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.mgr_goods)) }
@@ -305,6 +309,15 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
                             onClear = { line.productId = null; line.productLabel = null },
                         ) { pickProductFor = line }
                         MgrField(line.description, { line.description = it }, stringResource(R.string.mgr_description_of_goods), minLines = 2, required = true)
+                        if (desk) {
+                            // One line of four short fields on a desktop.
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MgrField(line.quantity, { line.quantity = it }, stringResource(R.string.mgr_quantity), keyboard = KeyboardType.Number, modifier = Modifier.weight(0.8f))
+                                MgrField(line.unit, { line.unit = it }, stringResource(R.string.mgr_unit), hint = stringResource(R.string.mgr_unit_hint), modifier = Modifier.weight(0.8f))
+                                MgrField(line.price, { line.price = it }, stringResource(R.string.mgr_price_per_unit), keyboard = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+                                MgrField(line.remarks, { line.remarks = it }, stringResource(R.string.mgr_remarks), modifier = Modifier.weight(1.4f))
+                            }
+                        } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MgrField(line.quantity, { line.quantity = it }, stringResource(R.string.mgr_quantity), keyboard = KeyboardType.Number, modifier = Modifier.weight(1f))
                             MgrField(line.unit, { line.unit = it }, stringResource(R.string.mgr_unit), hint = stringResource(R.string.mgr_unit_hint), modifier = Modifier.weight(1f))
@@ -313,14 +326,17 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
                             MgrField(line.price, { line.price = it }, stringResource(R.string.mgr_price_per_unit), keyboard = KeyboardType.Decimal, modifier = Modifier.weight(1f))
                             MgrField(line.remarks, { line.remarks = it }, stringResource(R.string.mgr_remarks), modifier = Modifier.weight(1f))
                         }
+                        }
                     }
                 }
                 StaffActionPill("+ " + stringResource(R.string.mgr_add_line), Tint.Sky) { lines.add(LineState()) }
                 Text(stringResource(R.string.mgr_total_price_is, Money.full(preview.total, cur)), style = staffText(16.sp, FontWeight.Bold))
             }
         }
+    }
 
-        // ---- Money
+    // ---- Money
+    val moneyCard: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Payments, stringResource(R.string.mgr_money))
             Spacer(Modifier.height(8.dp))
@@ -333,13 +349,17 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
                 val paid = (advance.toBigDecimalOrNull()?.signum() ?: 0) > 0 || (cash.toBigDecimalOrNull()?.signum() ?: 0) > 0
                 MgrAccountPicker(form.accounts, account, { account = it }, tip = stringResource(R.string.mgr_tip_where_money_went), required = paid)
                 Text(stringResource(R.string.mgr_due_is, Money.full(preview.due, cur)), style = staffText(16.sp, FontWeight.Bold))
-                MgrField(chequeNumber, { chequeNumber = it }, stringResource(R.string.mgr_cheque_no))
-                MgrField(chequeBank, { chequeBank = it }, stringResource(R.string.mgr_cheque_bank))
+                MgrPair(
+                    first = { m -> MgrField(chequeNumber, { chequeNumber = it }, stringResource(R.string.mgr_cheque_no), modifier = m) },
+                    second = { m -> MgrField(chequeBank, { chequeBank = it }, stringResource(R.string.mgr_cheque_bank), modifier = m) },
+                )
                 MgrField(dueTerms, { dueTerms = it }, stringResource(R.string.mgr_due_terms), hint = stringResource(R.string.mgr_due_terms_hint), minLines = 2)
             }
         }
+    }
 
-        // ---- Signed by (closed at first, as on the web)
+    // ---- Signed by (closed at first, as on the web)
+    val signedCard: @Composable () -> Unit = {
         StaffCard {
             Row(Modifier.fillMaxWidth().clickable { signedOpen = !signedOpen }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { CardHeader(Icons.Outlined.Draw, stringResource(R.string.mgr_signed_by)) }
@@ -348,14 +368,18 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
             if (signedOpen) {
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MgrField(authName, { authName = it }, stringResource(R.string.mgr_name))
-                    MgrField(authDesignation, { authDesignation = it }, stringResource(R.string.mgr_designation))
+                    MgrPair(
+                        first = { m -> MgrField(authName, { authName = it }, stringResource(R.string.mgr_name), modifier = m) },
+                        second = { m -> MgrField(authDesignation, { authDesignation = it }, stringResource(R.string.mgr_designation), modifier = m) },
+                    )
                     MgrField(authPhone, { authPhone = it }, stringResource(R.string.mgr_phone), keyboard = KeyboardType.Phone)
                     MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
                 }
             }
         }
+    }
 
+    val saveBlock: @Composable () -> Unit = {
         save.error?.let { Text(com.zamzamint.ims.ui.auth.errorText(it), style = staffText(14.sp, FontWeight.Medium, Staff.Red)) }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (save.busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 3.dp)
@@ -366,6 +390,37 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
                 }
             }
         }
+    }
+
+    if (desk) {
+        // Desktop: the challan and its goods on the left; the money, signer and Save on the right.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 420.dp,
+                main = {
+                    if (form.companies.size > 1) StaffPill(form.companyName, white = true, height = 28.dp)
+                    buyerCard()
+                    goodsCard()
+                },
+                aside = {
+                    moneyCard()
+                    signedCard()
+                    saveBlock()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (form.companies.size > 1) StaffPill(form.companyName, white = true, height = 28.dp)
+        buyerCard()
+        goodsCard()
+        moneyCard()
+        signedCard()
+        saveBlock()
+    }
     }
 
     if (pickCustomer) {
@@ -408,7 +463,7 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
 @Composable
 fun ManagerChallanScreen(session: Session, repo: Repository, companyId: Long, id: Long, onBack: () -> Unit, onSignedOut: () -> Unit) {
     var shown by remember { mutableStateOf<TradeChallan?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_challan_a), shown?.number ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_challan_a), shown?.number ?: "", onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeChallan(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             ChallanBody(session, repo, shown ?: loaded, onSignedOut, onChanged = { shown = it })
@@ -426,17 +481,17 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
     val toast = rememberToast()
     val download: suspend () -> com.zamzamint.ims.data.DocFile = { repo.downloadTradeChallanPdf(session, c.companyId, c.id, c.number) }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val desk = isDesktop()
+    val cancelledBanner: @Composable () -> Unit = {
         c.cancelledText?.let { text ->
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tint.Rose.bg).padding(14.dp)) {
                 Text(text, style = staffText(14.sp, FontWeight.SemiBold, Tint.Rose.fg))
             }
         }
+    }
 
-        // The page's one lime card: what the buyer still owes.
+    // The page's one lime card: what the buyer still owes.
+    val hero: @Composable () -> Unit = {
         LimeHeroCard(
             icon = Icons.Outlined.Payments,
             title = stringResource(R.string.mgr_due_now),
@@ -447,9 +502,11 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
                 HeroTile(stringResource(R.string.mgr_received), Money.full(c.paidSoFar, cur), Icons.Outlined.Payments),
             ),
         )
+    }
 
-        // The web page's buttons.
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The web page's buttons (they wrap on a desktop's side column).
+    val buttons: @Composable () -> Unit = {
+        MgrButtonRow {
             StaffActionPill(stringResource(R.string.mgr_print), strong = true, enabled = !pdf.busy()) { pdf.open(download) }
             StaffActionPill(stringResource(R.string.mgr_share), Tint.Sky, enabled = !pdf.busy()) { pdf.share(download) }
             if (c.can.receive) StaffActionPill(stringResource(R.string.mgr_receive_money), Tint.Mint) { receiving = true }
@@ -457,8 +514,10 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
             if (c.can.cancel) StaffActionPill(stringResource(R.string.mgr_cancel_challan), Tint.Rose) { cancelling = true }
             if (pdf.busy()) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         }
+    }
 
-        // Buyer.
+    // Buyer.
+    val buyerCard: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Person, stringResource(R.string.mgr_buyer_name))
             Spacer(Modifier.height(8.dp))
@@ -467,8 +526,10 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
             c.buyerPhone?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.mgr_phone), it) }
             c.buyerAddress?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.mgr_address), it) }
         }
+    }
 
-        // Goods.
+    // Goods.
+    val goodsCard: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.mgr_goods))
             Spacer(Modifier.height(8.dp))
@@ -489,8 +550,10 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
                 }
             }
         }
+    }
 
-        // Money.
+    // Money.
+    val moneyCard: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Payments, stringResource(R.string.mgr_money))
             Spacer(Modifier.height(8.dp))
@@ -506,7 +569,9 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
             c.chequeNumber?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.mgr_cheque_no), listOfNotNull(it, c.chequeBank).joinToString(" ")) }
             c.dueTerms?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.mgr_due_terms), it) }
         }
+    }
 
+    val signedCard: @Composable () -> Unit = {
         val signer = listOfNotNull(c.authorisedName, c.authorisedDesignation, c.authorisedPhone).filter { it.isNotBlank() }
         if (signer.isNotEmpty() || !c.note.isNullOrBlank()) {
             StaffCard {
@@ -516,6 +581,39 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
                 c.note?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.mgr_note), it) }
             }
         }
+    }
+
+    if (desk) {
+        // Desktop: the paper (buyer, goods, signer) on the left; the due, buttons and money on the right.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 400.dp,
+                main = {
+                    cancelledBanner()
+                    buyerCard()
+                    goodsCard()
+                    signedCard()
+                },
+                aside = {
+                    hero()
+                    buttons()
+                    moneyCard()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        cancelledBanner()
+        hero()
+        buttons()
+        buyerCard()
+        goodsCard()
+        moneyCard()
+        signedCard()
+    }
     }
 
     MgrPdfError(pdf)

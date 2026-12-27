@@ -11,6 +11,7 @@
 <!-- desktop:staff -->
 
 <!-- desktop:manager -->
+- **Manager portal on a desktop (2026-12-27).** On a wide browser window the Manager pages use the width: pages centred (lists up to 1320 dp, detail pages and forms narrower), Home with today's sales beside the quick jobs, "At a glance" as one row of four and the three lists side by side; Menu tiles six to a row; Sales as a grid of challans with search and filters on one line; New challan in two columns (challan and goods left, money, signer and Save right; short fields side by side); one challan as the paper on the left and the due, buttons and money on the right. New `ui/desktop/ManagerDesktop.kt` (`ManagerFrame`, `mgrGridItems`, `MgrPair`, `MgrSplit`, ledger table lines). The phone app is unchanged.
 
 <!-- desktop:investor -->
 

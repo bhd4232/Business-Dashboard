@@ -14,6 +14,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:staff -->
 
 <!-- desktop-notes:manager -->
+- Manager (branch `feature/zamzam-one-desktop-manager`): `ui/desktop/ManagerDesktop.kt` (new: `ManagerFrame` centres the Staff page frame on a desktop, `mgrGridItems` / `MgrGrid`, `MgrPair`, `MgrSplit`, `MgrBentoRow`, `MgrSearchBar`, `MgrButtonRow`, `LedgerHead` / `LedgerLine`); `ui/manager/*` use them behind `isDesktop()`. Pages done: Home, Menu, Sales, New challan, Challan. Verification: `:shared:webAppDevelopment` passes; sample Manager checked at 1440 × 900.
 
 <!-- desktop-notes:investor -->
 

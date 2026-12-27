@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -55,7 +56,6 @@ import com.zamzamint.ims.ui.home.Loadable
 import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.Tint
@@ -85,7 +85,7 @@ private fun reportLook(key: String): Pair<ImageVector, Tint> = when (key) {
 /** Reports: the 9 reports, one row each; a tap opens it. */
 @Composable
 fun ManagerReportsScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit, onOpen: (key: String) -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_reports), stringResource(R.string.mgr_reports_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_reports), stringResource(R.string.mgr_reports_b), onBack) {
         Loadable(load = { repo.tradeReports(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { list ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
@@ -111,7 +111,7 @@ fun ManagerReportScreen(session: Session, repo: Repository, key: String, onBack:
     var from by rememberSaveable { mutableStateOf("") }
     var to by rememberSaveable { mutableStateOf("") }
     val pdf = rememberMgrPdf(onSignedOut)
-    StaffPageFrame(session, stringResource(R.string.mgr_report_a), stringResource(R.string.mgr_report_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_report_a), stringResource(R.string.mgr_report_b), onBack) {
         Loadable(
             load = { repo.tradeReport(session, key, ManagerCompany.selected, from, to) },
             onSignedOut = onSignedOut,

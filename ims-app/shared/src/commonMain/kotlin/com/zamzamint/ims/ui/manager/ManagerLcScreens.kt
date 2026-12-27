@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -85,7 +86,6 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.StaffSearch
@@ -123,7 +123,7 @@ fun ManagerLcFilesScreen(session: Session, repo: Repository, onBack: () -> Unit,
         onSignedOut = onSignedOut,
     )
     val head = list.head
-    StaffPageFrame(session, stringResource(R.string.mgr_lc_files_a), stringResource(R.string.mgr_lc_files_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_lc_files_a), stringResource(R.string.mgr_lc_files_b), onBack) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -282,7 +282,7 @@ fun ManagerLcFormScreen(
     onSignedOut: () -> Unit,
     onSaved: (companyId: Long, id: Long) -> Unit,
 ) {
-    StaffPageFrame(
+    ManagerFrame(
         session,
         stringResource(if (lcId == null) R.string.mgr_new_lc_a else R.string.mgr_edit_lc_a),
         stringResource(R.string.mgr_lc_form_b), onBack,
@@ -450,7 +450,7 @@ fun ManagerLcScreen(
     onLandedCost: () -> Unit,
 ) {
     var shown by remember { mutableStateOf<TradeLc?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_lc_a), shown?.extra?.title ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_lc_a), shown?.extra?.title ?: "", onBack) {
         Loadable(load = { repo.tradeLc(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             LcBody(session, repo, shown ?: loaded, onSignedOut, onChanged = { shown = it }, onEdit = onEdit, onLandedCost = onLandedCost)
@@ -630,7 +630,7 @@ private fun SerialsAddDialog(items: List<TradeSerialItem>, onSignedOut: () -> Un
 @Composable
 fun ManagerLandedCostScreen(session: Session, repo: Repository, companyId: Long, lcId: Long, onBack: () -> Unit, onSignedOut: () -> Unit) {
     var shown by remember { mutableStateOf<TradeLandedCost?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_landed_cost), shown?.extra?.title ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_landed_cost), shown?.extra?.title ?: "", onBack) {
         Loadable(load = { repo.tradeLandedCost(session, companyId, lcId) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             LandedBody(session, repo, companyId, lcId, shown ?: loaded, onSignedOut) { shown = it }
@@ -813,7 +813,7 @@ fun ManagerSerialsScreen(session: Session, repo: Repository, onBack: () -> Unit,
         onSignedOut = onSignedOut,
     )
     val head = list.head
-    StaffPageFrame(session, stringResource(R.string.mgr_serials_a), stringResource(R.string.mgr_serials_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_serials_a), stringResource(R.string.mgr_serials_b), onBack) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),

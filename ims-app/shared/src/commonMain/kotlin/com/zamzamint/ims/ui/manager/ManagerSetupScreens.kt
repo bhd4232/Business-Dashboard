@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -71,7 +72,6 @@ import com.zamzamint.ims.ui.staff.CardHeader
 import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.Tint
 import com.zamzamint.ims.ui.staff.staffText
@@ -94,7 +94,7 @@ fun ManagerOldDataScreen(session: Session, repo: Repository, onBack: () -> Unit,
     var upload by remember { mutableStateOf<TradeImportKind?>(null) }
     // The last answer per card ("Done: 3 new, 1 updated."), kept on the page as the web's notice.
     var answers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    StaffPageFrame(
+    ManagerFrame(
         session, stringResource(R.string.mgr_old_data_a), stringResource(R.string.mgr_old_data_b), onBack,
         actions = { MgrTip(stringResource(R.string.mgr_tip_old_data_file)) },
     ) {
@@ -200,7 +200,7 @@ private val SHEET_TYPES = arrayOf(
 
 @Composable
 fun ManagerBusinessProfileScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_business_profile_a), stringResource(R.string.mgr_business_profile_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_business_profile_a), stringResource(R.string.mgr_business_profile_b), onBack) {
         Loadable(load = { repo.tradeProfile(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { loaded ->
             ProfileForm(session, repo, loaded, onSignedOut)
         }
