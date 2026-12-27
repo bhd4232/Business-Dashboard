@@ -1,6 +1,8 @@
 ## [Unreleased]
 
-**Release type:** Patch Update
+## [2.191.1] - 2026-12-27
+
+**Release type:** Patch/Fix Update
 
 ### Fixed
 
@@ -11,7 +13,6 @@
 ### Changed
 
 - **The account is shown at every withdrawal approval (owner request 2026-12-27).** "Approve and pay" and the Vouchers list's Approve show "Paid from (fund source)" each time, starting on the voucher's account (copied from the last payout), and the payer can change it. Before, a voucher that already had an account was approved from it without showing it. The expense category is still asked only when the voucher has none.
-
 ## [2.191.0] - 2026-12-27
 
 **Release type:** Minor Feature Update
