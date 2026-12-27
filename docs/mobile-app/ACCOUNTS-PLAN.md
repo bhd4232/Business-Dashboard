@@ -83,3 +83,22 @@ CEO home-এর চারটা 3D tile মালিকের নিজের �
 - তিনটা form-এ অ্যাকাউন্ট, সাপ্লায়ার আর খরচের খাত dropdown থেকে; অ্যাকাউন্টের পাশে এখন কত আছে দেখায়। তারিখ ক্যালেন্ডারে, আজকের পরে না।
 - "দেখা দরকার"-এর ভাউচার সারি এখন শুধু দেখায় (অনুমোদন ধাপ ৩-এ)।
 - Test: `tests/Feature/Api/MobileAppAccountsTest.php`, app-এ `ApiJsonAccountsTest.kt`।
+
+## ৬. ধাপ ২ বানানো হলো: Import-এর টাকা (2026-12-27, branch `feature/ims-app-owner-test-imports`)
+
+শুধু দেখা যায়, কিছু লেখা বা বদলানো যায় না। প্রতিটা সংখ্যা ERP-র নিজের, নতুন কোনো হিসাব বা নিয়ম নেই।
+
+| Method | Path | কী দেয় |
+|---|---|---|
+| GET | `office/accounts/imports?company_id=&filter=open\|due\|all` | এক company-র import: পথে থাকা import-এর মোট, দেওয়া, বাকি (বাতিল বাদে), প্রতিটার নম্বর, supplier, ধাপ, LC-র ধাপ, মোট, দেওয়া, বাকি |
+| GET | `office/accounts/imports/{company}/{purchase}` | একটা import: ইনভয়েস (মালের দাম, ছাড়, ভ্যাট, মোট, দেওয়া, বাকি, কীভাবে দেওয়া), চীন থেকে দেশে আনার খরচ (`CHINA_TO_BD_COST_FIELDS` + `custom_costs`), LC-র খরচের হিসাব (`LandedCostService::worksheet()`), প্রতি পিসে কেনা দাম, প্রতি পিসের খরচ (purchase), প্রতি পিসের খরচ (LC), বিক্রির দাম (`Product::baseSellingPrice()`) |
+
+- **অনুমতি:** Accounts দেখার অনুমতি (`accounts.view` বা `finance.dashboard`) **আর** purchase দেখার অনুমতি (`purchasing.view`)। অন্য company → 404।
+- **Cost-price নিয়ম:** কেনা দাম, প্রতি পিসের খরচ আর LC-র প্রতি পিসের খরচ শুধু `inventory.view_cost_price` থাকলে (`User::canSeeCostPrice()`), app-এর Selling আর Accounts-এর মতো। ইনভয়েস, দেওয়া, বাকি আর খরচের লাইন web-এর purchase পাতার মতো purchase দেখার অনুমতিতেই দেখা যায়।
+- Code: `OfficeAccountsImportsController`, `ui/pages/AccountsImportScreens.kt`, `data/AccountsImports.kt`, test `MobileAppAccountsImportsTest`.
+
+**যা ERP-তে নেই (gap, মালিক ঠিক করবেন):**
+1. **Advance কোন supplier payment থেকে এলো** তা purchase-এর সাথে জোড়া নেই (`supplier_payments`-এ `purchase_id` নেই)। তাই "advance" = purchase-এর নিজের `paid_amount`।
+2. **প্রতি পিসের খরচ দুই রকম:** purchase পাতার হিসাব (`purchase_items.landed_unit_cost`, মাল + চীন থেকে দেশে আনার খরচ) আর LC-র হিসাব (`LandedCostService`, LC-র দাম × রেট + LC খরচ)। দুটো আলাদা হতে পারে; app দুটোই দেখায়, কোনটা ঠিক তা ঠিক করেনি।
+3. **লাভ থাকছে কি না** (বিক্রির দাম − প্রতি পিসের খরচ) ERP কোথাও এভাবে হিসাব করে না; app দুটো সংখ্যা পাশাপাশি দেখায়, বিয়োগ করে না।
+4. **web-এর purchase পাতা** কেনা দাম আর প্রতি পিসের খরচ cost-price অনুমতি ছাড়াও দেখায়; app এগুলো cost-price অনুমতিতে আটকে রাখে। দুটোকে এক করতে হবে কি না, মালিক ঠিক করবেন।

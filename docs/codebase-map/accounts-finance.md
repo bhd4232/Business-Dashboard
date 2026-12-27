@@ -1,4 +1,5 @@
 # Accounts & Finance
+> Last checked: 2026-12-27, branch `feature/ims-app-owner-test-imports` (app Accounts phase 2, import money: `Api\MobileApp\OfficeAccountsImportsController` — `index` / `show`, read only from `Purchase`, `PurchaseItem`, `LcFile`, `LandedCostService::worksheet()`, `Product::baseSellingPrice()`; routes `office/accounts/imports*` given to the lead as hook lines; test `MobileAppAccountsImportsTest`)
 > Last checked: 2026-12-27, branch `feature/ims-app-owner-test` (`OfficeAccountsController`: `profit`, `position.stock`, `position.net` null and the Profit report 403 without `User::canSeeCostPrice()`; `can.cost_price`)
 > Last checked: 2026-12-26, branch `feature/ims-app-accounts` (app CEO Accounts Center: `App\Ims\Accounts\AccountsFigures`, `OfficeAccountsController`, routes `office/accounts*`, `office/home` `accounts` via `OfficeController::accountsCard()`; `TradeCashBookService::between()`)
 > Last checked: 2026-12-26, branch `feature/product-stock-check` (`Reports/Figures/ProductStockCheck`: units sold against stock taken out, in the Product report and on the product page)
