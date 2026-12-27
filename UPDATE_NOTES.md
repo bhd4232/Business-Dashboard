@@ -10,6 +10,12 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:ceo -->
 
 <!-- desktop-notes:warehouse -->
+### 2026-12-27 — Desktop layout, warehouse area (branch `feature/zamzam-one-desktop-warehouse`)
+- Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`), warehouse area of the work split.
+- Files: `ui/pages/WarehouseScreens.kt`, `InventoryScreens.kt`, `ProductsScreens.kt`, `WebsiteProductScreen.kt`, new `ui/desktop/WarehouseDesktop.kt` (`whGridItems`, `WhGrid`, `WhSplit`, `WhNarrow`).
+- Every change sits behind `isDesktop()` / `desktopColumns() > 1`; with one column the helpers emit exactly what the phone had.
+- Verification: `./gradlew :shared:webAppDevelopment`; screenshots at 1440×900 and 390×844 with `?agent=sample`.
+- Commit status: committed and pushed to `feature/zamzam-one-desktop-warehouse`.
 
 <!-- desktop-notes:staff -->
 
