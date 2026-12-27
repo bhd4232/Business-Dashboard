@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One: waiting vouchers in the CEO Accounts Center (Accounts phase 3)
+
+Parent-session task (owner instruction 2026-12-27). Branch `feature/ims-app-owner-test-vouchers` from `feature/ims-app-owner-test` (c0d6cf0b). New files only, plus four calls in `Api.kt` / `Repository.kt`.
+
+- Server: `app/Http/Controllers/Api/MobileApp/OfficeAccountsVouchersController.php`, routes in the new `routes/app/accounts-vouchers.php`. List = pending and verified vouchers (the rows "Needs a look" counts), oldest first, 100 at most; each row has `can` {verify, approve, reject} by the web's own conditions: Verify = pending + `canVerifyVoucher()`, Approve = pending/verified + `canApproveVoucher()` (a credit voucher only once verified, as `VoucherService::approve()` demands), Reject = pending/verified + `canRejectVoucher()` with a required reason. The actions call `VoucherService::verify()/approve()/reject()`; refusals come back as 422 with the service's words. A reseller's withdrawal voucher (`VoucherLinkedPayoutsService::waitingRequest()`) is not approved here: the web asks for its paying account, and the app already approves it under Resellers → withdrawal requests. Payment method shown as the web voucher page shows it (`ucfirst`). No cost-price figure is on this page.
+- App: `ui/pages/AccountsVoucherScreens.kt` (`AccountsVouchersScreen`: summary, a card per voucher with its facts and buttons, confirmation windows, Reject with reason; CEO look; desktop = 2-column grid, summary at reading width), `data/AccountsVouchers.kt` (JSON classes + `VoucherSamples` matching the sample Accounts page: 2 vouchers, ৳45,000), `Api.kt` (`accountsVouchers`, `accountsVoucherVerify/Approve/Reject`), `Repository.kt` (`accountsVouchers`, `decideVoucher`; sample mode saves nothing). Strings in the new `composeResources/values(-bn)/strings_accounts_vouchers.xml` — they must move into `strings.xml`, because `Strings.load()` reads only `strings.commonMain.cvr`; until then the screen shows string names.
+- For the lead (shared files, not touched here): the `require` line for the routes in `routes/api.php`, the route + `openVouchers` hook in `ImsApp.kt` / `AccountsScreens.kt`, and the strings.
+- Verification: `MobileAppAccountsVouchersTest` 2 passed; full `php artisan test` 6545 passed, 7 skipped, 1 failed (`OrderVariationsTest`, the order picture, already failing on `main`); `:shared:compileAndroidMain`, `:shared:testAndroidHostTest` (`ApiJsonAccountsVouchersTest` 2 passed), `:shared:webAppDevelopment` pass. With the hook lines added locally (not committed) the page was checked in the web build with sample data at 390×844 (EN and BN, and the Reject window), 900×1000 and 1440×900.
+
+বাংলায়: CEO-র Accounts পাতার "অনুমোদনের অপেক্ষায় ভাউচার" সারি চাপলে এখন অপেক্ষার ভাউচারগুলোর তালিকা খুলবে। প্রতিটায় কী, কত টাকা, কোন অ্যাকাউন্ট, কে লিখেছেন দেখা যাবে; ওয়েবের মতোই "যাচাই", "অনুমোদন" আর "বাতিল" (কারণ লিখে) করা যাবে, যার যে অনুমতি আছে শুধু সেই বোতাম দেখাবে। টাকা আসার ভাউচার আগে যাচাই, তারপর অনুমোদন। রিসেলারের টাকা তোলার ভাউচার Resellers পাতায় অনুমোদন হয়, ওয়েবের মতো। ফোনে ও কম্পিউটারে দুটোতেই চলে। নতুন কোনো নিয়ম বানানো হয়নি।
+
+Commit status: on branch `feature/ims-app-owner-test-vouchers` (pushed); not on `main`.
+
 ## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
 
 Owner request (Bangla): fix what the check found, keep the app in step with the web version, then carry on with the rest.

@@ -83,3 +83,12 @@ CEO home-এর চারটা 3D tile মালিকের নিজের �
 - তিনটা form-এ অ্যাকাউন্ট, সাপ্লায়ার আর খরচের খাত dropdown থেকে; অ্যাকাউন্টের পাশে এখন কত আছে দেখায়। তারিখ ক্যালেন্ডারে, আজকের পরে না।
 - "দেখা দরকার"-এর ভাউচার সারি এখন শুধু দেখায় (অনুমোদন ধাপ ৩-এ)।
 - Test: `tests/Feature/Api/MobileAppAccountsTest.php`, app-এ `ApiJsonAccountsTest.kt`।
+
+## ধাপ ৩: যা বানানো হলো (2026-12-27, branch `feature/ims-app-owner-test-vouchers`)
+
+- "দেখা দরকার"-এর ভাউচার সারি → অপেক্ষার ভাউচারের পাতা (`AccountsVouchersScreen`)। যাচাই / অনুমোদন / বাতিল ওয়েবের `VoucherService` দিয়ে, ওয়েবের অনুমতি (`voucher.verify`, `voucher.approve`, `voucher.reject`) মেনে।
+- API: `GET office/accounts/{company}/vouchers`, `POST office/accounts/{company}/vouchers/{voucher}/verify|approve|reject` (বাতিলে `reason` লাগে)। Route ফাইল `routes/app/accounts-vouchers.php`।
+- রিসেলারের টাকা তোলার ভাউচার এখানে অনুমোদন হয় না (ওয়েব সেখানে কোন অ্যাকাউন্ট থেকে দেবে জিজ্ঞেস করে); Resellers → টাকা তোলার অনুরোধ-এ হয়।
+- "টাকা এলো" (credit voucher লেখা) এখনো বানানো হয়নি।
+- Test: `MobileAppAccountsVouchersTest.php`, `ApiJsonAccountsVouchersTest.kt`।
+

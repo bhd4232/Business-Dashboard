@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts Center phase 3: waiting vouchers (docs/mobile-app/ACCOUNTS-PLAN.md). Kept apart so the lead can merge them into strings.xml. -->
+<resources>
+    <string name="accv_title">Waiting vouchers</string>
+    <string name="accv_total">Waiting for a decision</string>
+    <string name="accv_count">%1$d vouchers</string>
+    <string name="accv_info">Vouchers your staff wrote that still wait for a check or an approval. Check, approve or reject them here as on the web Voucher page. A money-in (credit) voucher is checked before it is approved. Money moves only when a voucher is approved.</string>
+    <string name="accv_none">No voucher is waiting.</string>
+    <string name="accv_verify">Check</string>
+    <string name="accv_approve">Approve</string>
+    <string name="accv_reject">Reject</string>
+    <string name="accv_verify_q">Mark this voucher as checked?</string>
+    <string name="accv_approve_q">Approve this voucher? The money goes into the books now.</string>
+    <string name="accv_reject_q">Reject this voucher</string>
+    <string name="accv_reason">Why (the staff member sees this)</string>
+    <string name="accv_account">Account</string>
+    <string name="accv_party">Customer / supplier</string>
+    <string name="accv_category">Cost head</string>
+    <string name="accv_purpose">What for</string>
+    <string name="accv_remarks">Note</string>
+    <string name="accv_paid_by">Paid by</string>
+    <string name="accv_txn">Transaction ID</string>
+    <string name="accv_written_by">Written by %1$s</string>
+    <string name="accv_checked_by">Checked by %1$s</string>
+    <string name="accv_files">%1$d files attached (open them on the web)</string>
+    <string name="accv_payout_note">A reseller\'s withdrawal: approve it under Resellers → withdrawal requests, where the paying account is chosen.</string>
+    <string name="accv_credit_first">Check it first, then approve.</string>
+    <string name="accv_open">Open waiting vouchers</string>
+</resources>
