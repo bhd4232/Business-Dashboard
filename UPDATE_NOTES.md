@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One desktop: CEO Quotations pages
+
+Owner (2026-12-27): everything must work on the web/desktop as well as the phone. Branch `feature/ims-app-owner-test-ceo-quotes`, from `feature/ims-app-owner-test`.
+
+- `ui/pages/CeoQuotationsDesktop.kt` (new): `QuotationsDesktopBody` (summary row, quotation grid, side column with retail / wholesale and makers; on a window under ~1000 dp of page width the side figures sit two to a row above the list) and `QuotationDetailDesktop` (`DeskSplit`: customer table and products left, total, money table and order right; one centred column when narrow).
+- `CeoQuotationsScreens.kt`: one `if (isDesktop()) return …` line at the top of each body; the phone code below is unchanged. `QuotationRow` / `quotePercent` made `internal` to share them.
+- `CeoQuotationForm.kt`: on a desktop the form is centred at `CeoFormWidth` (720 dp) and each section pairs short one-line fields two to a row (`PairedFields`); fields inside an item box stay full width. Phone path unchanged. Staff quotation files, shared files and strings not touched.
+- বাংলায়: ডেস্কটপ/ওয়েবে CEO-র কোটেশন পাতা এখন চওড়া জায়গা কাজে লাগায়: উপরে এক সারিতে মোট হিসাব, কোটেশনগুলো দুই কলামে, পাশে খুচরা/পাইকারি আর কে বানাচ্ছেন; একটা কোটেশনে বাঁয়ে গ্রাহক ও পণ্য, ডানে মোট টাকা ও অর্ডার; নতুন কোটেশনের ফর্ম মাঝখানে, ছোট ঘরগুলো পাশাপাশি। ফোনে কিছু বদলায়নি।
+
+Verification: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes. Web build checked with sample data at 1440×900 and 900×1000 (list, detail, form) and 390×844 (phone home card and list unchanged), in English and Bangla. No server change.
+
+Commit status: committed and pushed to `feature/ims-app-owner-test-ceo-quotes` (not on `main`).
+
+
 ## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
 
 Owner request (Bangla): fix what the check found, keep the app in step with the web version, then carry on with the rest.
