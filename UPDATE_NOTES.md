@@ -11,7 +11,7 @@ Owner (2026-12-24/26, ACCOUNTS-PLAN.md "ধাপ ২"): the money side of each 
 
 Verification: `php artisan test --filter=MobileAppAccountsImportsTest` 3 passed (52 assertions); full `php artisan test`: 6546 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing before this work). App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes (new `ApiJsonAccountsImportsTest`). Pages looked at in the web build with sample data at 1440×900, 900×1000 and 390×844 in English and Bangla, through a temporary local route and text-loader line (not committed).
 
-Commit status: committed and pushed to `feature/ims-app-owner-test-imports` (not on `main`). Routes, navigation, the Accounts entry row and the text-loader step are hook lines for the lead.
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`). The lead added the routes (`routes/api.php`, office group), app navigation, the *Import money* row on the Accounts page (with `purchasing.view`) and moved the `aim_*` strings into the main `strings.xml` files; the test now uses the real routes (its companies are IMS companies, as every office route needs).
 
 ## 2026-12-27 — ZamZam One desktop: CEO Quotations pages
 

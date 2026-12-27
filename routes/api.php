@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeStaffSheetController as MobileAppOf
 use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsController as MobileAppOfficeAccountsController;
+use App\Http\Controllers\Api\MobileApp\OfficeAccountsImportsController as MobileAppOfficeAccountsImportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOfficeGroupsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -472,6 +473,9 @@ Route::prefix('v1/app')
             Route::post('accounts/{company}/pay-supplier', [MobileAppOfficeAccountsController::class, 'paySupplier'])->whereNumber('company')->middleware('throttle:30,1');
             Route::post('accounts/{company}/cost', [MobileAppOfficeAccountsController::class, 'cost'])->whereNumber('company')->middleware('throttle:30,1');
             Route::get('accounts/{company}/report/{type}', [MobileAppOfficeAccountsController::class, 'report'])->whereNumber('company')->where('type', 'expenses|ledger|customer-dues|supplier-dues|profit');
+            // Accounts → Import money (phase 2, read only): each import's invoice, paid, due and costs.
+            Route::get('accounts/imports', [MobileAppOfficeAccountsImportsController::class, 'index']);
+            Route::get('accounts/imports/{company}/{purchase}', [MobileAppOfficeAccountsImportsController::class, 'show'])->whereNumber(['company', 'purchase']);
             Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);
             Route::post('money/{company}/{kind}/{id}/confirm', [MobileAppOfficeRecordsController::class, 'confirmMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
             Route::post('money/{company}/{kind}/{id}/remove', [MobileAppOfficeRecordsController::class, 'removeMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');

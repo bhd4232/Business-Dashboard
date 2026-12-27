@@ -2,9 +2,6 @@
 
 namespace Tests\Feature\Api;
 
-use App\Http\Controllers\Api\MobileApp\OfficeAccountsImportsController;
-use App\Http\Middleware\AuthenticateMobileApp;
-use App\Http\Middleware\ForceJsonResponse;
 use App\Models\Company;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
@@ -18,7 +15,6 @@ use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /** CEO Accounts phase 2: the money of each import (docs/mobile-app/ACCOUNTS-PLAN.md "ধাপ ২"). */
@@ -30,18 +26,6 @@ class MobileAppAccountsImportsTest extends TestCase
     {
         parent::setUp();
         Http::fake();
-
-        // The routes below are the "hook lines" for routes/api.php (office group). Until they are
-        // added there, the test registers the same two routes itself; afterwards this block can go.
-        if (! Route::has('test.accounts.imports')) {
-            Route::prefix('api/v1/app/office')
-                ->middleware(['throttle:120,1', ForceJsonResponse::class, AuthenticateMobileApp::class.':office'])
-                ->group(function (): void {
-                    Route::get('accounts/imports', [OfficeAccountsImportsController::class, 'index'])->name('test.accounts.imports');
-                    Route::get('accounts/imports/{company}/{purchase}', [OfficeAccountsImportsController::class, 'show'])->whereNumber(['company', 'purchase']);
-                });
-            app('router')->getRoutes()->refreshNameLookups();
-        }
     }
 
     public function test_owner_sees_invoice_paid_due_costs_and_cost_per_piece(): void
@@ -173,9 +157,14 @@ class MobileAppAccountsImportsTest extends TestCase
     {
         static $seq = 1;
 
+        // An IMS company, as every office route needs (EnsureMobileImsOfficeAccess).
+        $n = $seq++;
+
         return Company::query()->create([
-            'name' => $name, 'slug' => strtolower($name).'-'.uniqid(), 'invoice_prefix' => 'I'.($seq++),
+            'name' => $name, 'slug' => strtolower($name).'-'.uniqid(), 'invoice_prefix' => 'I'.$n,
             'currency' => 'BDT', 'is_active' => true, 'trade_portal_enabled' => true,
+            'ims_enabled' => true, 'ims_domain' => 'ims-imports-'.$n.'.test',
+            'investor_portal_enabled' => true, 'investor_portal_domain' => 'investor-imports-'.$n.'.test',
         ]);
     }
 

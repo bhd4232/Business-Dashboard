@@ -429,6 +429,9 @@ private object Routes {
     // CEO Accounts Center (owner 2026-12-26)
     const val Accounts = "accounts-center"
     const val AccountsOne = "accounts-center/{company}/{id}"
+    // Accounts → Import money (phase 2, 2026-12-27)
+    const val AccountsImports = "accounts-imports"
+    const val AccountsImport = "accounts-imports/{company}/{id}"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
     const val WarehousePurchasing = "warehouse/purchasing?company={company}"
@@ -2389,6 +2392,8 @@ fun ImsApp() {
                         cost = { cId, body -> repo.accountsCost(s, cId, body) },
                         downloadReport = { cId, type, period, format -> repo.accountsReport(s, cId, type, period, format) },
                         openAccount = { cId, id -> nav.navigate("accounts-center/$cId/$id") },
+                        // Import money needs the purchasing view as well (OfficeAccountsImportsController).
+                        openImports = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.AccountsImports) } } else null,
                     ),
                     onSignedOut = ::signedOut,
                     onBack = back,
@@ -2398,6 +2403,21 @@ fun ImsApp() {
                 val s = session ?: return@composable
                 val (company, id) = e.ids()
                 AccountPageScreen(s, load = { period -> repo.accountPage(s, company, id, period) }, onSignedOut = ::signedOut, onBack = back)
+            }
+            composable(Routes.AccountsImports) {
+                val s = session ?: return@composable
+                com.zamzamint.ims.ui.pages.AccountsImportsScreen(
+                    s,
+                    load = { cId, filter -> repo.accountsImports(s, cId, filter) },
+                    onOpen = { cId, id -> nav.navigate("accounts-imports/$cId/$id") },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
+            }
+            composable(Routes.AccountsImport, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                com.zamzamint.ims.ui.pages.AccountsImportScreen(s, load = { repo.accountsImport(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Warehouse) {
                 val s = session ?: return@composable

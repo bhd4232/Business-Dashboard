@@ -123,6 +123,8 @@ class AccountsActions(
     /** The ERP's report file: type expenses / ledger / customer-dues / supplier-dues / profit, format pdf / xlsx. */
     val downloadReport: suspend (companyId: Long, type: String, period: String, format: String) -> DocFile,
     val openAccount: (companyId: Long, accountId: Long) -> Unit,
+    /** Accounts → Import money; null hides the row (no purchasing view). */
+    val openImports: (() -> Unit)? = null,
 )
 
 private enum class MoneyForm { Move, Supplier, Cost }
@@ -340,6 +342,12 @@ private fun AccountsBody(
                 data.costs.forEach { c -> CostRow(c.label, Money.short(c.amount, cur), c.sharePercent) }
             }
     }
+    // Import money (phase 2): every import's invoice, what was paid and what is still due.
+    val importsPart: @Composable () -> Unit = {
+        actions.openImports?.let { open ->
+            SoftListRow(CeoIcons.DirectionsBoat, Pastel.Sky, stringResource(R.string.aim_title), subtitle = stringResource(R.string.aim_entry_note), onClick = open)
+        }
+    }
     val reportsPart: @Composable () -> Unit = {
             // The ERP's own report files.
             if (data.can.export) {
@@ -366,7 +374,7 @@ private fun AccountsBody(
         if (split) {
             DeskSplit(
                 main = { moneyPart(); attentionPart(); accountsPart(); kindsPart(); costsPart() },
-                side = { recordPart(); positionPart(); reportsPart() },
+                side = { recordPart(); positionPart(); importsPart(); reportsPart() },
             )
         } else {
             moneyPart()
@@ -376,6 +384,7 @@ private fun AccountsBody(
             positionPart()
             kindsPart()
             costsPart()
+            importsPart()
             reportsPart()
         }
     }
