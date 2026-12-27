@@ -17,6 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -383,7 +388,7 @@ private fun LanguageSwitch(onDark: Boolean, modifier: Modifier = Modifier) {
  * (max 440 dp) on the white right side, with the back button and the language switch above them.
  */
 @Composable
-internal fun AuthDesktopFrame(title: String, subtitle: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
+internal fun AuthDesktopFrame(title: String, subtitle: String, onBack: (() -> Unit)?, onEnter: (() -> Unit)?, content: @Composable () -> Unit) {
     Row(Modifier.fillMaxSize().background(Auth.Page)) {
         Box(Modifier.weight(1.05f).fillMaxHeight().padding(14.dp).clip(RoundedCornerShape(28.dp)).background(Auth.Ink)) {
             Image(
@@ -415,6 +420,10 @@ internal fun AuthDesktopFrame(title: String, subtitle: String, onBack: (() -> Un
             }
             Column(
                 Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth().padding(horizontal = 28.dp)
+                    // Enter in any field sends the form, as on any desktop sign-in page.
+                    .onPreviewKeyEvent { e ->
+                        if (onEnter != null && e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) { onEnter(); true } else false
+                    }
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {

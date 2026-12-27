@@ -22,6 +22,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:lead -->
 - Lead: desktop sign-in (`ui/auth/AuthLook.kt` `AuthDesktopFrame`, used by `AuthFrame`), side-menu module links (`ImsApp.kt` `desktopModules`, same permission checks as `StaffHomeScreen`). Checked at 1440 × 900 (sign-in, Staff home with modules) and 390 × 844 (sign-in unchanged).
 - Lead: desktop page header (`PageFrame`: title on the left with the sample tag beside it), Approvals as two columns (waiting lines | More work), Notifications at a reading width (`Modifier.desktopReading`).
+- Lead: Enter key logs in on the desktop sign-in page (`AuthFrame(onEnter)`); hand cursor over everything pressable on the web (`Modifier.pressable`, web only). Checked: Enter on an empty form shows "Please fill in every field".
 
 Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
 
