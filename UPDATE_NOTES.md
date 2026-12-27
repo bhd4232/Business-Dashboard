@@ -10,7 +10,7 @@ Important files: `app/Filament/Pages/ResellerSettings.php`, `app/Filament/Pages/
 
 Needs Bangla review: মডিউল ও টাকা (Module and money), পোর্টাল ও SMS (Portal and SMS), প্রোফাইল ও ব্র্যান্ড (Profile and brand), ইনভয়েস ও কাগজপত্র (Invoice and documents).
 
-Verification: both pages looked at in Bangla at 1366 and 360 pixels; a mistake on another tab opens it. The full test suite was still running when this was committed.
+Verification: both pages looked at in Bangla at 1366 and 360 pixels; a mistake on another tab opens it. The full test suite then passed (6557, 2 skipped).
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
