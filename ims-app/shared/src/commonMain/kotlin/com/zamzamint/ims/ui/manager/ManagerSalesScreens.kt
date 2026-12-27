@@ -592,6 +592,7 @@ private fun ChallanBody(session: Session, repo: Repository, c: TradeChallan, onS
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
             MgrSplit(
                 side = 400.dp,
+                asideFirst = true,
                 main = {
                     cancelledBanner()
                     buyerCard()

@@ -82,7 +82,7 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | ceo | in progress |
 | warehouse | in progress |
 | staff | in progress |
-| manager | in progress |
+| manager | ✅ 2026-12-27 — every Manager page (branch `feature/zamzam-one-desktop-manager`; helpers in `ui/desktop/ManagerDesktop.kt`) |
 | investor | in progress |
 | website | in progress |
 | lead: sign-in, shared components, polish | in progress |

@@ -158,20 +158,34 @@ fun MgrPair(gap: Dp = 12.dp, first: @Composable (Modifier) -> Unit, second: @Com
     }
 }
 
-/** Desktop only: a main column and a side column of [side] width (status, totals, actions). */
+/**
+ * Desktop only: a main column and a side column of [side] width (status, totals, actions).
+ * On a narrow desktop window (under [MgrSplitMinWidth] for the page) the two stack, the side
+ * column first when [asideFirst] (a detail page's status card), else after the main one.
+ */
 @Composable
 fun MgrSplit(
     side: Dp = 380.dp,
     gap: Dp = 16.dp,
     modifier: Modifier = Modifier,
+    asideFirst: Boolean = false,
     main: @Composable ColumnScope.() -> Unit,
     aside: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalContentWidth.current < MgrSplitMinWidth) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (asideFirst) { aside(); main() } else { main(); aside() }
+        }
+        return
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), content = main)
         Column(Modifier.width(side), verticalArrangement = Arrangement.spacedBy(12.dp), content = aside)
     }
 }
+
+/** Below this page width [MgrSplit] stacks its two columns. */
+val MgrSplitMinWidth: Dp = 1000.dp
 
 /** Desktop only: [count] equal cells in one row (a Bento row of 3–4 tiles). */
 @Composable

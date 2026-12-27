@@ -453,12 +453,7 @@ private fun ManagerHomeDesktop(home: TradeHome, onCompany: (Long) -> Unit, onOpe
                 }
             }
         }
-        if (cards.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                cards.forEach { card -> Box(Modifier.weight(1f)) { card() } }
-                repeat((desktopColumns(minCell = 300.dp, max = 3) - cards.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+        MgrGrid(cards, desktopColumns(minCell = 320.dp, max = 3), gap = 16.dp) { card -> card() }
     }
 }
 

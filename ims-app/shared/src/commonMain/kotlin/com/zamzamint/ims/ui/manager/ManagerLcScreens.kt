@@ -646,6 +646,7 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
             MgrSplit(
                 side = 400.dp,
+                asideFirst = true,
                 main = {
                     part3()
                     part4()
@@ -853,6 +854,7 @@ private fun LandedBody(session: Session, repo: Repository, companyId: Long, lcId
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
             MgrSplit(
                 side = 400.dp,
+                asideFirst = true,
                 main = {
                     part3()
                     part4()
