@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -78,6 +80,12 @@ import com.zamzamint.ims.platform.stringResource
 import com.zamzamint.ims.ui.auth.errorText
 import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.home.Loadable
+import com.zamzamint.ims.ui.desktop.DesktopFormWidth
+import com.zamzamint.ims.ui.desktop.MainAndSide
+import com.zamzamint.ims.ui.desktop.adaptiveItems
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.isWideDesktop
 import com.zamzamint.ims.ui.manager.MgrDateField
 import com.zamzamint.ims.ui.manager.MgrField
 import com.zamzamint.ims.ui.manager.MgrLabel
@@ -135,6 +143,8 @@ fun StaffQuotationsScreen(
     }
 
     val canManage = list?.canManage ?: session.user.hasPermission("quotations.manage")
+    val desk = isDesktop()
+    val columns = if (desk) desktopColumns(minCell = 380.dp, max = 3) else 1
     StaffPageFrame(
         session, stringResource(R.string.quote_list_a), stringResource(R.string.quote_list_b), onBack,
         actions = { if (canManage) StaffActionPill("+ " + stringResource(R.string.quote_new), strong = true, onClick = onNew) },
@@ -152,7 +162,9 @@ fun StaffQuotationsScreen(
                             head.companies.forEach { c -> StaffChip(c.name, c.id == head.company.companyId) { QuoteCompany.selected = c.id } }
                         }
                     }
-                    StaffSearch(q, { q = it }, stringResource(R.string.quote_search))
+                    // Desktop: the search box at a reading width, not across the whole page.
+                    if (desk) Box(Modifier.widthIn(max = 560.dp)) { StaffSearch(q, { q = it }, stringResource(R.string.quote_search)) }
+                    else StaffSearch(q, { q = it }, stringResource(R.string.quote_search))
                     val counts = head?.counts.orEmpty()
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         StaffChip(stringResource(R.string.quote_all), status == "all", counts["all"]) { status = "all" }
@@ -171,7 +183,8 @@ fun StaffQuotationsScreen(
                 }
             }
             val rows = list?.items.orEmpty()
-            items(rows, key = { it.id }) { row -> QuoteRowView(row, list?.company?.currency ?: "BDT") { onOpen(list?.company?.companyId ?: 0, row.id) } }
+            // Desktop: the quotations as a grid of cards (1 column = the phone's list, unchanged).
+            adaptiveItems(rows, columns, key = { it.id }, gap = 10.dp) { row -> QuoteRowView(row, list?.company?.currency ?: "BDT") { onOpen(list?.company?.companyId ?: 0, row.id) } }
             if (!loading && error == null && list != null && rows.isEmpty()) {
                 item {
                     StaffRow(
@@ -260,10 +273,15 @@ private fun QuoteBodyView(
     val download: suspend () -> com.zamzamint.ims.data.DocFile = { repo.downloadQuotationPdf(session, d.companyId, d.id, d.number) }
     val priceLabel = stringResource(if (d.priceType == "wholesale") R.string.quote_wholesale else R.string.quote_retail)
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + LocalBarSpace.current),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    // The page's parts, drawn once: the phone stacks them as before; a wide desktop window puts the
+    // items, customer and details in the main column and the total, buttons and status in a side column.
+    val totalsPart: @Composable () -> Unit = {
+        QuoteMoneyLine(stringResource(R.string.quote_subtotal), Money.full(d.subtotal, cur))
+        if ((d.discount.toBigDecimalOrNull()?.signum() ?: 0) > 0) QuoteMoneyLine(stringResource(R.string.quote_discount), "- " + Money.full(d.discount, cur))
+        QuoteMoneyLine(stringResource(R.string.quote_total), Money.full(d.total, cur), strong = true)
+        if (d.totalInWords.isNotBlank()) Text(stringResource(R.string.quote_in_words, d.totalInWords), style = staffText(12.sp, FontWeight.Medium, Staff.Muted))
+    }
+    val heroPart: @Composable () -> Unit = {
         LimeHeroCard(
             icon = Icons.Outlined.Sell,
             title = stringResource(R.string.quote_total),
@@ -274,7 +292,8 @@ private fun QuoteBodyView(
                 HeroTile(stringResource(R.string.quote_items), stringResource(R.string.quote_items_n, d.items.size), Icons.Outlined.Inventory2),
             ),
         )
-
+    }
+    val actionsPart: @Composable () -> Unit = {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             StaffActionPill(stringResource(R.string.quote_pdf), strong = true, enabled = !pdf.busy()) { pdf.open(download) }
             StaffActionPill(stringResource(R.string.quote_share), Tint.Sky, enabled = !pdf.busy()) { pdf.share(download) }
@@ -292,7 +311,8 @@ private fun QuoteBodyView(
         }
         if (d.isConverted) Text(stringResource(R.string.quote_converted), style = staffText(13.sp, FontWeight.Medium, Tint.Mint.fg))
         action.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
-
+    }
+    val billPart: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Person, stringResource(R.string.quote_bill_to))
             Spacer(Modifier.height(8.dp))
@@ -304,7 +324,8 @@ private fun QuoteBodyView(
             d.referredBy?.let { QuoteFact(stringResource(R.string.quote_reference), it) }
             d.customerSourceLabel?.let { QuoteFact(stringResource(R.string.quote_source), it) }
         }
-
+    }
+    val factsPart: @Composable () -> Unit = {
         StaffCard {
             CardHeader(Icons.Outlined.Info, stringResource(R.string.quote_facts))
             Spacer(Modifier.height(8.dp))
@@ -316,7 +337,8 @@ private fun QuoteBodyView(
             d.preparedBy?.let { QuoteFact(stringResource(R.string.quote_prepared_by), it) }
             d.notes?.let { QuoteFact(stringResource(R.string.quote_notes), it) }
         }
-
+    }
+    val itemsPart: @Composable (withTotals: Boolean) -> Unit = { withTotals ->
         StaffCard {
             CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.quote_items))
             Spacer(Modifier.height(8.dp))
@@ -332,11 +354,54 @@ private fun QuoteBodyView(
                         Text(Money.full(line.amount, cur), style = staffText(14.sp, FontWeight.SemiBold))
                     }
                 }
-                QuoteMoneyLine(stringResource(R.string.quote_subtotal), Money.full(d.subtotal, cur))
-                if ((d.discount.toBigDecimalOrNull()?.signum() ?: 0) > 0) QuoteMoneyLine(stringResource(R.string.quote_discount), "- " + Money.full(d.discount, cur))
-                QuoteMoneyLine(stringResource(R.string.quote_total), Money.full(d.total, cur), strong = true)
-                if (d.totalInWords.isNotBlank()) Text(stringResource(R.string.quote_in_words, d.totalInWords), style = staffText(12.sp, FontWeight.Medium, Staff.Muted))
+                if (withTotals) totalsPart()
             }
+        }
+    }
+
+    if (isDesktop() && isWideDesktop()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        ) {
+            MainAndSide(
+                main = {
+                    itemsPart(false)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                        Box(Modifier.weight(1f)) { billPart() }
+                        Box(Modifier.weight(1f)) { factsPart() }
+                    }
+                },
+                side = {
+                    heroPart()
+                    actionsPart()
+                    StaffCard { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { totalsPart() } }
+                },
+            )
+        }
+    } else if (isDesktop()) {
+        // A medium desktop window: the phone's order, with the customer and details cards side by side.
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            heroPart()
+            actionsPart()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                Box(Modifier.weight(1f)) { billPart() }
+                Box(Modifier.weight(1f)) { factsPart() }
+            }
+            itemsPart(true)
+        }
+    } else {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + LocalBarSpace.current),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            heroPart()
+            actionsPart()
+            billPart()
+            factsPart()
+            itemsPart(true)
         }
     }
 
@@ -529,10 +594,9 @@ private fun QuoteForm(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    // Desktop, staff look only: the form at ~720 dp, centred, with short fields side by side (DESKTOP-WEB-PLAN §4.2).
+    val deskForm = isDesktop() && !look.simple
+    val formContent: @Composable ColumnScope.() -> Unit = {
         if (options.company.companyName.isNotBlank()) look.CompanyTag(options.company.companyName)
         val tip: (String) -> String? = { if (look.simple) null else it }
 
@@ -542,7 +606,17 @@ private fun QuoteForm(
                 stringResource(R.string.quote_pick_customer), customerLabel, stringResource(R.string.quote_pick_customer_hint),
                 onClear = { customerId = null; customerLabel = null },
             ) { pickCustomer = true }
-            if (customerId == null) {
+            if (customerId == null && deskForm) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    look.Field(name, { name = it }, stringResource(R.string.quote_name), KeyboardType.Text, 1, true, Modifier.weight(1f))
+                    look.Field(phone, { phone = it }, stringResource(R.string.quote_mobile), KeyboardType.Phone, 1, true, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    look.Field(shop, { shop = it }, stringResource(R.string.quote_company), KeyboardType.Text, 1, false, Modifier.weight(1f))
+                    look.Field(email, { email = it }, stringResource(R.string.quote_email), KeyboardType.Email, 1, false, Modifier.weight(1f))
+                }
+                look.Field(address, { address = it }, stringResource(R.string.quote_address), KeyboardType.Text, 2, false, Modifier.fillMaxWidth())
+            } else if (customerId == null) {
                 look.Field(name, { name = it }, stringResource(R.string.quote_name), KeyboardType.Text, 1, true, Modifier.fillMaxWidth())
                 look.Field(phone, { phone = it }, stringResource(R.string.quote_mobile), KeyboardType.Phone, 1, true, Modifier.fillMaxWidth())
                 if (more) {
@@ -608,12 +682,29 @@ private fun QuoteForm(
             look.Section(QuoteSection.Details, stringResource(R.string.quote_details), null) {
                 look.Field(requiredBy, { requiredBy = it }, stringResource(R.string.quote_needed_by), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
                 ChoiceChips(look, options.requiredBy, requiredBy) { requiredBy = it }
+                if (deskForm) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            look.Field(payment, { payment = it }, stringResource(R.string.quote_payment), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                            ChoiceChips(look, options.paymentTerms, payment) { payment = it }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            look.Field(delivery, { delivery = it }, stringResource(R.string.quote_delivery), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
+                            ChoiceChips(look, options.deliveryTerms, delivery) { delivery = it }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        Box(Modifier.weight(1f)) { look.DateField(validUntil, { validUntil = it }, stringResource(R.string.quote_valid_until)) }
+                        look.Field(discount, { discount = it }, stringResource(R.string.quote_discount), KeyboardType.Decimal, 1, false, Modifier.weight(1f))
+                    }
+                } else {
                 look.Field(payment, { payment = it }, stringResource(R.string.quote_payment), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
                 ChoiceChips(look, options.paymentTerms, payment) { payment = it }
                 look.Field(delivery, { delivery = it }, stringResource(R.string.quote_delivery), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
                 ChoiceChips(look, options.deliveryTerms, delivery) { delivery = it }
                 look.DateField(validUntil, { validUntil = it }, stringResource(R.string.quote_valid_until))
                 look.Field(discount, { discount = it }, stringResource(R.string.quote_discount), KeyboardType.Decimal, 1, false, Modifier.fillMaxWidth())
+                }
                 look.Field(notes, { notes = it }, stringResource(R.string.quote_notes), KeyboardType.Text, 3, false, Modifier.fillMaxWidth())
             }
         }
@@ -626,6 +717,22 @@ private fun QuoteForm(
         save.error?.let { look.ErrorText(errorText(it)) }
         look.SaveButtons(save.busy, stringResource(R.string.quote_save_draft), stringResource(R.string.quote_save_sent), { submit("draft") }, { submit("sent") })
         if (look.simple) Spacer(Modifier.height(LocalBarSpace.current))
+    }
+
+    if (deskForm) {
+        Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.widthIn(max = DesktopFormWidth).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = formContent,
+            )
+        }
+    } else {
+        Column(
+            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = formContent,
+        )
     }
 
     if (pickCustomer) {

@@ -13,6 +13,19 @@ Verification: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest 
 
 Commit status: committed and pushed to `feature/ims-app-owner-test-ceo-quotes` (not on `main`).
 
+## 2026-12-27 — ZamZam One: desktop/web layout of the Staff Quotations pages
+
+Parent-session task (owner instruction 2026-12-27: everything working on the web/desktop version and on the phone). Branch `feature/ims-app-owner-test-staff-quotes` from `feature/ims-app-owner-test` (c0d6cf0b).
+
+- `ui/staff/StaffQuotations.kt`: list → `adaptiveItems` grid (`desktopColumns(380 dp, max 3)`), search box max 560 dp; one quotation → `MainAndSide` on a wide window (items, Bill to + Quotation details side by side | total card, buttons, status, totals), Bill to + details side by side on a medium window; form → staff look only, centred at `DesktopFormWidth` (720 dp) with pairs of short fields. The page's parts are drawn once and placed per layout, so the phone keeps the same blocks in the same order.
+- `ui/staff/QuoteFormLook.kt` (`StaffQuoteLook`): hand cursor on picker rows and the remove-item icon on a desktop. The CEO look and `CeoQuotationForm.kt` are untouched; the form's two-column layout is only used when `look.simple` is false.
+- Every change is behind `isDesktop()`; no shared file, string file or business rule changed.
+- Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build checked with `?agent=sample` (Open as Staff → Quotations) at 1440×900 and 900×1000 (list, quotation, change form, new form; 1440 also in Bangla). At 390×844 the list, quotation, change form and new form are **pixel-identical** to the base build c0d6cf0b (screenshot diff).
+- For the lead (shared files): the desktop side menu has no Quotations entry yet (Staff home tile only).
+
+বাংলায়: কম্পিউটারে (ওয়েব) Staff পোর্টালের কোটেশন পাতাগুলো এখন চওড়া জায়গা কাজে লাগায়: তালিকা কার্ডের গ্রিডে; একটা কোটেশনে বাঁ দিকে পণ্য, কাস্টমার ও তথ্য, ডান দিকে মোট টাকা, বোতাম, অবস্থা আর হিসাব; ফর্ম মাঝখানে ৭২০ dp চওড়া, ছোট ঘরগুলো পাশাপাশি। ফোনের চেহারা একদম আগের মতোই (স্ক্রিনশট মিলিয়ে দেখা)।
+
+Commit status: on branch `feature/ims-app-owner-test-staff-quotes` (pushed); not on `main`.
 
 ## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
 
