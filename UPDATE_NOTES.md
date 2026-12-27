@@ -5,7 +5,7 @@
 Noticed while checking the order form: a Bangla screen showed "The কাস্টমার field is required." Two causes: there was no Bangla file for the field rules, and about 200 messages in 63 files were plain English text in the code.
 
 - New `lang/bn/validation.php` (every framework rule, same placeholders). English still comes from the framework.
-- The hand-written messages are wrapped in `__()` (169 keys in `lang/en.json` and `lang/bn.json`); the ones glued from pieces are now one sentence with `:placeholders`.
+- The hand-written messages are wrapped in `__()` with keys in `lang/en.json` and `lang/bn.json`; the ones glued from pieces are now one sentence with `:placeholders`. Some arrive through a variable (expense scan lines, CSV "Row n", storage settings, the checkout phone rule, courier operation names); the guard test does not see those, so write them with `__()` from the start.
 - The Bangla wording is new; it can be changed in the two language files without touching code.
 
 Not covered: messages that are not form errors (access-refused pages, plain exceptions from outside services).

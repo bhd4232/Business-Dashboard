@@ -89,7 +89,7 @@ class StorefrontCheckoutPolicyService
 
         if ($violations !== [] && $isEnforced) {
             if (isset($violations['invalid_phone'])) {
-                throw ValidationException::withMessages(['phone' => $violations['invalid_phone']]);
+                throw ValidationException::withMessages(['phone' => __($violations['invalid_phone'])]);
             }
 
             $contact = trim((string) $setting->checkout_policy_contact_phone);

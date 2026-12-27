@@ -12323,5 +12323,16 @@
     "Steadfast API key and secret key are required.": "Steadfast API key and secret key are required.",
     "RedX API access token is required.": "RedX API access token is required.",
     "Supplier name is required.": "Supplier name is required.",
-    "The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site.": "The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site."
+    "The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site.": "The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site.",
+    "date": "date",
+    "amount": "amount",
+    "pay-from account": "pay-from account",
+    "Line :number is missing: :items.": "Line :number is missing: :items.",
+    "Row :number: :error": "Row :number: :error",
+    "Test the public bucket and custom domain successfully before enabling R2 uploads.": "Test the public bucket and custom domain successfully before enabling R2 uploads.",
+    "Test the private bucket successfully before enabling it for private uploads.": "Test the private bucket successfully before enabling it for private uploads.",
+    "Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.": "Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.",
+    "Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).": "Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).",
+    "return request": "return request",
+    "payment history": "payment history"
 }

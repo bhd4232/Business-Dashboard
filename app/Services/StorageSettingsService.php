@@ -504,15 +504,15 @@ class StorageSettingsService
         $errors = [];
 
         if (! $this->publicTopologyLocked()) {
-            $errors['enabled'] = 'Test the public bucket and custom domain successfully before enabling R2 uploads.';
+            $errors['enabled'] = __('Test the public bucket and custom domain successfully before enabling R2 uploads.');
         }
 
         if ($privateBucket !== '' && ! $this->privateTopologyLocked()) {
-            $errors['private_bucket'] = 'Test the private bucket successfully before enabling it for private uploads.';
+            $errors['private_bucket'] = __('Test the private bucket successfully before enabling it for private uploads.');
         }
 
         if ($privateBucket !== '' && ! $privateAccessConfirmed) {
-            $errors['private_access_confirmed'] = 'Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.';
+            $errors['private_access_confirmed'] = __('Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.');
         }
 
         if ($errors !== []) {

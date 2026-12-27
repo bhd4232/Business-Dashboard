@@ -135,7 +135,7 @@ class ProductCsvService
                     } catch (ValidationException $exception) {
                         foreach ($exception->errors() as $messages) {
                             foreach ($messages as $message) {
-                                $errors[] = "Row {$rowNumber}: {$message}";
+                                $errors[] = __('Row :number: :error', ['number' => $rowNumber, 'error' => $message]);
                             }
                         }
                     }
@@ -213,7 +213,7 @@ class ProductCsvService
                     } catch (ValidationException $exception) {
                         foreach ($exception->errors() as $messages) {
                             foreach ($messages as $message) {
-                                $errors[] = "Row {$rowNumber}: {$message}";
+                                $errors[] = __('Row :number: :error', ['number' => $rowNumber, 'error' => $message]);
                             }
                         }
                     }

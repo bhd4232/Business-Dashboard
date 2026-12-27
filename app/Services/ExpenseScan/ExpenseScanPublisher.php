@@ -98,23 +98,23 @@ class ExpenseScanPublisher
             $missing = [];
 
             if (! $item->expense_date) {
-                $missing[] = 'date';
+                $missing[] = __('date');
             }
 
             if ((float) $item->amount <= 0) {
-                $missing[] = 'amount';
+                $missing[] = __('amount');
             }
 
             if (! $item->expense_category_id && blank($item->new_category_name)) {
-                $missing[] = 'category';
+                $missing[] = __('category');
             }
 
             if (! $item->account_id) {
-                $missing[] = 'pay-from account';
+                $missing[] = __('pay-from account');
             }
 
             if ($missing !== []) {
-                $problems[] = 'Line '.($index + 1).' is missing: '.implode(', ', $missing).'.';
+                $problems[] = __('Line :number is missing: :items.', ['number' => $index + 1, 'items' => implode(', ', $missing)]);
             }
         }
 

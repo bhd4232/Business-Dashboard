@@ -12323,5 +12323,16 @@
     "Steadfast API key and secret key are required.": "Steadfast-এর API key ও secret key দিতে হবে।",
     "RedX API access token is required.": "RedX API অ্যাক্সেস টোকেন দিতে হবে।",
     "Supplier name is required.": "সাপ্লায়ারের নাম দিতে হবে।",
-    "The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site.": "URL-টি https হতে হবে এবং ERP → Website → More → Site Theme → Next.js Site-এ দেওয়া Next.js সাইটের ডোমেইনে হতে হবে।"
+    "The URL must be https and on the Next.js site domain set in ERP → Website → More → Site Theme → Next.js Site.": "URL-টি https হতে হবে এবং ERP → Website → More → Site Theme → Next.js Site-এ দেওয়া Next.js সাইটের ডোমেইনে হতে হবে।",
+    "date": "তারিখ",
+    "amount": "টাকার পরিমাণ",
+    "pay-from account": "যে অ্যাকাউন্ট থেকে দেওয়া হয়েছে",
+    "Line :number is missing: :items.": "লাইন :number-এ এগুলো নেই: :items।",
+    "Row :number: :error": "সারি :number: :error",
+    "Test the public bucket and custom domain successfully before enabling R2 uploads.": "R2 আপলোড চালুর আগে পাবলিক বাকেট আর কাস্টম ডোমেইন সফলভাবে পরীক্ষা করুন।",
+    "Test the private bucket successfully before enabling it for private uploads.": "প্রাইভেট আপলোডের জন্য চালুর আগে প্রাইভেট বাকেট সফলভাবে পরীক্ষা করুন।",
+    "Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.": "Cloudflare-এ নিশ্চিত করুন যে প্রাইভেট বাকেটে পাবলিক r2.dev বা কাস্টম-ডোমেইন অ্যাক্সেস নেই।",
+    "Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).": "১১ সংখ্যার সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন (01XXXXXXXXX)।",
+    "return request": "রিটার্ন রিকোয়েস্ট",
+    "payment history": "পেমেন্টের ইতিহাস"
 }
