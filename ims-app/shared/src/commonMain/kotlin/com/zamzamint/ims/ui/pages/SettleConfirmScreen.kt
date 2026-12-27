@@ -21,6 +21,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import com.zamzamint.ims.ui.desktop.deskCentre
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -226,12 +228,13 @@ private fun ConfirmBody(
     }
 
     Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+        val deskCHeader: @Composable () -> Unit = {
             ProjectHeader(d, mode)
+        }
+        val deskCHero: @Composable () -> Unit = {
             HeroFigures(figures, d.currency, working)
+        }
+        val deskCCosts: @Composable () -> Unit = {
             CostCard(
                 title = stringResource(R.string.sconf_costs), icon = CeoIcons.Inventory2, tone = Pastel.Peach,
                 total = purchase.typedTotal(), currency = d.currency, lines = purchase, busy = busy,
@@ -243,6 +246,8 @@ private fun ConfirmBody(
                     shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+        val deskCSelling: @Composable () -> Unit = {
             BentoCard(Modifier.fillMaxWidth()) {
                 CardHeading(stringResource(R.string.pshare_selling), CeoIcons.Sell, Pastel.Mint, value = null)
                 Spacer(Modifier.height(10.dp))
@@ -251,12 +256,18 @@ private fun ConfirmBody(
                     Text(stringResource(R.string.sconf_selling_wrong), color = Ims.Red, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                 }
             }
+        }
+        val deskCLocal: @Composable () -> Unit = {
             CostCard(
                 title = stringResource(R.string.pshare_local), icon = CeoIcons.LocalShipping, tone = Pastel.Sky,
                 total = local.typedTotal(), currency = d.currency, lines = local, busy = busy,
                 hint = stringResource(R.string.sconf_local_hint),
             )
+        }
+        val deskCInvestors: @Composable () -> Unit = {
             InvestorsCard(lines, d.currency, figures)
+        }
+        val deskCDay: @Composable () -> Unit = {
             if (mode == ConfirmMode.Share) {
                 BentoCard(Modifier.fillMaxWidth()) {
                     CardHeading(stringResource(R.string.settle_day), CeoIcons.Event, Pastel.Lavender, value = null)
@@ -264,12 +275,46 @@ private fun ConfirmBody(
                     DateField(day) { day = it }
                 }
             }
-            Spacer(Modifier.height(150.dp + pageBottom()))
+        }
+        // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
+        if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                com.zamzamint.ims.ui.desktop.DeskSplit(
+                    sideWidth = 420.dp,
+                    main = {
+                        deskCHeader()
+                        deskCCosts()
+                        deskCSelling()
+                        deskCLocal()
+                        deskCDay()
+                    },
+                    side = {
+                        deskCHero()
+                        deskCInvestors()
+                    },
+                )
+                Spacer(Modifier.height(150.dp + pageBottom()))
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                deskCHeader()
+                deskCHero()
+                deskCCosts()
+                deskCSelling()
+                deskCLocal()
+                deskCInvestors()
+                deskCDay()
+                Spacer(Modifier.height(150.dp + pageBottom()))
+            }
         }
 
         ConfirmBar(
             figures, d.currency, mode, enabled = ready,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            // Desktop: the bar sits under the figures column on the right.
+            modifier = if (com.zamzamint.ims.ui.desktop.isDesktop()) Modifier.align(Alignment.BottomEnd).widthIn(max = 444.dp) else Modifier.align(Alignment.BottomCenter),
         ) { onAsk(true) }
     }
 
@@ -553,7 +598,7 @@ private fun AccountBody(
 
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(scroll).imePadding().padding(horizontal = 16.dp, vertical = 6.dp),
+            Modifier.fillMaxSize().verticalScroll(scroll).imePadding().deskCentre(com.zamzamint.ims.ui.desktop.CeoReadingWidth).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AccountHeader(d)
@@ -603,7 +648,7 @@ private fun AccountBody(
         AccountBar(
             figures, d.currency, step,
             enabled = if (step == 1) grossReady && !busy else ready,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).deskBarWidth(),
         ) {
             when {
                 step == 1 -> step = 2
@@ -737,3 +782,8 @@ private fun AccountBar(f: ReportFigures?, currency: String, step: Int, enabled: 
         }
     }
 }
+
+/** On a desktop the pinned bar is no wider than the page it belongs to. */
+@Composable
+private fun Modifier.deskBarWidth(): Modifier =
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) this.widthIn(max = com.zamzamint.ims.ui.desktop.CeoReadingWidth) else this

@@ -5,7 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -139,4 +146,43 @@ fun DeskKpiValue(text: String) {
         text, style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * Short form fields side by side on a desktop (DESKTOP-WEB-PLAN.md §4: two columns of fields
+ * where fields are short). On the phone each field is drawn straight into the parent column,
+ * one under the other, exactly as before.
+ */
+@Composable
+fun DeskFields(vararg fields: @Composable () -> Unit) {
+    if (!isDesktop()) {
+        fields.forEach { it() }
+        return
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+        fields.forEach { field -> Column(Modifier.weight(1f)) { field() } }
+    }
+}
+
+/**
+ * A full-screen dialog's page on a desktop: a centred panel (at most [maxWidth] wide, rounded,
+ * with a soft shadow) in place of a page that fills the whole window. On the phone [content] is
+ * drawn as it is, filling the screen.
+ */
+@Composable
+fun DeskDialogFrame(maxWidth: Dp = 760.dp, content: @Composable () -> Unit) {
+    if (!isDesktop()) {
+        content()
+        return
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.widthIn(max = maxWidth).fillMaxWidth().fillMaxHeight(0.92f)
+                .shadow(24.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp)),
+        ) { content() }
+    }
 }

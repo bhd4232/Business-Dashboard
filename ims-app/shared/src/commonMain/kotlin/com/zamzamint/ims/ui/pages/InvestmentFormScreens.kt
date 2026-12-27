@@ -8,6 +8,8 @@ import com.zamzamint.ims.ui.components.CeoIcons
 import com.zamzamint.ims.ui.components.SoftListRow
 import com.zamzamint.ims.ui.components.Pastel
 import androidx.compose.foundation.layout.Arrangement
+import com.zamzamint.ims.ui.desktop.DeskFields
+import com.zamzamint.ims.ui.desktop.deskCentre
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -170,7 +172,7 @@ fun AddInvestorScreen(
             val sideBack = stringResource(R.string.kyc_nid_back)
 
             Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).deskCentre().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 NoteBento(stringResource(R.string.investor_add_rules))
@@ -183,28 +185,21 @@ fun AddInvestorScreen(
                         type,
                     ) { type = it }
                 }
-                FormSection(req(lName)) { PlainField(name, { name = it }) }
-                FormSection(req(lPhone)) { PlainField(phone, { phone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
+                DeskFields({ FormSection(req(lName)) { PlainField(name, { name = it }) } }, { FormSection(req(lPhone)) { PlainField(phone, { phone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) } })
                 // Optional: the investor's WhatsApp number when it is not the phone (owner 2026-12-17).
                 FormSection(stringResource(R.string.investor_field_whatsapp)) { PlainField(whatsapp, { whatsapp = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
 
                 if (isCompany) {
-                    FormSection(req(lLicence)) { PlainField(licence, { licence = it.take(80) }) }
-                    FormSection(req(lTin)) { PlainField(tin, { tin = it.take(40) }) }
-                    PictureSlot(stringResource(R.string.paper_trade_licence), CeoIcons.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence, pickLicence)
-                    PictureSlot(stringResource(R.string.paper_tin), CeoIcons.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin, pickTin)
+                    DeskFields({ FormSection(req(lLicence)) { PlainField(licence, { licence = it.take(80) }) } }, { FormSection(req(lTin)) { PlainField(tin, { tin = it.take(40) }) } })
+                    DeskFields({ PictureSlot(stringResource(R.string.paper_trade_licence), CeoIcons.Description, licencePic, stringResource(R.string.kyc_scan), actions.busy, scanLicence, pickLicence) }, { PictureSlot(stringResource(R.string.paper_tin), CeoIcons.Description, tinPic, stringResource(R.string.kyc_scan), actions.busy, scanTin, pickTin) })
                     SoftSection(stringResource(R.string.investor_rep_title))
-                    FormSection(req(lRepName)) { PlainField(repName, { repName = it }) }
-                    FormSection(req(lRepDesignation)) { PlainField(repDesignation, { repDesignation = it.take(120) }) }
-                    FormSection(req(lRepNid)) { PlainField(repNid, { repNid = it.filter { c -> c.isLetterOrDigit() }.take(40) }) }
-                    FormSection(req(lRepPhone)) { PlainField(repPhone, { repPhone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) }
+                    DeskFields({ FormSection(req(lRepName)) { PlainField(repName, { repName = it }) } }, { FormSection(req(lRepDesignation)) { PlainField(repDesignation, { repDesignation = it.take(120) }) } })
+                    DeskFields({ FormSection(req(lRepNid)) { PlainField(repNid, { repNid = it.filter { c -> c.isLetterOrDigit() }.take(40) }) } }, { FormSection(req(lRepPhone)) { PlainField(repPhone, { repPhone = phoneOnly(it) }, hint = "01XXXXXXXXX", keyboard = KeyboardType.Phone) } })
                     PictureSlot(stringResource(R.string.paper_rep_nid), CeoIcons.CreditCard, repNidPic, stringResource(R.string.kyc_scan), actions.busy, scanRepNid, pickRepNid)
                 } else {
                     FormSection(req(lNid)) { PlainField(nid, { nid = it.filter { c -> c.isLetterOrDigit() }.take(20) }) }
-                    PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront, pickFront)
-                    PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack, pickBack)
-                    FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) }
-                    FormSection(stringResource(R.string.kyc_date_of_birth)) { com.zamzamint.ims.ui.components.PickDateField(dob, { dob = it }, title = stringResource(R.string.kyc_date_of_birth), max = LocalDate.now().minusYears(18), startOn = LocalDate.now().minusYears(30), optional = true) }
+                    DeskFields({ PictureSlot(stringResource(R.string.kyc_nid_front), CeoIcons.CreditCard, front, stringResource(R.string.kyc_scan), actions.busy, scanFront, pickFront) }, { PictureSlot(stringResource(R.string.kyc_nid_back), CeoIcons.CreditCard, back, stringResource(R.string.kyc_scan), actions.busy, scanBack, pickBack) })
+                    DeskFields({ FormSection(stringResource(R.string.investor_field_guardian)) { PlainField(guardian, { guardian = it }) } }, { FormSection(stringResource(R.string.kyc_date_of_birth)) { com.zamzamint.ims.ui.components.PickDateField(dob, { dob = it }, title = stringResource(R.string.kyc_date_of_birth), max = LocalDate.now().minusYears(18), startOn = LocalDate.now().minusYears(30), optional = true) } })
                 }
 
                 FormSection(stringResource(R.string.investor_field_email)) { PlainField(email, { email = it.trim() }, keyboard = KeyboardType.Email) }
@@ -287,7 +282,7 @@ fun EditNomineesScreen(
                 }
             }
             Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).deskCentre().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 NoteBento(stringResource(R.string.nominee_rules))
@@ -417,7 +412,7 @@ fun AddProjectScreen(
             val ready = company.isNotBlank() && name.isNotBlank() && datesOk && splitOk && (duration != "custom_days" || (days.toIntOrNull() ?: 0) >= 1)
 
             Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).deskCentre().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 NoteBento(stringResource(R.string.project_add_rules))
@@ -430,23 +425,19 @@ fun AddProjectScreen(
                 if (options.companies.size > 1) {
                     FormSection(stringResource(R.string.support_which_company)) { PickList(options.companies, company) { company = it } }
                 }
-                FormSection(stringResource(R.string.project_field_name)) { PlainField(name, { name = it.take(255) }) }
-                FormSection(stringResource(R.string.project_field_deal)) { PlainField(deal, { deal = it.take(255) }) }
+                DeskFields({ FormSection(stringResource(R.string.project_field_name)) { PlainField(name, { name = it.take(255) }) } }, { FormSection(stringResource(R.string.project_field_deal)) { PlainField(deal, { deal = it.take(255) }) } })
                 FormSection(stringResource(R.string.project_field_duration)) { PickList(options.durations, duration) { duration = it } }
                 if (duration == "custom_days") {
                     FormSection(stringResource(R.string.project_field_days)) { PlainField(days, { days = it.filter { c -> c.isDigit() }.take(4) }, keyboard = KeyboardType.Number) }
                 }
-                FormSection(stringResource(R.string.project_field_start)) { com.zamzamint.ims.ui.components.PickDateField(start, { start = it; if (end.isNotBlank() && end < it) end = "" }, title = stringResource(R.string.project_field_start)) }
-                FormSection(stringResource(R.string.project_field_end)) { com.zamzamint.ims.ui.components.PickDateField(end, { end = it }, title = stringResource(R.string.project_field_end), min = runCatching { LocalDate.parse(start) }.getOrNull(), optional = true) }
+                DeskFields({ FormSection(stringResource(R.string.project_field_start)) { com.zamzamint.ims.ui.components.PickDateField(start, { start = it; if (end.isNotBlank() && end < it) end = "" }, title = stringResource(R.string.project_field_start)) } }, { FormSection(stringResource(R.string.project_field_end)) { com.zamzamint.ims.ui.components.PickDateField(end, { end = it }, title = stringResource(R.string.project_field_end), min = runCatching { LocalDate.parse(start) }.getOrNull(), optional = true) } })
                 FormSection(stringResource(R.string.project_field_target)) { MoneyField(target) { target = it } }
                 FormSection(stringResource(R.string.project_field_status)) { ChipPick(options.projectStatuses, status) { status = it } }
 
                 SoftSection(stringResource(R.string.project_split_title))
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FormSection(stringResource(R.string.project_split_investor)) { PlainField(investorShare, { investorShare = percentOnly(it) }, hint = "%", keyboard = KeyboardType.Decimal) }
-                        FormSection(stringResource(R.string.project_split_partner)) { PlainField(partnerShare, { partnerShare = percentOnly(it) }, hint = "%", keyboard = KeyboardType.Decimal) }
-                        FormSection(stringResource(R.string.project_split_company)) { PlainField(companyShare, { companyShare = percentOnly(it) }, hint = "%", keyboard = KeyboardType.Decimal) }
+                        DeskFields({ FormSection(stringResource(R.string.project_split_investor)) { PlainField(investorShare, { investorShare = percentOnly(it) }, hint = "%", keyboard = KeyboardType.Decimal) } }, { FormSection(stringResource(R.string.project_split_partner)) { PlainField(partnerShare, { partnerShare = percentOnly(it) }, hint = "%", keyboard = KeyboardType.Decimal) } }, { FormSection(stringResource(R.string.project_split_company)) { PlainField(companyShare, { companyShare = percentOnly(it) }, hint = "%", keyboard = KeyboardType.Decimal) } })
                         StatusPill(stringResource(R.string.project_split_total, trimNumber(total)), if (splitOk) PillTone.Lime else PillTone.Red)
                     }
                 }
