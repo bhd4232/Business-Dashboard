@@ -16,7 +16,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:manager -->
 
 <!-- desktop-notes:investor -->
-- Investor area (desktop): `ui/investor/InvestorScreens.kt` (desktop branches behind `isDesktop()` for Home, Analytics, Projects, Project detail, Activity, Profit history, Documents, Notifications), new `ui/desktop/InvestorDesktop.kt` (`InvestorCentered`, `InvestorGrid`, `InvestorSplit`). Phone branches unchanged (shared pieces only extracted into functions). Verification: `./gradlew :shared:webAppDevelopment` passes; sample investor checked at 1440 × 900 in a browser.
+- Investor area (desktop): `ui/investor/InvestorScreens.kt` (Home, Analytics, Projects, Project detail, Activity, Profit history, Documents, Notifications, More, Profile), `ui/pages/InvestorFeedScreens.kt`, `InvestorKycScreens.kt` (KYC, Agreements), `InvestorRequestScreens.kt` (My businesses, Requests, New request), `InvestorAccountScreens.kt` (Support, New question, My details, Add payment account); new `ui/desktop/InvestorDesktop.kt` (`InvestorCentered`, `InvestorGrid`, `InvestorGridRow`, `InvestorSplit`, `InvestorLazyColumn`, `Modifier.investorMaxWidth`). Every desktop layout sits behind `isDesktop()` / `desktopColumns()`; the phone branches are unchanged (shared pieces were only moved into their own functions). Verification: `./gradlew :shared:webAppDevelopment` passes; every investor page checked with the sample investor at 1440 × 900 in a browser.
 
 <!-- desktop-notes:website -->
 

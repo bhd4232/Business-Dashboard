@@ -226,6 +226,26 @@ private fun readWidth(): Modifier = if (isDesktop()) Modifier.widthIn(max = Inve
 @Composable
 private fun readAlign(): Alignment.Horizontal = if (isDesktop()) Alignment.CenterHorizontally else Alignment.Start
 
+/**
+ * A list page's white sheet: on the phone the sheet rising from the bottom, as before; on a
+ * desktop a white panel with all corners rounded, the reading column's width, as tall as its rows.
+ */
+@Composable
+private fun ListSheet(minHeight: androidx.compose.ui.unit.Dp, content: @Composable ColumnScope.() -> Unit) {
+    if (isDesktop()) {
+        FinCard(Modifier.widthIn(max = InvestorReadWidth).fillMaxWidth(), padding = 18.dp) {
+            content()
+            Spacer(Modifier.height(4.dp))
+        }
+    } else {
+        WhiteSheet(Modifier.heightIn(min = minHeight), content = content)
+    }
+}
+
+/** The hand cursor on a desktop; nothing on the phone. */
+@Composable
+private fun hand(): Modifier = if (isDesktop()) Modifier.handCursor() else Modifier
+
 /** A bar page's column: as before on the phone; centred and no wider than the desktop maximum on a desktop. */
 @Composable
 private fun TabColumn(content: @Composable ColumnScope.() -> Unit) {
@@ -1144,7 +1164,7 @@ fun InvestorPayoutsScreen(session: Session, load: suspend () -> List<PayoutRow>,
         FinLoadable(load, onSignedOut) { all ->
             val rows = all.filter { filter == 0 || (filter == 1) == (it.paymentStatus == "paid") }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = readAlign()) {
-                WhiteSheet(readWidth().heightIn(min = 560.dp)) {
+                ListSheet(560.dp) {
                     Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) EmptyNote()
                     DayGroups(rows, { it.paidAt }) { p ->
@@ -1430,7 +1450,7 @@ fun InvestorDocumentsScreen(session: Session, load: suspend () -> List<DocumentR
                     modifier = readWidth().fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                 )
                 Spacer(Modifier.height(6.dp))
-                WhiteSheet(readWidth().heightIn(min = 600.dp)) {
+                ListSheet(600.dp) {
                     Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) EmptyNote(if (q.isNotEmpty()) stringResource(R.string.fin_no_match) else stringResource(R.string.empty_list))
                     DayGroups(rows, { it.createdAt }) { doc ->
@@ -1482,7 +1502,7 @@ fun InvestorNotificationsScreen(session: Session, load: suspend () -> List<Notif
         FinLoadable(load, onSignedOut) { rows ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = readAlign()) {
                 Spacer(Modifier.height(10.dp))
-                WhiteSheet(readWidth().heightIn(min = 600.dp)) {
+                ListSheet(600.dp) {
                     Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) EmptyNote()
                     DayGroups(rows, { it.createdAt }) { n ->
@@ -1522,48 +1542,92 @@ private val investorServices = listOf(
 @Composable
 fun InvestorMoreScreen(session: Session, onOpen: (InvestorDest) -> Unit, onSignOut: () -> Unit, unread: Int = 0) {
     SkyBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TabColumn {
             TabHeader(stringResource(R.string.nav_more), session.user.name, session.sample, unread, { onOpen(InvestorDest.Notifications) }, { onOpen(InvestorDest.Profile) })
+            if (isDesktop()) {
+                // Desktop: the person, the language and the account on the left; the pages beside them.
+                Row(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        MoreProfile(session, onOpen)
+                        MoreLanguage()
+                        MoreAccount(onOpen, onSignOut)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        MorePages(onOpen)
+                        MoreServices(onOpen)
+                        Spacer(Modifier.height(16.dp))
+                    }
+                }
+                return@TabColumn
+            }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconDisc(FinIcons.Global, 42.dp, fill = Fin.White)
-                        Spacer(Modifier.width(14.dp))
-                        Text(stringResource(R.string.language), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    val current = appLanguage()
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(stringResource(R.string.language_bangla), current == "bn") { setAppLanguage("bn") }
-                        FilterChip(stringResource(R.string.language_english), current != "bn") { setAppLanguage("en") }
-                    }
-                }
-                GlassCard(Modifier.fillMaxWidth(), onClick = { onOpen(InvestorDest.Profile) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(session.user.name, 56.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(session.user.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(stringResource(R.string.profile_and_password), color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp)
-                        }
-                    }
-                }
-                FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
-                    MenuLine(FinIcons.Money, stringResource(R.string.tile_profit_history)) { onOpen(InvestorDest.Payouts) }
-                    MenuLine(FinIcons.Receipt, stringResource(R.string.fin_transactions)) { onOpen(InvestorDest.Statement) }
-                    MenuLine(FinIcons.Document, stringResource(R.string.tile_documents)) { onOpen(InvestorDest.Documents) }
-                    MenuLine(FinIcons.Bell, stringResource(R.string.notifications_title)) { onOpen(InvestorDest.Notifications) }
-                }
-                FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
-                    investorServices.forEach { (dest, label, icon) -> MenuLine(icon, stringResource(label)) { onOpen(dest) } }
-                }
-                FinCard(Modifier.fillMaxWidth(), padding = 10.dp) {
-                    MenuLine(FinIcons.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }
-                    MenuLine(FinIcons.Logout, stringResource(R.string.sign_out), danger = true, onClick = onSignOut)
-                }
+                MoreLanguage()
+                MoreProfile(session, onOpen)
+                MorePages(onOpen)
+                MoreServices(onOpen)
+                MoreAccount(onOpen, onSignOut)
                 Spacer(Modifier.height(120.dp)) // clear of the floating bottom bar (INV-010)
             }
         }
+    }
+}
+
+@Composable
+private fun MoreLanguage() {
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconDisc(FinIcons.Global, 42.dp, fill = Fin.White)
+            Spacer(Modifier.width(14.dp))
+            Text(stringResource(R.string.language), color = Fin.Ink, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(12.dp))
+        val current = appLanguage()
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(stringResource(R.string.language_bangla), current == "bn") { setAppLanguage("bn") }
+            FilterChip(stringResource(R.string.language_english), current != "bn") { setAppLanguage("en") }
+        }
+    }
+}
+
+@Composable
+private fun MoreProfile(session: Session, onOpen: (InvestorDest) -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().then(hand()), onClick = { onOpen(InvestorDest.Profile) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(session.user.name, 56.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(session.user.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.profile_and_password), color = Fin.Muted, fontFamily = Urbanist, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MorePages(onOpen: (InvestorDest) -> Unit) {
+    FinCard(Modifier.fillMaxWidth().then(hand()), padding = 10.dp) {
+        MenuLine(FinIcons.Money, stringResource(R.string.tile_profit_history)) { onOpen(InvestorDest.Payouts) }
+        MenuLine(FinIcons.Receipt, stringResource(R.string.fin_transactions)) { onOpen(InvestorDest.Statement) }
+        MenuLine(FinIcons.Document, stringResource(R.string.tile_documents)) { onOpen(InvestorDest.Documents) }
+        MenuLine(FinIcons.Bell, stringResource(R.string.notifications_title)) { onOpen(InvestorDest.Notifications) }
+    }
+}
+
+@Composable
+private fun MoreServices(onOpen: (InvestorDest) -> Unit) {
+    FinCard(Modifier.fillMaxWidth().then(hand()), padding = 10.dp) {
+        investorServices.forEach { (dest, label, icon) -> MenuLine(icon, stringResource(label)) { onOpen(dest) } }
+    }
+}
+
+@Composable
+private fun MoreAccount(onOpen: (InvestorDest) -> Unit, onSignOut: () -> Unit) {
+    FinCard(Modifier.fillMaxWidth().then(hand()), padding = 10.dp) {
+        MenuLine(FinIcons.Lock, stringResource(R.string.change_password)) { onOpen(InvestorDest.Profile) }
+        MenuLine(FinIcons.Logout, stringResource(R.string.sign_out), danger = true, onClick = onSignOut)
     }
 }
 
@@ -1580,39 +1644,72 @@ fun InvestorProfileScreen(
 ) {
     FinFrame(stringResource(R.string.profile), session.sample, onBack) {
         FinLoadable(load, onSignedOut) { p ->
+            if (isDesktop()) {
+                // Desktop: the person and their details on the left, the password form beside them (plan §4.2).
+                Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp)) {
+                    InvestorCentered(maxWidth = 1040.dp) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(0.9f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                ProfileHead(p)
+                                ProfileDetails(p)
+                            }
+                            Column(Modifier.weight(1.1f)) {
+                                ProfilePassword(session, changePassword, onPasswordChanged, onSignedOut)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+                return@FinLoadable
+            }
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Avatar(p.name, 92.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(p.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(6.dp))
-                    FinPill(stringResource(R.string.side_investor), Tone.Neutral)
-                }
-                GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.fin_your_details), style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
-                        InfoTip(stringResource(R.string.profile_change_note))
-                    }
-                    p.phone?.let { Detail(stringResource(R.string.field_phone), it) }
-                    p.email?.let { Detail(stringResource(R.string.field_email), it) }
-                }
-                FinCard(Modifier.fillMaxWidth()) {
-                    FinPasswordForm(
-                        session, changePassword, onPasswordChanged, onSignedOut,
-                        title = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
-                                InfoTip(stringResource(R.string.password_rule))
-                            }
-                        },
-                    )
-                }
+                ProfileHead(p)
+                ProfileDetails(p)
+                ProfilePassword(session, changePassword, onPasswordChanged, onSignedOut)
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileHead(p: ProfileInfo) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Avatar(p.name, 92.dp)
+        Spacer(Modifier.height(12.dp))
+        Text(p.name, color = Fin.Ink, fontFamily = Urbanist, fontSize = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        FinPill(stringResource(R.string.side_investor), Tone.Neutral)
+    }
+}
+
+@Composable
+private fun ProfileDetails(p: ProfileInfo) {
+    GlassCard(Modifier.fillMaxWidth(), strong = true) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.fin_your_details), style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
+            InfoTip(stringResource(R.string.profile_change_note))
+        }
+        p.phone?.let { Detail(stringResource(R.string.field_phone), it) }
+        p.email?.let { Detail(stringResource(R.string.field_email), it) }
+    }
+}
+
+@Composable
+private fun ProfilePassword(session: Session, changePassword: suspend (String, String, String) -> Session, onPasswordChanged: (Session) -> Unit, onSignedOut: () -> Unit) {
+    FinCard(Modifier.fillMaxWidth()) {
+        FinPasswordForm(
+            session, changePassword, onPasswordChanged, onSignedOut,
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.change_password), style = MaterialTheme.typography.titleLarge, color = Fin.Ink, modifier = Modifier.weight(1f))
+                    InfoTip(stringResource(R.string.password_rule))
+                }
+            },
+        )
     }
 }
 

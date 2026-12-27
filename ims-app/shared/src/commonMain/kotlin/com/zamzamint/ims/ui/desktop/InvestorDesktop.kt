@@ -1,6 +1,11 @@
 package com.zamzamint.ims.ui.desktop
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -70,4 +76,36 @@ fun InvestorSplit(
         Column(Modifier.weight(1f), content = main)
         Column(Modifier.width(sideWidth), content = side)
     }
+}
+
+/**
+ * A LazyColumn whose items are no wider than [maxWidth] and centred, while the whole page still
+ * scrolls with the mouse wheel anywhere (the side room is content padding, not a narrower list).
+ */
+@Composable
+fun InvestorLazyColumn(
+    maxWidth: Dp,
+    modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
+    content: LazyListScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val side = ((this.maxWidth - maxWidth) / 2).coerceAtLeast(16.dp)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side), verticalArrangement = verticalArrangement, content = content)
+    }
+}
+
+/** A page's one big button on a desktop: no wider than 420 dp (plan §4.3). */
+val InvestorButtonWidth = 420.dp
+
+/**
+ * The content no wider than [max] and centred in the room it is given, when [on] (a desktop).
+ * Put it after `verticalScroll(…)` so the whole page still scrolls with the wheel anywhere.
+ * With [on] false it is no modifier at all, so the phone layout is untouched.
+ */
+fun Modifier.investorMaxWidth(on: Boolean, max: Dp = InvestorFormWidth): Modifier = if (!on) this else layout { measurable, constraints ->
+    val w = if (constraints.hasBoundedWidth) minOf(constraints.maxWidth, max.roundToPx()) else max.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+    val outer = if (constraints.hasBoundedWidth) constraints.maxWidth else w
+    layout(outer, placeable.height) { placeable.place((outer - placeable.width) / 2, 0) }
 }
