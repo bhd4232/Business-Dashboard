@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-26 — ZamZam One app: Accounts Center for the CEO (phase 1)
+
+Owner request (Bangla): the app has no accounts at all; they must be complete and much easier, in the CEO Executive Command Center, with the places where money is lost watched. No bank integration: when money comes or goes, the bank / cash / bKash account is chosen from a dropdown. Plan: `docs/mobile-app/ACCOUNTS-PLAN.md` (phase 1 built; phase 2 import money and phase 3 vouchers later).
+
+What changed:
+- CEO home: a wide Accounts card under the four tiles (the 2×2 tiles and the hub are unchanged), above More work. It shows money in every account now and today's in and out, adding up the companies with the home's currency.
+- Accounts Center (one company at a time, remembered on the phone): the money, Needs a look, each account and its lines, has and owes today, profit, in and out by kind, costs by head, five report files.
+- Move money / Pay a supplier / Record a cost with dropdowns, through `TradeCashBookService` (the web Cash Book's actions and rules).
+- `TradeCashBookService::between()` (any days, for all accounts or one).
+
+Important files: `app/Ims/Accounts/AccountsFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php` (`accountsCard()`), `app/Services/TradeCashBookService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppAccountsTest.php`; app: `ui/pages/AccountsScreens.kt`, `ui/home/HomeScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt` (sample data), EN + BN strings, `ApiJsonAccountsTest.kt`. No migration.
+
+Verification: full `php artisan test` 6456 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); `MobileAppAccountsTest` 5 passed; `--filter='MobileApp|TranslationParity|LocalTimeGuard|TradeCashBook|CashBook'` 262 passed; `ImsAppStringsParityTest` passed; app `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed. The JSON test reads payloads taken from the server's real answers.
+
+Commit status: on branch `feature/ims-app-accounts`, not on `main` (needs the owner's approval).
+
 ## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
 
 Reason: the owner pressed Approve on a verified withdrawal and "Paid from (fund source)" offered nothing, although the accounts are there.

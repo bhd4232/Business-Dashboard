@@ -261,6 +261,40 @@ class TradeCashBookService
     }
 
     /**
+     * Any days of the cash book (the app's Accounts Center, owner 2026-12-26): every line, money in
+     * and out, and the money at the start and the end. For all accounts, moves between own accounts
+     * are left out of in and out (as day() and month()); for one account they are its real in and out.
+     *
+     * @return array{opening: float, closing: float, in: float, out: float, lines: list<array{kind: string, label: string, detail: string|null, account: string, direction: string, amount: float, date: string}>}
+     */
+    public function between(CarbonImmutable $from, CarbonImmutable $to, ?Account $only = null): array
+    {
+        $accounts = $this->accounts();
+        $ids = $only ? [$only->getKey()] : $accounts->modelKeys();
+        $lines = $this->lines(
+            TransactionLedger::query()
+                ->whereIn('account_id', $ids)
+                ->whereDate('transaction_date', '>=', $from->toDateString())
+                ->whereDate('transaction_date', '<=', $to->toDateString())
+                ->orderBy('transaction_date')
+                ->orderBy('id')
+                ->get(),
+            $accounts,
+        );
+
+        $counted = $only ? collect($lines) : collect($lines)->where('kind', '!=', self::KIND_MOVE);
+        $next = $to->addDay()->startOfDay();
+
+        return [
+            'opening' => $only ? round($this->accountBalanceBefore($only, $from), 2) : $this->openingOn($from),
+            'closing' => $only ? round($this->accountBalanceBefore($only, $next), 2) : $this->openingOn($next),
+            'in' => round((float) $counted->where('direction', 'in')->sum('amount'), 2),
+            'out' => round((float) $counted->where('direction', 'out')->sum('amount'), 2),
+            'lines' => $lines,
+        ];
+    }
+
+    /**
      * What the business has and owes today, in plain words: cash, bank, the
      * stock at buying price, money buyers owe; money owed to suppliers; and
      * what is left.
