@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.192.0] - 2026-12-27
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -13,7 +15,6 @@
 
 - New `Api\MobileApp\OfficeQuotationsController` and routes under `api/mobile-app/office/quotations…`; new `App\Support\UnitSerials`; migration `2026_12_27_100000_add_unit_serials_to_quotation_and_order_items` (JSON `serial_numbers` on `quotation_items` and `order_items`, `quotations.note`). `OfficeOrdersController` accepts `items.*.serial_numbers` and sends `needs_serial`. `QuotationPdfService` now renders through mPDF (`BanglaPdf`) with the company letterhead.
 - App: new `ui/staff/QuickSaleScreens.kt` (sheet, form, quotation detail, quotation list), `platform/QrScanner` (Android: Google Play services code scanner `play-services-code-scanner` 16.1.0, no camera permission needed; web: the browser's `BarcodeDetector`, or the bundled jsQR 1.4.0 (Apache-2.0) where it is missing). New strings in English and বাংলা.
-
 ## [2.191.1] - 2026-12-27
 
 **Release type:** Patch/Fix Update
