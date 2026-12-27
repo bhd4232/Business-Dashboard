@@ -166,6 +166,8 @@ private fun QuotationsBody(
     /** The staff quotation form; null until it is in the app, when the button explains that in a toast. */
     onNew: (() -> Unit)?,
 ) {
+    // Desktop / wide web window: CeoQuotationsDesktop.kt (the phone below is unchanged).
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) return QuotationsDesktopBody(data, status, query, onCompany, onStatus, onQuery, onOpen, onNew)
     val cur = data.currency
     val t = data.totals
     val soon = stringResource(R.string.cq_new_soon)
@@ -201,7 +203,7 @@ private fun QuotationsBody(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricTile(Money.short(t.soldAmount, cur), stringResource(R.string.cq_sold), CeoIcons.Savings, Pastel.Lime, Modifier.weight(1f), onClick = { onStatus("won") })
                 MetricTile(
-                    t.winPercent?.let { percent(it) } ?: "—",
+                    t.winPercent?.let { quotePercent(it) } ?: "—",
                     if (t.winPercent == null) stringResource(R.string.cq_win_none) else stringResource(R.string.cq_win_rate),
                     CeoIcons.TrendingUp, Pastel.Lavender, Modifier.weight(1f),
                 )
@@ -264,7 +266,7 @@ private fun QuotationsBody(
 }
 
 @Composable
-private fun QuotationRow(row: CeoQuotationRow, currency: String, onClick: () -> Unit) {
+internal fun QuotationRow(row: CeoQuotationRow, currency: String, onClick: () -> Unit) {
     val name = row.customerName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.cq_no_name)
     val sub = listOfNotNull(
         row.phone,
@@ -289,7 +291,7 @@ private fun QuotationRow(row: CeoQuotationRow, currency: String, onClick: () -> 
     )
 }
 
-private fun percent(value: Double): String {
+internal fun quotePercent(value: Double): String {
     val rounded = kotlin.math.round(value * 10) / 10
     val text = if (rounded == kotlin.math.floor(rounded)) rounded.toLong().toString() else rounded.toString()
     return Money.digits("$text%")
@@ -311,6 +313,7 @@ fun CeoQuotationScreen(
 
 @Composable
 private fun QuotationDetailBody(q: CeoQuotationDetail, onOpenOrder: (Long, Long) -> Unit) {
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) return QuotationDetailDesktop(q, onOpenOrder)
     val cur = q.currency
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {

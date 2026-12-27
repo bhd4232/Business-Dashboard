@@ -70,6 +70,10 @@ Figures (no invented rules — the ERP's own fields):
 - CEO design parts only (BentoSummary, MetricTile, SoftListRow, StatusPill, InfoTipButton, rememberDateRangePicker), `CeoIcons` only, EN + BN strings.
 - JSON tests in `androidHostTest` with payloads from the server tests.
 
+### 6a. Desktop / wide web window (2026-12-27)
+
+Behind `isDesktop()` only (DESKTOP-WEB-PLAN.md): `CeoQuotationsDesktop.kt` — list page = summary in one row, quotations in a 2-column grid, side column with retail / wholesale and makers (`DeskSplit`, `DeskGrid`); one quotation = customer + products left, total + order right; the form (`CeoQuotationForm.kt`) centred at 720 dp with short fields paired. The Quotations card on the desktop CEO home is added by the lead.
+
 ## 7. Open questions for the owner
 
 1. **Card place:** Quotations card under the four tiles (after the Accounts card) — OK? Or inside the Office tile instead?

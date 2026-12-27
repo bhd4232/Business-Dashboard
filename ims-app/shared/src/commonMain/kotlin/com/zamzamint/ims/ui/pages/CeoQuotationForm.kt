@@ -25,6 +25,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,7 +77,67 @@ fun CeoQuotationFormScreen(
     onSaved: (companyId: Long, id: Long) -> Unit,
 ) {
     PageFrame(stringResource(R.string.cq_new), session, onBack) {
-        QuoteFormBody(session, repo, companyId, editId = null, look = CeoQuoteLook, onSignedOut = onSignedOut, onSaved = onSaved)
+        if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+            // Desktop: the form at a comfortable width (DESKTOP-WEB-PLAN.md §4: forms max ~720 dp), centred.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = com.zamzamint.ims.ui.desktop.CeoFormWidth).fillMaxSize()) {
+                    QuoteFormBody(session, repo, companyId, editId = null, look = CeoQuoteLook, onSignedOut = onSignedOut, onSaved = onSaved)
+                }
+            }
+        } else {
+            QuoteFormBody(session, repo, companyId, editId = null, look = CeoQuoteLook, onSignedOut = onSignedOut, onSaved = onSaved)
+        }
+    }
+}
+
+/** Inside a form section on a desktop: short one-line fields pair up two to a row. */
+private val LocalPairFields = staticCompositionLocalOf { false }
+
+private const val HALF = "quote-half-field"
+
+/** A ColumnScope for [PairedFields]: the form's sections use no column-only modifiers. */
+private object PairScope : ColumnScope {
+    override fun Modifier.weight(weight: Float, fill: Boolean): Modifier = this
+    override fun Modifier.align(alignment: Alignment.Horizontal): Modifier = this
+    override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.VerticalAlignmentLine): Modifier = this
+    override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int): Modifier = this
+}
+
+/**
+ * Desktop only: a section's content one under the other, as on the phone, except two short fields
+ * next to each other share a row (name + mobile, needed by + payment …). A field alone stays full width.
+ */
+@Composable
+private fun PairedFields(content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalPairFields provides true) {
+        Layout(content = { PairScope.content() }) { measurables, c ->
+            val w = c.maxWidth
+            val gap = 14.dp.roundToPx()
+            val vgap = 10.dp.roundToPx()
+            val half = (w - gap) / 2
+            val rows = mutableListOf<List<androidx.compose.ui.layout.Placeable>>()
+            var i = 0
+            while (i < measurables.size) {
+                val m = measurables[i]
+                val next = measurables.getOrNull(i + 1)
+                if (m.layoutId == HALF && next?.layoutId == HALF) {
+                    val cc = Constraints(minWidth = half, maxWidth = half)
+                    rows += listOf(m.measure(cc), next.measure(cc))
+                    i += 2
+                } else {
+                    rows += listOf(m.measure(Constraints(maxWidth = w)))
+                    i += 1
+                }
+            }
+            val height = rows.sumOf { r -> r.maxOf { it.height } } + vgap * (rows.size - 1).coerceAtLeast(0)
+            layout(w, height) {
+                var y = 0
+                rows.forEach { r ->
+                    r.forEachIndexed { k, p -> p.place(if (k == 0) 0 else half + gap, y) }
+                    y += r.maxOf { it.height } + vgap
+                }
+            }
+        }
     }
 }
 
@@ -94,7 +161,7 @@ object CeoQuoteLook : QuoteFormLook {
                     Spacer(Modifier.width(10.dp))
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
                 }
-                content()
+                if (com.zamzamint.ims.ui.desktop.isDesktop()) PairedFields(content) else content()
             }
         }
     }
@@ -108,7 +175,7 @@ object CeoQuoteLook : QuoteFormLook {
             minLines = minLines,
             keyboardOptions = KeyboardOptions(keyboardType = keyboard),
             shape = MaterialTheme.shapes.large,
-            modifier = modifier,
+            modifier = if (LocalPairFields.current && minLines == 1) modifier.layoutId(HALF) else modifier,
         )
     }
 
@@ -134,6 +201,10 @@ object CeoQuoteLook : QuoteFormLook {
     @Composable override fun Chip(text: String, selected: Boolean, onClick: () -> Unit) = SoftChip(text, selected, onClick)
 
     @Composable override fun LineBox(title: String, onRemove: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+        CompositionLocalProvider(LocalPairFields provides false) { CeoLineBox(title, onRemove, content) }
+    }
+
+    @Composable private fun CeoLineBox(title: String, onRemove: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, modifier = Modifier.weight(1f))
