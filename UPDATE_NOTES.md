@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One web: lighter updates, camera for QR scan, section jumps on a computer
+
+Reason: owner (2026-12-27): the web app still loads heavily at times; fix the small bugs, keep the computer version easy to work in; merge to `main` without asking.
+
+- `ims-app/shared/build.gradle.kts` + `src/wasmJsMain/web/sw.js`: a fingerprint per file (`HASHES`); install copies unchanged files from the previous version's cache (kept under `__zamzam_one_hashes__`) and fetches the rest. `skikod8.mjs` is left out of the saved list. Test: two builds served one after the other in Chromium, one changed file → only that file (and the page / `sw.js`) fetched; 48 entries in the new cache.
+- `app/Http/Middleware/SecurityHeaders.php`: `camera=(self)` for `/zamzam-one/*` (the web QR scanner uses `getUserMedia`); `camera=()` stays everywhere else. Test in `ImsWebAppReleaseTest`.
+- `ImsApp.kt`: `goTab` works as `goSection` while the desktop layout shows (`DesktopNav.on`, set by `ImsApp`), so a card or link that jumps to a tab opens its first page; the phone bottom bar keeps each tab's inner page.
+- বাংলায়: ওয়েব অ্যাপ এখন নতুন সংস্করণে শুধু বদলানো ফাইল নামায়; QR স্ক্যানে ক্যামেরা চলে; কম্পিউটারে কার্ড/লিংক থেকে অংশের প্রথম পাতা খোলে।
+
+Verification: `php artisan test --filter='ImsWebAppReleaseTest|SecurityHardeningTest'` 25 passed; full `php artisan test` on the merge: 6553 passed, 7 skipped, 1 failed (`OrderVariationsTest`, fails only in this container, passes in CI); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass; desktop click-through of every CEO, Staff and Investor side-menu item checked by screenshot.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
 ## 2026-12-27 — main merged into `feature/ims-app-owner-test`: two Staff quotation builds side by side
 
 Reason: owner (2026-12-27) asked to bring the Accounts work live and to merge to `main` without asking. `main` had a second Staff quotation build (Staff "+" quick quotation / sale, letterhead PDF, battery QR) at the same addresses and with the same class names as this branch's Noor Solar quotation portal; git merged `routes/api.php` without a conflict, which would have let the portal answer the "+" addresses.

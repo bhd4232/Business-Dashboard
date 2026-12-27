@@ -9,14 +9,40 @@
 //  - the ERP's API (/api/…) is outside this folder and never passes through here.
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
+const HASHES = __HASHES__;
 const CACHE = 'zamzam-one-' + VERSION;
+// Each version's cache also keeps its file fingerprints under this key (never a real file of the app).
+const HASH_KEY = '__zamzam_one_hashes__';
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE)
-            .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' }))))
-            .then(() => self.skipWaiting())
-    );
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE);
+        // A file whose fingerprint is the same as in a copy already on the phone is copied from it, not
+        // downloaded again: a new version then costs only the files that really changed.
+        const fetchList = [];
+        const old = [];
+        for (const name of (await caches.keys()).filter((n) => n.startsWith('zamzam-one-') && n !== CACHE)) {
+            try {
+                const c = await caches.open(name);
+                const h = await c.match(HASH_KEY);
+                if (h) old.push({ cache: c, hashes: await h.json() });
+            } catch (e) { /* an unreadable old copy is skipped */ }
+        }
+        for (const f of FILES) {
+            let copied = false;
+            if (f !== './' && HASHES[f]) {
+                for (const o of old) {
+                    if (o.hashes[f] !== HASHES[f]) continue;
+                    const saved = await o.cache.match(f);
+                    if (saved) { await cache.put(f, saved); copied = true; break; }
+                }
+            }
+            if (!copied) fetchList.push(new Request(f, { cache: 'no-cache' }));
+        }
+        await cache.addAll(fetchList);
+        await cache.put(HASH_KEY, new Response(JSON.stringify(HASHES), { headers: { 'Content-Type': 'application/json' } }));
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener('activate', (event) => {

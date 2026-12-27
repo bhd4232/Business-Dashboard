@@ -768,6 +768,8 @@ fun ImsApp() {
     // window. A wide window gets the side menu in place of the bottom bar; the phone app is never touched.
     com.zamzamint.ims.ui.desktop.ProvideWindowClass { windowClass ->
     val desktop = windowClass != com.zamzamint.ims.ui.desktop.WindowClass.Compact && session != null && route != null && route !in publicRoutes
+    // goTab reads this: on a computer every jump to a tab opens the tab's own first page (see goSection).
+    SideEffect { DesktopNav.on = windowClass != com.zamzamint.ims.ui.desktop.WindowClass.Compact }
     // The side menu keeps the last bar page lit while a page opened from it is on top.
     var sideActive by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(route, tabs) { if (tabs.any { it.route == route } || route in desktopModuleRoutes) sideActive = route }
@@ -2833,7 +2835,16 @@ private fun NavHostController.goSection(route: String, home: String) {
     }
 }
 
+/** Whether the desktop layout is showing (set by ImsApp); [goTab] then works as [goSection]. */
+private object DesktopNav { var on = false }
+
 private fun NavHostController.goTab(route: String, home: String) {
+    // On a computer a jump to a tab (side menu, a card or link on a page) opens that tab's own first page;
+    // only the phone's bottom bar keeps each tab's inner page (owner report 2026-12-27).
+    if (DesktopNav.on) {
+        goSection(route, home)
+        return
+    }
     if (currentDestination?.route == route) return
     navigate(route) {
         popUpTo(home) { saveState = true }

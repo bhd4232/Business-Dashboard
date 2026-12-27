@@ -65,6 +65,12 @@
 
 ### Fixed
 
+- **ZamZam One web app: a new version downloads only what changed.** Each file now has its own fingerprint; when a new version comes, the app copies every unchanged file (the 3.3 MB drawing engine, fonts, pictures) from the copy already on the phone or computer instead of downloading about 8 MB again.
+  বাংলায়: নতুন সংস্করণে এখন শুধু বদলানো ফাইলগুলো নামে; আগে প্রতিবার প্রায় ৮ MB নামত।
+- **ZamZam One web app: the camera works for the battery QR scan.** The site blocked the camera on every page; the web app (`/zamzam-one/`) may now use it, other pages still may not.
+  বাংলায়: ওয়েব অ্যাপে ব্যাটারির QR স্ক্যানের জন্য ক্যামেরা এখন চালু হয়।
+- **ZamZam One on a computer: cards and links that jump to a section open its first page** (for example "Office work" on the Staff home opens Approvals, not a page left open inside it). The phone keeps its tab memory.
+  বাংলায়: কম্পিউটারে পাতার ভেতরের কার্ড/লিংক থেকেও এখন সেই অংশের প্রথম পাতা খোলে।
 - **ZamZam One on a computer (web): the side menu always opens the section you click.** Home, Approvals and the other side-menu items did nothing in some places: after opening Warehouse or Orders from the menu, Home showed the same page again, and a tab whose inner page was open stayed on that inner page. Now every item opens that section's own first page, for the CEO, Staff and Investor sides. The phone's bottom bar is unchanged.
   বাংলায়: কম্পিউটারে (ওয়েব) পাশের মেনুর Home, Approvals ইত্যাদি এখন সবসময় নিজের পাতা খোলে। আগে Warehouse বা Orders খোলার পর Home চাপলে একই পাতা থেকে যেত।
 
