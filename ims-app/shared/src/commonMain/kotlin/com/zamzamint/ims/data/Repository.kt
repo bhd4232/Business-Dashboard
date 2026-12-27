@@ -2727,7 +2727,7 @@ object SampleData {
                 suppliers = AccountsCount(count = 1, amount = "300000.00"),
                 customers = AccountsCount(count = 6, amount = "412000.00"),
             ),
-            can = AccountsCan(move = true, paySupplier = true, cost = true, export = true),
+            can = AccountsCan(move = true, paySupplier = true, cost = true, export = true, costPrice = true),
             companies = sampleAccountsCompanies,
         )
     }
@@ -2758,7 +2758,7 @@ object SampleData {
         accounts = sampleMoneyAccounts,
         suppliers = listOf(TradeSupplierPick(1, "Hengli — owed ৳3,00,000")),
         costCategories = listOf(TradeCostKind(1, "Truck fare"), TradeCostKind(2, "Office rent")),
-        can = AccountsCan(move = true, paySupplier = true, cost = true, export = true),
+        can = AccountsCan(move = true, paySupplier = true, cost = true, export = true, costPrice = true),
     )
 
     /** Example figures for Warehouse → Selling, shown with the "SAMPLE DATA" badge only. */
@@ -2793,7 +2793,7 @@ object SampleData {
             trend = SellingTrend("day", points),
             products = sampleSellingProducts(scale),
             stages = SellingStages(waiting = 3, confirmed = 5, processing = 2, shipping = 4),
-            can = SellingCan(orders = true, customers = true, createOrder = true, export = true, resellers = true),
+            can = SellingCan(orders = true, customers = true, createOrder = true, export = true, resellers = true, costPrice = true),
             previous = SellingPrevious(today.minusDays((2 * days - 1).toLong()).toString(), today.minusDays(days.toLong()).toString(), money(total * 0.88), 13.6),
             cancelled = SellingLost(1, money(4200.0 * scale)),
             returned = SellingLost(1, money(2600.0 * scale)),
@@ -2832,13 +2832,13 @@ object SampleData {
             .sortedByDescending {
                 when (sort) {
                     "revenue" -> it.revenue.toDouble()
-                    "profit" -> it.profit.toDouble()
+                    "profit" -> it.profit?.toDouble() ?: 0.0
                     else -> it.quantity.toDouble()
                 }
             }
         val unsold = listOf(SellingProduct(7, "Electric Kettle 1.8L", "EK-18", null, sold = false))
             .filter { q.isNotBlank() && (it.name.contains(q, true) || (it.sku?.contains(q, true) == true)) }
-        return SellingProductList(center.companyId, center.currency, center.period, center.from, center.to, sort, sold + unsold)
+        return SellingProductList(center.companyId, center.currency, center.period, center.from, center.to, sort, sold + unsold, SellingCan(costPrice = true))
     }
 
     fun warehouseSellingProduct(companyId: Long, productId: Long, period: String): SellingProductDetail {
@@ -2855,7 +2855,7 @@ object SampleData {
             center.companyId, center.currency, center.period, center.from, center.to,
             product = SellingProductInfo(p.productId ?: 0, p.name, p.sku, null, stock = if (p.productId == 4L) 3 else 42, reorderLevel = 5, lowStock = p.productId == 4L, lastSold = center.to),
             previous = SellingProductPrevious(center.previous.from, center.previous.to, (qty * 0.8).toInt(), money(revenue * 0.8), if ((qty * 0.8).toInt() > 0) 25.0 else null),
-            totals = SellingProductTotals(p.quantity, p.orders, p.revenue, money(revenue - p.profit.toDouble()), p.profit, money(revenue / qty), money(revenue / qty * 0.9), money(revenue / qty * 1.1)),
+            totals = SellingProductTotals(p.quantity, p.orders, p.revenue, money(revenue - (p.profit?.toDouble() ?: 0.0)), p.profit, money(revenue / qty), money(revenue / qty * 0.9), money(revenue / qty * 1.1)),
             sources = listOf(
                 SellingProductSource("storefront:1", "storefront", 1, "Storefront", "zamzamint.com", (qty * 0.6).toInt().coerceAtLeast(1), money(revenue * 0.6), 60.0),
                 SellingProductSource("admin:0", "admin", null, "Admin", null, (qty * 0.4).toInt(), money(revenue * 0.4), 40.0),
@@ -2865,7 +2865,7 @@ object SampleData {
                 SellingRecentOrder(center.companyId, 101, "ORD-2026-0101", center.to, "Rahim Uddin", 2, money(revenue / qty), money(revenue / qty * 2)),
                 SellingRecentOrder(center.companyId, 102, "ORD-2026-0102", center.to, "Karima Begum", 1, money(revenue / qty * 1.1), money(revenue / qty * 1.1)),
             ),
-            can = SellingCan(orders = true),
+            can = SellingCan(orders = true, costPrice = true),
         )
     }
 

@@ -4525,6 +4525,8 @@ data class AccountsCan(
     @SerialName("pay_supplier") val paySupplier: Boolean = false,
     val cost: Boolean = false,
     val export: Boolean = false,
+    /** May see cost figures: profit, stock value, net worth and the Profit report (User::canSeeCostPrice()). */
+    @SerialName("cost_price") val costPrice: Boolean = false,
 )
 
 @Serializable
@@ -4709,6 +4711,7 @@ data class SellingProductList(
     /** "quantity", "revenue" or "profit". */
     val sort: String = "quantity",
     val items: List<SellingProduct> = emptyList(),
+    val can: SellingCan = SellingCan(),
 )
 
 /** Warehouse → Selling → one product. */
@@ -4758,8 +4761,9 @@ data class SellingProductTotals(
     val quantity: Int = 0,
     val orders: Int = 0,
     val revenue: String = "0.00",
-    val cost: String = "0.00",
-    val profit: String = "0.00",
+    /** Null for someone who may not see cost prices. */
+    val cost: String? = null,
+    val profit: String? = null,
     @SerialName("average_price") val averagePrice: String = "0.00",
     @SerialName("lowest_price") val lowestPrice: String? = null,
     @SerialName("highest_price") val highestPrice: String? = null,
@@ -4816,9 +4820,9 @@ data class SellingTotals(
     val paid: String = "0.00",
     val due: String = "0.00",
     val average: String = "0.00",
-    /** As the ERP's Profit report adds it up. */
-    val profit: String = "0.00",
-    @SerialName("margin_percent") val marginPercent: Double = 0.0,
+    /** As the ERP's Profit report adds it up; null for someone who may not see cost prices. */
+    val profit: String? = null,
+    @SerialName("margin_percent") val marginPercent: Double? = null,
     /** Money customers paid in these days. */
     val collected: String = "0.00",
 )
@@ -4861,7 +4865,8 @@ data class SellingProduct(
     val quantity: Int = 0,
     val orders: Int = 0,
     val revenue: String = "0.00",
-    val profit: String = "0.00",
+    /** Null for someone who may not see cost prices. */
+    val profit: String? = null,
     /** false: found by name but not sold in these days. */
     val sold: Boolean = true,
 )
@@ -4882,6 +4887,8 @@ data class SellingCan(
     /** May download the ERP's report files (reports.export). */
     val export: Boolean = false,
     val resellers: Boolean = false,
+    /** May see cost figures: profit, margin, "sold at a loss" and the Profit report (User::canSeeCostPrice()). */
+    @SerialName("cost_price") val costPrice: Boolean = false,
 )
 
 /**

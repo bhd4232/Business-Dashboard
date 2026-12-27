@@ -31,6 +31,8 @@ class MobileAppAccountsTest extends TestCase
     private const CEO = [
         'ims.office.access', 'accounts.view', 'accounts.create', 'purchasing.view', 'purchasing.create',
         'fund_transfer.create', 'fund_transfer.approve', 'reports.view', 'reports.export',
+        // Profit, stock value and net worth are cost figures (User::canSeeCostPrice()).
+        'inventory.view_cost_price',
     ];
 
     private static int $prefix = 9400;
@@ -97,7 +99,13 @@ class MobileAppAccountsTest extends TestCase
         $today = now()->toDateString();
 
         $this->getJson("/api/v1/app/office/accounts/{$id}/options", $viewer)->assertOk()
-            ->assertJsonPath('can', ['move' => false, 'pay_supplier' => false, 'cost' => false, 'export' => false]);
+            ->assertJsonPath('can', ['move' => false, 'pay_supplier' => false, 'cost' => false, 'export' => false, 'cost_price' => false]);
+        // Without "see cost price": no profit, stock value or net worth, as on the web (ProfitReport::canAccess()).
+        $this->getJson("/api/v1/app/office/accounts?company_id={$id}", $viewer)->assertOk()
+            ->assertJsonPath('profit', null)
+            ->assertJsonPath('position.stock', null)
+            ->assertJsonPath('position.net', null)
+            ->assertJsonPath('position.payable', '5000.00');
         $this->postJson("/api/v1/app/office/accounts/{$id}/move", ['from_account_id' => $cash->id, 'to_account_id' => $bank->id, 'amount' => 5, 'date' => $today], $viewer)->assertStatus(403);
         $this->postJson("/api/v1/app/office/accounts/{$id}/pay-supplier", ['supplier_id' => $supplier->id, 'amount' => 5, 'date' => $today, 'account_id' => $cash->id], $viewer)->assertStatus(403);
         $this->postJson("/api/v1/app/office/accounts/{$id}/cost", ['new_category' => 'Rent', 'amount' => 5, 'date' => $today, 'account_id' => $cash->id], $viewer)->assertStatus(403);
@@ -119,7 +127,7 @@ class MobileAppAccountsTest extends TestCase
 
         // The dropdowns: the money accounts, the suppliers owed, the cost heads.
         $options = $this->getJson("/api/v1/app/office/accounts/{$id}/options", $this->headers)->assertOk()
-            ->assertJsonPath('can', ['move' => true, 'pay_supplier' => true, 'cost' => true, 'export' => true])
+            ->assertJsonPath('can', ['move' => true, 'pay_supplier' => true, 'cost' => true, 'export' => true, 'cost_price' => true])
             ->json();
         $this->assertEqualsCanonicalizing(['Cash box', 'DBBL'], array_column($options['accounts'], 'name'));
         $this->assertSame($supplier->id, $options['suppliers'][0]['id']);

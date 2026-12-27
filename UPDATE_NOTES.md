@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
+
+Owner request (Bangla): fix what the check found, keep the app in step with the web version, then carry on with the rest.
+
+What changed:
+- `feature/ims-app-owner-test` holds Selling, Accounts, CEO quotations and Noor Solar staff quotations together on today's `main`, with every merge conflict fixed (both sides kept).
+- The web hides cost figures from people without *Inventory: See product cost price*; the app's Selling and Accounts now do the same: profit, margin, "Sold at a loss", product cost, sort by profit, stock value, net worth and the Profit report.
+- The Selling report PDF is made the web's way (mPDF, Bangla and ৳), since `main` changed the PDF template.
+
+কী বদলাল (বাংলা):
+- `feature/ims-app-owner-test` ব্রাঞ্চে Selling, Accounts, CEO-র কোটেশন আর Noor Solar স্টাফ কোটেশন আজকের `main`-এর ওপর একসাথে আছে; সব merge conflict ঠিক করা হয়েছে।
+- ওয়েবের মতো অ্যাপেও এখন লাভ, মার্জিন, "লোকসানে বিক্রি", পণ্যের কেনা দাম, লাভ দিয়ে সাজানো, স্টকের দাম, নিট সম্পদ আর Profit রিপোর্ট শুধু তাঁরাই দেখবেন যাঁদের *Inventory: See product cost price* অনুমতি আছে (বা Super Admin)।
+- Selling রিপোর্টের PDF এখন ওয়েবের মতো (বাংলা লেখা আর ৳ চিহ্নসহ)।
+
+Important files: `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `ims-app/.../ui/pages/WarehouseSellingScreens.kt`, `ims-app/.../ui/pages/AccountsScreens.kt`, `ims-app/.../data/Api.kt`
+
+Commit status: on branch `feature/ims-app-owner-test`, not on `main` (needs the owner's approval).
+
 ## 2026-12-26 — ZamZam One app: Accounts Center for the CEO (phase 1)
 
 Owner request (Bangla): the app has no accounts at all; they must be complete and much easier, in the CEO Executive Command Center, with the places where money is lost watched. No bank integration: when money comes or goes, the bank / cash / bKash account is chosen from a dropdown. Plan: `docs/mobile-app/ACCOUNTS-PLAN.md` (phase 1 built; phase 2 import money and phase 3 vouchers later).

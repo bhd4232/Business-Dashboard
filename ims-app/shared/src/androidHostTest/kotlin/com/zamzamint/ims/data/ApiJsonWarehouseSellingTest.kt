@@ -98,7 +98,7 @@ class ApiJsonWarehouseSellingTest {
             """.trimIndent(),
         )
         assertEquals("2470.00", center.totals.profit)
-        assertEquals(61.8, center.totals.marginPercent, 0.001)
+        assertEquals(61.8, center.totals.marginPercent ?: 0.0, 0.001)
         assertEquals("700.00", center.totals.collected)
         assertEquals(166.7, center.previous.changePercent ?: 0.0, 0.001)
         assertEquals(1, center.cancelled.orders)
@@ -194,7 +194,30 @@ class ApiJsonWarehouseSellingTest {
     @Test
     fun sampleProductsSortByProfit() {
         val byProfit = SampleData.warehouseSellingProducts(1, "today", "", "profit").items
-        assertEquals(byProfit.sortedByDescending { it.profit.toDouble() }, byProfit)
+        assertEquals(byProfit.sortedByDescending { it.profit?.toDouble() ?: 0.0 }, byProfit)
         assertTrue(SampleData.warehouseSelling(1, "today").attention.loss.isNotEmpty())
+    }
+
+    @Test
+    fun withoutCostPricesProfitAndCostComeAsNothing() {
+        // Someone without "see cost price" (the web's rule): profit, margin, cost and the loss list are left out.
+        val center = json.decodeFromString<SellingCenter>(
+            """
+            {"ok": true, "company_id": 1, "currency": "BDT", "period": "today", "from": "2026-12-24", "to": "2026-12-24",
+             "totals": {"sales": "4000.00", "orders": 2, "paid": "0.00", "due": "4000.00", "average": "2000.00", "profit": null, "margin_percent": null, "collected": "0.00"},
+             "products": [{"product_id": 1, "name": "Rice Cooker", "quantity": 2, "orders": 2, "revenue": "4000.00", "profit": null, "sold": true}],
+             "attention": {"loss": [], "low_stock": []},
+             "can": {"orders": true, "export": true, "cost_price": false}}
+            """.trimIndent(),
+        )
+        assertNull(center.totals.profit)
+        assertNull(center.totals.marginPercent)
+        assertNull(center.products.first().profit)
+        assertFalse(center.can.costPrice)
+        val product = json.decodeFromString<SellingProductTotals>("""{"quantity": 2, "revenue": "4000.00", "cost": null, "profit": null}""")
+        assertNull(product.cost)
+        assertNull(product.profit)
+        val accounts = json.decodeFromString<AccountsCan>("""{"export": true, "cost_price": false}""")
+        assertFalse(accounts.costPrice)
     }
 }

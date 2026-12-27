@@ -219,11 +219,14 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
             val lostAmount = (data.cancelled.amount.toDoubleOrNull() ?: 0.0) + (data.returned.amount.toDoubleOrNull() ?: 0.0)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricTile(
-                        Money.short(data.totals.profit, cur),
-                        stringResource(R.string.sell_profit_margin, percentText(data.totals.marginPercent)),
-                        CeoIcons.TrendingUp, if ((data.totals.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f),
-                    )
+                    // Profit is a cost figure: only for someone who may see cost prices (null otherwise).
+                    data.totals.profit?.let { profit ->
+                        MetricTile(
+                            Money.short(profit, cur),
+                            stringResource(R.string.sell_profit_margin, percentText(data.totals.marginPercent ?: 0.0)),
+                            CeoIcons.TrendingUp, if ((profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f),
+                        )
+                    }
                     MetricTile(Money.short(data.totals.collected, cur), stringResource(R.string.sell_collected), CeoIcons.Savings, Pastel.Mint, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -374,7 +377,7 @@ private fun SellingBody(data: SellingCenter, period: String, actions: SellingAct
         if (data.can.export) {
             item { SoftSection(stringResource(R.string.sell_reports)) }
             item { ReportRow(R.string.sell_report_sales, R.string.sell_report_sub, CeoIcons.ReceiptLong, Pastel.Sky, onSignedOut) { f -> actions.downloadReport(company, "sales", period, f) } }
-            item { ReportRow(R.string.sell_report_profit, R.string.sell_report_sub, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) } }
+            if (data.can.costPrice) item { ReportRow(R.string.sell_report_profit, R.string.sell_report_sub, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) } }
             item { ReportRow(R.string.sell_report_dues, R.string.sell_report_dues_sub, CeoIcons.AccountBalanceWallet, Pastel.Peach, onSignedOut) { f -> actions.downloadReport(company, "customer-dues", period, f) } }
         }
 
@@ -581,7 +584,7 @@ private fun ProductRow(p: SellingProduct, currency: String, onClick: (() -> Unit
             Column(Modifier.weight(1f)) {
                 Text(p.name, color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (p.sold) stringResource(R.string.sell_revenue_profit, Money.full(p.revenue, currency), Money.full(p.profit, currency))
+                    if (p.sold) p.profit?.let { stringResource(R.string.sell_revenue_profit, Money.full(p.revenue, currency), Money.full(it, currency)) } ?: Money.full(p.revenue, currency)
                     else listOfNotNull(p.sku, stringResource(R.string.sell_not_sold)).joinToString(" · "),
                     color = Ims.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -631,6 +634,8 @@ fun WarehouseSellingProductsScreen(
     var period by rememberSaveable { mutableStateOf(initialPeriod) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("quantity") }
+    // "Most profit" only for someone who may see cost prices (the server says so with the list).
+    var canSortByProfit by rememberSaveable { mutableStateOf(false) }
 
     PageFrame(stringResource(R.string.sell_products_title), session, onBack) {
         Column(Modifier.fillMaxSize()) {
@@ -643,9 +648,10 @@ fun WarehouseSellingProductsScreen(
             ) {
                 SoftChip(stringResource(R.string.sell_sort_quantity), sort == "quantity", { sort = "quantity" })
                 SoftChip(stringResource(R.string.sell_sort_revenue), sort == "revenue", { sort = "revenue" })
-                SoftChip(stringResource(R.string.sell_sort_profit), sort == "profit", { sort = "profit" })
+                if (canSortByProfit) SoftChip(stringResource(R.string.sell_sort_profit), sort == "profit", { sort = "profit" })
             }
             Loadable(load = { load(companyId, period, query, sort) }, onSignedOut = onSignedOut, reloadKey = "$companyId|$period|$query|$sort") { data ->
+                LaunchedEffect(data.can.costPrice) { canSortByProfit = data.can.costPrice }
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -730,9 +736,9 @@ private fun ProductBody(d: SellingProductDetail, onOpenOrder: (companyId: Long, 
                 label = stringResource(R.string.sell_product_sold),
                 icon = CeoIcons.Inventory2,
                 statsInside = true,
-                stats = listOf(
+                stats = listOfNotNull(
                     BentoStat(Money.short(d.totals.revenue, cur), stringResource(R.string.sell_product_revenue), CeoIcons.Payments, Pastel.Sky),
-                    BentoStat(Money.short(d.totals.profit, cur), stringResource(R.string.sell_profit), CeoIcons.TrendingUp, if ((d.totals.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Mint),
+                    d.totals.profit?.let { profit -> BentoStat(Money.short(profit, cur), stringResource(R.string.sell_profit), CeoIcons.TrendingUp, if ((profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Mint) },
                     BentoStat(Money.short(d.totals.averagePrice, cur), stringResource(R.string.sell_product_avg), CeoIcons.Sell, Pastel.Lavender),
                 ),
             )

@@ -68,8 +68,14 @@ class OfficeAccountsController extends Controller
                 'ok' => true,
                 ...$this->head($company, $period, $from, $to),
                 'money' => $this->money($data['money']),
-                'position' => $this->money($data['position']),
-                'profit' => $this->decimal($data['profit']),
+                // Stock value (and net worth, which holds it) is worked out from cost prices (User::canSeeCostPrice()).
+                'position' => [
+                    ...$this->money($data['position']),
+                    'stock' => $user->canSeeCostPrice() ? $this->decimal($data['position']['stock']) : null,
+                    'net' => $user->canSeeCostPrice() ? $this->decimal($data['position']['net']) : null,
+                ],
+                // Profit is a cost figure: only for someone who may see cost prices (the web Profit report's rule).
+                'profit' => $user->canSeeCostPrice() ? $this->decimal($data['profit']) : null,
                 'kinds' => array_map(fn (array $k): array => [...$k, 'in' => $this->decimal($k['in']), 'out' => $this->decimal($k['out'])], $data['kinds']),
                 'costs' => array_map(fn (array $c): array => [...$c, 'amount' => $this->decimal($c['amount'])], $data['costs']),
                 'accounts' => array_map(fn (array $a): array => $this->accountRow($a), $data['accounts']),
@@ -200,7 +206,7 @@ class OfficeAccountsController extends Controller
     public function report(Request $request, int $company, string $type, ReportExportService $exports, CompanySettingsService $settings): Response
     {
         return $this->inCompany($request, $company, function (Company $company, User $user) use ($request, $type, $exports, $settings): Response {
-            if (! $user->canExportReports()) {
+            if (! $user->canExportReports() || ($type === 'profit' && ! $user->canSeeCostPrice())) {
                 return $this->forbidden();
             }
             if (! in_array($type, self::REPORTS, true)) {
@@ -270,7 +276,7 @@ class OfficeAccountsController extends Controller
         return $user->canPerformModelAbility('viewAny', Account::class) || $user->canAccessFinanceDashboard();
     }
 
-    /** @return array{move: bool, pay_supplier: bool, cost: bool, export: bool} */
+    /** @return array{move: bool, pay_supplier: bool, cost: bool, export: bool, cost_price: bool} */
     protected function can(User $user): array
     {
         return [
@@ -279,6 +285,8 @@ class OfficeAccountsController extends Controller
             'pay_supplier' => $user->canPerformModelAbility('create', SupplierPayment::class),
             'cost' => $user->canPerformModelAbility('create', Expense::class),
             'export' => $user->canExportReports(),
+            // Profit, stock value, net worth and the Profit report (ProfitReport::canAccess()).
+            'cost_price' => $user->canSeeCostPrice(),
         ];
     }
 

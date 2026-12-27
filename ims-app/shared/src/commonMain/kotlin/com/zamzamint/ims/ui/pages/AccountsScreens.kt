@@ -301,7 +301,8 @@ private fun AccountsBody(
                 MetricTile(Money.short(data.position.receivable, cur), stringResource(R.string.acc_receivable), CeoIcons.Groups, Pastel.Sky, Modifier.weight(1f))
                 MetricTile(Money.short(data.position.payable, cur), stringResource(R.string.acc_payable), CeoIcons.LocalShipping, Pastel.Peach, Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Stock value and net worth come from cost prices: only for someone who may see them.
+            if (data.can.costPrice) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricTile(Money.short(data.position.stock, cur), stringResource(R.string.acc_stock), CeoIcons.Inventory2, Pastel.Lavender, Modifier.weight(1f))
                 MetricTile(Money.short(data.position.net, cur), stringResource(R.string.acc_net), CeoIcons.TrendingUp, if ((data.position.net.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f))
             }
@@ -312,7 +313,7 @@ private fun AccountsBody(
             SoftSection(stringResource(R.string.acc_by_kind), Modifier.weight(1f))
             InfoTipButton(stringResource(R.string.acc_by_kind_info), stringResource(R.string.acc_by_kind))
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (data.can.costPrice) Row(verticalAlignment = Alignment.CenterVertically) {
             MetricTile(
                 Money.short(data.profit, cur), stringResource(R.string.acc_profit), CeoIcons.ShowChart,
                 if ((data.profit.toDoubleOrNull() ?: 0.0) < 0) Pastel.Rose else Pastel.Lime, Modifier.weight(1f),
@@ -336,7 +337,7 @@ private fun AccountsBody(
             val asOfToday = R.string.acc_report_now_sub
             ReportRow(R.string.acc_report_expenses, forDays, CeoIcons.Receipt, Pastel.Rose, onSignedOut) { f -> actions.downloadReport(company, "expenses", period, f) }
             ReportRow(R.string.acc_report_ledger, forDays, CeoIcons.ReceiptLong, Pastel.Sky, onSignedOut) { f -> actions.downloadReport(company, "ledger", period, f) }
-            ReportRow(R.string.acc_report_profit, forDays, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) }
+            if (data.can.costPrice) ReportRow(R.string.acc_report_profit, forDays, CeoIcons.TrendingUp, Pastel.Lime, onSignedOut) { f -> actions.downloadReport(company, "profit", period, f) }
             ReportRow(R.string.acc_report_customer_dues, asOfToday, CeoIcons.Groups, Pastel.Peach, onSignedOut) { f -> actions.downloadReport(company, "customer-dues", period, f) }
             ReportRow(R.string.acc_report_supplier_dues, asOfToday, CeoIcons.LocalShipping, Pastel.Amber, onSignedOut) { f -> actions.downloadReport(company, "supplier-dues", period, f) }
         }

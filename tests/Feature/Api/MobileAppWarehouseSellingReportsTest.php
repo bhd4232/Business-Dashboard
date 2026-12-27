@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\ResellerCommission;
 use App\Models\TransactionLedger;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Services\CompanyContext;
 use App\Services\CustomerDueAlertService;
 use App\Services\ReportService;
@@ -40,7 +41,7 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
     public function test_the_selling_center_adds_profit_collected_the_days_before_and_lost_orders_as_the_erp_does(): void
     {
         $alpha = $this->company('Alpha');
-        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+        $token = $this->tokenFor($this->costManagerOf($alpha));
         $today = LocalTime::today();
         $yesterday = LocalTime::now()->subDay()->toDateString();
 
@@ -157,7 +158,10 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
             ->assertJsonPath('product.last_sold', $today)
             ->assertJsonPath('totals.quantity', 3)
             ->assertJsonPath('totals.revenue', '3900.00')
-            ->assertJsonPath('totals.profit', '2400.00')
+            // Sales staff do not see cost prices: no cost or profit (the cost-price people do, below).
+            ->assertJsonPath('totals.profit', null)
+            ->assertJsonPath('totals.cost', null)
+            ->assertJsonPath('can.cost_price', false)
             ->assertJsonPath('totals.average_price', '1300.00')
             ->assertJsonPath('totals.lowest_price', '1200.00')
             ->assertJsonPath('totals.highest_price', '1500.00')
@@ -167,6 +171,10 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
             ->assertJsonPath('recent.0.company_id', $alpha->id)
             ->assertJsonPath('trend.points.0.quantity', 3)
             ->assertJsonPath('can.orders', true);
+        $this->getJson("/api/v1/app/office/warehouse/selling/products/{$productId}?company_id={$alpha->id}&period=today", $this->bearer($this->tokenFor($this->costManagerOf($alpha))))
+            ->assertOk()
+            ->assertJsonPath('totals.profit', '2400.00')
+            ->assertJsonPath('can.cost_price', true);
 
         // Another company's product is never reachable.
         $betaProduct = app(CompanyContext::class)->within($beta, fn (): int => (int) OrderItem::query()->where('order_id', $other->id)->value('product_id'));
@@ -228,7 +236,20 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
         $this->assertStringContainsString((string) $order->order_number, $sheet);
         $this->assertStringNotContainsString((string) $betaOrder->order_number, $sheet);
 
-        $this->get("/api/v1/app/office/warehouse/selling/report/profit?company_id={$alpha->id}&period=today&format=xlsx", $this->bearer($manager))->assertOk();
+        // The Profit report is all cost figures: refused without "see cost price", as on the web.
+        $this->get("/api/v1/app/office/warehouse/selling/report/profit?company_id={$alpha->id}&period=today&format=xlsx", $this->bearer($manager))->assertForbidden();
+        $this->getJson("/api/v1/app/office/warehouse/selling?company_id={$alpha->id}&period=today", $this->bearer($manager))
+            ->assertOk()
+            ->assertJsonPath('can.cost_price', false)
+            ->assertJsonPath('totals.profit', null)
+            ->assertJsonPath('totals.margin_percent', null)
+            ->assertJsonPath('products.0.profit', null)
+            ->assertJsonPath('attention.loss', []);
+        $costManager = $this->tokenFor($this->costManagerOf($alpha));
+        $this->get("/api/v1/app/office/warehouse/selling/report/profit?company_id={$alpha->id}&period=today&format=xlsx", $this->bearer($costManager))->assertOk();
+        $this->getJson("/api/v1/app/office/warehouse/selling?company_id={$alpha->id}&period=today", $this->bearer($costManager))
+            ->assertOk()
+            ->assertJsonPath('can.cost_price', true);
 
         $this->get("/api/v1/app/office/warehouse/selling/report/customer-dues?company_id={$alpha->id}&format=pdf", $this->bearer($manager))->assertOk();
 
@@ -249,7 +270,7 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
     public function test_what_wants_the_bosss_eye_sorting_and_one_product_against_the_days_before(): void
     {
         $alpha = $this->company('Alpha');
-        $token = $this->tokenFor($this->staffOf($alpha, 'manager'));
+        $token = $this->tokenFor($this->costManagerOf($alpha));
         $today = LocalTime::today();
         $yesterday = LocalTime::now()->subDay()->toDateString();
 
@@ -325,6 +346,19 @@ class MobileAppWarehouseSellingReportsTest extends TestCase
             'currency' => 'BDT',
             'is_active' => true,
         ]);
+    }
+
+    /** A manager whose role was also given "Inventory: See product cost price" (no built-in role has it). */
+    private function costManagerOf(Company $company): User
+    {
+        if (! UserRole::query()->where('slug', 'manager_cost')->exists()) {
+            UserRole::query()->create([
+                'name' => 'Manager with cost prices', 'slug' => 'manager_cost', 'is_active' => true,
+                'permissions' => [...User::ROLE_PERMISSIONS['manager'], 'inventory.view_cost_price'],
+            ]);
+        }
+
+        return $this->staffOf($company, 'manager_cost');
     }
 
     private function staffOf(Company $company, string $role): User

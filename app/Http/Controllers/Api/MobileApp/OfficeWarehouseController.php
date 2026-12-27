@@ -36,8 +36,9 @@ use App\Services\PurchaseQuickCreate;
 use App\Services\PurchaseWorkflowService;
 use App\Services\ReportExportService;
 use App\Services\TradePortalCompanies;
+use App\Support\BanglaPdf;
 use App\Support\CompanyMedia;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\MemoryLimit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -314,8 +315,11 @@ class OfficeWarehouseController extends Controller
             return $scope;
         }
         [$user, $company, $period, $from, $to, $canOrders] = $scope;
+        // Profit, margin and "sold at a loss" are cost figures: only for someone who may see cost
+        // prices, as on the web Reports (User::canSeeCostPrice(), inventory.view_cost_price).
+        $canCost = $user->canSeeCostPrice();
 
-        $payload = $this->context->within($company, function () use ($user, $company, $period, $from, $to, $canOrders): array {
+        $payload = $this->context->within($company, function () use ($user, $company, $period, $from, $to, $canOrders, $canCost): array {
             $totals = $this->selling->totals($from, $to);
             $profit = $this->selling->profit($from, $to, $totals['sales']);
             $previous = $this->selling->previous($period, $from, $to, $totals['sales']);
@@ -327,8 +331,8 @@ class OfficeWarehouseController extends Controller
             return [
                 'totals' => [
                     ...collect($totals)->map(fn ($v, string $k) => $k === 'orders' ? $v : $this->decimal($v))->all(),
-                    'profit' => $this->decimal($profit['profit']),
-                    'margin_percent' => $profit['margin_percent'],
+                    'profit' => $canCost ? $this->decimal($profit['profit']) : null,
+                    'margin_percent' => $canCost ? $profit['margin_percent'] : null,
                     'collected' => $this->decimal($this->selling->collected($from, $to)),
                 ],
                 'previous' => [...$previous, 'sales' => $this->decimal($previous['sales'])],
@@ -340,11 +344,11 @@ class OfficeWarehouseController extends Controller
                     'sales' => $this->decimal($line['sales']),
                 ], $this->selling->sources($from, $to)),
                 'trend' => $this->sellingTrend($this->selling->trend($from, $to)),
-                'products' => array_map(fn (array $p): array => $this->sellingProductRow($p, $company), $this->selling->products($from, $to)),
+                'products' => array_map(fn (array $p): array => $this->sellingProductRow($p, $company, $canCost), $this->selling->products($from, $to)),
                 // Sold at a loss, and selling while stock is low: shortcuts for the boss.
                 'attention' => [
-                    'loss' => array_map(fn (array $p): array => $this->attentionRow($p, $company), $attention['loss']),
-                    'low_stock' => array_map(fn (array $p): array => $this->attentionRow($p, $company), $attention['low_stock']),
+                    'loss' => $canCost ? array_map(fn (array $p): array => $this->attentionRow($p, $company, $canCost), $attention['loss']) : [],
+                    'low_stock' => array_map(fn (array $p): array => $this->attentionRow($p, $company, $canCost), $attention['low_stock']),
                 ],
                 'customers' => array_map(fn (array $c): array => [
                     ...$c,
@@ -377,6 +381,7 @@ class OfficeWarehouseController extends Controller
                 'create_order' => $user->hasPermission('sales.create'),
                 'export' => $user->canExportReports(),
                 'resellers' => $canResellers,
+                'cost_price' => $canCost,
             ],
         ]);
     }
@@ -391,12 +396,15 @@ class OfficeWarehouseController extends Controller
         if ($scope instanceof JsonResponse) {
             return $scope;
         }
-        [, $company, $period, $from, $to] = $scope;
+        [$user, $company, $period, $from, $to] = $scope;
+        $canCost = $user->canSeeCostPrice();
         $search = trim((string) $request->query('q', ''));
-        $sort = in_array($request->query('sort'), ['quantity', 'revenue', 'profit'], true) ? (string) $request->query('sort') : 'quantity';
+        // "Most profit" sorts by a cost figure: only for someone who may see cost prices.
+        $sorts = $canCost ? ['quantity', 'revenue', 'profit'] : ['quantity', 'revenue'];
+        $sort = in_array($request->query('sort'), $sorts, true) ? (string) $request->query('sort') : 'quantity';
 
         $items = $this->context->within($company, fn (): array => array_map(
-            fn (array $p): array => $this->sellingProductRow($p, $company),
+            fn (array $p): array => $this->sellingProductRow($p, $company, $canCost),
             $this->selling->products($from, $to, $search !== '' ? 50 : 200, $search, $sort),
         ));
 
@@ -405,6 +413,7 @@ class OfficeWarehouseController extends Controller
             ...$this->sellingHead($company, $period, $from, $to),
             'sort' => $sort,
             'items' => $items,
+            'can' => ['cost_price' => $canCost],
         ]);
     }
 
@@ -415,9 +424,10 @@ class OfficeWarehouseController extends Controller
         if ($scope instanceof JsonResponse) {
             return $scope;
         }
-        [, $company, $period, $from, $to, $canOrders] = $scope;
+        [$user, $company, $period, $from, $to, $canOrders] = $scope;
+        $canCost = $user->canSeeCostPrice();
 
-        $payload = $this->context->within($company, function () use ($product, $company, $period, $from, $to): ?array {
+        $payload = $this->context->within($company, function () use ($product, $company, $period, $from, $to, $canCost): ?array {
             $model = Product::query()->withTrashed()->find($product);
             if (! $model instanceof Product) {
                 return null;
@@ -442,8 +452,8 @@ class OfficeWarehouseController extends Controller
                     'quantity' => $figures['quantity'],
                     'orders' => $figures['orders'],
                     'revenue' => $money($figures['revenue']),
-                    'cost' => $money($figures['cost']),
-                    'profit' => $money($figures['profit']),
+                    'cost' => $canCost ? $money($figures['cost']) : null,
+                    'profit' => $canCost ? $money($figures['profit']) : null,
                     'average_price' => $money($figures['average_price']),
                     'lowest_price' => $money($figures['lowest_price']),
                     'highest_price' => $money($figures['highest_price']),
@@ -467,7 +477,7 @@ class OfficeWarehouseController extends Controller
             'ok' => true,
             ...$this->sellingHead($company, $period, $from, $to),
             ...$payload,
-            'can' => ['orders' => $canOrders],
+            'can' => ['orders' => $canOrders, 'cost_price' => $canCost],
         ]);
     }
 
@@ -508,7 +518,8 @@ class OfficeWarehouseController extends Controller
         }
         [$user, $company, , $from, $to] = $scope;
 
-        if (! $user->canExportReports()) {
+        // The Profit report is all cost figures (ProfitReport::canAccess()): cost-price people only.
+        if (! $user->canExportReports() || ($type === 'profit' && ! $user->canSeeCostPrice())) {
             return $this->forbidden();
         }
 
@@ -535,13 +546,14 @@ class OfficeWarehouseController extends Controller
                 return [$bytes, $filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
             }
 
-            $export = $exports->export($type, $from->toDateString(), $to->toDateString());
+            // The same PDF as the web Reports page (mPDF with Bangla and the ৳ sign), not the old dompdf one.
+            MemoryLimit::atLeast();
+            $data = $exports->pdfData($type, $from->toDateString(), $to->toDateString());
+            $html = view('reports.pdf', [...$data, 'company' => $settings->profile()])->render();
 
             return [
-                Pdf::loadView('reports.pdf', ['export' => $export, 'title' => $export['title'], 'company' => $settings->profile()])
-                    ->setPaper('a4', 'landscape')
-                    ->output(),
-                str($export['filename'])->replaceEnd('.csv', '.pdf')->toString(),
+                BanglaPdf::render($html, $data['title'], 'A4-L', ['use_kwt' => true]),
+                $data['filename'],
                 'application/pdf',
             ];
         });
@@ -615,7 +627,7 @@ class OfficeWarehouseController extends Controller
      * @param  array<string, mixed>  $p
      * @return array<string, mixed>
      */
-    protected function sellingProductRow(array $p, Company $company): array
+    protected function sellingProductRow(array $p, Company $company, bool $canCost = true): array
     {
         return [
             'product_id' => $p['product_id'],
@@ -625,7 +637,7 @@ class OfficeWarehouseController extends Controller
             'quantity' => $p['quantity'],
             'orders' => $p['orders'] ?? 0,
             'revenue' => $this->decimal($p['revenue']),
-            'profit' => $this->decimal($p['profit'] ?? 0),
+            'profit' => $canCost ? $this->decimal($p['profit'] ?? 0) : null,
             'sold' => $p['sold'] ?? true,
         ];
     }
@@ -634,7 +646,7 @@ class OfficeWarehouseController extends Controller
      * @param  array<string, mixed>  $p
      * @return array<string, mixed>
      */
-    protected function attentionRow(array $p, Company $company): array
+    protected function attentionRow(array $p, Company $company, bool $canCost = true): array
     {
         return [
             'product_id' => $p['product_id'],
@@ -643,7 +655,7 @@ class OfficeWarehouseController extends Controller
             'image_url' => $this->productPicture($p['image'], $company),
             'quantity' => $p['quantity'],
             'revenue' => $this->decimal($p['revenue']),
-            'profit' => $this->decimal($p['profit']),
+            'profit' => $canCost ? $this->decimal($p['profit']) : null,
             'stock' => $p['stock'],
             'reorder_level' => $p['reorder_level'],
         ];
