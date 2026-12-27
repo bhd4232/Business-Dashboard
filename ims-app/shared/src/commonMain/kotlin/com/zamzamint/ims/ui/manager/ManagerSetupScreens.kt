@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -71,7 +72,6 @@ import com.zamzamint.ims.ui.staff.CardHeader
 import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.Tint
 import com.zamzamint.ims.ui.staff.staffText
@@ -94,8 +94,8 @@ fun ManagerOldDataScreen(session: Session, repo: Repository, onBack: () -> Unit,
     var upload by remember { mutableStateOf<TradeImportKind?>(null) }
     // The last answer per card ("Done: 3 new, 1 updated."), kept on the page as the web's notice.
     var answers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    StaffPageFrame(
-        session, stringResource(R.string.mgr_old_data_a), stringResource(R.string.mgr_old_data_b), onBack,
+    ManagerFrame(
+        session, stringResource(R.string.mgr_old_data_a), stringResource(R.string.mgr_old_data_b), onBack, maxWidth = MgrWidth.Detail,
         actions = { MgrTip(stringResource(R.string.mgr_tip_old_data_file)) },
     ) {
         Loadable(load = { repo.tradeImportPage(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { page ->
@@ -104,7 +104,7 @@ fun ManagerOldDataScreen(session: Session, repo: Repository, onBack: () -> Unit,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ManagerCompanyTabs(page.companies, page.companyId) { ManagerCompany.selected = it; answers = emptyMap() }
-                page.kinds.forEach { kind ->
+                MgrGrid(page.kinds, desktopColumns(minCell = 420.dp, max = 2)) { kind ->
                     StaffCard {
                         CardHeader(if (kind.key == "items") Icons.Outlined.Inventory2 else Icons.Outlined.People, kind.title) {
                             if (kind.note.isNotBlank()) MgrTip(kind.note)
@@ -200,7 +200,7 @@ private val SHEET_TYPES = arrayOf(
 
 @Composable
 fun ManagerBusinessProfileScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_business_profile_a), stringResource(R.string.mgr_business_profile_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_business_profile_a), stringResource(R.string.mgr_business_profile_b), onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeProfile(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { loaded ->
             ProfileForm(session, repo, loaded, onSignedOut)
         }
@@ -239,31 +239,44 @@ private fun ProfileForm(session: Session, repo: Repository, loaded: TradeProfile
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val part0: @Composable () -> Unit = {
         ManagerCompanyTabs(current.companies, current.companyId) { ManagerCompany.selected = it }
 
+    }
+    val part1: @Composable () -> Unit = {
         ProfileSection(Icons.Outlined.LocationOn, stringResource(R.string.mgr_addresses)) {
             MgrField(f.registeredAddress, { f = f.copy(registeredAddress = it) }, stringResource(R.string.mgr_registered_address), minLines = 3, tip = stringResource(R.string.mgr_tip_registered_address))
             MgrField(f.factoryAddress, { f = f.copy(factoryAddress = it) }, stringResource(R.string.mgr_factory_address), minLines = 3, tip = stringResource(R.string.mgr_tip_factory_address))
-            MgrField(f.phone, { f = f.copy(phone = it) }, stringResource(R.string.mgr_phone), keyboard = KeyboardType.Phone)
-            MgrField(f.email, { f = f.copy(email = it) }, stringResource(R.string.mgr_email), keyboard = KeyboardType.Email)
+            MgrPair(
+                first = { m -> MgrField(f.phone, { f = f.copy(phone = it) }, stringResource(R.string.mgr_phone), keyboard = KeyboardType.Phone, modifier = m) },
+                second = { m -> MgrField(f.email, { f = f.copy(email = it) }, stringResource(R.string.mgr_email), keyboard = KeyboardType.Email, modifier = m) },
+            )
         }
 
+    }
+    val part2: @Composable () -> Unit = {
         ProfileSection(Icons.Outlined.Badge, stringResource(R.string.mgr_registration_numbers)) {
-            MgrField(f.tinNumber, { f = f.copy(tinNumber = it) }, stringResource(R.string.mgr_tin_number))
-            MgrField(f.ircNumber, { f = f.copy(ircNumber = it) }, stringResource(R.string.mgr_irc_number))
-            MgrField(f.binNumber, { f = f.copy(binNumber = it) }, stringResource(R.string.mgr_bin_import), tip = stringResource(R.string.mgr_tip_bin_import))
-            MgrField(f.challanBinNumber, { f = f.copy(challanBinNumber = it) }, stringResource(R.string.mgr_bin_challan), tip = stringResource(R.string.mgr_tip_bin_challan))
+            MgrPair(
+                first = { m -> MgrField(f.tinNumber, { f = f.copy(tinNumber = it) }, stringResource(R.string.mgr_tin_number), modifier = m) },
+                second = { m -> MgrField(f.ircNumber, { f = f.copy(ircNumber = it) }, stringResource(R.string.mgr_irc_number), modifier = m) },
+            )
+            MgrPair(
+                first = { m -> MgrField(f.binNumber, { f = f.copy(binNumber = it) }, stringResource(R.string.mgr_bin_import), tip = stringResource(R.string.mgr_tip_bin_import), modifier = m) },
+                second = { m -> MgrField(f.challanBinNumber, { f = f.copy(challanBinNumber = it) }, stringResource(R.string.mgr_bin_challan), tip = stringResource(R.string.mgr_tip_bin_challan), modifier = m) },
+            )
         }
 
+    }
+    val part3: @Composable () -> Unit = {
         ProfileSection(Icons.Outlined.Draw, stringResource(R.string.mgr_signatory)) {
-            MgrField(f.signatoryName, { f = f.copy(signatoryName = it) }, stringResource(R.string.mgr_signatory_name))
-            MgrField(f.signatoryTitle, { f = f.copy(signatoryTitle = it) }, stringResource(R.string.mgr_signatory_title), hint = stringResource(R.string.mgr_signatory_title_hint))
+            MgrPair(
+                first = { m -> MgrField(f.signatoryName, { f = f.copy(signatoryName = it) }, stringResource(R.string.mgr_signatory_name), modifier = m) },
+                second = { m -> MgrField(f.signatoryTitle, { f = f.copy(signatoryTitle = it) }, stringResource(R.string.mgr_signatory_title), hint = stringResource(R.string.mgr_signatory_title_hint), modifier = m) },
+            )
         }
 
+    }
+    val part4: @Composable () -> Unit = {
         ProfileSection(Icons.Outlined.AccountBalance, stringResource(R.string.mgr_bank_accounts), tip = stringResource(R.string.mgr_tip_bank_accounts)) {
             f.bankAccounts.forEachIndexed { i, bank ->
                 BankAccountBox(bank, onChange = { changed -> f = f.copy(bankAccounts = f.bankAccounts.toMutableList().also { it[i] = changed }) }) {
@@ -273,6 +286,8 @@ private fun ProfileForm(session: Session, repo: Repository, loaded: TradeProfile
             StaffActionPill(stringResource(R.string.mgr_add_bank_account), Tint.Sky) { f = f.copy(bankAccounts = f.bankAccounts + TradeProfileBank()) }
         }
 
+    }
+    val part5: @Composable () -> Unit = {
         ProfileSection(Icons.Outlined.Image, stringResource(R.string.mgr_letterhead)) {
             MgrLabel(stringResource(R.string.mgr_letterhead_image), tip = stringResource(R.string.mgr_tip_letterhead))
             val shown = letterhead
@@ -302,12 +317,20 @@ private fun ProfileForm(session: Session, repo: Repository, loaded: TradeProfile
             picture.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
         }
 
+    }
+    val part6: @Composable () -> Unit = {
         ProfileSection(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.mgr_delivery_challan)) {
             MgrField(f.challanTerms, { f = f.copy(challanTerms = it) }, stringResource(R.string.mgr_challan_terms), minLines = 5, tip = stringResource(R.string.mgr_tip_challan_terms))
         }
 
+    }
+    val part7: @Composable () -> Unit = {
         if (f != current.profile) Text(stringResource(R.string.mgr_unsaved_changes), style = staffText(13.sp, FontWeight.Medium, Tint.Amber.fg))
+    }
+    val part8: @Composable () -> Unit = {
         save.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
+    }
+    val part9: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             if (save.busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 3.dp)
             else StaffActionPill(stringResource(R.string.mgr_save), strong = true) {
@@ -318,6 +341,45 @@ private fun ProfileForm(session: Session, repo: Repository, loaded: TradeProfile
                 }
             }
         }
+
+    }
+    if (isDesktop()) {
+        // Desktop: a main column and a side column of the same cards.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 440.dp,
+                main = {
+                    part0()
+                    part1()
+                    part2()
+                    part3()
+                    part6()
+                },
+                aside = {
+                    part4()
+                    part5()
+                    part7()
+                    part8()
+                    part9()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        part0()
+        part1()
+        part2()
+        part3()
+        part4()
+        part5()
+        part6()
+        part7()
+        part8()
+        part9()
+    }
     }
 
     if (confirmRemove) {

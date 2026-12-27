@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -61,7 +62,9 @@ import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.Repository
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.data.TradeAccount
+import com.zamzamint.ims.data.TradeBookDay
 import com.zamzamint.ims.data.TradeBookLine
+import com.zamzamint.ims.data.TradeBookMonth
 import com.zamzamint.ims.data.TradeCashBook
 import com.zamzamint.ims.data.TradeCostBody
 import com.zamzamint.ims.data.TradeCostKind
@@ -80,10 +83,10 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.Tint
+import com.zamzamint.ims.ui.staff.StatBento
 import com.zamzamint.ims.ui.staff.TintIcon
 import com.zamzamint.ims.ui.staff.staffText
 import com.zamzamint.ims.platform.time.LocalDate
@@ -133,7 +136,7 @@ fun ManagerAccountsScreen(session: Session, repo: Repository, onBack: () -> Unit
     var editing by remember { mutableStateOf<TradeMoneyAccount?>(null) }
     var types by remember { mutableStateOf<List<TradeKind>>(emptyList()) }
     var companyId by remember { mutableStateOf(0L) }
-    StaffPageFrame(
+    ManagerFrame(
         session, stringResource(R.string.mgr_money_accounts_a), stringResource(R.string.mgr_money_accounts_b), onBack,
         actions = { StaffActionPill("+ " + stringResource(R.string.mgr_new_account), strong = true) { creating = true } },
     ) {
@@ -152,8 +155,8 @@ fun ManagerAccountsScreen(session: Session, repo: Repository, onBack: () -> Unit
                         MgrTip(stringResource(R.string.mgr_add_accounts_first))
                     }
                 }
-                list.rows.forEach { row ->
-                    StaffCard(onClick = if (row.canEdit) ({ editing = row }) else null) {
+                MgrGrid(list.rows, desktopColumns(minCell = 320.dp, max = 3)) { row ->
+                    StaffCard(if (row.canEdit && isDesktop()) Modifier.handCursor() else Modifier, onClick = if (row.canEdit) ({ editing = row }) else null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TintIcon(accountIcon(row.type), accountTint(row.type), size = 42.dp, iconSize = 20.dp)
                             Spacer(Modifier.width(12.dp))
@@ -246,7 +249,7 @@ fun ManagerCashBookScreen(session: Session, repo: Repository, onBack: () -> Unit
     var reload by remember { mutableIntStateOf(0) }
     var window by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf<TradeCashBook?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_cash_book_a), stringResource(R.string.mgr_cash_book_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_cash_book_a), stringResource(R.string.mgr_cash_book_b), onBack, maxWidth = MgrWidth.Detail) {
         Loadable(
             load = { repo.tradeCashBook(session, ManagerCompany.selected, mode, date) },
             onSignedOut = onSignedOut,
@@ -298,7 +301,7 @@ private fun CashBookBody(
         ManagerCompanyTabs(book.companies, book.companyId) { ManagerCompany.selected = it }
 
         // The web's header buttons.
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MgrButtonRow {
             StaffActionPill(stringResource(R.string.mgr_move_money), strong = true) { onWindow("move") }
             StaffActionPill(stringResource(R.string.mgr_pay_supplier), Tint.Plain) { onWindow("supplier") }
             StaffActionPill(stringResource(R.string.mgr_other_cost), Tint.Plain) { onWindow("cost") }
@@ -317,10 +320,13 @@ private fun CashBookBody(
         }
 
         // Day / Month, then the date with back / forward (never past today).
+        val chips: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StaffChip(stringResource(R.string.mgr_day), book.mode == "day") { onMode("day") }
             StaffChip(stringResource(R.string.mgr_month), book.mode == "month") { onMode("month") }
         }
+        }
+        val dateNav: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             CircleButton(Icons.Outlined.ChevronLeft, stringResource(R.string.mgr_earlier), { book.prev?.let(onDate) }, size = 40.dp)
             Spacer(Modifier.width(8.dp))
@@ -339,6 +345,23 @@ private fun CashBookBody(
             Spacer(Modifier.width(8.dp))
             if (book.next != null) CircleButton(Icons.Outlined.ChevronRight, stringResource(R.string.mgr_later), { book.next?.let(onDate) }, size = 40.dp)
             else Spacer(Modifier.size(40.dp))
+        }
+        }
+        val desk = isDesktop()
+        if (desk) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { chips() }
+                Box(Modifier.width(440.dp)) { dateNav() }
+            }
+        } else {
+            chips()
+            dateNav()
+        }
+
+        if (desk) {
+            book.day?.let { CashDayDesktop(it, cur) }
+            book.month?.let { CashMonthDesktop(it, cur, onOpenDay) }
+            return@Column
         }
 
         book.day?.let { day ->
@@ -405,6 +428,122 @@ private fun CashBookBody(
                 }
             }
         }
+    }
+}
+
+/** Desktop: the day's four figures as one Bento row, its lines as a table, each account beside it. */
+@Composable
+private fun CashDayDesktop(day: TradeBookDay, cur: String) {
+    CashBento(
+        listOf(
+            stringResource(R.string.mgr_start_of_day) to Money.full(day.opening, cur),
+            stringResource(R.string.mgr_money_in) to Money.full(day.moneyIn, cur),
+            stringResource(R.string.mgr_money_out) to Money.full(day.moneyOut, cur),
+            stringResource(R.string.mgr_end_of_day) to Money.full(day.closing, cur),
+        ),
+    )
+    MgrSplit(
+        side = 360.dp,
+        main = {
+            StaffCard {
+                LedgerHead(stringResource(R.string.mgr_details), listOf(stringResource(R.string.mgr_money_in), stringResource(R.string.mgr_money_out)), column = 150.dp)
+                if (day.lines.isEmpty()) {
+                    Text(stringResource(R.string.mgr_nothing_this_day), style = staffText(13.sp, FontWeight.Normal, Staff.Muted), modifier = Modifier.padding(12.dp))
+                }
+                day.lines.forEachIndexed { i, line ->
+                    if (i > 0) LedgerRule()
+                    val move = line.kind == "move"
+                    val inward = line.direction == "in"
+                    val amount = Money.full(line.amount, cur)
+                    LedgerLine(
+                        line.label, line.detail,
+                        figures = listOf(
+                            LedgerFigure(if (inward) "+ $amount" else null, if (move) Staff.Muted else Tint.Mint.fg),
+                            LedgerFigure(if (!inward) "− $amount" else null, if (move) Staff.Muted else Staff.Red),
+                        ),
+                        column = 150.dp,
+                        labelColor = if (move) Staff.Muted else Staff.Ink,
+                    )
+                }
+            }
+        },
+        aside = {
+            StaffCard {
+                CardHeader(Icons.Outlined.AccountBalance, stringResource(R.string.mgr_each_account_end))
+                Spacer(Modifier.height(8.dp))
+                day.accounts.forEach { MoneyRow(it.name, Money.full(it.balance, cur)) }
+            }
+        },
+    )
+}
+
+/** Desktop: the month's four figures, its days as a table (a day opens it), the kinds and costs beside it. */
+@Composable
+private fun CashMonthDesktop(month: TradeBookMonth, cur: String, onOpenDay: (String) -> Unit) {
+    CashBento(
+        listOf(
+            stringResource(R.string.mgr_start_of_month) to Money.full(month.opening, cur),
+            stringResource(R.string.mgr_money_in) to Money.full(month.moneyIn, cur),
+            stringResource(R.string.mgr_money_out) to Money.full(month.moneyOut, cur),
+            stringResource(R.string.mgr_end_of_month) to Money.full(month.closing, cur),
+        ),
+    )
+    MgrSplit(
+        side = 400.dp,
+        main = {
+            StaffCard {
+                CardHeader(Icons.Outlined.CalendarMonth, stringResource(R.string.mgr_day_by_day))
+                Spacer(Modifier.height(8.dp))
+                LedgerHead(stringResource(R.string.mgr_date), listOf(stringResource(R.string.mgr_money_in), stringResource(R.string.mgr_money_out)), column = 150.dp)
+                if (month.days.isEmpty()) {
+                    Text(stringResource(R.string.mgr_nothing_this_month), style = staffText(13.sp, FontWeight.Normal, Staff.Muted), modifier = Modifier.padding(12.dp))
+                }
+                month.days.forEachIndexed { i, d ->
+                    if (i > 0) LedgerRule()
+                    LedgerLine(
+                        d.dateText, null,
+                        figures = listOf(
+                            LedgerFigure("+ " + Money.full(d.moneyIn, cur), Tint.Mint.fg),
+                            LedgerFigure("− " + Money.full(d.moneyOut, cur), Staff.Red),
+                        ),
+                        column = 150.dp,
+                        onClick = { onOpenDay(d.date) },
+                    )
+                }
+            }
+        },
+        aside = {
+            StaffCard {
+                LedgerHead(stringResource(R.string.mgr_kind), listOf(stringResource(R.string.mgr_money_in), stringResource(R.string.mgr_money_out)), column = 110.dp)
+                month.kinds.forEachIndexed { i, k ->
+                    if (i > 0) LedgerRule()
+                    LedgerLine(
+                        k.label, null,
+                        figures = listOf(
+                            LedgerFigure(if (isPositive(k.moneyIn)) "+ " + Money.full(k.moneyIn, cur) else null, Tint.Mint.fg),
+                            LedgerFigure(if (isPositive(k.moneyOut)) "− " + Money.full(k.moneyOut, cur) else null, Staff.Red),
+                        ),
+                        column = 110.dp,
+                    )
+                }
+            }
+            if (month.costs.isNotEmpty()) {
+                StaffCard {
+                    CardHeader(Icons.Outlined.Store, stringResource(R.string.mgr_costs_by_kind))
+                    Spacer(Modifier.height(8.dp))
+                    month.costs.forEach { MoneyRow(it.name, Money.full(it.amount, cur)) }
+                }
+            }
+        },
+    )
+}
+
+/** Desktop: the four figures of a day or month in one Bento row; the last (the end) is the lime one. */
+@Composable
+private fun CashBento(cells: List<Pair<String, String>>) {
+    val icons = listOf(Icons.Outlined.CalendarMonth, Icons.Outlined.Payments, Icons.Outlined.Store, Icons.Outlined.AccountBalance)
+    MgrBentoRow(cells.size) { i, m ->
+        StatBento(cells[i].first, cells[i].second, icons[i % icons.size], lime = i == cells.lastIndex, valueSize = 24.sp, modifier = m)
     }
 }
 
@@ -534,7 +673,7 @@ private fun CostDialog(categories: List<TradeCostKind>, accounts: List<TradeAcco
 /** Balance sheet: what the business has, what it owes and what is left, today (the web's note in an ⓘ). */
 @Composable
 fun ManagerBalanceSheetScreen(session: Session, repo: Repository, onBack: () -> Unit, onSignedOut: () -> Unit) {
-    StaffPageFrame(session, stringResource(R.string.mgr_balance_sheet_a), stringResource(R.string.mgr_balance_sheet_b), onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_balance_sheet_a), stringResource(R.string.mgr_balance_sheet_b), onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeBalanceSheet(session, ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { sheet ->
             val cur = sheet.currency
             Column(
@@ -543,6 +682,10 @@ fun ManagerBalanceSheetScreen(session: Session, repo: Repository, onBack: () -> 
             ) {
                 ManagerCompanyTabs(sheet.companies, sheet.companyId) { ManagerCompany.selected = it }
                 StaffPill(sheet.dateText, white = true, height = 28.dp)
+                if (isDesktop()) {
+                    BalanceSheetDesktop(sheet)
+                    return@Column
+                }
                 StaffCard {
                     CardHeader(Icons.Outlined.Savings, stringResource(R.string.mgr_business_has))
                     Spacer(Modifier.height(8.dp))
@@ -575,4 +718,53 @@ fun ManagerBalanceSheetScreen(session: Session, repo: Repository, onBack: () -> 
             }
         }
     }
+}
+
+/**
+ * Desktop balance sheet: what the business has (an aligned table) on the left; what it owes
+ * and what is left (the lime card) on the right.
+ */
+@Composable
+private fun BalanceSheetDesktop(sheet: com.zamzamint.ims.data.TradeBalanceSheet) {
+    val cur = sheet.currency
+    MgrSplit(
+        side = 420.dp,
+        main = {
+            StaffCard {
+                CardHeader(Icons.Outlined.Savings, stringResource(R.string.mgr_business_has))
+                Spacer(Modifier.height(8.dp))
+                val rows = listOf(
+                    stringResource(R.string.mgr_cash_in_hand_label) to sheet.cash,
+                    stringResource(R.string.mgr_in_bank) to sheet.bank,
+                    stringResource(R.string.mgr_stock_buying) to sheet.stock,
+                    stringResource(R.string.mgr_buyers_owe) to sheet.receivable,
+                )
+                rows.forEachIndexed { i, (label, amount) ->
+                    if (i > 0) LedgerRule()
+                    LedgerLine(label, null, listOf(LedgerFigure(Money.full(amount, cur))), column = 220.dp)
+                }
+                Spacer(Modifier.height(4.dp))
+                LedgerLine(stringResource(R.string.mgr_total), null, listOf(LedgerFigure(Money.full(sheet.assets, cur))), column = 220.dp, strong = true, shaded = true)
+            }
+        },
+        aside = {
+            StaffCard {
+                CardHeader(Icons.Outlined.Store, stringResource(R.string.mgr_business_owes))
+                Spacer(Modifier.height(8.dp))
+                LedgerLine(stringResource(R.string.mgr_to_suppliers), null, listOf(LedgerFigure(Money.full(sheet.payable, cur), Staff.Red)), column = 180.dp)
+            }
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Staff.Lime).padding(16.dp)) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TintIcon(Icons.Outlined.Scale, Tint.Plain, size = 36.dp, iconSize = 18.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.mgr_what_is_left), style = staffText(15.sp, FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                        if (sheet.note.isNotBlank()) MgrTip(sheet.note)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    BigNumber(Money.full(sheet.net, cur), size = 32.sp)
+                }
+            }
+        },
+    )
 }
