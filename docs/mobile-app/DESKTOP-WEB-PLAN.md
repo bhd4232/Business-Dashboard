@@ -1,6 +1,6 @@
 # ZamZam One on a desktop browser — one address, a desktop layout on wide screens
 
-> Owner decision 2026-12-27. Status: **in progress** (branch `feature/zamzam-one-desktop`).
+> Owner decision 2026-12-27. Status: **all areas done 2026-12-27** on branch `feature/zamzam-one-desktop`; waiting for the owner's approval to go to `main`.
 
 ## বাংলা সারসংক্ষেপ
 
