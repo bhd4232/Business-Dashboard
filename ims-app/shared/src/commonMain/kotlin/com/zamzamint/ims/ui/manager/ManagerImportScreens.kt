@@ -302,7 +302,7 @@ private fun GoodsInForm(session: Session, repo: Repository, form: TradeGoodsInFo
                 MgrPickField(stringResource(R.string.mgr_supplier), supplier?.name, stringResource(R.string.mgr_pick_supplier), onClear = null) { pickSupplier = true }
                 StaffActionPill("+ " + stringResource(R.string.mgr_add_supplier), Tint.Plain) { addingSupplier = true }
                 MgrDateField(date, { if (it.isNotBlank()) date = it }, stringResource(R.string.mgr_date), required = true)
-                MgrField(lcNumber, { lcNumber = it }, stringResource(R.string.mgr_lc_number))
+                MgrField(lcNumber, { lcNumber = it }, stringResource(R.string.mgr_lc_no_label))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { MgrLabel(stringResource(R.string.mgr_already_in_shop), stringResource(R.string.mgr_tip_already_in_shop)) }
                     Switch(
@@ -652,7 +652,7 @@ private fun ImportBody(
             Fact2(stringResource(R.string.mgr_port_of_loading), d.portOfLoading)
             Fact2(stringResource(R.string.mgr_port_of_discharge), d.portOfDischarge)
             Fact2(stringResource(R.string.mgr_delivery_terms), d.deliveryTerms)
-            Fact2(stringResource(R.string.mgr_lc_number), d.lcNumber)
+            Fact2(stringResource(R.string.mgr_lc_no_label), d.lcNumber)
             Fact2(stringResource(R.string.mgr_eta), d.eta?.let(::shownDate))
             Fact2(stringResource(R.string.mgr_note), d.note)
             d.shipments.forEach { s ->

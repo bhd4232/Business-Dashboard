@@ -228,7 +228,7 @@ private val LC_SECTIONS = listOf(
     LcSection(
         R.string.mgr_lc_sec_bank, null,
         listOf(
-            LcField("lc_number", R.string.mgr_lc_number), LcField("lc_date", R.string.mgr_lc_date, LcBox.Date),
+            LcField("lc_number", R.string.mgr_lc_no_label), LcField("lc_date", R.string.mgr_lc_date, LcBox.Date),
             LcField("lc_bank", R.string.mgr_lc_bank, LcBox.Long),
             LcField("lc_account_name", R.string.mgr_lc_account_name), LcField("lc_account_number", R.string.mgr_lc_account_number),
             LcField("margin_percent", R.string.mgr_lc_margin_percent, LcBox.Number), LcField("margin_amount_bdt", R.string.mgr_lc_margin_paid, LcBox.Number),

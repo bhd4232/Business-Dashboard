@@ -40,6 +40,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Lead: desktop page header (`PageFrame`: title on the left with the sample tag beside it), Approvals as two columns (waiting lines | More work), Notifications at a reading width (`Modifier.desktopReading`).
 - Lead: Enter key logs in on the desktop sign-in page (`AuthFrame(onEnter)`); hand cursor over everything pressable on the web (`Modifier.pressable`, web only). Checked: Enter on an empty form shows "Please fill in every field".
 - Lead: wired the Staff side panes on a wide desktop: an order opens beside the Orders list, an e-mail beside the Email & SMS list and the executive inbox. `MainAndSide` keeps one column inside a pane (`LocalContentWidth` under 900 dp).
+- Lead: new string `mgr_lc_no_label` ("LC no." / "এলসি নম্বর") for the Manager LC number field labels; `mgr_lc_number` stays for the "LC <number>" lines.
 
 Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
 
