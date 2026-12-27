@@ -491,7 +491,15 @@ private fun StaffOrdersDesktop(
                         Box(
                             Modifier.weight(1.15f).fillMaxHeight().padding(end = 16.dp, bottom = 16.dp)
                                 .clip(RoundedCornerShape(26.dp)).border(1.dp, Staff.Line, RoundedCornerShape(26.dp)),
-                        ) { orderPane!!(row) { picked = null } }
+                        ) {
+                            // The pane's own width, so the order page inside lays out for it (one column).
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                                val paneWidth = maxWidth
+                                androidx.compose.runtime.CompositionLocalProvider(com.zamzamint.ims.ui.desktop.LocalContentWidth provides paneWidth) {
+                                    orderPane!!(row) { picked = null }
+                                }
+                            }
+                        }
                     }
                 } else {
                     list(Modifier.fillMaxSize(), desktopColumns(minCell = 400.dp, max = 3))

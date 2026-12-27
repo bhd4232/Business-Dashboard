@@ -93,7 +93,10 @@ fun MainAndSide(
     main: @Composable ColumnScope.() -> Unit,
     side: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!isWideDesktop()) {
+    // Two columns only with room for them: a narrow window, or a page shown in a side pane
+    // (LocalContentWidth is then the pane's width), puts the side under the main column.
+    val room = LocalContentWidth.current.let { it == 0.dp || it >= 900.dp }
+    if (!isWideDesktop() || !room) {
         // A narrow desktop window has no room for two columns: the side goes under the main column.
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             main()

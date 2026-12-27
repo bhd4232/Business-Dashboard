@@ -1375,6 +1375,20 @@ fun ImsApp() {
                         onCustomers = { nav.navigate(Routes.Customers) },
                         onNewOrder = { nav.navigate(Routes.OrderCreate) },
                         onOpenOrder = { r -> nav.navigate("orders/${r.companyId}/${r.id}") },
+                        // Wide desktop: the picked order opens beside the list (DESKTOP-WEB-PLAN.md).
+                        orderPane = { r, close ->
+                            OrderDetailScreen(
+                                s,
+                                load = { repo.order(s, r.companyId, r.id) },
+                                onChangeStage = { stage, reason -> repo.transitionOrderStage(s, r.companyId, r.id, stage, reason) },
+                                onAddPayment = { amount, method, note -> repo.recordOrderPayment(s, r.companyId, r.id, amount, method, note) },
+                                onBookCourier = { providerId, note -> repo.bookCourier(s, r.companyId, r.id, providerId, note) },
+                                onHandover = { ref -> repo.handoverOrder(s, r.companyId, r.id, ref) },
+                                onDownloadPdf = { orderNum -> repo.downloadOrderPdf(s, r.companyId, r.id, orderNum) },
+                                onSignedOut = ::signedOut,
+                                onBack = close,
+                            )
+                        },
                     )
                     return@composable
                 }
@@ -1769,6 +1783,16 @@ fun ImsApp() {
                         onBack = back,
                         onOpenThread = { t -> nav.navigate("email-sms/${t.companyId}/${t.id}") },
                         onSetNotify = { co, box, on -> repo.setMailboxNotify(s, co, box, on) },
+                        // Wide desktop: the picked e-mail opens beside the list (DESKTOP-WEB-PLAN.md).
+                        threadPane = { t, close ->
+                            EmailThreadScreen(
+                                s,
+                                load = { repo.emailThread(s, t.companyId, t.id) },
+                                onReply = { body -> repo.replyEmail(s, t.companyId, t.id, body) },
+                                onSignedOut = ::signedOut,
+                                onBack = close,
+                            )
+                        },
                     )
                     return@composable
                 }
@@ -1793,6 +1817,19 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenThread = { t -> nav.navigate("inbox/${t.companyId}/${t.id}") },
+                    // Wide desktop: a reading pane beside the list, as in any desktop mail app.
+                    threadPane = { t, close ->
+                        EmailConversationScreen(
+                            s,
+                            load = { repo.emailThread(s, t.companyId, t.id) },
+                            onReply = { html, files -> repo.replyEmailRich(s, t.companyId, t.id, html, files) },
+                            onOpenAttachment = { co, f -> repo.downloadEmailAttachment(s, co, f) },
+                            onSignedOut = ::signedOut,
+                            onBack = close,
+                            loadImports = { co -> repo.warehouseImports(s, "in_transit", "", co).items.filter { it.companyId == co } },
+                            onSaveToImport = { co, pid, attId, kind -> repo.saveImportPaperFromEmail(s, co, pid, attId, kind) },
+                        )
+                    },
                 )
             }
             composable(Routes.InboxOne, arguments = idArgs) { e ->
