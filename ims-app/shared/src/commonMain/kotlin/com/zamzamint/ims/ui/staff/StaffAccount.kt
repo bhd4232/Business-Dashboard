@@ -21,6 +21,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.ColumnScope
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.gridItems
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -144,6 +150,73 @@ fun StaffApprovalsScreen(
             val count = { key: String -> items.firstOrNull { it.key == key }?.count ?: 0 }
             val total = items.sumOf { it.count }
             val next = items.firstOrNull { it.count > 0 }
+            val more = listOf(
+                Triple(R.string.drafts_title, Icons.AutoMirrored.Outlined.NoteAdd to Tint.Sky, onDrafts),
+                Triple(R.string.proposals_title, Icons.Outlined.Lightbulb to Tint.Lavender, onProposals),
+                Triple(R.string.settlements_title, Icons.Outlined.AccountBalance to Tint.Lime, onSettlements),
+                Triple(R.string.capital_title, Icons.Outlined.Savings to Tint.Amber, onCapital),
+                Triple(R.string.batches_title, Icons.Outlined.Layers to Tint.Mint, onBatches),
+                Triple(R.string.support_title, Icons.Outlined.SupportAgent to Tint.Sky, onSupport),
+                Triple(R.string.project_updates_title, Icons.Outlined.PhotoCamera to Tint.Peach, onUpdates),
+                Triple(R.string.feed_title, Icons.Outlined.DynamicFeed to Tint.Lavender, onFeed),
+                Triple(R.string.invites_title, Icons.Outlined.PersonAdd to Tint.Mint, onInvites),
+                Triple(R.string.all_companies_title, Icons.Outlined.Apartment to Tint.Plain, onCompanies),
+            )
+            if (isDesktop()) {
+                // Desktop: the lime hero and the five counters in one Bento row, the lists as grids.
+                val cols = desktopColumns(minCell = 320.dp, max = 3)
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item {
+                        Row(Modifier.padding(horizontal = 16.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(30.dp)).background(Staff.Lime).padding(18.dp),
+                            ) {
+                                CardHeader(Icons.Outlined.TaskAlt, stringResource(R.string.todo_section), null, onLime = true)
+                                Spacer(Modifier.height(14.dp))
+                                BigNumber(total.toString(), 52.sp)
+                                Text(
+                                    stringResource(if (total > 0) R.string.approvals_pending else R.string.approvals_all_clear),
+                                    style = staffText(15.sp, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.weight(1f).height(14.dp))
+                                Box(Modifier.handCursor()) {
+                                    StaffActionPill(stringResource(R.string.review_next), strong = true, enabled = next != null) { next?.let { open(it.key) } }
+                                }
+                            }
+                            Column(Modifier.weight(1.5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    StatBento(stringResource(R.string.bento_money), count("pending_money").toString(), Icons.Outlined.Payments, lime = false, modifier = Modifier.weight(1f).fillMaxHeight().handCursor(), onClick = onMoney)
+                                    StatBento(stringResource(R.string.bento_kyc), count("kyc").toString(), Icons.Outlined.VerifiedUser, lime = false, modifier = Modifier.weight(1f).fillMaxHeight().handCursor(), onClick = onKyc)
+                                }
+                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    StatBento(stringResource(R.string.bento_proposals), count("proposals").toString(), Icons.Outlined.Lightbulb, lime = false, modifier = Modifier.weight(1f).fillMaxHeight().handCursor(), onClick = onProposals)
+                                    StatBento(stringResource(R.string.bento_support), count("support").toString(), Icons.Outlined.SupportAgent, lime = false, modifier = Modifier.weight(1f).fillMaxHeight().handCursor(), onClick = onSupport)
+                                    StatBento(stringResource(R.string.bento_requests), count("requests").toString(), Icons.Outlined.Forum, lime = false, modifier = Modifier.weight(1f).fillMaxHeight().handCursor(), onClick = onRequests)
+                                }
+                            }
+                        }
+                    }
+                    item { Box(Modifier.padding(horizontal = 16.dp)) { SectionHead(stringResource(R.string.todo_section)) } }
+                    if (items.isEmpty()) item { Box(Modifier.padding(horizontal = 16.dp)) { StaffEmpty() } }
+                    gridItems(items, cols, key = { it.key }) { item ->
+                        val (icon, tint) = todoLook(item.key)
+                        Box(Modifier.handCursor()) {
+                            StaffRow(icon, tint, com.zamzamint.ims.ui.pages.todoLabel(item), onClick = { open(item.key) }, showArrow = false) {
+                                StaffPill(item.count.toString(), if (item.tone == "danger" && item.count > 0) Tint.Rose else if (item.count > 0) Tint.Lime else Tint.Plain, height = 24.dp)
+                            }
+                        }
+                    }
+                    item { Box(Modifier.padding(horizontal = 16.dp)) { SectionHead(stringResource(R.string.more_office_work)) } }
+                    gridItems(more, cols, key = { it.first.key }) { (title, look, go) ->
+                        Box(Modifier.handCursor()) { StaffRow(look.first, look.second, stringResource(title), onClick = go) }
+                    }
+                }
+                return@Loadable
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
@@ -187,18 +260,6 @@ fun StaffApprovalsScreen(
                     }
                 }
                 item { SectionHead(stringResource(R.string.more_office_work)) }
-                val more = listOf(
-                    Triple(R.string.drafts_title, Icons.AutoMirrored.Outlined.NoteAdd to Tint.Sky, onDrafts),
-                    Triple(R.string.proposals_title, Icons.Outlined.Lightbulb to Tint.Lavender, onProposals),
-                    Triple(R.string.settlements_title, Icons.Outlined.AccountBalance to Tint.Lime, onSettlements),
-                    Triple(R.string.capital_title, Icons.Outlined.Savings to Tint.Amber, onCapital),
-                    Triple(R.string.batches_title, Icons.Outlined.Layers to Tint.Mint, onBatches),
-                    Triple(R.string.support_title, Icons.Outlined.SupportAgent to Tint.Sky, onSupport),
-                    Triple(R.string.project_updates_title, Icons.Outlined.PhotoCamera to Tint.Peach, onUpdates),
-                    Triple(R.string.feed_title, Icons.Outlined.DynamicFeed to Tint.Lavender, onFeed),
-                    Triple(R.string.invites_title, Icons.Outlined.PersonAdd to Tint.Mint, onInvites),
-                    Triple(R.string.all_companies_title, Icons.Outlined.Apartment to Tint.Plain, onCompanies),
-                )
                 items(more) { (title, look, go) -> StaffRow(look.first, look.second, stringResource(title), onClick = go) }
             }
         }
@@ -236,7 +297,32 @@ fun StaffNotificationsScreen(
             val all = reads.rows
             val unread = all.count { !it.read }
             val rows = if (onlyNew) all.filter { !it.read } else all
-            LazyColumn(
+            if (isDesktop()) {
+                // Desktop: chips and the two counters on one line, the messages as a grid of cards.
+                val cols = desktopColumns(minCell = 420.dp, max = 3)
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item {
+                        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            StatBento(stringResource(R.string.notif_unread_label), Money.digits(unread.toString()), Icons.Outlined.NotificationsActive, lime = true, modifier = Modifier.width(240.dp).handCursor()) { onlyNew = true }
+                            StatBento(stringResource(R.string.notif_total_label), Money.digits(all.size.toString()), Icons.Outlined.Inbox, lime = false, modifier = Modifier.width(240.dp).handCursor()) { onlyNew = false }
+                            Spacer(Modifier.weight(1f))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.handCursor()) { StaffChip(stringResource(R.string.filter_all), !onlyNew, count = all.size) { onlyNew = false } }
+                                Box(Modifier.handCursor()) { StaffChip(stringResource(R.string.filter_new), onlyNew, count = unread) { onlyNew = true } }
+                                if (unread > 0) Box(Modifier.handCursor()) { StaffChip(stringResource(R.string.notif_mark_all_read), false) { reads.readAll() } }
+                            }
+                        }
+                    }
+                    if (rows.isEmpty()) item { Box(Modifier.padding(horizontal = 16.dp)) { StaffEmpty() } }
+                    gridItems(rows, cols, key = { it.id }) { n ->
+                        Box(Modifier.handCursor()) { NotificationLine(n, onOpen != null && n.target != null) { reads.open(n) } }
+                    }
+                }
+            } else LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 110.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -298,64 +384,80 @@ fun StaffMoreScreen(
     onNotifications: (() -> Unit)?,
 ) {
     val user = session.user
+    // The account card, language and view (left) and the links (right) share the phone pieces.
+    val accountPart: @Composable ColumnScope.() -> Unit = {
+        StaffLanguageCard()
+        // Who is signed in.
+        StaffCard(onClick = onProfile) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Initials(user.name, 58.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(user.name, style = staffText(18.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(6.dp))
+                    StaffPill(erpRoleLabel(user.erpRole, user.isOwner), Tint.Lime, height = 24.dp)
+                }
+                ArrowButton(null)
+            }
+        }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatBento(
+                stringResource(R.string.companies_title), Money.digits(user.companies.size.takeIf { it > 0 }?.toString() ?: "1"),
+                Icons.Outlined.Apartment, lime = true, modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            StatBento(
+                stringResource(R.string.view_label),
+                stringResource(if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
+                Icons.Outlined.TaskAlt, lime = false, valueSize = 22.sp, modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
+        if (onSwitchOfficeMode != null) {
+            // Quiet, unhighlighted corner switch (owner, 2026-12-08) — kept as quiet here.
+            // Above the rows (CEO-033): below Sign out it sat under the floating bar.
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.7f))
+                        .border(1.dp, Color.White, CircleShape)
+                        .pressable(onSwitchOfficeMode)
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = Staff.Muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(if (officeMode == OfficeMode.Owner) R.string.switch_to_staff_erp else R.string.switch_to_executive),
+                        style = staffText(12.sp, FontWeight.Medium, Staff.Muted),
+                    )
+                }
+            }
+        }
+    }
+    val linksPart: @Composable ColumnScope.() -> Unit = {
+        SectionHead(stringResource(R.string.profile_and_password))
+        StaffRow(Icons.Outlined.Person, Tint.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), onClick = onProfile)
+        if (onNotifications != null) {
+            StaffRow(Icons.Outlined.Notifications, Tint.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), onClick = onNotifications)
+        }
+        StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut)
+    }
     StaffPageFrame(session, stringResource(R.string.more_title), stringResource(R.string.staff_more_b), onBack = null) {
+        if (isDesktop()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp)) {
+                Row(Modifier.widthIn(max = 1040.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), content = accountPart)
+                    Column(Modifier.weight(1f).handCursor(), verticalArrangement = Arrangement.spacedBy(10.dp), content = linksPart)
+                }
+            }
+            return@StaffPageFrame
+        }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            StaffLanguageCard()
-            // Who is signed in.
-            StaffCard(onClick = onProfile) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Initials(user.name, 58.dp)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(user.name, style = staffText(18.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(6.dp))
-                        StaffPill(erpRoleLabel(user.erpRole, user.isOwner), Tint.Lime, height = 24.dp)
-                    }
-                    ArrowButton(null)
-                }
-            }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatBento(
-                    stringResource(R.string.companies_title), Money.digits(user.companies.size.takeIf { it > 0 }?.toString() ?: "1"),
-                    Icons.Outlined.Apartment, lime = true, modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-                StatBento(
-                    stringResource(R.string.view_label),
-                    stringResource(if (officeMode == OfficeMode.Owner) R.string.view_executive else R.string.view_staff),
-                    Icons.Outlined.TaskAlt, lime = false, valueSize = 22.sp, modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-            }
-            if (onSwitchOfficeMode != null) {
-                // Quiet, unhighlighted corner switch (owner, 2026-12-08) — kept as quiet here.
-                // Above the rows (CEO-033): below Sign out it sat under the floating bar.
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-                    Row(
-                        Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.7f))
-                            .border(1.dp, Color.White, CircleShape)
-                            .pressable(onSwitchOfficeMode)
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = Staff.Muted, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            stringResource(if (officeMode == OfficeMode.Owner) R.string.switch_to_staff_erp else R.string.switch_to_executive),
-                            style = staffText(12.sp, FontWeight.Medium, Staff.Muted),
-                        )
-                    }
-                }
-            }
-            SectionHead(stringResource(R.string.profile_and_password))
-            StaffRow(Icons.Outlined.Person, Tint.Lavender, stringResource(R.string.profile), stringResource(R.string.tile_password), onClick = onProfile)
-            if (onNotifications != null) {
-                StaffRow(Icons.Outlined.Notifications, Tint.Peach, stringResource(R.string.nav_notifications), stringResource(R.string.tile_open), onClick = onNotifications)
-            }
-            StaffRow(Icons.AutoMirrored.Outlined.Logout, Tint.Rose, stringResource(R.string.sign_out), stringResource(R.string.tile_bye), onClick = onSignOut)
+            accountPart()
+            linksPart()
         }
     }
 }
@@ -395,6 +497,31 @@ fun StaffProfileScreen(
 ) {
     StaffPageFrame(session, stringResource(R.string.profile), stringResource(R.string.staff_profile_b), onBack) {
         Loadable(load, onSignedOut) { p ->
+            if (isDesktop()) {
+                // Desktop: who you are on the left, the password card on the right.
+                Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp)) {
+                    Row(Modifier.widthIn(max = 1040.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Staff.Lime).padding(18.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Initials(p.name, 64.dp)
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(p.name, style = staffText(20.sp, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Spacer(Modifier.height(8.dp))
+                                        StaffPill(erpRoleLabel(p.erpRole, p.isOwner), Tint.Plain, height = 26.dp, white = true)
+                                    }
+                                }
+                            }
+                            StaffRow(Icons.Outlined.Call, Tint.Mint, title = p.phone ?: "—", note = stringResource(R.string.field_phone), onClick = null, titleMaxLines = 2)
+                            StaffRow(Icons.Outlined.Mail, Tint.Sky, title = p.email ?: "—", note = stringResource(R.string.field_email), onClick = null, titleMaxLines = 2)
+                            StaffRow(Icons.Outlined.Info, Tint.Plain, stringResource(R.string.profile_change_note), onClick = null, titleMaxLines = 3)
+                        }
+                        Column(Modifier.weight(1f)) { StaffPasswordCard(session, changePassword, onPasswordChanged, onSignedOut) }
+                    }
+                }
+                return@Loadable
+            }
             Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

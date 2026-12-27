@@ -1,5 +1,12 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.isWideDesktop
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -152,6 +159,11 @@ fun EmailInboxScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenThread: (EmailThreadRow) -> Unit,
+    /**
+     * Desktop only (DESKTOP-WEB-PLAN.md): when given, a wide desktop window reads the picked
+     * conversation in this pane on the right (classic three-pane mail) instead of a new page.
+     */
+    threadPane: (@Composable (row: EmailThreadRow, onClose: () -> Unit) -> Unit)? = null,
 ) {
     var folder by rememberSaveable { mutableStateOf("inbox") }
     var box by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -190,7 +202,122 @@ fun EmailInboxScreen(
         }
     }
 
-    ModalNavigationDrawer(
+    // The thread list: the phone shows it under the search bar; a desktop window beside the folders.
+    val threadList: @Composable (open: (EmailThreadRow) -> Unit, selected: EmailThreadRow?) -> Unit = { open, selected ->
+                Loadable({ loadThreads(folder, query).also { latest = it } }, onSignedOut, reloadKey = "$folder|$query|$reload") { data ->
+                    val companies = data.mailboxes.distinctBy { it.companyId }
+                    LaunchedEffect(companies.map { it.companyId }) {
+                        if (!companyPicked && company == null && companies.isNotEmpty()) company = companies.first().companyId
+                    }
+                    val shownBoxes = data.mailboxes.filter { company == null || it.companyId == company }
+                    val rows = data.items.filter { (company == null || it.companyId == company) && (box == null || it.mailboxId == box) }
+                    val unread = if (company == null && box == null) data.unreadTotal else rows.sumOf { it.unreadCount }
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        state = list,
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (companies.isNotEmpty()) {
+                            item {
+                                // The company comes first (owner 2026-12-10), as a switch card with its logo (2026-12-15).
+                                MailCompanyCard(
+                                    data = data,
+                                    company = company,
+                                    notifyError = notifyError,
+                                    onCompany = { company = it; companyPicked = true; box = null },
+                                    onNotify = { boxesToSet, on -> boxesToSet.filter { it.notify != on }.forEach { setNotify(it, on) } },
+                                )
+                            }
+                        }
+                        if (data.mailboxes.isEmpty()) {
+                            item { NoteBento(stringResource(R.string.inbox_no_mailbox)) }
+                        } else {
+                            item {
+                                // Gmail's small "Primary" line: which folder (and mailbox) is on show.
+                                val folderName = stringResource(folders.firstOrNull { it.first == folder }?.second ?: R.string.email_tab_inbox)
+                                val boxName = shownBoxes.firstOrNull { it.id == box }?.name
+                                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        listOfNotNull(folderName, boxName).joinToString(" · "),
+                                        style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted, fontWeight = FontWeight.Medium,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                                    )
+                                    if (unread > 0) {
+                                        Text(
+                                            stringResource(R.string.inbox_unread_count, unread), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ims.Ink,
+                                            modifier = Modifier.clip(CircleShape).background(Pastel.Lime.bg).padding(horizontal = 10.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            if (rows.isEmpty()) item { SoftEmpty() }
+                            items(rows, key = { "${it.companyId}-${it.id}" }) { row ->
+                                if (selected != null && selected.id == row.id && selected.companyId == row.companyId) {
+                                    // The conversation open in the desktop reading pane is outlined in lime.
+                                    Box(Modifier.clip(RoundedCornerShape(22.dp)).border(2.dp, Ims.Lime, RoundedCornerShape(22.dp))) {
+                                        ThreadRow(row, showBox = shownBoxes.size > 1) { open(row) }
+                                    }
+                                } else ThreadRow(row, showBox = shownBoxes.size > 1) { open(row) }
+                            }
+                        }
+                    }
+                }
+    }
+
+    if (isDesktop()) {
+        // Desktop (DESKTOP-WEB-PLAN.md): folders and mailboxes stay open on the left, the list in
+        // the middle and, when the app passes [threadPane], the open conversation on the right.
+        var picked by remember { mutableStateOf<EmailThreadRow?>(null) }
+        val twoPane = threadPane != null && isWideDesktop()
+        SoftBackground {
+            Row(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    Modifier.width(if (isWideDesktop()) 280.dp else 240.dp).fillMaxHeight()
+                        .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Ims.Shadow.copy(alpha = 0.12f), spotColor = Ims.Shadow.copy(alpha = 0.12f))
+                        .clip(RoundedCornerShape(26.dp)).background(Color.White),
+                ) {
+                    DesktopComposeButton(canWrite) { composeFrom = boxes }
+                    Box(Modifier.weight(1f).handCursor()) {
+                        MailDrawer(
+                            data = latest,
+                            company = company,
+                            folder = folder,
+                            box = box,
+                            notifyError = notifyError,
+                            onFolder = { folder = it; picked = null },
+                            onBox = { box = it; picked = null },
+                            onNotify = setNotify,
+                        )
+                    }
+                }
+                val open = picked
+                Column(Modifier.weight(if (twoPane && open != null) 0.95f else 1f).fillMaxHeight()) {
+                    MailSearchBar(
+                        value = typing,
+                        onValueChange = { typing = it },
+                        onSearch = { query = typing },
+                        onBack = onBack,
+                        onMenu = null,
+                        name = session.user.name,
+                    )
+                    if (session.sample) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
+                    Box(Modifier.weight(1f).fillMaxWidth().handCursor()) {
+                        threadList({ row -> if (twoPane) picked = row else onOpenThread(row) }, open)
+                    }
+                }
+                if (twoPane && open != null) {
+                    Box(
+                        Modifier.weight(1.25f).fillMaxHeight()
+                            .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Ims.Shadow.copy(alpha = 0.12f), spotColor = Ims.Shadow.copy(alpha = 0.12f))
+                            .clip(RoundedCornerShape(26.dp)).background(Color.White),
+                    ) {
+                        key(open.companyId, open.id) { threadPane!!(open) { picked = null } }
+                    }
+                }
+            }
+        }
+    } else     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen,
         drawerContent = {
@@ -224,58 +351,7 @@ fun EmailInboxScreen(
                 )
                 if (session.sample) Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp)) { SampleBadge(stringResource(R.string.sample_badge)) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Loadable({ loadThreads(folder, query).also { latest = it } }, onSignedOut, reloadKey = "$folder|$query|$reload") { data ->
-                        val companies = data.mailboxes.distinctBy { it.companyId }
-                        LaunchedEffect(companies.map { it.companyId }) {
-                            if (!companyPicked && company == null && companies.isNotEmpty()) company = companies.first().companyId
-                        }
-                        val shownBoxes = data.mailboxes.filter { company == null || it.companyId == company }
-                        val rows = data.items.filter { (company == null || it.companyId == company) && (box == null || it.mailboxId == box) }
-                        val unread = if (company == null && box == null) data.unreadTotal else rows.sumOf { it.unreadCount }
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            state = list,
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (companies.isNotEmpty()) {
-                                item {
-                                    // The company comes first (owner 2026-12-10), as a switch card with its logo (2026-12-15).
-                                    MailCompanyCard(
-                                        data = data,
-                                        company = company,
-                                        notifyError = notifyError,
-                                        onCompany = { company = it; companyPicked = true; box = null },
-                                        onNotify = { boxesToSet, on -> boxesToSet.filter { it.notify != on }.forEach { setNotify(it, on) } },
-                                    )
-                                }
-                            }
-                            if (data.mailboxes.isEmpty()) {
-                                item { NoteBento(stringResource(R.string.inbox_no_mailbox)) }
-                            } else {
-                                item {
-                                    // Gmail's small "Primary" line: which folder (and mailbox) is on show.
-                                    val folderName = stringResource(folders.firstOrNull { it.first == folder }?.second ?: R.string.email_tab_inbox)
-                                    val boxName = shownBoxes.firstOrNull { it.id == box }?.name
-                                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            listOfNotNull(folderName, boxName).joinToString(" · "),
-                                            style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted, fontWeight = FontWeight.Medium,
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                                        )
-                                        if (unread > 0) {
-                                            Text(
-                                                stringResource(R.string.inbox_unread_count, unread), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ims.Ink,
-                                                modifier = Modifier.clip(CircleShape).background(Pastel.Lime.bg).padding(horizontal = 10.dp, vertical = 3.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                                if (rows.isEmpty()) item { SoftEmpty() }
-                                items(rows, key = { "${it.companyId}-${it.id}" }) { row -> ThreadRow(row, showBox = shownBoxes.size > 1) { onOpenThread(row) } }
-                            }
-                        }
-                    }
+                    threadList(onOpenThread, null)
                 }
                 val inboxUnread = latest?.let { d -> if (folder == "inbox") d.items.filter { company == null || it.companyId == company }.sumOf { it.unreadCount } else 0 } ?: 0
                 MailBottomBar(
@@ -307,7 +383,7 @@ fun EmailInboxScreen(
 
 /** Back arrow + Gmail's round search bar: menu on the left, the search text, the person's initial on the right. */
 @Composable
-private fun MailSearchBar(value: String, onValueChange: (String) -> Unit, onSearch: () -> Unit, onBack: () -> Unit, onMenu: () -> Unit, name: String) {
+private fun MailSearchBar(value: String, onValueChange: (String) -> Unit, onSearch: () -> Unit, onBack: () -> Unit, onMenu: (() -> Unit)?, name: String) {
     Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -318,8 +394,15 @@ private fun MailSearchBar(value: String, onValueChange: (String) -> Unit, onSear
             Modifier.weight(1f).height(54.dp).clip(CircleShape).background(MailBar).padding(start = 4.dp, end = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(44.dp).clip(CircleShape).pressable(onMenu), contentAlignment = Alignment.Center) {
-                Icon(CeoIcons.Menu, contentDescription = stringResource(R.string.inbox_menu), tint = Ims.Ink, modifier = Modifier.size(24.dp))
+            // No menu button on a desktop: the folders are always open there.
+            if (onMenu != null) {
+                Box(Modifier.size(44.dp).clip(CircleShape).pressable(onMenu), contentAlignment = Alignment.Center) {
+                    Icon(CeoIcons.Menu, contentDescription = stringResource(R.string.inbox_menu), tint = Ims.Ink, modifier = Modifier.size(24.dp))
+                }
+            } else {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    Icon(CeoIcons.Search, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+                }
             }
             BasicTextField(
                 value = value,
@@ -609,6 +692,26 @@ private fun androidx.compose.foundation.layout.RowScope.MailBarItem(icon: ImageV
     }
 }
 
+/** Desktop: the lime "Compose" pill at the top of the folder column (the phone has it in the bottom bar). */
+@Composable
+private fun DesktopComposeButton(canWrite: Boolean, onCompose: () -> Unit) {
+    val composeText = stringResource(R.string.inbox_compose)
+    Row(
+        Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+            .height(52.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (canWrite) Ims.Lime else MailBar)
+            .then(if (canWrite) Modifier.handCursor().pressable(onCompose) else Modifier)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(CeoIcons.Edit.ceoSized(22.dp), contentDescription = null, tint = if (canWrite) Ims.Ink else Ims.TextMuted, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(composeText, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (canWrite) Ims.Ink else Ims.TextMuted, maxLines = 1)
+    }
+}
+
 /** The side drawer: folders, the mailboxes of the chosen company, and the new-mail alert switches. */
 @Composable
 private fun MailDrawer(
@@ -838,7 +941,11 @@ fun EmailConversationScreen(
     }
 
     SoftBackground {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding()
+                // Desktop: a reading column no wider than reads well (DESKTOP-WEB-PLAN.md §4).
+                .then(if (isDesktop()) Modifier.wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 960.dp) else Modifier),
+        ) {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassIconButton(CeoIcons.ArrowBack, stringResource(R.string.back), onBack, size = 42.dp)
             }
