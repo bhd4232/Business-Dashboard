@@ -61,6 +61,9 @@ class BanglaErrorMessagesTest extends TestCase
         $this->assertStringEndsWith(Str::after(__('Choose :attribute.'), ':attribute'), $errors->first('data.customer_id'));
         $this->assertStringEndsWith(Str::after(__('Add :attribute.'), ':attribute'), $errors->first($product));
         $this->assertNotSame(__('Choose :attribute.'), __('Add :attribute.'));
+
+        // The empty lists say "select" in the same word (our line over Filament's).
+        $this->assertStringContainsString('সিলেক্ট', __('filament-forms::components.select.placeholder'));
     }
 
     public function test_no_error_is_raised_with_bare_english_text(): void

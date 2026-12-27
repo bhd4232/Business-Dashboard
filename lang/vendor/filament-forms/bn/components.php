@@ -61,6 +61,8 @@ return [
         ],
     ],
     'select' => [
+        // "সিলেক্ট" for choosing, in the owner's words (2026-12-27).
+        'placeholder' => 'একটি অপশন সিলেক্ট করুন',
         'actions' => [
             'clear' => [
                 'label' => 'নির্বাচন মুছুন',

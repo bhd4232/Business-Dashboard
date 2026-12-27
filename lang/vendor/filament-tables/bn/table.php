@@ -10,6 +10,9 @@ return [
         ],
     ],
     'columns' => [
+        'select' => [
+            'placeholder' => 'একটি অপশন সিলেক্ট করুন',
+        ],
         'icon' => [
             'boolean' => [
                 'true' => 'হ্যাঁ',

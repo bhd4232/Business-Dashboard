@@ -6371,7 +6371,7 @@
     "The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.": "রিসেলার আর বদলানো যাবে না: অর্ডারটি রিসেলার পোর্টাল থেকে দেওয়া, অথবা ইতিমধ্যে ডেলিভারি, বাতিল বা ফেরত হয়ে গেছে।",
     "New order": "নতুন অর্ডার",
     "No customer chosen yet": "এখনো কাস্টমার বাছাই করা হয়নি",
-    "Pick a product above to start the order.": "অর্ডার শুরু করতে উপরে একটি প্রোডাক্ট বেছে নিন।",
+    "Pick a product above to start the order.": "অর্ডার শুরু করতে উপরে একটি প্রোডাক্ট যোগ করুন।",
     "Shipping Fee": "শিপিং ফি",
     "Customer since :date": "কাস্টমার হয়েছেন :date",
     "Last order :date": "শেষ অর্ডার :date",
