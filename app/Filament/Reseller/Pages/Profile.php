@@ -98,7 +98,7 @@ class Profile extends Page
                             ->maxLength(255)
                             ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                                 if (filled($value) && ! preg_match(EmailFormat::PATTERN, (string) $value)) {
-                                    $fail(EmailFormat::MESSAGE);
+                                    $fail(__(EmailFormat::MESSAGE));
                                 }
                             })
                             ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($reseller): void {

@@ -419,6 +419,8 @@ class AppServiceProvider extends ServiceProvider
         // lang/bn.json stays English, so this never hides a label. AdminSidebarBanglaTest-style key checks
         // are in AutoLabelTranslationTest.
         \Filament\Forms\Components\Field::configureUsing(fn (\Filament\Forms\Components\Field $field) => $field->translateLabel());
+        // An empty field says "choose", "enter" or "add" by its kind on a Bangla screen.
+        \Filament\Forms\Components\Field::configureUsing(fn (\Filament\Forms\Components\Field $field) => $field->validationMessages(\App\Support\FieldErrors::messages()));
         \Filament\Infolists\Components\Entry::configureUsing(fn (\Filament\Infolists\Components\Entry $entry) => $entry->translateLabel());
         \Filament\Tables\Columns\Column::configureUsing(fn (\Filament\Tables\Columns\Column $column) => $column->translateLabel());
         \Filament\Tables\Filters\BaseFilter::configureUsing(fn (\Filament\Tables\Filters\BaseFilter $filter) => $filter->translateLabel());

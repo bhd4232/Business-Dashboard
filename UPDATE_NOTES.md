@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-27 — Error wording, as the owner asked
+
+"কাস্টমার দিতে হবে" and "প্রোডাক্ট দিতে হবে" were wrong Bangla. The owner gave the words: select the customer, add the product.
+
+- `App\Support\FieldErrors` picks the sentence by the kind of field: সিলেক্ট (lists, dates), লিখতে (typed), আপলোড (files), যোগ (item lines, repeaters). Bangla only; English is unchanged.
+- Messages without a known field (storefront, API) say "পূরণ করতে হবে". The other new messages use "সিলেক্ট" for choosing and "লিখতে / যোগ করতে" instead of "দিতে"; two older ones the same.
+- The e-mail format sentences were still English; they are translated.
+- The wording rule is written in `docs/i18n-bangla-english-plan.md` section 0.
+
+Verification: browser check of the order form ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে") and the customer form ("নাম লিখতে হবে"); the message tests pass. The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-27 — Error messages in Bangla
 
 Noticed while checking the order form: a Bangla screen showed "The কাস্টমার field is required." Two causes: there was no Bangla file for the field rules, and about 200 messages in 63 files were plain English text in the code.

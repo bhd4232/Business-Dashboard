@@ -16,9 +16,9 @@ class EmailInput
             ->type('text')
             ->inputMode('email')
             ->validationMessages([
-                'email' => EmailFormat::MESSAGE,
-                'regex' => EmailFormat::MESSAGE,
-                'required' => 'Email address is required.',
+                'email' => __(EmailFormat::MESSAGE),
+                'regex' => __(EmailFormat::MESSAGE),
+                'required' => __('Email address is required.'),
             ])
             ->maxLength(255);
     }

@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-12-27 (Bangla form errors: `app/Support/FieldErrors.php`, `lang/bn/validation.php`)
 > Last checked: 2026-12-26 (record names in Bangla: `AppServiceProvider` gives every table without its own name the translated model name; a resource sets `getModelLabel()` / `getPluralModelLabel()`; `RecordNamesBanglaTest`)
 > Last checked: 2026-12-23 (memory limit for commands and off-site uploads: `App\Support\MemoryLimit`, called from `artisan`)
 > Last checked: 2026-12-20 (disk clean-up: `StorageTidy`, `DiskSpace`, `storage:tidy`, `storage:check`, `config/housekeeping.php`).
@@ -105,6 +106,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `app/Support/ModuleHealth.php` | Health check probes evaluating database tables and service availability. |
 | `app/Support/PanelErrorPages.php` | Detects panel errors and renders graceful module failure views. |
 | `app/Support/GuardedViewManager.php` | Restores Laravel blade view state after an inner view component throws an error. |
+| `app/Support/FieldErrors.php` | An empty form field on a Bangla screen says choose / enter / upload / add by the field's class ("add" for a product on an item line); wired to every field in `AppServiceProvider`. Fields with their own `validationMessages()` keep those. |
 | `app/Support/InfoTip.php` | Instruction text in an ⓘ icon (owner request 2026-11-01): registers `->infoTip()` on fields, infolist entries and sections (called from `AppServiceProvider`), plus `icon()`, `html()`, `heading()`; Blade component `resources/views/components/info-tip.blade.php`. Rule in `CLAUDE.md`, plan `docs/info-icon-instructions-plan.md`. |
 | `app/Support/InfoTipAudit.php` | Pure-PHP tokenizer scanner that finds plain `helperText` / `description` / `hint` / `hintIconTooltip` instruction text and `->infoTip()` calls without `__()`, and (`scanBladeSource()`) grey one-sentence lines in Blade views; behind `scripts/info-tip-audit.php` and `tests/Unit/InfoTipGuardTest.php` (strict: any plain instruction text fails). |
 | `app/Support/TypeToConfirmDelete.php` | "Type the name to delete" (owner request 2026-11-01): wires a name prompt (copyable name badge + input; a bulk delete asks for the word DELETE) into every Filament `DeleteAction` / `DeleteBulkAction` / `ForceDeleteAction` / `ForceDeleteBulkAction` from `AppServiceProvider`; `apply()` / `applyToSelection()` / `countFields()` for hand-made delete actions; `matches()`, `recordName()`, `trashUrl()`. Rule in `CLAUDE.md`, plan `docs/delete-and-trash-plan.md`. |

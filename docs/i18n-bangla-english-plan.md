@@ -20,6 +20,7 @@ These apply to **all** work in this repo, not only i18n PRs. They are mirrored i
 5. **Numbers, money and dates go through the formatting helpers** (`MoneyFormatter`, and from Phase 3 `LocaleFormatter`), never `number_format()` in a view, so Bangla digits (০-৯) work everywhere.
 6. **Tests assert with `__()`** (e.g. `->assertSee(__('Add to cart'))`), not hardcoded English, so the suite passes in either locale.
 7. Before handoff run `php artisan test --filter=TranslationParityTest` in addition to the normal test runs.
+8. **A Bangla error says what to do** (owner, 2026-12-27): "কাস্টমার সিলেক্ট করতে হবে" (a list or date), "… লিখতে হবে" (typed), "… আপলোড করতে হবে" (file), "প্রোডাক্ট যোগ করতে হবে" (an item line). Never a bare "… দিতে হবে", and "সিলেক্ট" for choosing. Empty fields get this from `App\Support\FieldErrors`; write new messages in the same words.
 
 ---
 

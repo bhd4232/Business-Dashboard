@@ -12334,5 +12334,11 @@
     "Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.": "Confirm in Cloudflare that the private bucket has no public r2.dev or custom-domain access.",
     "Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).": "Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).",
     "return request": "return request",
-    "payment history": "payment history"
+    "payment history": "payment history",
+    "Choose :attribute.": "Choose :attribute.",
+    "Enter :attribute.": "Enter :attribute.",
+    "Upload :attribute.": "Upload :attribute.",
+    "Add :attribute.": "Add :attribute.",
+    "Choose an option for this question.": "Choose an option for this question.",
+    "Please enter a valid email address like test@domain.com.": "Please enter a valid email address like test@domain.com."
 }
