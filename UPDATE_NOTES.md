@@ -7,7 +7,7 @@ Reason: the next heavy form of the redesign; the owner agreed to the proposed pi
 - `InvestorResource`: the Nominees, Security Documents and Paper copies sections are `collapsed()` when there is no record yet. An existing investor opens with them open, so nothing that is stored is hidden.
 - Test: `InvestorFormTest` (closed on create, open on edit).
 
-Verification: 138 investor and ⓘ tests pass; in the browser a new investor was saved with a file attached in the opened "Paper copies" section, and the file reached the investor. The full suite on the commit before this one: 6565 passed, 2 skipped.
+Verification: 138 investor and ⓘ tests pass; in the browser a new investor was saved with a file attached in the opened "Paper copies" section, and the file reached the investor. Full suite with this change: 6566 passed, 2 skipped.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
