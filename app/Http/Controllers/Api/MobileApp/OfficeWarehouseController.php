@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Ims\Warehouse\ImportJourneyActions;
 use App\Ims\Warehouse\ImportPermissions;
 use App\Ims\Warehouse\LcFileActions;
+use App\Ims\Warehouse\SellingFigures;
+use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\EmailAttachment;
@@ -18,6 +20,7 @@ use App\Ims\Warehouse\ImportAlerts;
 use App\Models\Purchase;
 use App\Models\PurchaseAttachment;
 use App\Models\PurchaseItem;
+use App\Models\ResellerCommission;
 use App\Models\Shipment;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -31,7 +34,10 @@ use App\Services\LcFileService;
 use App\Services\MobileAppStaffAccess;
 use App\Services\PurchaseQuickCreate;
 use App\Services\PurchaseWorkflowService;
+use App\Services\ReportExportService;
 use App\Services\TradePortalCompanies;
+use App\Support\CompanyMedia;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,6 +91,7 @@ class OfficeWarehouseController extends Controller
         protected PurchaseQuickCreate $quickCreate,
         protected ImportJourneyActions $journey,
         protected LcFileActions $lcActions,
+        protected SellingFigures $selling,
     ) {}
 
     // ------------------------------------------------------------------ W1 Home
@@ -99,8 +106,11 @@ class OfficeWarehouseController extends Controller
         $canStock = $user->hasPermission('inventory.view');
         $canLc = $user->hasPermission('trade.lc');
         $canLandedCost = $user->hasPermission('trade.landed_cost');
+        // Selling door (owner 2026-12-24): the orders, or the sales figures of the reports.
+        $canOrders = $user->hasPermission('sales.view');
+        $canSelling = $canOrders || self::canSalesFigures($user);
 
-        if (! $canImports && ! $canStock && ! $canLc) {
+        if (! $canImports && ! $canStock && ! $canLc && ! $canSelling) {
             return $this->forbidden();
         }
 
@@ -130,6 +140,8 @@ class OfficeWarehouseController extends Controller
         $portOverdueCount = 0;
         /** @var array<string, float> $moneyInImports currency => total of the open imports */
         $moneyInImports = [];
+        /** The Selling door's numbers, for the one chosen company only (never added up). */
+        $sellingDoor = null;
 
         foreach ($staffCompanies as $company) {
             $companyId = (int) $company->getKey();
@@ -162,7 +174,17 @@ class OfficeWarehouseController extends Controller
                 &$lateCount,
                 &$portOverdueCount,
                 &$moneyInImports,
+                $canSelling,
+                $companyFilter,
+                &$sellingDoor,
             ): void {
+                if ($canSelling && $companyFilter > 0 && $matchesFilter) {
+                    $sellingDoor = [
+                        'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+                        ...collect($this->selling->door())->map(fn ($v) => is_float($v) ? $this->decimal($v) : $v)->all(),
+                    ];
+                }
+
                 if ($canImports) {
                     $cInTransit = Purchase::query()->whereIn('status', self::IN_TRANSIT_STATUSES)->count();
                     $cDraft = Purchase::query()->where('status', Purchase::STATUS_DRAFT)->count();
@@ -268,9 +290,389 @@ class OfficeWarehouseController extends Controller
             'can_shipments' => $canImports,
             'can_stock' => $canStock,
             'can_suppliers' => $canImports,
+            'can_selling' => $canSelling,
+            'can_orders' => $canOrders,
+            'selling' => $sellingDoor,
             'companies' => $companyCards,
             'active_imports' => array_slice($activeImports, 0, 5),
         ]);
+    }
+
+    // ------------------------------------------------------------------ W7 Selling (owner 2026-12-24)
+
+    /**
+     * Warehouse → Selling: one company's sales for today, the last 7 days, this month or
+     * calendar days (docs/mobile-app/SELLING-PLAN.md): totals with profit, collected and the
+     * change on the days before; where they came from; day by day; the products sold most with
+     * their profit; cancelled and returned; top customers and what customers owe; each
+     * reseller; and the orders in hand. Figures from SellingFigures only.
+     */
+    public function selling(Request $request): JsonResponse
+    {
+        $scope = $this->sellingScope($request);
+        if ($scope instanceof JsonResponse) {
+            return $scope;
+        }
+        [$user, $company, $period, $from, $to, $canOrders] = $scope;
+
+        $payload = $this->context->within($company, function () use ($user, $company, $period, $from, $to, $canOrders): array {
+            $totals = $this->selling->totals($from, $to);
+            $profit = $this->selling->profit($from, $to, $totals['sales']);
+            $previous = $this->selling->previous($period, $from, $to, $totals['sales']);
+            $lost = $this->selling->lost($from, $to);
+            $dues = $this->selling->dues(0);
+            $canResellers = self::canResellers($user);
+            $attention = $this->selling->attention($from, $to);
+
+            return [
+                'totals' => [
+                    ...collect($totals)->map(fn ($v, string $k) => $k === 'orders' ? $v : $this->decimal($v))->all(),
+                    'profit' => $this->decimal($profit['profit']),
+                    'margin_percent' => $profit['margin_percent'],
+                    'collected' => $this->decimal($this->selling->collected($from, $to)),
+                ],
+                'previous' => [...$previous, 'sales' => $this->decimal($previous['sales'])],
+                'cancelled' => ['orders' => $lost['cancelled']['orders'], 'amount' => $this->decimal($lost['cancelled']['amount'])],
+                'returned' => ['orders' => $lost['returned']['orders'], 'amount' => $this->decimal($lost['returned']['amount'])],
+                'customer_due' => ['total' => $this->decimal($dues['total']), 'count' => $dues['count']],
+                'sources' => array_map(fn (array $line): array => [
+                    ...$line,
+                    'sales' => $this->decimal($line['sales']),
+                ], $this->selling->sources($from, $to)),
+                'trend' => $this->sellingTrend($this->selling->trend($from, $to)),
+                'products' => array_map(fn (array $p): array => $this->sellingProductRow($p, $company), $this->selling->products($from, $to)),
+                // Sold at a loss, and selling while stock is low: shortcuts for the boss.
+                'attention' => [
+                    'loss' => array_map(fn (array $p): array => $this->attentionRow($p, $company), $attention['loss']),
+                    'low_stock' => array_map(fn (array $p): array => $this->attentionRow($p, $company), $attention['low_stock']),
+                ],
+                'customers' => array_map(fn (array $c): array => [
+                    ...$c,
+                    'sales' => $this->decimal($c['sales']),
+                    'due' => $this->decimal($c['due']),
+                ], $this->selling->customers($from, $to)),
+                // Each reseller only for someone who may see the reseller report, where resellers are on.
+                'resellers' => $canResellers ? array_map(fn (array $r): array => [
+                    ...$r,
+                    'sales' => $this->decimal($r['sales']),
+                    'profit' => $this->decimal($r['profit']),
+                    'payable' => $this->decimal($r['payable']),
+                ], $this->selling->resellers($from, $to)) : null,
+                // The orders in hand are only for someone who may open the orders.
+                'stages' => $canOrders ? $this->selling->stages() : null,
+                'can_resellers' => $canResellers,
+            ];
+        });
+
+        $canResellers = $payload['can_resellers'];
+        unset($payload['can_resellers']);
+
+        return response()->json([
+            'ok' => true,
+            ...$this->sellingHead($company, $period, $from, $to),
+            ...$payload,
+            'can' => [
+                'orders' => $canOrders,
+                'customers' => $canOrders,
+                'create_order' => $user->hasPermission('sales.create'),
+                'export' => $user->canExportReports(),
+                'resellers' => $canResellers,
+            ],
+        ]);
+    }
+
+    /**
+     * Warehouse → Selling → products: every product sold in the days picked, most pieces first,
+     * with money and profit; `q` finds a product by name or SKU, also one that did not sell.
+     */
+    public function sellingProducts(Request $request): JsonResponse
+    {
+        $scope = $this->sellingScope($request);
+        if ($scope instanceof JsonResponse) {
+            return $scope;
+        }
+        [, $company, $period, $from, $to] = $scope;
+        $search = trim((string) $request->query('q', ''));
+        $sort = in_array($request->query('sort'), ['quantity', 'revenue', 'profit'], true) ? (string) $request->query('sort') : 'quantity';
+
+        $items = $this->context->within($company, fn (): array => array_map(
+            fn (array $p): array => $this->sellingProductRow($p, $company),
+            $this->selling->products($from, $to, $search !== '' ? 50 : 200, $search, $sort),
+        ));
+
+        return response()->json([
+            'ok' => true,
+            ...$this->sellingHead($company, $period, $from, $to),
+            'sort' => $sort,
+            'items' => $items,
+        ]);
+    }
+
+    /** Warehouse → Selling → one product: pieces, money, profit, prices, where from, day by day, latest orders. */
+    public function sellingProduct(Request $request, int $product): JsonResponse
+    {
+        $scope = $this->sellingScope($request);
+        if ($scope instanceof JsonResponse) {
+            return $scope;
+        }
+        [, $company, $period, $from, $to, $canOrders] = $scope;
+
+        $payload = $this->context->within($company, function () use ($product, $company, $period, $from, $to): ?array {
+            $model = Product::query()->withTrashed()->find($product);
+            if (! $model instanceof Product) {
+                return null;
+            }
+            $figures = $this->selling->product($model, $from, $to);
+            $previous = $this->selling->productPrevious($model, $period, $from, $to, $figures['quantity']);
+            $money = fn (?float $v): ?string => $v === null ? null : $this->decimal($v);
+
+            return [
+                'product' => [
+                    'product_id' => (int) $model->getKey(),
+                    'name' => (string) $model->name,
+                    'sku' => $model->sku,
+                    'image_url' => $this->productPicture($model->image, $company),
+                    'stock' => $figures['stock'],
+                    'reorder_level' => $figures['reorder_level'],
+                    'low_stock' => $figures['low_stock'],
+                    'last_sold' => $figures['last_sold'],
+                ],
+                'previous' => [...$previous, 'revenue' => $money($previous['revenue'])],
+                'totals' => [
+                    'quantity' => $figures['quantity'],
+                    'orders' => $figures['orders'],
+                    'revenue' => $money($figures['revenue']),
+                    'cost' => $money($figures['cost']),
+                    'profit' => $money($figures['profit']),
+                    'average_price' => $money($figures['average_price']),
+                    'lowest_price' => $money($figures['lowest_price']),
+                    'highest_price' => $money($figures['highest_price']),
+                ],
+                'sources' => array_map(fn (array $s): array => [...$s, 'revenue' => $money($s['revenue'])], $figures['sources']),
+                'trend' => $this->sellingTrend($figures['trend']),
+                'recent' => array_map(fn (array $r): array => [
+                    ...$r,
+                    'company_id' => (int) $company->getKey(),
+                    'unit_price' => $money($r['unit_price']),
+                    'total' => $money($r['total']),
+                ], $figures['recent']),
+            ];
+        });
+
+        if ($payload === null) {
+            return $this->notFound();
+        }
+
+        return response()->json([
+            'ok' => true,
+            ...$this->sellingHead($company, $period, $from, $to),
+            ...$payload,
+            'can' => ['orders' => $canOrders],
+        ]);
+    }
+
+    /** Warehouse → Selling → what customers owe now (the ERP's Customer dues report), biggest first. */
+    public function sellingDues(Request $request): JsonResponse
+    {
+        $scope = $this->sellingScope($request);
+        if ($scope instanceof JsonResponse) {
+            return $scope;
+        }
+        [$user, $company, $period, $from, $to, $canOrders] = $scope;
+
+        $dues = $this->context->within($company, fn (): array => $this->selling->dues(200));
+
+        return response()->json([
+            'ok' => true,
+            ...$this->sellingHead($company, $period, $from, $to),
+            'total' => $this->decimal($dues['total']),
+            'count' => $dues['count'],
+            'items' => array_map(fn (array $c): array => [
+                ...$c,
+                'company_id' => (int) $company->getKey(),
+                'due' => $this->decimal($c['due']),
+            ], $dues['customers']),
+            'can' => ['customers' => $canOrders, 'export' => $user->canExportReports()],
+        ]);
+    }
+
+    /**
+     * Warehouse → Selling → the ERP's own report file for the days picked: the sales, profit or
+     * customer dues report, as PDF or Excel. Same files and audit as the web Reports page.
+     */
+    public function sellingReport(Request $request, string $type, ReportExportService $exports, CompanySettingsService $settings): Response|JsonResponse
+    {
+        $scope = $this->sellingScope($request);
+        if ($scope instanceof JsonResponse) {
+            return $scope;
+        }
+        [$user, $company, , $from, $to] = $scope;
+
+        if (! $user->canExportReports()) {
+            return $this->forbidden();
+        }
+
+        if (! in_array($type, self::SELLING_REPORTS, true)) {
+            return $this->notFound();
+        }
+
+        $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'pdf';
+        $request->query->set('date_from', $from->toDateString());
+        $request->query->set('date_to', $to->toDateString());
+
+        // Built whole inside the company: a streamed file would read its rows after the company is let go.
+        [$bytes, $filename, $mime] = $this->context->within($company, function () use ($exports, $settings, $request, $type, $format, $from, $to): array {
+            $exports->audit($request, $format, $type);
+
+            if ($format === 'xlsx') {
+                $streamed = $exports->downloadXlsx($type, $from->toDateString(), $to->toDateString());
+                ob_start();
+                $streamed->sendContent();
+                $bytes = (string) ob_get_clean();
+                $disposition = (string) $streamed->headers->get('Content-Disposition');
+                $filename = trim(Str::after($disposition, 'filename='), '"') ?: $type.'.xlsx';
+
+                return [$bytes, $filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+            }
+
+            $export = $exports->export($type, $from->toDateString(), $to->toDateString());
+
+            return [
+                Pdf::loadView('reports.pdf', ['export' => $export, 'title' => $export['title'], 'company' => $settings->profile()])
+                    ->setPaper('a4', 'landscape')
+                    ->output(),
+                str($export['filename'])->replaceEnd('.csv', '.pdf')->toString(),
+                'application/pdf',
+            ];
+        });
+
+        return response($bytes, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    /** The reports Warehouse → Selling offers as files. */
+    public const SELLING_REPORTS = ['sales', 'profit', 'customer-dues'];
+
+    /**
+     * Who may open Warehouse → Selling, for which company and days.
+     *
+     * @return array{0: User, 1: Company, 2: string, 3: \Carbon\Carbon, 4: \Carbon\Carbon, 5: bool}|JsonResponse
+     */
+    protected function sellingScope(Request $request): array|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->attributes->get('mobile_app_user');
+        $canOrders = $user->hasPermission('sales.view');
+
+        if (! $canOrders && ! self::canSalesFigures($user)) {
+            return $this->forbidden();
+        }
+
+        $companyId = (int) $request->query('company_id', 0);
+        $company = $this->staffAccess->companiesFor($user)->first(fn (Company $c): bool => (int) $c->getKey() === $companyId);
+
+        if (! $company instanceof Company) {
+            return $this->notFound();
+        }
+
+        [$period, $from, $to] = SellingFigures::range(
+            (string) $request->query('period', 'today'),
+            $request->query('from'),
+            $request->query('to'),
+        );
+
+        return [$user, $company, $period, $from, $to, $canOrders];
+    }
+
+    /** @return array<string, mixed> */
+    protected function sellingHead(Company $company, string $period, \Carbon\Carbon $from, \Carbon\Carbon $to): array
+    {
+        return [
+            'company_id' => (int) $company->getKey(),
+            'company_name' => (string) $company->name,
+            'currency' => strtoupper((string) ($company->currency ?: 'BDT')),
+            'period' => $period,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+        ];
+    }
+
+    /**
+     * @param  array{unit: string, points: list<array<string, mixed>>}  $trend
+     * @return array{unit: string, points: list<array<string, mixed>>}
+     */
+    protected function sellingTrend(array $trend): array
+    {
+        return [
+            'unit' => $trend['unit'],
+            'points' => array_map(fn (array $p): array => [...$p, 'sales' => $this->decimal($p['sales'])], $trend['points']),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $p
+     * @return array<string, mixed>
+     */
+    protected function sellingProductRow(array $p, Company $company): array
+    {
+        return [
+            'product_id' => $p['product_id'],
+            'name' => $p['name'],
+            'sku' => $p['sku'] ?? null,
+            'image_url' => $this->productPicture($p['image'], $company),
+            'quantity' => $p['quantity'],
+            'orders' => $p['orders'] ?? 0,
+            'revenue' => $this->decimal($p['revenue']),
+            'profit' => $this->decimal($p['profit'] ?? 0),
+            'sold' => $p['sold'] ?? true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $p
+     * @return array<string, mixed>
+     */
+    protected function attentionRow(array $p, Company $company): array
+    {
+        return [
+            'product_id' => $p['product_id'],
+            'name' => $p['name'],
+            'sku' => $p['sku'] ?? null,
+            'image_url' => $this->productPicture($p['image'], $company),
+            'quantity' => $p['quantity'],
+            'revenue' => $this->decimal($p['revenue']),
+            'profit' => $this->decimal($p['profit']),
+            'stock' => $p['stock'],
+            'reorder_level' => $p['reorder_level'],
+        ];
+    }
+
+    /** May this person see each reseller's selling (the web Reseller sales report's rule)? Call inside the company. */
+    public static function canResellers(User $user): bool
+    {
+        return $user->canPerformModelAbility('viewAny', ResellerCommission::class)
+            && ResellerResource::resellerModuleEnabledForCurrentContext();
+    }
+
+    /** May this person see sales figures without the orders (the app Reports' rule)? */
+    public static function canSalesFigures(User $user): bool
+    {
+        return $user->hasPermission('reports.view') || $user->hasPermission('finance.dashboard');
+    }
+
+    protected function productPicture(?string $path, Company $company): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        try {
+            return CompanyMedia::filamentPublicUrl($path, $company) ?: null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ W2 Imports

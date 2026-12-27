@@ -709,6 +709,101 @@ Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step
 - Not covered any more: the `down()` of those four migrations (production never rolls back; 200350's `down()` cannot run on today's schema).
 - Commit status: on `main` (2026-12-24, with the owner's approval).
 
+## 2026-12-24 (evening) — ZamZam One app: Selling "Needs a look", sorting, product comparison
+
+Owner request: "think yourself how it can be upgraded further, and do those". The question asked: where should a busy CEO look first? Where money is being lost, and where selling may stop. Plan: `docs/mobile-app/SELLING-PLAN.md` §8 (logged in CONTEXT).
+
+What changed:
+- **Needs a look** (only when there is something): products sold at a loss in these days, and products that sold while their stock is at or below their low-stock level. Tap → that product.
+- **Products list** sorts by most pieces / most money / most profit.
+- **One product** shows ↑ / ↓ % in pieces against the days just before, and "Stock low" by the product's own `reorder_level` (was: red only at 0).
+
+Rules: no new rule. A loss uses the Profit report's item rule (sales − pieces × cost). Low stock uses the Low Stock report's rule (`stock <= reorder_level`, `LowStockAlertService`). The days before use the same rule as the Selling Center. A new limit like "no sale in 30 days" was left out because the ERP has no such rule.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php` (`attention()`, `productPrevious()`, `products(..., $sort)`, product `reorder_level` / `low_stock`), `OfficeWarehouseController.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`; app `WarehouseSellingScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`; docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, CHANGELOG, codebase-map `catalog-inventory.md`.
+
+Needs Bangla review: the 11 new app strings (`sell_attention*`, `sell_loss_*`, `sell_low_*`, `sell_sort_*`, `sell_product_low`, `sell_product_vs_before_info`).
+
+Verification:
+- `php artisan test --filter="MobileApp|TranslationParity|LocalTimeGuard"`: 253 passed. It includes the new test: a loss of −300.00, low stock at `reorder_level`, the three sorts, and a product's change against the day before (+100%).
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (82 tests) passed.
+- Not run again: the full suite (the last full run, a few hours earlier on this branch, had only the 6 failures that main also has; this change only touches the Selling files).
+- Not verified: a look on a phone with real data (the server part is not deployed until `main`).
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+## 2026-12-24 (later) — ZamZam One app: Selling, second part (profit, products, reports)
+
+Owner request: "add all of them, but nothing unnecessary". The CEO wants to see, in a few taps, which product sold where, how much, when, at what price and whether it made a profit, plus the reports. Plan: `docs/mobile-app/SELLING-PLAN.md` §7 (logged in `docs/mobile-app/CONTEXT.md`).
+
+What the Selling Center adds:
+- A pill showing ↑ / ↓ % against the same number of days just before.
+- Four money tiles:
+  - Profit and margin.
+  - Collected.
+  - Customers owe → dues page → customer.
+  - Cancelled / returned → those orders, with new chips in the orders list.
+- The top 5 products with their profit, and "All products, or find one". The search also finds a product that did not sell.
+- One product's page: pieces, money, profit, average / lowest / highest price, last sold, stock now, sources, a chart in pieces, and the latest orders → order.
+- The top 5 customers.
+- Resellers (their sales and their own profit).
+- Reports: Sales, Profit and Customer dues, as PDF or Excel, through the phone's share sheet.
+
+Rules: no new business rule.
+- Profit is the ERP Profit report's own sum (`ReportService::profitForExport()`). The test checks it against that report.
+- Collected is the `customer_payment` ledger, as on the dashboard.
+- Dues come from `CustomerDueAlertService`, resellers from `ResellerSalesReportService`.
+- Cancelled / returned follows the reseller report (returned + refunded).
+- The report files are the web Reports page's own files, with the same `reports.export` check and audit line. The `customer-dues` key is the ERP's.
+
+Access:
+- Figures: as before.
+- The reseller part needs the reseller report and the company's reseller module.
+- Opening a customer or an order needs `sales.view`.
+- Files need `reports.export`.
+
+Left out on purpose (no ERP report behind them, so they would need new rules): sales per staff member, per category, and targets.
+
+Important files:
+- Server: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `OfficeOrdersController.php`, `app/Services/ReportService.php` (`collectedBetween()`), `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`.
+- App: `ui/pages/WarehouseSellingScreens.kt` (Selling Center, products, one product, dues), `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`.
+- Docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, codebase-map `catalog-inventory.md` + `sales-orders-couriers.md`.
+
+Needs Bangla review: the 47 new app strings (`sell_*` second part, `order_status_cancelled`, `order_status_returned`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSelling|MobileAppOrdersApiTest|MobileAppWarehouseTest"`: 16 passed. They include the profit check against the ERP Profit report (2470.00), the PDF and Excel files, and a check that another company's orders are never in the file.
+- Full `php artisan test` (plain, no `--env`): 6258 passed, 7 skipped, 6 failed. The 6 are the same ones that fail on `main` (0b63d83) without this work: `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (80 tests) passed.
+- Not verified here: the Wasm web build, `assembleDebug`, and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+## 2026-12-24 — ZamZam One app: Warehouse → Selling (third door)
+
+Owner request: on the CEO Warehouse Center, beside Stock and Purchasing, add a Selling door built the same way, showing what was sold and where from, with the ERP's data. Sales, products and orders come first, in detail; the owner will redesign each part afterwards. Plan: `docs/mobile-app/SELLING-PLAN.md` (owner said "make the plan and start", logged in `docs/mobile-app/CONTEXT.md`).
+
+What it shows: one company at a time (the one chosen on the Warehouse Center). The days are Today, 7 days, This month, or the calendar. It shows the total sold with orders / received / still to get, then "Where it sold" by order source with each website order under its own website. Then come a day-by-day chart (month by month over 62 days), the products sold most (5, up to 30 with "See all"), the orders in hand and the links (Orders, Customers, New order). Tapping a source, the orders count or a stage opens the app's orders list narrowed to it, with a pill and a ✕.
+
+Rules: no new business rule. A sale is what `ReportService` already counts (confirmed / processing / completed by order date); the sources and their labels are `Order::SOURCES`. Access: `sales.view`, or `reports.view` / `finance.dashboard` for the figures only (no stages, no order links). Another company returns 404.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeOrdersController.php`, `app/Services/ReportService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingTest.php`. App files: `ims-app/shared/.../ui/pages/WarehouseSellingScreens.kt`, `WarehouseScreens.kt`, `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, and `androidHostTest/.../ApiJsonWarehouseSellingTest.kt`. Docs: `docs/mobile-app/SELLING-PLAN.md`, `CONTEXT.md`, `ARCHITECTURE.md`, `TRD.md`, `docs/codebase-map/catalog-inventory.md`, `sales-orders-couriers.md`.
+
+Also fixed: the Sample-data mode wrote "en" instead of a number for the Warehouse "money in imports" figure (`"%.2f".format(Locale, …)` took the locale as the number).
+
+Open for the owner: simpler grouped source names (e.g. Website = storefront + API + WooCommerce), and sales per reseller. Both are listed in the plan.
+
+Needs Bangla review: the 30 new app strings (`wh_door_selling*`, `sell_*`, `order_status_waiting`, `orders_filter_clear`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSellingTest|MobileAppOrdersApiTest"` passed (5 tests). The related app API suites passed: 21 tests, including `MobileAppWarehouseTest`, `TranslationParityTest` and `LocalTimeGuardTest`.
+- Full `php artisan test` (plain, no `--env`) in a fresh container: 5734 passed. 526 failed, and 515 of those only because `public/build` was not built yet. After `npm run build`, the failed classes were rerun: 1802 passed, 6 failed. The same 6 fail on `main` (0b63d83) without this work: `InfoTipGuardTest` (reseller Coupons / StorePages), `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`. No frontend assets changed.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed.
+- Not verified here: the Wasm web build and `assembleDebug` (this session's network could not download some packages), and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+
 ## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
 
 Owner request: fix the Coexistence flow, checked first against Meta's current docs (onboarding WhatsApp Business app users, versions, v4, implementation, and the `history` / `smb_app_state_sync` / `smb_message_echoes` webhook references, read 2026-12-23).

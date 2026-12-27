@@ -230,16 +230,39 @@ class Repository {
         if (session.sample) SampleData.investorHome else cached(session, "investorHome") { call { it.investorHome() } }
 
     // ---- ERP Orders & Customers ----
-    suspend fun orders(session: Session, status: String?, q: String): OrderList {
+    suspend fun orders(session: Session, status: String?, q: String, filter: OrderFilter? = null): OrderList {
         if (session.sample) return SampleData.orders(status, q)
         val normStatus = status?.takeIf { it.isNotBlank() && it != "all" }
         val normQ = q.trim().ifBlank { null }
         return if (normStatus == null && normQ == null) {
-            cached(session, "orders:all") { call { it.orders(null, null) } }
+            // A narrowed list (Warehouse → Selling) is kept apart from the full one.
+            val key = filter?.let { f -> "orders:${f.companyId}:${f.source}:${f.site}:${f.period}:${f.counted}" } ?: "orders:all"
+            cached(session, key) { call { it.orders(null, null, filter) } }
         } else {
-            call { it.orders(normStatus, normQ) }
+            call { it.orders(normStatus, normQ, filter) }
         }
     }
+
+    // ---- Warehouse → Selling (W7, owner 2026-12-24) ----
+    suspend fun warehouseSelling(session: Session, companyId: Long, period: String): SellingCenter =
+        if (session.sample) SampleData.warehouseSelling(companyId, period)
+        else cached(session, "warehouseSelling:$companyId:$period") { call { it.warehouseSelling(companyId, period) } }
+
+    suspend fun warehouseSellingProducts(session: Session, companyId: Long, period: String, q: String, sort: String = "quantity"): SellingProductList =
+        if (session.sample) SampleData.warehouseSellingProducts(companyId, period, q, sort)
+        else call { it.warehouseSellingProducts(companyId, period, q.trim().ifBlank { null }, sort) }
+
+    suspend fun warehouseSellingProduct(session: Session, companyId: Long, productId: Long, period: String): SellingProductDetail =
+        if (session.sample) SampleData.warehouseSellingProduct(companyId, productId, period)
+        else call { it.warehouseSellingProduct(companyId, productId, period) }
+
+    suspend fun warehouseSellingDues(session: Session, companyId: Long): SellingDues =
+        if (session.sample) SampleData.warehouseSellingDues(companyId)
+        else call { it.warehouseSellingDues(companyId) }
+
+    /** The ERP's sales / profit / customer dues report as PDF or Excel, for the days picked. */
+    suspend fun downloadSellingReport(session: Session, companyId: Long, type: String, period: String, format: String): DocFile =
+        savePdfResponse(session, "$type-report.$format") { it.warehouseSellingReport(companyId, type, period, format) }
 
     suspend fun orderCreateOptions(session: Session, companyId: Long?, q: String): OrderCreateOptions =
         if (session.sample) SampleData.orderCreateOptions(q)
@@ -288,9 +311,9 @@ class Repository {
         return call { it.handoverOrder(company, id, HandoverRequest(reference?.trim()?.ifBlank { null })) }
     }
 
-    suspend fun customers(session: Session, q: String): List<CustomerRow> =
+    suspend fun customers(session: Session, q: String, companyId: Long? = null): List<CustomerRow> =
         if (session.sample) SampleData.customers.filter { q.isBlank() || it.name.contains(q, true) || (it.phone?.contains(q, true) == true) }
-        else call { it.customers(q.trim().ifBlank { null }) }.items
+        else call { it.customers(q.trim().ifBlank { null }, companyId) }.items
 
     suspend fun customer(session: Session, company: Long, id: Long): CustomerDetail =
         if (session.sample) SampleData.customerDetail else call { it.customer(company, id) }
@@ -2419,7 +2442,7 @@ object SampleData {
                 (q.isBlank() || row.orderNumber.contains(q, true) || row.customerName.contains(q, true) || (row.customerPhone?.contains(q, true) == true))
         }
         return OrderList(
-            counts = OrderCounts(all = 3, confirmed = 1, processing = 0, shipping = 1, completed = 1),
+            counts = OrderCounts(all = 3, waiting = 0, confirmed = 1, processing = 0, shipping = 1, completed = 1, cancelled = 0, returned = 0),
             items = filtered,
         )
     }
@@ -2738,6 +2761,125 @@ object SampleData {
         can = AccountsCan(move = true, paySupplier = true, cost = true, export = true),
     )
 
+    /** Example figures for Warehouse → Selling, shown with the "SAMPLE DATA" badge only. */
+    fun warehouseSelling(companyId: Long, period: String): SellingCenter {
+        val company = sampleWarehouseCompanies.firstOrNull { it.id == companyId } ?: sampleWarehouseCompanies.first()
+        val days = when {
+            period == "week" -> 7
+            period == "month" -> com.zamzamint.ims.platform.time.LocalDate.now().dayOfMonth
+            period.startsWith("range:") -> 10
+            else -> 1
+        }
+        val scale = days.coerceAtLeast(1)
+        fun money(v: Double) = String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", v)
+        val sources = listOf(
+            SellingSource("storefront:1", "storefront", 1, "Storefront", "zamzamint.com", 9 * scale, money(84500.0 * scale), 46.0),
+            SellingSource("admin:0", "admin", null, "Admin", null, 6 * scale, money(52300.0 * scale), 28.5),
+            SellingSource("reseller_portal:0", "reseller_portal", null, "Reseller portal", null, 4 * scale, money(31200.0 * scale), 17.0),
+            SellingSource("trade_challan:0", "trade_challan", null, "Delivery Challan (Trade Portal)", null, 1 * scale, money(15600.0 * scale), 8.5),
+        )
+        val total = sources.sumOf { it.sales.toDouble() }
+        val orders = sources.sumOf { it.orders }
+        val today = com.zamzamint.ims.platform.time.LocalDate.now()
+        val points = (days - 1 downTo 0).map { back ->
+            val wave = 0.6 + ((back * 37) % 10) / 10.0
+            SellingPoint(today.minusDays(back.toLong()).toString(), money(total / days * wave), (orders / days.coerceAtLeast(1)).coerceAtLeast(1))
+        }
+        return SellingCenter(
+            companyId = company.id, companyName = company.name, currency = "BDT", period = if (period.startsWith("range:")) "range" else period,
+            from = today.minusDays((days - 1).toLong()).toString(), to = today.toString(),
+            totals = SellingTotals(money(total), orders, money(total * 0.62), money(total * 0.38), money(total / orders.coerceAtLeast(1))),
+            sources = sources,
+            trend = SellingTrend("day", points),
+            products = sampleSellingProducts(scale),
+            stages = SellingStages(waiting = 3, confirmed = 5, processing = 2, shipping = 4),
+            can = SellingCan(orders = true, customers = true, createOrder = true, export = true, resellers = true),
+            previous = SellingPrevious(today.minusDays((2 * days - 1).toLong()).toString(), today.minusDays(days.toLong()).toString(), money(total * 0.88), 13.6),
+            cancelled = SellingLost(1, money(4200.0 * scale)),
+            returned = SellingLost(1, money(2600.0 * scale)),
+            customerDue = SellingDueTotal(money(186500.0), 4),
+            customers = listOf(
+                SellingCustomer(1, "Rahim Uddin", "01711000111", 3, money(28400.0 * scale), money(12000.0)),
+                SellingCustomer(2, "Karima Begum", "01722000222", 2, money(19800.0 * scale), "0.00"),
+                SellingCustomer(3, "Selim Reza", "01733000333", 1, money(15600.0 * scale), money(5600.0)),
+            ),
+            resellers = listOf(
+                SellingReseller(11, "Dhaka Solar House", 3 * scale, 0, 0, money(22800.0 * scale), money(2300.0 * scale), money(1500.0 * scale)),
+                SellingReseller(12, "Chattogram Electric", 1 * scale, 1, 0, money(8400.0 * scale), money(900.0 * scale), "0.00"),
+            ),
+            attention = SellingAttention(
+                loss = listOf(SellingAttentionRow(6, "Extension Board 4-way", "EB-4", null, 2 * scale, money(900.0 * scale), money(-180.0 * scale), 30, 5)),
+                lowStock = listOf(SellingAttentionRow(4, "Inverter 1000VA", "IV-1000", null, 3 * scale, money(54000.0 * scale), money(9000.0 * scale), 3, 5)),
+            ),
+        ).let { c -> c.copy(totals = c.totals.copy(profit = money(total * 0.21), marginPercent = 21.0, collected = money(total * 0.55))) }
+    }
+
+    private fun sampleSellingProducts(scale: Int): List<SellingProduct> {
+        fun money(v: Double) = String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", v)
+        return listOf(
+            SellingProduct(1, "Solar Panel 200W", "SP-200", null, 14 * scale, 9 * scale, money(70000.0 * scale), money(15400.0 * scale)),
+            SellingProduct(2, "Rechargeable Fan 16\"", "RF-16", null, 11 * scale, 8 * scale, money(38500.0 * scale), money(7700.0 * scale)),
+            SellingProduct(3, "LED Bulb 12W (pack of 4)", "LB-12", null, 9 * scale, 6 * scale, money(10800.0 * scale), money(3240.0 * scale)),
+            SellingProduct(4, "Inverter 1000VA", "IV-1000", null, 3 * scale, 3 * scale, money(54000.0 * scale), money(9000.0 * scale)),
+            SellingProduct(5, "Gift Box Premium", "GB-01", null, 2 * scale, 2 * scale, money(10300.0 * scale), money(2100.0 * scale)),
+            SellingProduct(6, "Extension Board 4-way", "EB-4", null, 1 * scale, 1 * scale, money(650.0 * scale), money(150.0 * scale)),
+        )
+    }
+
+    fun warehouseSellingProducts(companyId: Long, period: String, q: String, sort: String = "quantity"): SellingProductList {
+        val center = warehouseSelling(companyId, period)
+        val sold = center.products.filter { q.isBlank() || it.name.contains(q, true) || (it.sku?.contains(q, true) == true) }
+            .sortedByDescending {
+                when (sort) {
+                    "revenue" -> it.revenue.toDouble()
+                    "profit" -> it.profit.toDouble()
+                    else -> it.quantity.toDouble()
+                }
+            }
+        val unsold = listOf(SellingProduct(7, "Electric Kettle 1.8L", "EK-18", null, sold = false))
+            .filter { q.isNotBlank() && (it.name.contains(q, true) || (it.sku?.contains(q, true) == true)) }
+        return SellingProductList(center.companyId, center.currency, center.period, center.from, center.to, sort, sold + unsold)
+    }
+
+    fun warehouseSellingProduct(companyId: Long, productId: Long, period: String): SellingProductDetail {
+        val center = warehouseSelling(companyId, period)
+        val p = center.products.firstOrNull { it.productId == productId } ?: center.products.first()
+        val qty = p.quantity.coerceAtLeast(1)
+        val revenue = p.revenue.toDouble()
+        fun money(v: Double) = String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", v)
+        val trend = center.trend.copy(points = center.trend.points.mapIndexed { i, pt ->
+            val share = if (i % 3 == 1) 0.0 else 1.0
+            pt.copy(sales = money(revenue / center.trend.points.size * share * 1.5), quantity = if (share > 0) (qty / center.trend.points.size).coerceAtLeast(1) else 0, orders = if (share > 0) 1 else 0)
+        })
+        return SellingProductDetail(
+            center.companyId, center.currency, center.period, center.from, center.to,
+            product = SellingProductInfo(p.productId ?: 0, p.name, p.sku, null, stock = if (p.productId == 4L) 3 else 42, reorderLevel = 5, lowStock = p.productId == 4L, lastSold = center.to),
+            previous = SellingProductPrevious(center.previous.from, center.previous.to, (qty * 0.8).toInt(), money(revenue * 0.8), if ((qty * 0.8).toInt() > 0) 25.0 else null),
+            totals = SellingProductTotals(p.quantity, p.orders, p.revenue, money(revenue - p.profit.toDouble()), p.profit, money(revenue / qty), money(revenue / qty * 0.9), money(revenue / qty * 1.1)),
+            sources = listOf(
+                SellingProductSource("storefront:1", "storefront", 1, "Storefront", "zamzamint.com", (qty * 0.6).toInt().coerceAtLeast(1), money(revenue * 0.6), 60.0),
+                SellingProductSource("admin:0", "admin", null, "Admin", null, (qty * 0.4).toInt(), money(revenue * 0.4), 40.0),
+            ),
+            trend = trend,
+            recent = listOf(
+                SellingRecentOrder(center.companyId, 101, "ORD-2026-0101", center.to, "Rahim Uddin", 2, money(revenue / qty), money(revenue / qty * 2)),
+                SellingRecentOrder(center.companyId, 102, "ORD-2026-0102", center.to, "Karima Begum", 1, money(revenue / qty * 1.1), money(revenue / qty * 1.1)),
+            ),
+            can = SellingCan(orders = true),
+        )
+    }
+
+    fun warehouseSellingDues(companyId: Long): SellingDues = SellingDues(
+        companyId, "BDT", "186500.00", 4,
+        listOf(
+            SellingDueRow(companyId, 4, "Monir Traders", "01744000444", "120000.00"),
+            SellingDueRow(companyId, 5, "Nadia Enterprise", "01755000555", "48900.00"),
+            SellingDueRow(companyId, 1, "Rahim Uddin", "01711000111", "12000.00"),
+            SellingDueRow(companyId, 3, "Selim Reza", "01733000333", "5600.00"),
+        ),
+        SellingCan(customers = true, export = true),
+    )
+
     fun warehouseHome(companyId: Long? = null): WarehouseHome {
         val scoped = sampleWarehouseImports.filter { companyId == null || it.companyId == companyId }
         val scopedLcs = sampleLcFiles.filter { companyId == null || it.companyId == companyId }
@@ -2752,7 +2894,7 @@ object SampleData {
             activeShipmentsCount = warehouseShipments("", companyId).activeShipmentsCount,
             lateCount = scoped.count { it.inTransit && it.late },
             portOverdueCount = scoped.count { it.inTransit && it.portOverdue },
-            moneyInImports = listOf(MoneyAmount("BDT", "%.2f".format(com.zamzamint.ims.platform.time.Locale.US, scoped.filter { it.inTransit }.sumOf { it.totalAmount.toDouble() }))),
+            moneyInImports = listOf(MoneyAmount("BDT", String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", scoped.filter { it.inTransit }.sumOf { it.totalAmount.toDouble() }))),
             canImports = true,
             canCreatePurchase = true,
             canLc = true,
@@ -2761,6 +2903,9 @@ object SampleData {
             canShipments = true,
             canStock = true,
             canSuppliers = true,
+            canSelling = true,
+            canOrders = true,
+            selling = companyId?.let { id -> warehouseSelling(id, "today").let { WarehouseSellingDoor(it.currency, it.totals.sales, it.totals.orders, it.stages?.waiting ?: 0) } },
             companies = sampleWarehouseCompanies,
             // Problems first, as on the server: stuck at the port, then late, then at the port.
             activeImports = scoped.filter { it.inTransit }.sortedWith(compareByDescending<WarehouseImportRow> { it.portOverdue }.thenByDescending { it.daysLate }.thenByDescending { it.atPort }),

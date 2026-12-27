@@ -9,6 +9,20 @@
 - **ZamZam One app: Quotations in the Staff portal.** A *Quotations* tile (first on Staff home) for people with a quotation company and the permission: the list (search, status, retail / wholesale), one quotation (total, customer, details, items, PDF open and share, mark as sent / accepted / not taken, change while draft or sent) and the form (old customer or a new one by name and mobile number, reference, where the customer came from, retail or wholesale, items from the list or typed with the suggested price, needed by, payment and delivery terms, valid until, discount, details; save as draft or as sent). English and Bangla; sample mode shows sample quotations.
 - The quotation PDF now follows the Noor Solar quotation layout: letterhead band, *Bill to* and *Quotation details* boxes, numbered lines with model and unit, sub total and grand total with the amount in words (lakh / crore), notes, terms and the two signature places.
 - The web quotation form (CRM → Quotations) has the same new fields; a product picked there gets the retail or wholesale price from the same rule as the app.
+- **ZamZam One app → Warehouse Center has a third door, Selling** (owner request 2026-12-24). It shows one company's sales for Today, 7 days, This month or any days picked on the calendar. It gives the total sold, the orders, what was received and what is still to get. "Where it sold" splits the sales by order source, with each website order shown under its own website. There is a day-by-day (or month-by-month) chart, the products sold most, and the orders in hand now (waiting, confirmed, processing, shipping). It also links to the company's orders, customers and a new order. Tapping a source or a figure opens the orders behind it, with a pill that can be cleared to show every order. Every figure comes from the ERP's own sales rule (confirmed, processing and completed orders by order date), the same as the ERP's sales report. People with the reports but not the orders see the figures only.
+- The app's orders list has a **Waiting** chip for orders still in draft.
+- **Selling, second part: profit, products and reports** (owner request 2026-12-24: "which product sold where, how much, when, at what price, was there a profit, with reports"). The Selling Center now shows:
+  - **Comparison:** whether sales are up or down against the same number of days just before.
+  - **Money:** profit and the margin, worked out as on the ERP's Profit report; the money customers paid in these days; what customers owe now (tap for the list, then a customer); and the cancelled and returned orders (tap for those orders).
+  - **Products:** each product sold, with its profit. **All products, or find one** lists every product sold, and a search also finds a product that did not sell ("Not sold in these days").
+  - **One product's page:** pieces sold, money, profit, average, lowest and highest price, when it last sold, stock now, where it sold, a day-by-day chart and the latest orders.
+  - **Customers and resellers:** the customers who bought most, and each reseller's sales and their own profit, as on the ERP's Reseller sales report.
+  - **Reports:** the ERP's own Sales, Profit and Customer dues reports as PDF or Excel, shared from the phone. This needs the reports export permission.
+- The app's orders list has **Cancelled** and **Returned** chips when there are such orders.
+- **Selling: "Needs a look", sorting and product comparison** (owner 2026-12-24: "think how to upgrade it further and do it"):
+  - The new "Needs a look" part lists products sold at a loss, and products selling while their stock is at or below its low-stock level. Tap one to open that product.
+  - The products list sorts by most pieces, most money or most profit.
+  - A product's page shows whether it sold more or less than in the days just before, and shows "Stock low" by the product's own low-stock level.
 
 ### Technical Notes
 
@@ -17,6 +31,22 @@
 - The app's quotation form is one `QuoteFormBody` with a switchable look (`QuoteFormLook`: `StaffQuoteLook`, `CeoQuoteLook`); the staff portal's form is unchanged.
 - Migration `2026_12_26_100000_add_noor_quotation_fields`: `companies.quotation_portal_enabled`; on `quotations` `price_type`, `referred_by`, `customer_source`, customer name / phone / e-mail / company / address, `required_by`, `payment_terms`, `delivery_terms`, `notes`, `sent_at`; on `quotation_items` `item_name`, `model`, `unit`, and `product_id` becomes nullable. A quotation with a typed line cannot be turned into an order until every line has a catalogue product.
 - `App\Services\Crm\QuotationService` (save, change status, customer registration, suggested price: retail = variation or selling price; wholesale = the product's wholesale tier for the quantity, else its reseller wholesale rate, else the selling price), `App\Services\QuotationPortalCompanies`, `App\Http\Controllers\Api\MobileApp\OfficeQuotationsController`, `NumberToWords::takaInWords()`. The sign-in payload gains `quotation_companies`. Tests: `tests/Feature/Api/MobileAppQuotationsTest.php`. Plan: `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+- New `GET /api/v1/app/office/warehouse/selling` (`OfficeWarehouseController::selling()`, `App\Ims\Warehouse\SellingFigures`). It needs `sales.view`, `reports.view` or `finance.dashboard`, works for one company the user may open (404 otherwise), and sends stages only with `sales.view`.
+- `warehouse/home` adds `can_selling`, `can_orders` and, with a `company_id`, the `selling` door figures.
+- `office/orders` accepts `source`, `site`, `counted` and `period`/`from`/`to`, counts `waiting`, and sends `narrowed`. `office/customers` accepts `company_id`.
+- `ReportService::salesBetween()` exposes the existing sales query. No migration.
+- Tests: `MobileAppWarehouseSellingTest` (2), app `ApiJsonWarehouseSellingTest` (3).
+- Selling, second part:
+  - `office/warehouse/selling` adds `totals.profit` / `margin_percent` / `collected`, `previous`, `cancelled`, `returned`, `customer_due`, `customers`, `resellers` (null without the reseller report), `products[].profit` / `orders` / `sku` / `sold`, and `can.export` / `can.resellers`.
+  - New endpoints: `GET office/warehouse/selling/products` (with `q`), `selling/products/{product}`, `selling/dues` and `selling/report/{sales|profit|customer-dues}?format=pdf|xlsx`. The last needs `reports.export`, writes the same audit line as the web Reports page, and returns the same files.
+  - `office/orders` counts `cancelled` and `returned` (returned + refunded) and filters `status=returned`.
+  - How the figures are worked out: profit follows `ReportService::profitForExport()`; money collected is the `customer_payment` ledger (`ReportService::collectedBetween()`); customer dues come from `CustomerDueAlertService`; resellers from `ResellerSalesReportService`.
+  - No migration. Tests: `MobileAppWarehouseSellingReportsTest` (4), app `ApiJsonWarehouseSellingTest` (+3).
+- Selling, "Needs a look":
+  - `office/warehouse/selling` adds `attention.loss` / `attention.low_stock` (`SellingFigures::attention()`: item profit below 0; `stock <= reorder_level` as in `LowStockAlertService`).
+  - `selling/products` takes `sort=quantity|revenue|profit`.
+  - `selling/products/{product}` adds `product.reorder_level` / `low_stock` and `previous` (`SellingFigures::productPrevious()`).
+  - Tests: `MobileAppWarehouseSellingReportsTest` (+1), app `ApiJsonWarehouseSellingTest` (+2).
 
 ## [2.191.1] - 2026-12-27
 
@@ -326,6 +356,7 @@
 ### Technical Notes
 
 - Reseller Phase 1/2 and Market Hub checkout tests now build their data the way the app does (order totals come from lines; enough stock for the sales they make; the coupon box is only drawn where a coupon can be used).
+
 ## [2.181.4] - 2026-12-23
 
 **Release type:** Patch/Fix Update

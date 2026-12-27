@@ -2679,8 +2679,42 @@ class ImsApi internal constructor(private val http: ApiHttp) {
         http.call<ItemList<CompanyBoard>>("GET", "api/v1/app/office/companies")
 
     // ERP Orders & Customers
-    suspend fun orders(status: String? = null, q: String? = null): OrderList =
-        http.call<OrderList>("GET", "api/v1/app/office/orders", query = listOf("status" to status, "q" to q))
+    suspend fun orders(status: String? = null, q: String? = null, filter: OrderFilter? = null): OrderList =
+        http.call<OrderList>(
+            "GET", "api/v1/app/office/orders",
+            query = listOf<Pair<String, Any?>>("status" to status, "q" to q) + (filter?.let { f ->
+                listOf<Pair<String, Any?>>(
+                    "company_id" to f.companyId,
+                    "source" to f.source,
+                    "site" to f.site,
+                    "counted" to (if (f.counted) 1 else null),
+                ) + periodQuery(f.period)
+            } ?: emptyList()),
+        )
+
+    /** A period as the server reads it: "range:from:to" goes as period=range&from=…&to=…. */
+    private fun periodQuery(period: String?): List<Pair<String, Any?>> = when {
+        period == null -> emptyList()
+        else -> com.zamzamint.ims.platform.rangeOf(period)?.let { (from, to) -> listOf("period" to "range", "from" to from.toString(), "to" to to.toString()) }
+            ?: listOf("period" to period)
+    }
+
+    // Warehouse → Selling (W7, owner 2026-12-24)
+    suspend fun warehouseSelling(companyId: Long, period: String = "today"): SellingCenter =
+        http.call<SellingCenter>("GET", "api/v1/app/office/warehouse/selling", query = listOf<Pair<String, Any?>>("company_id" to companyId) + periodQuery(period))
+
+    suspend fun warehouseSellingProducts(companyId: Long, period: String, q: String?, sort: String = "quantity"): SellingProductList =
+        http.call<SellingProductList>("GET", "api/v1/app/office/warehouse/selling/products", query = listOf<Pair<String, Any?>>("company_id" to companyId, "q" to q, "sort" to sort) + periodQuery(period))
+
+    suspend fun warehouseSellingProduct(companyId: Long, productId: Long, period: String): SellingProductDetail =
+        http.call<SellingProductDetail>("GET", "api/v1/app/office/warehouse/selling/products/${http.path(productId)}", query = listOf<Pair<String, Any?>>("company_id" to companyId) + periodQuery(period))
+
+    suspend fun warehouseSellingDues(companyId: Long): SellingDues =
+        http.call<SellingDues>("GET", "api/v1/app/office/warehouse/selling/dues", query = listOf("company_id" to companyId))
+
+    /** The ERP's own report file: type "sales", "profit" or "customer-dues"; format "pdf" or "xlsx". */
+    suspend fun warehouseSellingReport(companyId: Long, type: String, period: String, format: String): Response<ResponseBody> =
+        http.response<ResponseBody>("GET", "api/v1/app/office/warehouse/selling/report/${http.path(type)}", query = listOf<Pair<String, Any?>>("company_id" to companyId, "format" to format) + periodQuery(period))
 
     suspend fun orderCreateOptions(companyId: Long? = null, q: String? = null): OrderCreateOptions =
         http.call<OrderCreateOptions>("GET", "api/v1/app/office/orders/create-options", query = listOf("company_id" to companyId, "q" to q))
@@ -2706,8 +2740,8 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun handoverOrder(company: Long, id: Long, body: HandoverRequest): OrderDetail =
         http.call<OrderDetail>("POST", "api/v1/app/office/orders/${http.path(company)}/${http.path(id)}/handover", body = http.json(body))
 
-    suspend fun customers(q: String? = null): ItemList<CustomerRow> =
-        http.call<ItemList<CustomerRow>>("GET", "api/v1/app/office/customers", query = listOf("q" to q))
+    suspend fun customers(q: String? = null, companyId: Long? = null): ItemList<CustomerRow> =
+        http.call<ItemList<CustomerRow>>("GET", "api/v1/app/office/customers", query = listOf("q" to q, "company_id" to companyId))
 
     suspend fun customer(company: Long, id: Long): CustomerDetail =
         http.call<CustomerDetail>("GET", "api/v1/app/office/customers/${http.path(company)}/${http.path(id)}")
@@ -3534,10 +3568,15 @@ data class NewPaymentAccount(
 @Serializable
 data class OrderCounts(
     val all: Int = 0,
+    /** Orders still in Draft, not confirmed yet (Warehouse → Selling, 2026-12-24). */
+    val waiting: Int = 0,
     val confirmed: Int = 0,
     val processing: Int = 0,
     val shipping: Int = 0,
     val completed: Int = 0,
+    val cancelled: Int = 0,
+    /** Returned and refunded. */
+    val returned: Int = 0,
 )
 
 @Serializable
@@ -3566,6 +3605,18 @@ data class OrderRow(
 data class OrderList(
     val counts: OrderCounts = OrderCounts(),
     val items: List<OrderRow> = emptyList(),
+    /** What Warehouse → Selling narrowed the list to; null for the full list. */
+    val narrowed: OrderNarrowed? = null,
+)
+
+@Serializable
+data class OrderNarrowed(
+    val source: String? = null,
+    @SerialName("source_label") val sourceLabel: String? = null,
+    val site: String? = null,
+    val from: String? = null,
+    val to: String? = null,
+    val counted: Boolean = false,
 )
 
 @Serializable
@@ -4544,8 +4595,306 @@ data class WarehouseHome(
     @SerialName("can_shipments") val canShipments: Boolean = false,
     @SerialName("can_stock") val canStock: Boolean = false,
     @SerialName("can_suppliers") val canSuppliers: Boolean = false,
+    // Selling door (owner 2026-12-24): the orders, or the sales figures of the reports.
+    @SerialName("can_selling") val canSelling: Boolean = false,
+    @SerialName("can_orders") val canOrders: Boolean = false,
+    /** The chosen company's sold today / orders today / waiting; null without a chosen company. */
+    val selling: WarehouseSellingDoor? = null,
     val companies: List<WarehouseCompanySummary> = emptyList(),
     @SerialName("active_imports") val activeImports: List<WarehouseImportRow> = emptyList(),
+)
+
+@Serializable
+data class WarehouseSellingDoor(
+    val currency: String = "BDT",
+    @SerialName("sales_today") val salesToday: String = "0.00",
+    @SerialName("orders_today") val ordersToday: Int = 0,
+    val waiting: Int = 0,
+)
+
+/** Warehouse → Selling (W7, docs/mobile-app/SELLING-PLAN.md): one company's sales; every figure is the server's. */
+@Serializable
+data class SellingCenter(
+    @SerialName("company_id") val companyId: Long = 0,
+    @SerialName("company_name") val companyName: String = "",
+    val currency: String = "BDT",
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    val totals: SellingTotals = SellingTotals(),
+    val sources: List<SellingSource> = emptyList(),
+    val trend: SellingTrend = SellingTrend(),
+    val products: List<SellingProduct> = emptyList(),
+    /** Orders in hand now; null for someone who may not open the orders. */
+    val stages: SellingStages? = null,
+    val can: SellingCan = SellingCan(),
+    // Second part (owner 2026-12-24, SELLING-PLAN.md §7)
+    val previous: SellingPrevious = SellingPrevious(),
+    val cancelled: SellingLost = SellingLost(),
+    val returned: SellingLost = SellingLost(),
+    @SerialName("customer_due") val customerDue: SellingDueTotal = SellingDueTotal(),
+    val customers: List<SellingCustomer> = emptyList(),
+    /** Each reseller's selling; null for someone who may not see the reseller report. */
+    val resellers: List<SellingReseller>? = null,
+    /** Sold at a loss, and selling while stock is low (plan §8). */
+    val attention: SellingAttention = SellingAttention(),
+)
+
+@Serializable
+data class SellingAttention(
+    val loss: List<SellingAttentionRow> = emptyList(),
+    @SerialName("low_stock") val lowStock: List<SellingAttentionRow> = emptyList(),
+)
+
+@Serializable
+data class SellingAttentionRow(
+    @SerialName("product_id") val productId: Long,
+    val name: String = "",
+    val sku: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val quantity: Int = 0,
+    val revenue: String = "0.00",
+    val profit: String = "0.00",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+)
+
+/** The same number of days just before, and how much this range is up or down on them. */
+@Serializable
+data class SellingPrevious(
+    val from: String = "",
+    val to: String = "",
+    val sales: String = "0.00",
+    /** null when nothing was sold before. */
+    @SerialName("change_percent") val changePercent: Double? = null,
+)
+
+@Serializable
+data class SellingLost(val orders: Int = 0, val amount: String = "0.00")
+
+@Serializable
+data class SellingDueTotal(val total: String = "0.00", val count: Int = 0)
+
+@Serializable
+data class SellingCustomer(
+    @SerialName("customer_id") val customerId: Long,
+    val name: String = "",
+    val phone: String? = null,
+    val orders: Int = 0,
+    val sales: String = "0.00",
+    val due: String = "0.00",
+)
+
+@Serializable
+data class SellingReseller(
+    val id: Long,
+    val name: String = "",
+    val orders: Int = 0,
+    val cancelled: Int = 0,
+    val returned: Int = 0,
+    val sales: String = "0.00",
+    /** The reseller's own profit (commission), not the company's. */
+    val profit: String = "0.00",
+    val payable: String = "0.00",
+)
+
+/** Warehouse → Selling → all products: sold in the days picked, or found by name. */
+@Serializable
+data class SellingProductList(
+    @SerialName("company_id") val companyId: Long = 0,
+    val currency: String = "BDT",
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    /** "quantity", "revenue" or "profit". */
+    val sort: String = "quantity",
+    val items: List<SellingProduct> = emptyList(),
+)
+
+/** Warehouse → Selling → one product. */
+@Serializable
+data class SellingProductDetail(
+    @SerialName("company_id") val companyId: Long = 0,
+    val currency: String = "BDT",
+    val period: String = "today",
+    val from: String = "",
+    val to: String = "",
+    val product: SellingProductInfo,
+    val totals: SellingProductTotals = SellingProductTotals(),
+    val previous: SellingProductPrevious = SellingProductPrevious(),
+    val sources: List<SellingProductSource> = emptyList(),
+    val trend: SellingTrend = SellingTrend(),
+    val recent: List<SellingRecentOrder> = emptyList(),
+    val can: SellingCan = SellingCan(),
+)
+
+@Serializable
+data class SellingProductInfo(
+    @SerialName("product_id") val productId: Long,
+    val name: String = "",
+    val sku: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    /** At or below its low-stock level (the ERP's Low Stock report rule). */
+    @SerialName("low_stock") val lowStock: Boolean = false,
+    /** When it last sold at all (any day), Y-m-d. */
+    @SerialName("last_sold") val lastSold: String? = null,
+)
+
+/** One product in the same number of days just before. */
+@Serializable
+data class SellingProductPrevious(
+    val from: String = "",
+    val to: String = "",
+    val quantity: Int = 0,
+    val revenue: String = "0.00",
+    /** null when it did not sell before. */
+    @SerialName("change_percent") val changePercent: Double? = null,
+)
+
+@Serializable
+data class SellingProductTotals(
+    val quantity: Int = 0,
+    val orders: Int = 0,
+    val revenue: String = "0.00",
+    val cost: String = "0.00",
+    val profit: String = "0.00",
+    @SerialName("average_price") val averagePrice: String = "0.00",
+    @SerialName("lowest_price") val lowestPrice: String? = null,
+    @SerialName("highest_price") val highestPrice: String? = null,
+)
+
+@Serializable
+data class SellingProductSource(
+    val key: String,
+    val source: String,
+    @SerialName("storefront_setting_id") val storefrontSettingId: Long? = null,
+    val label: String = "",
+    val site: String? = null,
+    val quantity: Int = 0,
+    val revenue: String = "0.00",
+    @SerialName("share_percent") val sharePercent: Double = 0.0,
+)
+
+@Serializable
+data class SellingRecentOrder(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("order_id") val orderId: Long,
+    @SerialName("order_number") val orderNumber: String = "",
+    @SerialName("order_date") val orderDate: String? = null,
+    @SerialName("customer_name") val customerName: String = "",
+    val quantity: Int = 0,
+    @SerialName("unit_price") val unitPrice: String = "0.00",
+    val total: String = "0.00",
+)
+
+/** Warehouse → Selling → what customers owe now (the ERP's Customer dues report). */
+@Serializable
+data class SellingDues(
+    @SerialName("company_id") val companyId: Long = 0,
+    val currency: String = "BDT",
+    val total: String = "0.00",
+    val count: Int = 0,
+    val items: List<SellingDueRow> = emptyList(),
+    val can: SellingCan = SellingCan(),
+)
+
+@Serializable
+data class SellingDueRow(
+    @SerialName("company_id") val companyId: Long,
+    @SerialName("customer_id") val customerId: Long,
+    val name: String = "",
+    val phone: String? = null,
+    val due: String = "0.00",
+)
+
+@Serializable
+data class SellingTotals(
+    val sales: String = "0.00",
+    val orders: Int = 0,
+    val paid: String = "0.00",
+    val due: String = "0.00",
+    val average: String = "0.00",
+    /** As the ERP's Profit report adds it up. */
+    val profit: String = "0.00",
+    @SerialName("margin_percent") val marginPercent: Double = 0.0,
+    /** Money customers paid in these days. */
+    val collected: String = "0.00",
+)
+
+@Serializable
+data class SellingSource(
+    val key: String,
+    val source: String,
+    @SerialName("storefront_setting_id") val storefrontSettingId: Long? = null,
+    val label: String = "",
+    val site: String? = null,
+    val orders: Int = 0,
+    val sales: String = "0.00",
+    @SerialName("share_percent") val sharePercent: Double = 0.0,
+)
+
+@Serializable
+data class SellingTrend(
+    /** "day" or "month". */
+    val unit: String = "day",
+    val points: List<SellingPoint> = emptyList(),
+)
+
+@Serializable
+data class SellingPoint(
+    /** Y-m-d for a day, Y-m for a month. */
+    val date: String,
+    val sales: String = "0.00",
+    val orders: Int = 0,
+    /** Pieces, on one product's chart. */
+    val quantity: Int = 0,
+)
+
+@Serializable
+data class SellingProduct(
+    @SerialName("product_id") val productId: Long? = null,
+    val name: String = "",
+    val sku: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val quantity: Int = 0,
+    val orders: Int = 0,
+    val revenue: String = "0.00",
+    val profit: String = "0.00",
+    /** false: found by name but not sold in these days. */
+    val sold: Boolean = true,
+)
+
+@Serializable
+data class SellingStages(
+    val waiting: Int = 0,
+    val confirmed: Int = 0,
+    val processing: Int = 0,
+    val shipping: Int = 0,
+)
+
+@Serializable
+data class SellingCan(
+    val orders: Boolean = false,
+    val customers: Boolean = false,
+    @SerialName("create_order") val createOrder: Boolean = false,
+    /** May download the ERP's report files (reports.export). */
+    val export: Boolean = false,
+    val resellers: Boolean = false,
+)
+
+/**
+ * The orders list narrowed by Warehouse → Selling: one company, one source (a website order by
+ * its site, 0 = no site), the days ("today" / "week" / "month" / "range:from:to"), and only the
+ * orders the sales count.
+ */
+data class OrderFilter(
+    val companyId: Long? = null,
+    val source: String? = null,
+    val site: Long? = null,
+    val period: String? = null,
+    val counted: Boolean = false,
 )
 
 @Serializable
