@@ -1379,6 +1379,12 @@ class Repository {
         if (session.sample) sampleRefused() else call { it.tradeLetterheadRemove(companyId) }
 
     // CEO Accounts Center (owner 2026-12-26). The sample shows the pages; nothing is saved.
+    suspend fun accountsImports(session: Session, companyId: Long?, filter: String): ImportMoneyList =
+        if (session.sample) ImportMoneySamples.list(companyId, filter) else call { it.accountsImports(companyId, filter) }
+
+    suspend fun accountsImport(session: Session, companyId: Long, purchaseId: Long): ImportMoneyDetail =
+        if (session.sample) ImportMoneySamples.detail(companyId, purchaseId) else call { it.accountsImport(companyId, purchaseId) }
+
     suspend fun accountsCenter(session: Session, companyId: Long?, period: String): AccountsCenter =
         if (session.sample) SampleData.accountsCenter(companyId) else call { it.accountsCenter(companyId, period) }
 

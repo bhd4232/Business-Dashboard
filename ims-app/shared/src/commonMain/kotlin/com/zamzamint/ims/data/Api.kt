@@ -3214,6 +3214,13 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun accountPage(company: Long, account: Long, period: String): AccountPage =
         http.call<AccountPage>("GET", "api/v1/app/office/accounts/${http.path(company)}/accounts/${http.path(account)}", query = accountsPeriod(period))
 
+    // Accounts phase 2: import money (OfficeAccountsImportsController), read only.
+    suspend fun accountsImports(companyId: Long?, filter: String): ImportMoneyList =
+        http.call<ImportMoneyList>("GET", "api/v1/app/office/accounts/imports", query = listOf("company_id" to companyId, "filter" to filter))
+
+    suspend fun accountsImport(company: Long, purchase: Long): ImportMoneyDetail =
+        http.call<ImportMoneyDetail>("GET", "api/v1/app/office/accounts/imports/${http.path(company)}/${http.path(purchase)}")
+
     suspend fun accountsOptions(company: Long): AccountsOptions =
         http.call<AccountsOptions>("GET", "api/v1/app/office/accounts/${http.path(company)}/options")
 

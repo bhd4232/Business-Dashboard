@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-27 — ZamZam One app: Accounts → Import money (phase 2)
+
+Owner (2026-12-24/26, ACCOUNTS-PLAN.md "ধাপ ২"): the money side of each import — invoice, advance paid, balance due, all landed costs, cost per piece against the selling price. Branch `feature/ims-app-owner-test-imports`, from `feature/ims-app-owner-test`.
+
+- Server: `app/Http/Controllers/Api/MobileApp/OfficeAccountsImportsController.php` (new, read only; reads `Purchase` totals and China-to-BD cost fields, `PurchaseItem` landed unit cost, `LandedCostService::worksheet()` for the LC file, `Product::baseSellingPrice()`; changes no import logic). Access: Accounts view and purchasing view; cost figures (buying price, cost per piece, LC per piece) only with `inventory.view_cost_price`. Routes are hook lines for the lead (`routes/api.php` is shared); `tests/Feature/Api/MobileAppAccountsImportsTest.php` registers the same two routes until they are added.
+- App: `ui/pages/AccountsImportScreens.kt` (list + one import, phone and desktop), `data/AccountsImports.kt` (classes + sample pages), `Api.kt` / `Repository.kt` calls, strings in their own `composeResources/values{,-bn}/strings_accounts_imports.xml` (the app's text loader `platform/Strings.kt` reads only `strings.xml`, so the lead either moves them there or adds the file to the loader — hook lines), `androidHostTest/.../ApiJsonAccountsImportsTest.kt` (payloads from the server test).
+- Gaps (not filled, ACCOUNTS-PLAN.md §6): advance is not linked to a supplier payment; two different cost-per-piece figures in the ERP; no margin computed anywhere; the web purchase page shows cost figures without the cost-price permission.
+- বাংলায়: Accounts-এ নতুন "ইমপোর্টের টাকা" পাতা: প্রতিটা ইমপোর্টের ইনভয়েস, কত দেওয়া হয়েছে, কত বাকি, চীন থেকে দেশে আনার খরচ, LC-র খরচের হিসাব, আর প্রতি পিসের কেনা দাম, খরচ ও বিক্রির দাম। শুধু দেখা যায়। খরচের সংখ্যা শুধু cost-price অনুমতি থাকলে দেখা যায়। ERP-তে যা নেই তা বানানো হয়নি, তালিকা করা হয়েছে।
+
+Verification: `php artisan test --filter=MobileAppAccountsImportsTest` 3 passed (52 assertions); full `php artisan test`: 6546 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing before this work). App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes (new `ApiJsonAccountsImportsTest`). Pages looked at in the web build with sample data at 1440×900, 900×1000 and 390×844 in English and Bangla, through a temporary local route and text-loader line (not committed).
+
+Commit status: committed and pushed to `feature/ims-app-owner-test-imports` (not on `main`). Routes, navigation, the Accounts entry row and the text-loader step are hook lines for the lead.
+
+
 ## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
 
 Owner request (Bangla): fix what the check found, keep the app in step with the web version, then carry on with the rest.

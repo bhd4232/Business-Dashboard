@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts phase 2: import money (ACCOUNTS-PLAN.md, 2026-12-27). Own file so the shared strings.xml stays as it is. -->
+<resources>
+    <string name="aim_title">ইমপোর্টের টাকা</string>
+    <string name="aim_entry_note">প্রতিটা ইমপোর্টের ইনভয়েস, দেওয়া, বাকি আর খরচ</string>
+    <string name="aim_filter_open">পথে আছে</string>
+    <string name="aim_filter_due">টাকা বাকি</string>
+    <string name="aim_on_the_way">পথে আছে</string>
+    <string name="aim_count">ইমপোর্ট</string>
+    <string name="aim_paid">দেওয়া হয়েছে</string>
+    <string name="aim_due">বাকি</string>
+    <string name="aim_empty">এখানে কোনো ইমপোর্ট নেই।</string>
+    <string name="aim_invoice">ইনভয়েস</string>
+    <string name="aim_goods">মালের দাম</string>
+    <string name="aim_discount">ছাড়</string>
+    <string name="aim_vat">ভ্যাট</string>
+    <string name="aim_total">মোট</string>
+    <string name="aim_how_paid">কীভাবে দেওয়া</string>
+    <string name="aim_costs">চীন থেকে দেশে আনার খরচ</string>
+    <string name="aim_costs_total">খরচ মোট</string>
+    <string name="aim_landed_total">মাল + খরচ</string>
+    <string name="aim_lc">LC-র খরচের হিসাব</string>
+    <string name="aim_lc_goods">মাল (LC × রেট %1$s)</string>
+    <string name="aim_lc_costs">LC-র খরচ</string>
+    <string name="aim_lc_total">মোট খরচ</string>
+    <string name="aim_lc_per_unit">প্রতি পিস (LC)</string>
+    <string name="aim_lc_applied">স্টকের দামে বসানো হয়েছে</string>
+    <string name="aim_lc_not_applied">এখনো স্টকের দামে বসানো হয়নি</string>
+    <string name="aim_paid_by">দিয়েছে: %1$s</string>
+    <string name="aim_items">প্রতি পিস</string>
+    <string name="aim_qty">%1$dটি</string>
+    <string name="aim_buy">কেনা দাম</string>
+    <string name="aim_landed_unit">প্রতি পিসের খরচ</string>
+    <string name="aim_lc_unit">প্রতি পিসের খরচ (LC)</string>
+    <string name="aim_sell">বিক্রির দাম</string>
+    <string name="aim_info">প্রতি পিসের খরচ: purchase পাতার হিসাব (কেনা দাম আর চীন থেকে দেশে আনার খরচ, পণ্যগুলোর মধ্যে ভাগ করে)। প্রতি পিসের খরচ (LC): LC ফাইলের খরচের হিসাব (LC-র দাম × ব্যাংক রেট আর LC-র খরচগুলো)। ERP দুটোই রাখে; দুটো আলাদা হতে পারে। বিক্রির দাম: পণ্যের এখনকার নিজের দাম।</string>
+</resources>
