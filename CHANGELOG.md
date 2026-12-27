@@ -31,6 +31,14 @@
 - `main` (v2.189.1) merged into the redesign. The Transaction ID column stays open on the payments list, because `main` now marks a repeated ID there; the 30 language keys that only named old menu paths stay removed.
 - The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.
 
+## [2.190.1] - 2026-12-26
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **The invoice and its cut slip are as before: their barcode is the invoice number (owner correction 2026-12-25).** Only the lot stickers (carton 2 onwards) carry the courier's parcel (consignment) ID. A one-carton parcel therefore has no parcel-ID barcode.
+
 ## [2.190.0] - 2026-12-26
 
 **Release type:** Minor Feature Update

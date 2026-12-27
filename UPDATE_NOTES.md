@@ -9,7 +9,7 @@ Preparation for putting the redesign live; `main` was 36 commits ahead (up to v2
 
 Important files: the four above, `StorefrontPaymentResource.php`.
 
-Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped). `main` then gained the stock check report (3 commits); it was merged the same way and the suite passed again (6555, 2 skipped). The v2.190.0 release commit (version and changelog only) was merged after that.
+Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped). `main` then gained the stock check report (3 commits); it was merged the same way and the suite passed again (6555, 2 skipped). The v2.190.0 release commit (version and changelog only) was merged after that. v2.190.1 (the invoice barcode correction) followed on 2026-12-27, again with only the two notes files to reconcile.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
@@ -133,6 +133,16 @@ Important files: `app/Support/Menu/`, `app/Filament/Search/AdminSearchProvider.p
 Verification: screens checked in a browser at 1366 and 360 pixels in English and Bangla on a throwaway database; the menu and related tests passed (365, including translations and the tooltip guard); `npm run build` passes. The full `php artisan test` was still running when this was committed; its result is added in a follow-up commit.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main` (waits for the owner's approval).
+
+## 2026-12-26 — The invoice keeps its own barcode
+
+Owner: the invoice stays as it was; only the sticker barcodes were to change.
+
+- `orders/partials/invoice.blade.php` and `invoice-styles.blade.php`: the cut slip's barcode is the invoice number again. `orders/lot-stickers` still encodes `Order::parcelBarcodeValue()`; both scan stations read either.
+- Consequence: a one-carton parcel has no barcode with the parcel ID, because it has no sticker.
+- Verification: full `php artisan test` (plain, no `--env`): 6443 tests, 2 skipped, 0 failed; `npm run build` OK.
+- After merging `main` (v2.190.0): full suite 6525 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
+- Commit status: on `main` (2026-12-26, with the owner's approval).
 
 ## 2026-12-26 — Stock check: units sold against current stock
 
