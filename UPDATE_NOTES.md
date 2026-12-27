@@ -12,6 +12,13 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:warehouse -->
 
 <!-- desktop-notes:staff -->
+### 2026-12-27 — ZamZam One desktop: Staff side + office modules (branch `feature/zamzam-one-desktop-staff`)
+- Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`): a real desktop layout on wide browser windows; the phone app stays exactly as it is.
+- Files: `ui/desktop/StaffDesktop.kt` (new: `gridItems`, `GridRow`, `SimpleGrid`, `MainAndSide`, `DesktopFormWidth`), `ui/home/StaffHomeScreen.kt`, `ui/staff/StaffPages.kt`, `ui/staff/StaffModules.kt`, `ui/staff/StaffAccount.kt`, `ui/pages/OrdersScreens.kt`.
+- Every desktop change sits behind `isDesktop()`; the phone branches keep the same pieces in the same order.
+- `StaffOrdersScreen` has a new optional `orderPane` parameter: when `ImsApp.kt` passes it (lead), a wide window shows the order next to the list instead of opening a new page.
+- Verification: `./gradlew :shared:webAppDevelopment` passes; screenshots at 1440×900 (Staff Home, Orders, Sales report, Approvals) and 390×844 (Staff Home, unchanged).
+- Status: committed and pushed to `feature/zamzam-one-desktop-staff`.
 
 <!-- desktop-notes:manager -->
 

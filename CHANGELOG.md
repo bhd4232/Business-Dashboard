@@ -9,6 +9,7 @@
 <!-- desktop:warehouse -->
 
 <!-- desktop:staff -->
+- ZamZam One desktop layout, Staff side and office modules: Staff Home is a desktop dashboard (sales Bento + KPI tiles in one row, 4-column module grid, side column with order stages, scanner and investment office); every Staff page is centred; Staff lists (products, courier, resellers, stock, purchases, suppliers) become card grids; Orders shows the four stages in one Bento row and the orders as a grid (optional list + detail pane); Sales report, Approvals, Notifications, More and Profile use the width; Order and Customer detail get a main + side column; the New order form is centred. The phone app is unchanged.
 
 <!-- desktop:manager -->
 

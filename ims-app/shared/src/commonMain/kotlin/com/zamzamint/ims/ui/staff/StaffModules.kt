@@ -1,5 +1,8 @@
 package com.zamzamint.ims.ui.staff
 
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.gridItems
+import com.zamzamint.ims.ui.desktop.isDesktop
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -156,12 +159,15 @@ private fun <T> StaffList(
     summary: @Composable RowScope.() -> Unit,
     row: @Composable (T) -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Desktop: the rows become a grid of cards (2–3 columns), the summary keeps one row.
+    val columns = desktopColumns(minCell = 380.dp, max = 3)
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (columns > 1) 12.dp else 8.dp)) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = summary)
         }
         if (items.isEmpty()) item { Box(Modifier.padding(horizontal = 16.dp)) { StaffEmpty() } }
-        items(items, key = key) { Box(Modifier.padding(horizontal = 16.dp)) { row(it) } }
+        if (columns > 1) gridItems(items, columns, key) { row(it) }
+        else items(items, key = key) { Box(Modifier.padding(horizontal = 16.dp)) { row(it) } }
         bottomRoom()
     }
 }
