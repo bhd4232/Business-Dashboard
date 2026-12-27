@@ -11,7 +11,7 @@ Reason: owner request (Bangla, with two photos of a LiFePO4 cell's QR code). Bra
 - Not seen on a device: the Android code scanner and a real phone camera, and the share / print / save buttons with a real PDF; please try them on a phone with a real battery.
 - Needs Bangla review: the new app strings (`qs_*`, `qr_scan_*`) and the 8 server messages.
 
-Commit status: committed and pushed to `claude/inspiring-cannon-e8db84`; not on `main` (waits for the owner's approval).
+Commit status: committed and pushed to `claude/inspiring-cannon-e8db84`; goes to `main` on 2026-12-27 with the owner's approval (CI green: Android build and tests, MySQL migrations).
 
 ## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
 
