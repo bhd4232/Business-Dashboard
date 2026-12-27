@@ -90,5 +90,5 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | staff | in progress |
 | manager | in progress |
 | investor | in progress |
-| website | in progress |
+| website | ✅ 2026-12-27 — Website page, more tools, leads + lead, forms/comments/sheets (grid), stock desk, blog grid, content editor (side column), settings form, Feed post + composer, Profile, More |
 | lead: sign-in, shared components, polish | ✅ 2026-12-27: split sign-in page (Enter logs in), side-menu modules per role, desktop page header (title left), two-column Approvals, reading-width Notifications, hand cursor on the web, Z mark on the narrow rail |

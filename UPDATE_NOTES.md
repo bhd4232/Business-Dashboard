@@ -18,6 +18,9 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 <!-- desktop-notes:investor -->
 
 <!-- desktop-notes:website -->
+- Website area (branch `feature/zamzam-one-desktop-website`): `WebsiteScreens.kt`, `WebsiteWorkScreens.kt`, `FeedPostScreen.kt`, `FeedComposer.kt`, `AccountScreens.kt`, new `ui/desktop/WebsiteDesktop.kt` (`DesktopNarrow`, `DesktopSplit`, `DesktopGrid`). Every change is behind `isDesktop()`; the phone path draws the same pieces in the same order.
+- Verification: `:shared:webAppDevelopment` passes; sample CEO Website page, more tools, leads, blog list checked at 1440 × 900 (lead, editor, stock and settings checked with local-only sample data, not committed).
+- Also checked: More, Profile, Feed post and composer at 1440 × 900; Website page at 900 × 1000; Website, leads, lead, More at 390 × 844 (same as before). `:shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` pass.
 
 <!-- desktop-notes:lead -->
 - Lead: desktop sign-in (`ui/auth/AuthLook.kt` `AuthDesktopFrame`, used by `AuthFrame`), side-menu module links (`ImsApp.kt` `desktopModules`, same permission checks as `StaffHomeScreen`). Checked at 1440 × 900 (sign-in, Staff home with modules) and 390 × 844 (sign-in unchanged).
