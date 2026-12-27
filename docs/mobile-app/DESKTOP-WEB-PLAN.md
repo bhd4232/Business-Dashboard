@@ -50,6 +50,12 @@ Already done in the shell (`ImsApp.kt`): on a desktop the bottom bars (`CeoNavBa
 6. **Both languages:** Bangla text is longer — check desktop screens in English and বাংলা.
 7. **No new business rules, no app-side money maths** (unchanged rule, `NEXT-SESSION.md`).
 
+## 4a. Shared desktop helpers added by the lead
+
+- `Modifier.desktopReading(max)` (ui/desktop/Desktop.kt): a list of text rows at a reading width on a desktop, lined up with the title.
+- `PageFrame` on a desktop: back button, title on the left, sample tag beside it, the page's action on the right edge.
+- `Modifier.pressable` shows the hand cursor on the web; nothing changes on a phone.
+
 ## 5. Build and check
 
 ```
@@ -85,4 +91,4 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | manager | in progress |
 | investor | in progress |
 | website | in progress |
-| lead: sign-in, shared components, polish | in progress |
+| lead: sign-in, shared components, polish | ✅ 2026-12-27: split sign-in page (Enter logs in), side-menu modules per role, desktop page header (title left), two-column Approvals, reading-width Notifications, hand cursor on the web, Z mark on the narrow rail |
