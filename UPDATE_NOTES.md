@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-27 — The two longest settings pages in tabs
+
+Next heavy forms after the product form: Reseller Settings (44 fields, about six screens) and Company Settings (30 fields, about four).
+
+- The sections are unchanged and only grouped into tabs, in the product form's pattern. On Reseller Settings the own-courier payment channels moved up next to the money rules.
+
+Important files: `app/Filament/Pages/ResellerSettings.php`, `app/Filament/Pages/CompanySettings.php`, `tests/Feature/SettingsTabsTest.php`, the two language files.
+
+Needs Bangla review: মডিউল ও টাকা (Module and money), পোর্টাল ও SMS (Portal and SMS), প্রোফাইল ও ব্র্যান্ড (Profile and brand), ইনভয়েস ও কাগজপত্র (Invoice and documents).
+
+Verification: both pages looked at in Bangla at 1366 and 360 pixels; a mistake on another tab opens it. The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-26 — `main` merged into the redesign branch
 
 Preparation for putting the redesign live; `main` was 36 commits ahead (up to v2.189.1).

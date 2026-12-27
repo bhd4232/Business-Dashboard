@@ -22,6 +22,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -133,154 +135,167 @@ class CompanySettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make(__('Business Profile'))
-                    ->infoTip(__('Identity and regional defaults for the currently selected company.'))
-                    ->schema([
-                        TextInput::make('name')
-                            ->label(__('Company name'))
-                            ->required()
-                            ->maxLength(120),
-                        TextInput::make('email')
-                            ->email()
-                            ->maxLength(120),
-                        TextInput::make('phone')
-                            ->tel()
-                            ->maxLength(60),
-                        TextInput::make('currency')
-                            ->required()
-                            ->maxLength(12)
-                            ->suffix('৳')
-                            ->infoTip(__('Currency code, for example BDT (Tk).')),
-                        // One timezone and one date style for the whole app (owner rule 2026-12-17): shown, not chosen here.
-                        Select::make('timezone')
-                            ->options($this->timezoneOptions())
-                            ->disabled()
-                            ->dehydrated()
-                            ->infoTip(__('Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.'))
-                            ->required()
-                            ->searchable(),
-                        Select::make('date_format')
-                            ->label(__('Date format'))
-                            ->options($this->dateFormatOptions())
-                            ->disabled()
-                            ->dehydrated()
-                            ->required(),
-                        Textarea::make('address')
-                            ->rows(3)
-                            ->maxLength(500)
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
+                Tabs::make()
+                    ->contained(false)
+                    ->extraAttributes(['class' => 'zz-form-tabs'])
+                    ->columnSpanFull()
+                    ->tabs([
+                        Tab::make(__('Profile and brand'))
+                            ->schema([
+                                Section::make(__('Business Profile'))
+                                    ->infoTip(__('Identity and regional defaults for the currently selected company.'))
+                                    ->schema([
+                                        TextInput::make('name')
+                                            ->label(__('Company name'))
+                                            ->required()
+                                            ->maxLength(120),
+                                        TextInput::make('email')
+                                            ->email()
+                                            ->maxLength(120),
+                                        TextInput::make('phone')
+                                            ->tel()
+                                            ->maxLength(60),
+                                        TextInput::make('currency')
+                                            ->required()
+                                            ->maxLength(12)
+                                            ->suffix('৳')
+                                            ->infoTip(__('Currency code, for example BDT (Tk).')),
+                                        // One timezone and one date style for the whole app (owner rule 2026-12-17): shown, not chosen here.
+                                        Select::make('timezone')
+                                            ->options($this->timezoneOptions())
+                                            ->disabled()
+                                            ->dehydrated()
+                                            ->infoTip(__('Set once for the whole app in the server configuration (APP_TIMEZONE and APP_DATE_FORMAT), so every screen, report and message shows the same local time and date style.'))
+                                            ->required()
+                                            ->searchable(),
+                                        Select::make('date_format')
+                                            ->label(__('Date format'))
+                                            ->options($this->dateFormatOptions())
+                                            ->disabled()
+                                            ->dehydrated()
+                                            ->required(),
+                                        Textarea::make('address')
+                                            ->rows(3)
+                                            ->maxLength(500)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
 
-                Section::make(__('Branding'))
-                    ->infoTip(__('Company-specific logos used in the ERP, storefront, invoices, and PDF exports.'))
-                    ->schema([
-                        $this->logoUpload('logo', 'Light logo'),
-                        $this->logoUpload('dark_logo', 'Dark logo'),
-                        $this->logoUpload('favicon', 'Favicon')
-                            ->infoTip(__('Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.')),
-                    ])
-                    ->columns(2),
+                                Section::make(__('Branding'))
+                                    ->infoTip(__('Company-specific logos used in the ERP, storefront, invoices, and PDF exports.'))
+                                    ->schema([
+                                        $this->logoUpload('logo', 'Light logo'),
+                                        $this->logoUpload('dark_logo', 'Dark logo'),
+                                        $this->logoUpload('favicon', 'Favicon')
+                                            ->infoTip(__('Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.')),
+                                    ])
+                                    ->columns(2),
 
-                Section::make(__('Dashboard Color'))
-                    ->infoTip(__('The company\'s default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.'))
-                    ->schema([
-                        ColorPicker::make('dashboard_color')
-                            ->label(__('Default color'))
-                            ->default(DynamicColorService::DEFAULT_COLOR)
-                            ->live(onBlur: true)
-                            ->required(),
-                        Select::make('dashboard_color_foreground')
-                            ->label(__('Button text color'))
-                            ->options([
-                                DynamicColorService::FOREGROUND_AUTO => __('Auto — white on dark, dark on light'),
-                                DynamicColorService::FOREGROUND_WHITE => __('White'),
-                                DynamicColorService::FOREGROUND_DARK => __('Dark'),
-                            ])
-                            ->default(DynamicColorService::FOREGROUND_AUTO)
-                            ->native(false)
-                            ->required()
-                            ->infoTip(__('The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.')),
-                    ])
-                    ->columns(2),
+                                Section::make(__('Dashboard Color'))
+                                    ->infoTip(__('The company\'s default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.'))
+                                    ->schema([
+                                        ColorPicker::make('dashboard_color')
+                                            ->label(__('Default color'))
+                                            ->default(DynamicColorService::DEFAULT_COLOR)
+                                            ->live(onBlur: true)
+                                            ->required(),
+                                        Select::make('dashboard_color_foreground')
+                                            ->label(__('Button text color'))
+                                            ->options([
+                                                DynamicColorService::FOREGROUND_AUTO => __('Auto — white on dark, dark on light'),
+                                                DynamicColorService::FOREGROUND_WHITE => __('White'),
+                                                DynamicColorService::FOREGROUND_DARK => __('Dark'),
+                                            ])
+                                            ->default(DynamicColorService::FOREGROUND_AUTO)
+                                            ->native(false)
+                                            ->required()
+                                            ->infoTip(__('The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.')),
+                                    ])
+                                    ->columns(2),
+                            ]),
+                        Tab::make(__('Invoice and documents'))
+                            ->schema([
+                                Section::make(__('Invoice Settings'))
+                                    ->infoTip(__('These values apply only to the selected company and are used for its invoice number, print view, PDF, and courier cut-slip.'))
+                                    ->schema([
+                                        TextInput::make('invoice_prefix')
+                                            ->label(__('Invoice prefix'))
+                                            ->infoTip(__('Uppercase letters, numbers, and hyphens only. It must be unique across companies.'))
+                                            ->required()
+                                            ->minLength(2)
+                                            ->maxLength(20)
+                                            ->rule('regex:/^[A-Za-z0-9-]+$/')
+                                            ->rule(fn () => Rule::unique('companies', 'invoice_prefix')->ignore($this->selectedCompany()->getKey()))
+                                            ->dehydrateStateUsing(fn (?string $state): string => Str::upper(trim((string) $state))),
+                                        TextInput::make('invoice.hotline')
+                                            ->label(__('Header hotline'))
+                                            ->tel()
+                                            ->maxLength(60),
+                                        TextInput::make('invoice.support_hotline')
+                                            ->label(__('Footer hotline'))
+                                            ->tel()
+                                            ->maxLength(60),
+                                        TextInput::make('invoice.facebook_url')
+                                            ->label(__('Facebook page URL'))
+                                            ->url()
+                                            ->maxLength(255),
+                                        TextInput::make('invoice.facebook_label')
+                                            ->label(__('Facebook page label'))
+                                            ->maxLength(120),
+                                        TextInput::make('invoice.whatsapp')
+                                            ->label(__('WhatsApp number'))
+                                            ->tel()
+                                            ->maxLength(60),
+                                        TextInput::make('invoice.website')
+                                            ->label(__('Website'))
+                                            ->maxLength(255),
+                                        TextInput::make('invoice.thank_you')
+                                            ->label(__('Thank-you message'))
+                                            ->maxLength(255)
+                                            ->columnSpanFull(),
+                                        Toggle::make('invoice.show_images')
+                                            ->label(__('Show product images')),
+                                        Toggle::make('invoice.show_weight')
+                                            ->label(__('Show product weight')),
+                                        Toggle::make('invoice.show_barcode')
+                                            ->label(__('Show invoice barcode')),
+                                        Toggle::make('invoice.show_slip')
+                                            ->label(__('Show courier cut-slip')),
+                                    ])
+                                    ->columns(2),
 
-                Section::make(__('Invoice Settings'))
-                    ->infoTip(__('These values apply only to the selected company and are used for its invoice number, print view, PDF, and courier cut-slip.'))
-                    ->schema([
-                        TextInput::make('invoice_prefix')
-                            ->label(__('Invoice prefix'))
-                            ->infoTip(__('Uppercase letters, numbers, and hyphens only. It must be unique across companies.'))
-                            ->required()
-                            ->minLength(2)
-                            ->maxLength(20)
-                            ->rule('regex:/^[A-Za-z0-9-]+$/')
-                            ->rule(fn () => Rule::unique('companies', 'invoice_prefix')->ignore($this->selectedCompany()->getKey()))
-                            ->dehydrateStateUsing(fn (?string $state): string => Str::upper(trim((string) $state))),
-                        TextInput::make('invoice.hotline')
-                            ->label(__('Header hotline'))
-                            ->tel()
-                            ->maxLength(60),
-                        TextInput::make('invoice.support_hotline')
-                            ->label(__('Footer hotline'))
-                            ->tel()
-                            ->maxLength(60),
-                        TextInput::make('invoice.facebook_url')
-                            ->label(__('Facebook page URL'))
-                            ->url()
-                            ->maxLength(255),
-                        TextInput::make('invoice.facebook_label')
-                            ->label(__('Facebook page label'))
-                            ->maxLength(120),
-                        TextInput::make('invoice.whatsapp')
-                            ->label(__('WhatsApp number'))
-                            ->tel()
-                            ->maxLength(60),
-                        TextInput::make('invoice.website')
-                            ->label(__('Website'))
-                            ->maxLength(255),
-                        TextInput::make('invoice.thank_you')
-                            ->label(__('Thank-you message'))
-                            ->maxLength(255)
-                            ->columnSpanFull(),
-                        Toggle::make('invoice.show_images')
-                            ->label(__('Show product images')),
-                        Toggle::make('invoice.show_weight')
-                            ->label(__('Show product weight')),
-                        Toggle::make('invoice.show_barcode')
-                            ->label(__('Show invoice barcode')),
-                        Toggle::make('invoice.show_slip')
-                            ->label(__('Show courier cut-slip')),
-                    ])
-                    ->columns(2),
-
-                Section::make(__('Purchase Documents'))
-                    ->infoTip(__('Default wording for the Purchase module\'s printed PI / CI / Packing List. A purchase can override these per document; when left blank there, these company-wide defaults print instead.'))
-                    ->schema([
-                        Textarea::make('purchase_documents.pi_payment_terms')
-                            ->label(__('PI — Payment Terms'))
-                            ->rows(3)
-                            ->columnSpanFull(),
-                        Textarea::make('purchase_documents.ci_terms_conditions')
-                            ->label(__('CI — Terms & Conditions'))
-                            ->rows(5)
-                            ->columnSpanFull(),
-                        Textarea::make('purchase_documents.pl_certification_note')
-                            ->label(__('Packing List — Certification Note'))
-                            ->infoTip(__('Supports {country_of_origin}, {pi_number}, and {pi_date} placeholders, filled in from each purchase.'))
-                            ->rows(4)
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(1),
-
-                Section::make(__('Shipping Zones'))
-                    ->infoTip(__('Select the districts/areas used to match company-specific delivery fees. A customer address is matched against the selected names.'))
-                    ->schema([
-                        $this->areaSelect('shipping.inside', 'Inside areas', BangladeshDistricts::options()),
-                        $this->areaSelect('shipping.outside', 'Outside areas', BangladeshDistricts::options()),
-                        $this->areaSelect('shipping.suburb', 'Suburb areas', BangladeshDistricts::suburbOptions())
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
+                                Section::make(__('Purchase Documents'))
+                                    ->infoTip(__('Default wording for the Purchase module\'s printed PI / CI / Packing List. A purchase can override these per document; when left blank there, these company-wide defaults print instead.'))
+                                    ->schema([
+                                        Textarea::make('purchase_documents.pi_payment_terms')
+                                            ->label(__('PI — Payment Terms'))
+                                            ->rows(3)
+                                            ->columnSpanFull(),
+                                        Textarea::make('purchase_documents.ci_terms_conditions')
+                                            ->label(__('CI — Terms & Conditions'))
+                                            ->rows(5)
+                                            ->columnSpanFull(),
+                                        Textarea::make('purchase_documents.pl_certification_note')
+                                            ->label(__('Packing List — Certification Note'))
+                                            ->infoTip(__('Supports {country_of_origin}, {pi_number}, and {pi_date} placeholders, filled in from each purchase.'))
+                                            ->rows(4)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(1),
+                            ]),
+                        Tab::make(__('Shipping Zones'))
+                            ->schema([
+                                Section::make(__('Shipping Zones'))
+                                    ->infoTip(__('Select the districts/areas used to match company-specific delivery fees. A customer address is matched against the selected names.'))
+                                    ->schema([
+                                        $this->areaSelect('shipping.inside', 'Inside areas', BangladeshDistricts::options()),
+                                        $this->areaSelect('shipping.outside', 'Outside areas', BangladeshDistricts::options()),
+                                        $this->areaSelect('shipping.suburb', 'Suburb areas', BangladeshDistricts::suburbOptions())
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
+                            ]),
+                    ]),
             ]);
     }
 

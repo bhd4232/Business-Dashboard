@@ -38,6 +38,8 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -214,341 +216,356 @@ class ResellerSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make(__('Reseller module'))
-                    ->icon('heroicon-o-cog-6-tooth')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('Turns the reseller program on for this company and sets where resellers sign in and how their stores are reached. Super Admin only.'))
-                    ->schema([
-                        Toggle::make('reseller_module_enabled')
-                            ->label(__('Reseller module enabled'))
-                            ->infoTip(__('Lets this company approve resellers, who then get their own portal and store.')),
-                        Toggle::make('reseller_subdomains_enabled')
-                            ->label(__('Reseller subdomains enabled'))
-                            ->infoTip(__('Lets every approved reseller choose "name.<this company\'s domain>" for their store. Needs a wildcard DNS record (*.domain) and a wildcard SSL certificate on the server first -- see docs/deployment.md.')),
-                        Toggle::make('reseller_custom_domains_enabled')
-                            ->label(__('Reseller custom domains enabled'))
-                            ->infoTip(__('Lets every approved reseller connect their own domain (e.g. myshop.com) to their store. The server must issue SSL certificates on demand first (a Caddy proxy using /internal/tls-ask) -- see docs/deployment.md.')),
-                        TextInput::make('reseller_subdomain_setup_minutes')
-                            ->label(__('Subdomain set-up time (minutes)'))
-                            ->numeric()
-                            ->integer()
-                            ->minValue(1)
-                            ->maxValue(1440)
-                            ->required()
-                            ->infoTip(__('After a reseller picks a subdomain, their My Store page counts down this long while the address is set up, and their store link switches to it once it opens over HTTPS (checked automatically) or this time has passed.')),
-                        TextInput::make('reseller_portal_domain')
-                            ->label(__('Reseller portal domain'))
-                            ->infoTip(__('Leave blank to use "reseller." + this company\'s own domain. Set this only for a fully separate domain (e.g. a dedicated reseller-only website).'))
-                            ->maxLength(255),
-                    ])->columns(['default' => 1, 'md' => 2])
-                    ->disabled(fn (): bool => ! static::isSuperAdmin()),
-
-                Section::make(__('Money rules'))
-                    ->icon('heroicon-o-banknotes')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('What resellers pay and can withdraw. Nothing here is shown on the public storefront.'))
-                    ->schema([
-                        TextInput::make('reseller_cost_per_unit')
-                            ->label(__('Reseller cost per unit'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->required()
-                            ->prefix($currency)
-                            ->infoTip(__("Added to a product's lowest wholesale tier price to get a reseller's cost. Resellers can sell at any price at or above that cost; the difference is their profit.")),
-                        TextInput::make('reseller_packaging_cost_per_unit')
-                            ->label(__('Packaging charge per piece (own courier)'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->required()
-                            ->prefix($currency)
-                            ->infoTip(__('Charged on orders a reseller sends with their own courier: this amount times the number of pieces. The reseller pays it in advance with the order.')),
-                        TextInput::make('reseller_return_charge')
-                            ->label(__('Return charge per order'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->required()
-                            ->prefix($currency)
-                            ->infoTip(__('Taken once from the reseller\'s deposit when one of their orders is returned (not when it is cancelled before delivery). Enter 0 for no charge. If the deposit holds less, it goes below zero and the reseller\'s next credits make it up.')),
-                        TextInput::make('reseller_min_withdrawal')
-                            ->label(__('Minimum reseller withdrawal'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->required()
-                            ->prefix($currency)
-                            ->infoTip(__('The smallest amount a reseller can request to withdraw from their delivered-order profit.')),
-                        Select::make('reseller_payout_user_id')
-                            ->label(__('Who pays the withdrawals'))
-                            ->options(fn (): array => $this->payoutUserOptions())
-                            ->searchable()
-                            ->placeholder(__('Nobody chosen'))
-                            ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
-                    ])->columns(['default' => 1, 'md' => 2]),
-
-                Section::make(__('Team'))
-                    ->icon('heroicon-o-user-group')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('Resellers with enough delivered orders can become team leaders and bring new resellers in. A member of a team buys at the company\'s price plus the team rate, and that difference is the leader\'s once the order is delivered; the company gets the same as from any reseller. Only new applicants join a team: resellers you already have, and orders already placed, do not change.'))
-                    ->schema([
-                        Toggle::make('reseller_team_enabled')
-                            ->label(__('Team leader program on'))
-                            ->infoTip(__('Off: nobody can apply or join, and team members buy at the company\'s price from the next order. Shares already booked stay.'))
-                            ->live(),
-                        TextInput::make('reseller_team_rate')
-                            ->label(__('Team rate'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->step(0.01)
-                            ->suffix('%')
-                            ->required()
-                            ->infoTip(__('Added to the company\'s price for a team member. At 10%, a product of 200 costs the member 220 and the leader gets 20. A new rate counts for new orders only.')),
-                        TextInput::make('reseller_team_min_delivered_orders')
-                            ->label(__('Delivered orders needed to apply'))
-                            ->integer()
-                            ->minValue(0)
-                            ->maxValue(100000)
-                            ->required()
-                            ->infoTip(__('The reseller\'s own delivered orders; their team\'s orders are not counted.')),
-                        TextInput::make('reseller_team_reapply_days')
-                            ->label(__('Days before applying again'))
-                            ->integer()
-                            ->minValue(0)
-                            ->maxValue(3650)
-                            ->required()
-                            ->infoTip(__('How long a reseller waits after a turned-down application to become a leader.')),
-                        TextInput::make('reseller_team_cookie_days')
-                            ->label(__('Days a referral link is remembered'))
-                            ->integer()
-                            ->minValue(1)
-                            ->maxValue(365)
-                            ->required()
-                            ->infoTip(__('A visitor who opens a leader\'s link and applies within this many days still sees that leader in the form. The last link opened counts.')),
-                        TextInput::make('reseller_team_leader_own_premium')
-                            ->label(__('What a leader pays on their own purchases'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(fn (Get $get): float => (float) $get('reseller_team_rate'))
-                            ->step(0.01)
-                            ->suffix('%')
-                            ->placeholder(__('Not decided'))
-                            ->infoTip(__('Only for a leader who is in another leader\'s team: this much is added to what they buy themselves and goes to the leader who brought them in. Their own team\'s share is all theirs. 0 means they buy at the company\'s price. While it is empty, a member of a team cannot be approved as a leader.')),
-                        Actions::make([$this->teamEffectAction()])->key('teamEffect')->columnSpanFull(),
-                        Textarea::make('reseller_team_rules')
-                            ->label(__('Rules a leader accepts'))
-                            ->rows(10)
-                            ->maxLength(20000)
-                            ->placeholder(fn (Get $get): string => ResellerTeamLeaderService::suggestedRules((float) $get('reseller_team_rate')))
-                            ->infoTip(__('Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.'))
-                            ->columnSpanFull(),
-                        $this->termsRepeater('reseller_team_member_rules')
-                            ->label(__('Team terms a new member accepts'))
-                            ->infoTip(__('Shown to someone who applies through a leader\'s link or code, together with the reseller terms. Leave it empty to show the standard team terms.')),
-                        $this->standardTermsActions('reseller_team_member_rules', fn (Company $company): array => ResellerTerms::standardTeam()),
-                    ])->columns(['default' => 1, 'md' => 2]),
-
-                Section::make(__('Storefront'))
-                    ->icon('heroicon-o-shopping-bag')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->schema([
-                        Toggle::make('reseller_program_enabled')
-                            ->label(__('Show reseller program'))
-                            ->infoTip(__('Off hides "Become a reseller" from the storefront\'s account menu and footer. The reseller pages keep working at their direct URL — only the links are hidden.')),
-                        Toggle::make('reseller_store_advance_enabled')
-                            ->label(__('Ask for an advance in resellers\' stores'))
-                            ->infoTip(__('Off (the default): a customer ordering from a reseller\'s store never has to pay an advance, and the new-customer delivery advance, pre-order advance and risk advance notices are not shown there. On: the same advance rules as your own store apply in reseller stores, and each reseller can still switch it off for their own store from My Store. A customer who chooses to pay the whole order online can always do so.')),
-                        StorefrontSettingResource::designImageUpload('reseller_banner_image', __('Website banner button'))
-                            ->infoTip(__('The picture the website\'s footer shows as the "Become a reseller" button. Leave it empty for the standard "Reselling Program" banner. A wide picture works best, about 3:1 (for example 1080 × 360).')),
-                    ]),
-
-                Section::make(__('Reseller store pages'))
-                    ->infoTip(__('The wording of the About us and Privacy policy pages that every reseller\'s store has. Each reseller\'s own company details (from their My Store page) are put in: write :company, :store, :address, :phone, :email and :license where they belong. Leave a box empty to use the built-in text. Contact us shows only the reseller\'s details.'))
-                    ->schema([
-                        Textarea::make('reseller_page_about')
-                            ->label(__('About us wording'))
-                            ->rows(5)
-                            ->maxLength(5000)
-                            ->placeholder(fn (): string => ResellerStorePages::suggestedWording(ResellerStorePages::ABOUT)),
-                        Textarea::make('reseller_page_privacy')
-                            ->label(__('Privacy policy wording'))
-                            ->rows(10)
-                            ->maxLength(10000)
-                            ->placeholder(fn (): string => ResellerStorePages::suggestedWording(ResellerStorePages::PRIVACY))
-                            ->infoTip(__('Separate paragraphs with a blank line.')),
-                    ]),
-
-                Section::make(__('Reseller guide page'))
-                    ->icon('heroicon-o-book-open')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    // info-tip:keep (live link to the guide page address)
-                    ->description(fn (): HtmlString => $this->guideDescription())
-                    ->schema([
-                        Toggle::make('reseller_guide_enabled')
-                            ->label(__('Show the reseller guide'))
-                            ->infoTip(__('The front page of the reseller portal address: it explains how the program works and lists your rules, with buttons to apply or sign in, and ends with the website\'s footer. The storefront\'s "Become a reseller" link opens it while it is on; off, the address goes straight to the sign-in page.')),
-                        Toggle::make('reseller_guide_show_figures')
-                            ->label(__('Show money figures on the guide'))
-                            ->infoTip(__('Shows the minimum withdrawal, the packaging and return charges and the level amounts on the guide. Reseller costs are never shown.')),
-                        Toggle::make('reseller_guide_show_counts')
-                            ->label(__('Show reseller and delivery numbers'))
-                            ->infoTip(__('Shows how many resellers are approved now and how many reseller orders were delivered, counted from your own records.')),
-                        Toggle::make('reseller_guide_show_levels')
-                            ->label(__('Show reseller levels'))
-                            ->infoTip(__('Lists your reseller levels on the guide, with their return charge and smallest withdrawal while money figures are shown.')),
-                        TextInput::make('reseller_guide_video_url')
-                            ->label(__('Video link (YouTube)'))
-                            ->infoTip(__('A YouTube video that shows how your reseller program works. It plays on the guide. Leave blank to show none.'))
-                            ->url()
-                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                                if (filled($value) && YouTubeLink::id((string) $value) === null) {
-                                    $fail(__('Enter a YouTube video link.'));
-                                }
-                            })
-                            ->maxLength(500),
-                        TextInput::make('reseller_guide_payout_time')
-                            ->label(__('How long a payout takes'))
-                            ->infoTip(__('Shown on the guide as you write it, for example the number of working days. Write only what you can keep. Leave blank to say nothing.'))
-                            ->maxLength(120),
-                        Textarea::make('reseller_guide_intro')
-                            ->label(__('Introduction'))
-                            ->infoTip(__('The text under the guide\'s heading. Leave blank for the standard introduction.'))
-                            ->rows(3)
-                            ->maxLength(1000)
-                            ->columnSpanFull(),
-                        $this->termsRepeater('reseller_guide_rules')
-                            ->label(__('Rules and regulations'))
-                            ->infoTip(__('Your reseller terms and conditions, in this order. They show on the reseller guide under "Rules and regulations" and in the pop-up of the application form, where an applicant ticks that they agree. Leave it empty to show the standard terms.')),
-                        $this->standardTermsActions('reseller_guide_rules', fn (Company $company): array => ResellerTerms::standardReseller($company, $company->storefrontSetting)),
-                        Repeater::make('reseller_guide_reviews')
-                            ->label(__('What resellers say'))
-                            ->infoTip(__('Real words of your own resellers, shown on the guide with their name. Ask before you publish someone\'s name. With none, the part is left out.'))
-                            ->addActionLabel(__('Add review'))
-                            ->reorderable()
-                            ->collapsible()
-                            ->defaultItems(0)
-                            ->maxItems(12)
-                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                Tabs::make()
+                    ->contained(false)
+                    ->extraAttributes(['class' => 'zz-form-tabs'])
+                    ->columnSpanFull()
+                    ->tabs([
+                        Tab::make(__('Module and money'))
                             ->schema([
-                                TextInput::make('name')
-                                    ->label(__('Name'))
-                                    ->required()
-                                    ->maxLength(100),
-                                TextInput::make('shop')
-                                    ->label(__('Shop or district (optional)'))
-                                    ->maxLength(100),
-                                Textarea::make('text')
-                                    ->label(__('Review'))
-                                    ->required()
-                                    ->rows(3)
-                                    ->maxLength(500),
-                            ])
-                            ->columnSpanFull(),
-                    ])->columns(['default' => 1, 'md' => 2]),
+                                Section::make(__('Reseller module'))
+                                    ->icon('heroicon-o-cog-6-tooth')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('Turns the reseller program on for this company and sets where resellers sign in and how their stores are reached. Super Admin only.'))
+                                    ->schema([
+                                        Toggle::make('reseller_module_enabled')
+                                            ->label(__('Reseller module enabled'))
+                                            ->infoTip(__('Lets this company approve resellers, who then get their own portal and store.')),
+                                        Toggle::make('reseller_subdomains_enabled')
+                                            ->label(__('Reseller subdomains enabled'))
+                                            ->infoTip(__('Lets every approved reseller choose "name.<this company\'s domain>" for their store. Needs a wildcard DNS record (*.domain) and a wildcard SSL certificate on the server first -- see docs/deployment.md.')),
+                                        Toggle::make('reseller_custom_domains_enabled')
+                                            ->label(__('Reseller custom domains enabled'))
+                                            ->infoTip(__('Lets every approved reseller connect their own domain (e.g. myshop.com) to their store. The server must issue SSL certificates on demand first (a Caddy proxy using /internal/tls-ask) -- see docs/deployment.md.')),
+                                        TextInput::make('reseller_subdomain_setup_minutes')
+                                            ->label(__('Subdomain set-up time (minutes)'))
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(1)
+                                            ->maxValue(1440)
+                                            ->required()
+                                            ->infoTip(__('After a reseller picks a subdomain, their My Store page counts down this long while the address is set up, and their store link switches to it once it opens over HTTPS (checked automatically) or this time has passed.')),
+                                        TextInput::make('reseller_portal_domain')
+                                            ->label(__('Reseller portal domain'))
+                                            ->infoTip(__('Leave blank to use "reseller." + this company\'s own domain. Set this only for a fully separate domain (e.g. a dedicated reseller-only website).'))
+                                            ->maxLength(255),
+                                    ])->columns(['default' => 1, 'md' => 2])
+                                    ->disabled(fn (): bool => ! static::isSuperAdmin()),
 
-                Section::make(__('Training and tips'))
-                    ->icon('heroicon-o-academic-cap')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.'))
-                    ->schema([
-                        Repeater::make('reseller_training_links')
-                            ->hiddenLabel()
-                            ->addActionLabel(__('Add link'))
-                            ->reorderable()
-                            ->defaultItems(0)
-                            ->maxItems(12)
+                                Section::make(__('Money rules'))
+                                    ->icon('heroicon-o-banknotes')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('What resellers pay and can withdraw. Nothing here is shown on the public storefront.'))
+                                    ->schema([
+                                        TextInput::make('reseller_cost_per_unit')
+                                            ->label(__('Reseller cost per unit'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->required()
+                                            ->prefix($currency)
+                                            ->infoTip(__("Added to a product's lowest wholesale tier price to get a reseller's cost. Resellers can sell at any price at or above that cost; the difference is their profit.")),
+                                        TextInput::make('reseller_packaging_cost_per_unit')
+                                            ->label(__('Packaging charge per piece (own courier)'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->required()
+                                            ->prefix($currency)
+                                            ->infoTip(__('Charged on orders a reseller sends with their own courier: this amount times the number of pieces. The reseller pays it in advance with the order.')),
+                                        TextInput::make('reseller_return_charge')
+                                            ->label(__('Return charge per order'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->required()
+                                            ->prefix($currency)
+                                            ->infoTip(__('Taken once from the reseller\'s deposit when one of their orders is returned (not when it is cancelled before delivery). Enter 0 for no charge. If the deposit holds less, it goes below zero and the reseller\'s next credits make it up.')),
+                                        TextInput::make('reseller_min_withdrawal')
+                                            ->label(__('Minimum reseller withdrawal'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->required()
+                                            ->prefix($currency)
+                                            ->infoTip(__('The smallest amount a reseller can request to withdraw from their delivered-order profit.')),
+                                        Select::make('reseller_payout_user_id')
+                                            ->label(__('Who pays the withdrawals'))
+                                            ->options(fn (): array => $this->payoutUserOptions())
+                                            ->searchable()
+                                            ->placeholder(__('Nobody chosen'))
+                                            ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
+                                    ])->columns(['default' => 1, 'md' => 2]),
+
+                                Section::make(__('Own-courier advance payments'))
+                                    ->icon('heroicon-o-truck')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('Resellers pay the advance of their own-courier orders into these channels. Tick the store\'s payment methods they may use, and add channels that exist only for resellers. The store\'s checkout never shows the reseller-only channels.'))
+                                    ->schema([
+                                        CheckboxList::make('reseller_payment_method_ids')
+                                            ->label(__('Store payment methods resellers can use'))
+                                            ->options(fn (): array => $this->storeMethods()
+                                                ->mapWithKeys(fn (StorefrontPaymentMethod $method): array => [
+                                                    $method->getKey() => trim($method->name.($method->account_number ? ' — '.$method->account_number : '')),
+                                                ])
+                                                ->all())
+                                            ->columns(['default' => 1, 'sm' => 2])
+                                            ->infoTip(__('Only active manual (send-money / bank) methods from the store\'s Payment Methods list. A method you add there later stays hidden from resellers until you tick it here.'))
+                                            ->columnSpanFull(),
+                                        Repeater::make('reseller_only_payment_methods')
+                                            ->label(__('Reseller-only payment methods'))
+                                            ->infoTip(__('Shown to resellers only. Changing the store\'s payment methods never changes these. A method that was already used for a payment is switched off instead of deleted.'))
+                                            ->addActionLabel(__('Add reseller-only method'))
+                                            ->reorderable()
+                                            ->collapsible()
+                                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                                            ->default([])
+                                            ->schema([
+                                                Hidden::make('id'),
+                                                TextInput::make('name')
+                                                    ->label(__('Name'))
+                                                    ->required()
+                                                    ->maxLength(255)
+                                                    ->placeholder(__('e.g. bKash (Reseller)')),
+                                                TextInput::make('account_number')
+                                                    ->label(__('Send-money / account number'))
+                                                    ->required()
+                                                    ->maxLength(255),
+                                                Textarea::make('instructions')
+                                                    ->label(__('Instructions'))
+                                                    ->rows(2)
+                                                    ->maxLength(500)
+                                                    ->columnSpanFull(),
+                                                Toggle::make('is_active')
+                                                    ->label(__('Active'))
+                                                    ->default(true),
+                                            ])
+                                            ->columns(['default' => 1, 'sm' => 2])
+                                            ->columnSpanFull(),
+                                        Text::make(fn (): HtmlString => $this->paymentMethodsSummary()),
+                                    ]),
+                            ]),
+                        Tab::make(__('Team'))
                             ->schema([
-                                TextInput::make('title')
-                                    ->label(__('Title'))
-                                    ->required()
-                                    ->maxLength(150),
-                                TextInput::make('url')
-                                    ->label(__('Link'))
-                                    ->required()
-                                    ->url()
-                                    ->startsWith(['https://', 'http://'])
-                                    ->maxLength(500),
-                            ])
-                            ->columns(['default' => 1, 'md' => 2])
-                            ->columnSpanFull(),
-                    ]),
-
-                Section::make(__('Portal announcement'))
-                    ->icon('heroicon-o-megaphone')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('A notice every approved reseller sees at the top of their dashboard, for example a holiday closing or a price change. Turn it off to hide it without losing the text.'))
-                    ->schema([
-                        Toggle::make('reseller_announcement_enabled')
-                            ->label(__('Show the announcement'))
-                            ->live(),
-                        Textarea::make('reseller_announcement')
-                            ->label(__('Announcement'))
-                            ->rows(3)
-                            ->maxLength(500)
-                            ->required(fn (Get $get): bool => (bool) $get('reseller_announcement_enabled'))
-                            ->columnSpanFull(),
-                    ]),
-
-                Section::make(__('SMS to resellers'))
-                    ->icon('heroicon-o-chat-bubble-left-right')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('Write the text of each SMS a reseller gets, or leave a box empty to send the built-in text shown in grey. SMS goes through the SMS gateway in Settings → Integrations, and numbers that opted out are skipped. You can use the words shown under each box; they are replaced with the reseller\'s own details. The messages about a reseller\'s orders (placed, confirmed, shipped, delivered...) are written in Integrations → SMS Gateway → Message templates → Resellers.'))
-                    ->schema(collect(ResellerNotificationService::COLUMNS)
-                        ->map(fn (string $column, string $event): Textarea => Textarea::make($column)
-                            ->label($this->messageLabel($event))
-                            ->placeholder(ResellerNotificationService::suggestedWording($event, $this->builtInLanguage()))
-                            // info-tip:keep (the words to type into the box: the user needs them in view while writing, as the section text says)
-                            ->helperText(__('Words you can use: :words', ['words' => implode(' ', ResellerNotificationService::placeholders()[$event])]))
-                            ->rows(2)
-                            ->maxLength(300)
-                            ->columnSpanFull())
-                        ->values()
-                        ->all()),
-
-                Section::make(__('Own-courier advance payments'))
-                    ->icon('heroicon-o-truck')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->infoTip(__('Resellers pay the advance of their own-courier orders into these channels. Tick the store\'s payment methods they may use, and add channels that exist only for resellers. The store\'s checkout never shows the reseller-only channels.'))
-                    ->schema([
-                        CheckboxList::make('reseller_payment_method_ids')
-                            ->label(__('Store payment methods resellers can use'))
-                            ->options(fn (): array => $this->storeMethods()
-                                ->mapWithKeys(fn (StorefrontPaymentMethod $method): array => [
-                                    $method->getKey() => trim($method->name.($method->account_number ? ' — '.$method->account_number : '')),
-                                ])
-                                ->all())
-                            ->columns(['default' => 1, 'sm' => 2])
-                            ->infoTip(__('Only active manual (send-money / bank) methods from the store\'s Payment Methods list. A method you add there later stays hidden from resellers until you tick it here.'))
-                            ->columnSpanFull(),
-                        Repeater::make('reseller_only_payment_methods')
-                            ->label(__('Reseller-only payment methods'))
-                            ->infoTip(__('Shown to resellers only. Changing the store\'s payment methods never changes these. A method that was already used for a payment is switched off instead of deleted.'))
-                            ->addActionLabel(__('Add reseller-only method'))
-                            ->reorderable()
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
-                            ->default([])
+                                Section::make(__('Team'))
+                                    ->icon('heroicon-o-user-group')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('Resellers with enough delivered orders can become team leaders and bring new resellers in. A member of a team buys at the company\'s price plus the team rate, and that difference is the leader\'s once the order is delivered; the company gets the same as from any reseller. Only new applicants join a team: resellers you already have, and orders already placed, do not change.'))
+                                    ->schema([
+                                        Toggle::make('reseller_team_enabled')
+                                            ->label(__('Team leader program on'))
+                                            ->infoTip(__('Off: nobody can apply or join, and team members buy at the company\'s price from the next order. Shares already booked stay.'))
+                                            ->live(),
+                                        TextInput::make('reseller_team_rate')
+                                            ->label(__('Team rate'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->step(0.01)
+                                            ->suffix('%')
+                                            ->required()
+                                            ->infoTip(__('Added to the company\'s price for a team member. At 10%, a product of 200 costs the member 220 and the leader gets 20. A new rate counts for new orders only.')),
+                                        TextInput::make('reseller_team_min_delivered_orders')
+                                            ->label(__('Delivered orders needed to apply'))
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->maxValue(100000)
+                                            ->required()
+                                            ->infoTip(__('The reseller\'s own delivered orders; their team\'s orders are not counted.')),
+                                        TextInput::make('reseller_team_reapply_days')
+                                            ->label(__('Days before applying again'))
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->maxValue(3650)
+                                            ->required()
+                                            ->infoTip(__('How long a reseller waits after a turned-down application to become a leader.')),
+                                        TextInput::make('reseller_team_cookie_days')
+                                            ->label(__('Days a referral link is remembered'))
+                                            ->integer()
+                                            ->minValue(1)
+                                            ->maxValue(365)
+                                            ->required()
+                                            ->infoTip(__('A visitor who opens a leader\'s link and applies within this many days still sees that leader in the form. The last link opened counts.')),
+                                        TextInput::make('reseller_team_leader_own_premium')
+                                            ->label(__('What a leader pays on their own purchases'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(fn (Get $get): float => (float) $get('reseller_team_rate'))
+                                            ->step(0.01)
+                                            ->suffix('%')
+                                            ->placeholder(__('Not decided'))
+                                            ->infoTip(__('Only for a leader who is in another leader\'s team: this much is added to what they buy themselves and goes to the leader who brought them in. Their own team\'s share is all theirs. 0 means they buy at the company\'s price. While it is empty, a member of a team cannot be approved as a leader.')),
+                                        Actions::make([$this->teamEffectAction()])->key('teamEffect')->columnSpanFull(),
+                                        Textarea::make('reseller_team_rules')
+                                            ->label(__('Rules a leader accepts'))
+                                            ->rows(10)
+                                            ->maxLength(20000)
+                                            ->placeholder(fn (Get $get): string => ResellerTeamLeaderService::suggestedRules((float) $get('reseller_team_rate')))
+                                            ->infoTip(__('Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.'))
+                                            ->columnSpanFull(),
+                                        $this->termsRepeater('reseller_team_member_rules')
+                                            ->label(__('Team terms a new member accepts'))
+                                            ->infoTip(__('Shown to someone who applies through a leader\'s link or code, together with the reseller terms. Leave it empty to show the standard team terms.')),
+                                        $this->standardTermsActions('reseller_team_member_rules', fn (Company $company): array => ResellerTerms::standardTeam()),
+                                    ])->columns(['default' => 1, 'md' => 2]),
+                            ]),
+                        Tab::make(__('Website'))
                             ->schema([
-                                Hidden::make('id'),
-                                TextInput::make('name')
-                                    ->label(__('Name'))
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->placeholder(__('e.g. bKash (Reseller)')),
-                                TextInput::make('account_number')
-                                    ->label(__('Send-money / account number'))
-                                    ->required()
-                                    ->maxLength(255),
-                                Textarea::make('instructions')
-                                    ->label(__('Instructions'))
-                                    ->rows(2)
-                                    ->maxLength(500)
-                                    ->columnSpanFull(),
-                                Toggle::make('is_active')
-                                    ->label(__('Active'))
-                                    ->default(true),
-                            ])
-                            ->columns(['default' => 1, 'sm' => 2])
-                            ->columnSpanFull(),
-                        Text::make(fn (): HtmlString => $this->paymentMethodsSummary()),
+                                Section::make(__('Storefront'))
+                                    ->icon('heroicon-o-shopping-bag')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->schema([
+                                        Toggle::make('reseller_program_enabled')
+                                            ->label(__('Show reseller program'))
+                                            ->infoTip(__('Off hides "Become a reseller" from the storefront\'s account menu and footer. The reseller pages keep working at their direct URL — only the links are hidden.')),
+                                        Toggle::make('reseller_store_advance_enabled')
+                                            ->label(__('Ask for an advance in resellers\' stores'))
+                                            ->infoTip(__('Off (the default): a customer ordering from a reseller\'s store never has to pay an advance, and the new-customer delivery advance, pre-order advance and risk advance notices are not shown there. On: the same advance rules as your own store apply in reseller stores, and each reseller can still switch it off for their own store from My Store. A customer who chooses to pay the whole order online can always do so.')),
+                                        StorefrontSettingResource::designImageUpload('reseller_banner_image', __('Website banner button'))
+                                            ->infoTip(__('The picture the website\'s footer shows as the "Become a reseller" button. Leave it empty for the standard "Reselling Program" banner. A wide picture works best, about 3:1 (for example 1080 × 360).')),
+                                    ]),
+
+                                Section::make(__('Reseller store pages'))
+                                    ->infoTip(__('The wording of the About us and Privacy policy pages that every reseller\'s store has. Each reseller\'s own company details (from their My Store page) are put in: write :company, :store, :address, :phone, :email and :license where they belong. Leave a box empty to use the built-in text. Contact us shows only the reseller\'s details.'))
+                                    ->schema([
+                                        Textarea::make('reseller_page_about')
+                                            ->label(__('About us wording'))
+                                            ->rows(5)
+                                            ->maxLength(5000)
+                                            ->placeholder(fn (): string => ResellerStorePages::suggestedWording(ResellerStorePages::ABOUT)),
+                                        Textarea::make('reseller_page_privacy')
+                                            ->label(__('Privacy policy wording'))
+                                            ->rows(10)
+                                            ->maxLength(10000)
+                                            ->placeholder(fn (): string => ResellerStorePages::suggestedWording(ResellerStorePages::PRIVACY))
+                                            ->infoTip(__('Separate paragraphs with a blank line.')),
+                                    ]),
+
+                                Section::make(__('Reseller guide page'))
+                                    ->icon('heroicon-o-book-open')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    // info-tip:keep (live link to the guide page address)
+                                    ->description(fn (): HtmlString => $this->guideDescription())
+                                    ->schema([
+                                        Toggle::make('reseller_guide_enabled')
+                                            ->label(__('Show the reseller guide'))
+                                            ->infoTip(__('The front page of the reseller portal address: it explains how the program works and lists your rules, with buttons to apply or sign in, and ends with the website\'s footer. The storefront\'s "Become a reseller" link opens it while it is on; off, the address goes straight to the sign-in page.')),
+                                        Toggle::make('reseller_guide_show_figures')
+                                            ->label(__('Show money figures on the guide'))
+                                            ->infoTip(__('Shows the minimum withdrawal, the packaging and return charges and the level amounts on the guide. Reseller costs are never shown.')),
+                                        Toggle::make('reseller_guide_show_counts')
+                                            ->label(__('Show reseller and delivery numbers'))
+                                            ->infoTip(__('Shows how many resellers are approved now and how many reseller orders were delivered, counted from your own records.')),
+                                        Toggle::make('reseller_guide_show_levels')
+                                            ->label(__('Show reseller levels'))
+                                            ->infoTip(__('Lists your reseller levels on the guide, with their return charge and smallest withdrawal while money figures are shown.')),
+                                        TextInput::make('reseller_guide_video_url')
+                                            ->label(__('Video link (YouTube)'))
+                                            ->infoTip(__('A YouTube video that shows how your reseller program works. It plays on the guide. Leave blank to show none.'))
+                                            ->url()
+                                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                                if (filled($value) && YouTubeLink::id((string) $value) === null) {
+                                                    $fail(__('Enter a YouTube video link.'));
+                                                }
+                                            })
+                                            ->maxLength(500),
+                                        TextInput::make('reseller_guide_payout_time')
+                                            ->label(__('How long a payout takes'))
+                                            ->infoTip(__('Shown on the guide as you write it, for example the number of working days. Write only what you can keep. Leave blank to say nothing.'))
+                                            ->maxLength(120),
+                                        Textarea::make('reseller_guide_intro')
+                                            ->label(__('Introduction'))
+                                            ->infoTip(__('The text under the guide\'s heading. Leave blank for the standard introduction.'))
+                                            ->rows(3)
+                                            ->maxLength(1000)
+                                            ->columnSpanFull(),
+                                        $this->termsRepeater('reseller_guide_rules')
+                                            ->label(__('Rules and regulations'))
+                                            ->infoTip(__('Your reseller terms and conditions, in this order. They show on the reseller guide under "Rules and regulations" and in the pop-up of the application form, where an applicant ticks that they agree. Leave it empty to show the standard terms.')),
+                                        $this->standardTermsActions('reseller_guide_rules', fn (Company $company): array => ResellerTerms::standardReseller($company, $company->storefrontSetting)),
+                                        Repeater::make('reseller_guide_reviews')
+                                            ->label(__('What resellers say'))
+                                            ->infoTip(__('Real words of your own resellers, shown on the guide with their name. Ask before you publish someone\'s name. With none, the part is left out.'))
+                                            ->addActionLabel(__('Add review'))
+                                            ->reorderable()
+                                            ->collapsible()
+                                            ->defaultItems(0)
+                                            ->maxItems(12)
+                                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
+                                            ->schema([
+                                                TextInput::make('name')
+                                                    ->label(__('Name'))
+                                                    ->required()
+                                                    ->maxLength(100),
+                                                TextInput::make('shop')
+                                                    ->label(__('Shop or district (optional)'))
+                                                    ->maxLength(100),
+                                                Textarea::make('text')
+                                                    ->label(__('Review'))
+                                                    ->required()
+                                                    ->rows(3)
+                                                    ->maxLength(500),
+                                            ])
+                                            ->columnSpanFull(),
+                                    ])->columns(['default' => 1, 'md' => 2]),
+                            ]),
+                        Tab::make(__('Portal and SMS'))
+                            ->schema([
+                                Section::make(__('Training and tips'))
+                                    ->icon('heroicon-o-academic-cap')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.'))
+                                    ->schema([
+                                        Repeater::make('reseller_training_links')
+                                            ->hiddenLabel()
+                                            ->addActionLabel(__('Add link'))
+                                            ->reorderable()
+                                            ->defaultItems(0)
+                                            ->maxItems(12)
+                                            ->schema([
+                                                TextInput::make('title')
+                                                    ->label(__('Title'))
+                                                    ->required()
+                                                    ->maxLength(150),
+                                                TextInput::make('url')
+                                                    ->label(__('Link'))
+                                                    ->required()
+                                                    ->url()
+                                                    ->startsWith(['https://', 'http://'])
+                                                    ->maxLength(500),
+                                            ])
+                                            ->columns(['default' => 1, 'md' => 2])
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make(__('Portal announcement'))
+                                    ->icon('heroicon-o-megaphone')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('A notice every approved reseller sees at the top of their dashboard, for example a holiday closing or a price change. Turn it off to hide it without losing the text.'))
+                                    ->schema([
+                                        Toggle::make('reseller_announcement_enabled')
+                                            ->label(__('Show the announcement'))
+                                            ->live(),
+                                        Textarea::make('reseller_announcement')
+                                            ->label(__('Announcement'))
+                                            ->rows(3)
+                                            ->maxLength(500)
+                                            ->required(fn (Get $get): bool => (bool) $get('reseller_announcement_enabled'))
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make(__('SMS to resellers'))
+                                    ->icon('heroicon-o-chat-bubble-left-right')
+                                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                    ->infoTip(__('Write the text of each SMS a reseller gets, or leave a box empty to send the built-in text shown in grey. SMS goes through the SMS gateway in Settings → Integrations, and numbers that opted out are skipped. You can use the words shown under each box; they are replaced with the reseller\'s own details. The messages about a reseller\'s orders (placed, confirmed, shipped, delivered...) are written in Integrations → SMS Gateway → Message templates → Resellers.'))
+                                    ->schema(collect(ResellerNotificationService::COLUMNS)
+                                        ->map(fn (string $column, string $event): Textarea => Textarea::make($column)
+                                            ->label($this->messageLabel($event))
+                                            ->placeholder(ResellerNotificationService::suggestedWording($event, $this->builtInLanguage()))
+                                            // info-tip:keep (the words to type into the box: the user needs them in view while writing, as the section text says)
+                                            ->helperText(__('Words you can use: :words', ['words' => implode(' ', ResellerNotificationService::placeholders()[$event])]))
+                                            ->rows(2)
+                                            ->maxLength(300)
+                                            ->columnSpanFull())
+                                        ->values()
+                                        ->all()),
+                            ]),
                     ]),
             ]);
     }
