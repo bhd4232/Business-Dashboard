@@ -1,5 +1,7 @@
 package com.zamzamint.ims.ui.staff
 
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
 import com.zamzamint.ims.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -143,7 +145,7 @@ object StaffQuoteLook : QuoteFormLook {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = staffText(13.sp, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                 if (onRemove != null) {
-                    Icon(Icons.Outlined.Delete, stringResource(R.string.quote_remove_line), tint = Staff.Muted, modifier = Modifier.size(22.dp).clickable(onClick = onRemove))
+                    Icon(Icons.Outlined.Delete, stringResource(R.string.quote_remove_line), tint = Staff.Muted, modifier = Modifier.size(22.dp).then(if (isDesktop()) Modifier.handCursor() else Modifier).clickable(onClick = onRemove))
                 }
             }
             content()
@@ -196,7 +198,9 @@ object StaffQuoteLook : QuoteFormLook {
     }
 
     @Composable override fun PickerRow(title: String, note: String?, onClick: () -> Unit) {
-        Column(Modifier.fillMaxWidth().background(Staff.PageSoft, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        // Desktop: the hand cursor over a row that can be picked (DESKTOP-WEB-PLAN §4.4).
+        val cursor = if (isDesktop()) Modifier.handCursor() else Modifier
+        Column(Modifier.fillMaxWidth().background(Staff.PageSoft, RoundedCornerShape(16.dp)).then(cursor).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(title, style = staffText(14.sp, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!note.isNullOrBlank()) Text(note, style = staffText(12.sp, FontWeight.Normal, Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
