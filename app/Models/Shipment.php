@@ -29,10 +29,10 @@ class Shipment extends Model
             $companyId = $shipment->company_id ?: Company::resolveActiveCompanyId();
 
             if ($shipment->container_id && (int) $shipment->container?->company_id !== (int) $companyId) {
-                throw ValidationException::withMessages(['container_id' => 'Container must belong to the same company.']);
+                throw ValidationException::withMessages(['container_id' => __('Container must belong to the same company.')]);
             }
             if ($shipment->purchase_id && (int) $shipment->purchase?->company_id !== (int) $companyId) {
-                throw ValidationException::withMessages(['purchase_id' => 'Purchase must belong to the same company.']);
+                throw ValidationException::withMessages(['purchase_id' => __('Purchase must belong to the same company.')]);
             }
         });
     }

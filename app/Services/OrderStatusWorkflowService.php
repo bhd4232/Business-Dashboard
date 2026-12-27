@@ -20,13 +20,13 @@ class OrderStatusWorkflowService
     ): Order {
         if (! array_key_exists($stage, Order::WORKFLOW_STAGES)) {
             throw ValidationException::withMessages([
-                'stage' => 'Select a valid order workflow stage.',
+                'stage' => __('Select a valid order workflow stage.'),
             ]);
         }
 
         if (in_array($stage, Order::REASON_REQUIRED_STAGES, true) && blank($reason)) {
             throw ValidationException::withMessages([
-                'reason' => 'A reason is required for cancelled, returned, and refunded orders.',
+                'reason' => __('A reason is required for cancelled, returned, and refunded orders.'),
             ]);
         }
 
@@ -40,11 +40,10 @@ class OrderStatusWorkflowService
 
             if (! in_array($stage, $allowed, true)) {
                 throw ValidationException::withMessages([
-                    'stage' => sprintf(
-                        'The order cannot move from %s to %s.',
-                        Order::WORKFLOW_STAGES[$current->workflowStage()] ?? ucfirst($current->workflowStage()),
-                        Order::WORKFLOW_STAGES[$stage],
-                    ),
+                    'stage' => __('The order cannot move from :from to :to.', [
+                        'from' => __(Order::WORKFLOW_STAGES[$current->workflowStage()] ?? ucfirst($current->workflowStage())),
+                        'to' => __(Order::WORKFLOW_STAGES[$stage]),
+                    ]),
                 ]);
             }
 

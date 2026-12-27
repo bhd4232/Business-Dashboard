@@ -458,7 +458,7 @@ class StorageSettingsService
 
         if (hash_equals(strtolower($publicBucket), strtolower($privateBucket))) {
             throw ValidationException::withMessages([
-                'private_bucket' => 'The private bucket must be different from the public bucket and must not have public access enabled.',
+                'private_bucket' => __('The private bucket must be different from the public bucket and must not have public access enabled.'),
             ]);
         }
     }
@@ -473,13 +473,13 @@ class StorageSettingsService
         if ($this->publicTopologyLocked()) {
             if ($publicBucket !== (string) $this->publicBucket()) {
                 throw ValidationException::withMessages([
-                    'public_bucket' => 'The active public bucket is locked. Copy and verify all objects with a planned storage-rotation workflow before switching buckets.',
+                    'public_bucket' => __('The active public bucket is locked. Copy and verify all objects with a planned storage-rotation workflow before switching buckets.'),
                 ]);
             }
 
             if ($endpointChanged) {
                 throw ValidationException::withMessages([
-                    'endpoint' => 'The active R2 endpoint is locked. Stage and verify a storage migration before changing accounts.',
+                    'endpoint' => __('The active R2 endpoint is locked. Stage and verify a storage migration before changing accounts.'),
                 ]);
             }
         }
@@ -487,13 +487,13 @@ class StorageSettingsService
         if ($this->privateTopologyLocked()) {
             if ($privateBucket !== (string) $this->privateBucket()) {
                 throw ValidationException::withMessages([
-                    'private_bucket' => 'The active private bucket is locked. Copy and verify all objects with a planned storage-rotation workflow before switching buckets.',
+                    'private_bucket' => __('The active private bucket is locked. Copy and verify all objects with a planned storage-rotation workflow before switching buckets.'),
                 ]);
             }
 
             if ($endpointChanged) {
                 throw ValidationException::withMessages([
-                    'endpoint' => 'The active R2 endpoint is locked. Stage and verify a storage migration before changing accounts.',
+                    'endpoint' => __('The active R2 endpoint is locked. Stage and verify a storage migration before changing accounts.'),
                 ]);
             }
         }

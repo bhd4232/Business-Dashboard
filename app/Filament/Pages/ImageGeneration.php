@@ -430,8 +430,8 @@ class ImageGeneration extends Page
 
             throw ValidationException::withMessages([
                 'data.variations' => $remaining === 0
-                    ? 'You have used your monthly image allowance for this company. It resets on the 1st.'
-                    : "That would go over your monthly image allowance — you have {$remaining} left this month.",
+                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
+                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
             ]);
         }
 
@@ -898,8 +898,8 @@ class ImageGeneration extends Page
 
             throw ValidationException::withMessages([
                 'data.variations' => $remaining === 0
-                    ? 'You have used your monthly image allowance for this company. It resets on the 1st.'
-                    : "That would go over your monthly image allowance — you have {$remaining} left this month.",
+                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
+                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
             ]);
         }
 

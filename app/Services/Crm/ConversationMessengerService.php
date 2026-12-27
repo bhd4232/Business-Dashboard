@@ -139,7 +139,7 @@ class ConversationMessengerService
 
         if (! $conversation || $message->direction !== 'outgoing' || $message->delivery_status !== 'failed') {
             throw ValidationException::withMessages([
-                'message' => 'Only a failed outgoing message can be retried.',
+                'message' => __('Only a failed outgoing message can be retried.'),
             ]);
         }
 
@@ -163,7 +163,7 @@ class ConversationMessengerService
 
         if ($claimed !== 1) {
             throw ValidationException::withMessages([
-                'message' => 'This message is already being retried or is no longer failed.',
+                'message' => __('This message is already being retried or is no longer failed.'),
             ]);
         }
 
@@ -376,43 +376,43 @@ class ConversationMessengerService
     {
         if (! $channel || ! $channel->is_active) {
             throw ValidationException::withMessages([
-                'body' => 'This conversation has no active Meta channel. Activate and test the channel before sending.',
+                'body' => __('This conversation has no active Meta channel. Activate and test the channel before sending.'),
             ]);
         }
 
         if ((int) $channel->company_id !== (int) $conversation->company_id) {
             throw ValidationException::withMessages([
-                'body' => 'This conversation is linked to a channel owned by another company. Correct the channel before sending.',
+                'body' => __('This conversation is linked to a channel owned by another company. Correct the channel before sending.'),
             ]);
         }
 
         if ($channel->provider !== $conversation->provider) {
             throw ValidationException::withMessages([
-                'body' => 'The conversation provider does not match its configured channel.',
+                'body' => __('The conversation provider does not match its configured channel.'),
             ]);
         }
 
         if (blank($channel->external_id)) {
             throw ValidationException::withMessages([
-                'body' => 'The channel Phone Number ID or Page ID is missing.',
+                'body' => __('The channel Phone Number ID or Page ID is missing.'),
             ]);
         }
 
         if (blank($channel->access_token)) {
             throw ValidationException::withMessages([
-                'body' => 'The Meta access token is missing. Add a permanent token, then run Test & Subscribe.',
+                'body' => __('The Meta access token is missing. Add a permanent token, then run Test & Subscribe.'),
             ]);
         }
 
         if (blank($conversation->external_contact_id)) {
             throw ValidationException::withMessages([
-                'body' => 'This conversation has no Meta contact ID, so the message cannot be delivered.',
+                'body' => __('This conversation has no Meta contact ID, so the message cannot be delivered.'),
             ]);
         }
 
         if (! $conversation->withinReplyWindow()) {
             throw ValidationException::withMessages([
-                'body' => 'The customer-service reply window is closed. Send an approved template or wait for the customer to message again.',
+                'body' => __('The customer-service reply window is closed. Send an approved template or wait for the customer to message again.'),
             ]);
         }
     }

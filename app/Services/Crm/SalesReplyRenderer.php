@@ -56,7 +56,7 @@ class SalesReplyRenderer
         $rich = (bool) ($style['rich'] ?? false);
         $language = $input['language'] ?? $this->detectLanguage($conversation);
         if (! in_array($language, ['bn', 'banglish', 'en'], true)) {
-            throw ValidationException::withMessages(['language' => 'Unsupported reply language.']);
+            throw ValidationException::withMessages(['language' => __('Unsupported reply language.')]);
         }
         $bn = $language === 'bn';
         $banglish = $language === 'banglish';
@@ -70,7 +70,7 @@ class SalesReplyRenderer
         $parts = [];
         foreach (array_slice((array) ($input['reply_keys'] ?? []), 0, 8) as $key) {
             if (! is_string($key) || ! in_array($key, $allowed, true)) {
-                throw ValidationException::withMessages(['reply_keys' => 'Reply references facts that were not looked up.']);
+                throw ValidationException::withMessages(['reply_keys' => __('Reply references facts that were not looked up.')]);
             }
             [$type, $id] = array_pad(explode(':', $key, 2), 2, null);
             if ($type === 'product') {
@@ -96,7 +96,7 @@ class SalesReplyRenderer
             } elseif ($type === 'knowledge') {
                 $text = app(KnowledgeBaseService::class)->passageText((int) $conversation->company_id, (string) $id);
                 if ($text === null) {
-                    throw ValidationException::withMessages(['reply_keys' => 'That knowledge entry is no longer available.']);
+                    throw ValidationException::withMessages(['reply_keys' => __('That knowledge entry is no longer available.')]);
                 }
                 $parts[] = $text;
             } elseif ($type === 'link') {
@@ -124,7 +124,7 @@ class SalesReplyRenderer
             $parts[] = $banglish ? self::BANGLISH[$prompt] : self::PROMPTS[$prompt][$bn ? 0 : 1];
         }
         if ($parts === []) {
-            throw ValidationException::withMessages(['reply_keys' => 'Select verified reply keys or a supported clarification prompt.']);
+            throw ValidationException::withMessages(['reply_keys' => __('Select verified reply keys or a supported clarification prompt.')]);
         }
         $parts = array_values(array_unique($parts));
         if (($opening = $this->salutation($language, (string) ($style['address_style'] ?? 'none'), $input['salutation'] ?? null)) !== null) {

@@ -161,11 +161,11 @@ class StorefrontAccountAuthController extends Controller
         $setting = $this->setting($request);
 
         if ($isEmail && ! filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-            throw ValidationException::withMessages(['identifier' => 'Enter a valid email address.']);
+            throw ValidationException::withMessages(['identifier' => __('Enter a valid email address.')]);
         }
 
         if (! $isEmail && $this->digits($identifier) < 10) {
-            throw ValidationException::withMessages(['identifier' => 'Enter a valid phone number.']);
+            throw ValidationException::withMessages(['identifier' => __('Enter a valid phone number.')]);
         }
 
         if (! $isEmail && ! $this->notifications->smsConfigured($setting)) {
@@ -299,7 +299,7 @@ class StorefrontAccountAuthController extends Controller
     {
         return function (string $attribute, mixed $value, \Closure $fail): void {
             if ($this->digits((string) $value) < 10) {
-                $fail('Enter a valid phone number.');
+                $fail(__('Enter a valid phone number.'));
             }
         };
     }

@@ -36,7 +36,7 @@ class MetaAdsCreationService
     {
         if (! $account->canCreateAds()) {
             throw ValidationException::withMessages([
-                'account' => 'This ad account needs an Access Token, Ad Account ID, and Facebook Page ID before you can create ads.',
+                'account' => __('This ad account needs an Access Token, Ad Account ID, and Facebook Page ID before you can create ads.'),
             ]);
         }
 
@@ -44,7 +44,7 @@ class MetaAdsCreationService
 
         if (blank($product->image)) {
             throw ValidationException::withMessages([
-                'product_id' => "\"{$product->name}\" has no image — add one on the product before creating an ad for it.",
+                'product_id' => __('":name" has no image — add one on the product before creating an ad for it.', ['name' => $product->name]),
             ]);
         }
 
@@ -170,7 +170,7 @@ class MetaAdsCreationService
 
         if (blank($domain)) {
             throw ValidationException::withMessages([
-                'product_id' => 'This product\'s company has no storefront domain configured yet.',
+                'product_id' => __('This product\'s company has no storefront domain configured yet.'),
             ]);
         }
 
@@ -188,7 +188,7 @@ class MetaAdsCreationService
 
         if (! $location) {
             throw ValidationException::withMessages([
-                'product_id' => 'Could not locate the product image file on disk.',
+                'product_id' => __('Could not locate the product image file on disk.'),
             ]);
         }
 

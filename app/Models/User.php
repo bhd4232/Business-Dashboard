@@ -77,7 +77,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
             if (Auth::id() === $user->getKey() && $user->isDirty('is_active') && $user->is_active === false) {
                 throw ValidationException::withMessages([
-                    'is_active' => 'You cannot deactivate your own user account.',
+                    'is_active' => __('You cannot deactivate your own user account.'),
                 ]);
             }
 
@@ -86,7 +86,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
             if ($wasSuperAdmin && ! $willRemainActiveSuperAdmin && static::activeSuperAdminCount($user->getKey()) === 0) {
                 throw ValidationException::withMessages([
-                    'role' => 'At least one active Super Admin must remain.',
+                    'role' => __('At least one active Super Admin must remain.'),
                 ]);
             }
         });
@@ -94,13 +94,13 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         static::deleting(function (User $user): void {
             if (Auth::id() === $user->getKey()) {
                 throw ValidationException::withMessages([
-                    'user' => 'You cannot delete your own user account.',
+                    'user' => __('You cannot delete your own user account.'),
                 ]);
             }
 
             if ($user->isSuperAdmin() && $user->is_active !== false && static::activeSuperAdminCount($user->getKey()) === 0) {
                 throw ValidationException::withMessages([
-                    'user' => 'At least one active Super Admin must remain.',
+                    'user' => __('At least one active Super Admin must remain.'),
                 ]);
             }
         });

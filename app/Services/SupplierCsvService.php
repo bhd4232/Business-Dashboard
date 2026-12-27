@@ -69,7 +69,7 @@ class SupplierCsvService
 
         if (! $handle) {
             throw ValidationException::withMessages([
-                'csv' => 'Unable to read the uploaded CSV file.',
+                'csv' => __('Unable to read the uploaded CSV file.'),
             ]);
         }
 
@@ -80,7 +80,7 @@ class SupplierCsvService
             fclose($handle);
 
             throw ValidationException::withMessages([
-                'csv' => 'Missing required CSV columns: '.implode(', ', $missingHeadings),
+                'csv' => __('Missing required CSV columns: :columns', ['columns' => implode(', ', $missingHeadings)]),
             ]);
         }
 
@@ -132,7 +132,7 @@ class SupplierCsvService
         $name = trim((string) ($data['name'] ?? ''));
 
         if ($name === '') {
-            throw ValidationException::withMessages(['name' => 'Supplier name is required.']);
+            throw ValidationException::withMessages(['name' => __('Supplier name is required.')]);
         }
 
         $email = $this->nullableString($data['email'] ?? null);
@@ -253,7 +253,7 @@ class SupplierCsvService
 
         if (! is_numeric($normalized) || (float) $normalized < 0) {
             throw ValidationException::withMessages([
-                'opening_balance' => 'Opening balance must be a non-negative number.',
+                'opening_balance' => __('Opening balance must be a non-negative number.'),
             ]);
         }
 

@@ -53,7 +53,7 @@ class TransactionLedger extends Model
         static::saving(function (TransactionLedger $ledger): void {
             if ((float) $ledger->amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Transaction amount must be greater than zero.',
+                    'amount' => __('Transaction amount must be greater than zero.'),
                 ]);
             }
         });

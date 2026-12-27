@@ -51,18 +51,18 @@ class VoucherService
 
         if ($transactionType === 'fund_transfer') {
             throw ValidationException::withMessages([
-                'transaction_type' => 'Use the Fund Transfer screen for moving money between your own accounts, not a voucher.',
+                'transaction_type' => __('Use the Fund Transfer screen for moving money between your own accounts, not a voucher.'),
             ]);
         }
 
         if ((float) ($data['amount'] ?? 0) <= 0) {
-            throw ValidationException::withMessages(['amount' => 'Amount must be greater than zero.']);
+            throw ValidationException::withMessages(['amount' => __('Amount must be greater than zero.')]);
         }
 
         if ($transactionType === 'inventory_purchase') {
             if (empty($data['purchase_id'])) {
                 throw ValidationException::withMessages([
-                    'purchase_id' => 'An inventory purchase voucher requires a purchase.',
+                    'purchase_id' => __('An inventory purchase voucher requires a purchase.'),
                 ]);
             }
 
@@ -70,27 +70,27 @@ class VoucherService
 
             if (! $purchase || $purchase->status !== 'draft') {
                 throw ValidationException::withMessages([
-                    'purchase_id' => 'Select an incomplete purchase.',
+                    'purchase_id' => __('Select an incomplete purchase.'),
                 ]);
             }
         }
 
         if (in_array($transactionType, self::ACCOUNT_REQUIRED_TYPES, true) && empty($data['account_id'])) {
             throw ValidationException::withMessages([
-                'account_id' => 'Please select the account this voucher moves money through.',
+                'account_id' => __('Please select the account this voucher moves money through.'),
             ]);
         }
 
         if ($type === Voucher::TYPE_DEBIT && $transactionType === 'customer_payment' && empty($data['customer_id'])) {
-            throw ValidationException::withMessages(['customer_id' => 'Please select a customer.']);
+            throw ValidationException::withMessages(['customer_id' => __('Please select a customer.')]);
         }
 
         if ($transactionType === 'supplier_payment' && empty($data['supplier_id'])) {
-            throw ValidationException::withMessages(['supplier_id' => 'Please select a supplier.']);
+            throw ValidationException::withMessages(['supplier_id' => __('Please select a supplier.')]);
         }
 
         if ($transactionType === 'business_expense' && empty($data['expense_category_id'])) {
-            throw ValidationException::withMessages(['expense_category_id' => 'Please select an expense category.']);
+            throw ValidationException::withMessages(['expense_category_id' => __('Please select an expense category.')]);
         }
 
         return DB::transaction(function () use ($data, $orderIds, $type, $user): Voucher {
@@ -126,7 +126,7 @@ class VoucherService
 
             if (! $lockedVoucher->isPending()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only a pending voucher can be verified.',
+                    'status' => __('Only a pending voucher can be verified.'),
                 ]);
             }
 
@@ -169,8 +169,8 @@ class VoucherService
             if (! in_array($lockedVoucher->status, $allowedFrom, true)) {
                 throw ValidationException::withMessages([
                     'status' => $lockedVoucher->isCredit()
-                        ? 'A credit voucher must be verified before it can be approved.'
-                        : 'This voucher cannot be approved from its current status.',
+                        ? __('A credit voucher must be verified before it can be approved.')
+                        : __('This voucher cannot be approved from its current status.'),
                 ]);
             }
 
@@ -201,7 +201,7 @@ class VoucherService
     {
         if (trim($reason) === '') {
             throw ValidationException::withMessages([
-                'rejection_reason' => 'A rejection reason is required.',
+                'rejection_reason' => __('A rejection reason is required.'),
             ]);
         }
 
@@ -210,7 +210,7 @@ class VoucherService
 
             if (in_array($lockedVoucher->status, [Voucher::STATUS_APPROVED, Voucher::STATUS_REJECTED, Voucher::STATUS_CANCELLED], true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'This voucher has already reached a final status.',
+                    'status' => __('This voucher has already reached a final status.'),
                 ]);
             }
 
@@ -234,7 +234,7 @@ class VoucherService
 
             if (! $lockedVoucher->isPending()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only a pending voucher can be cancelled.',
+                    'status' => __('Only a pending voucher can be cancelled.'),
                 ]);
             }
 
@@ -272,7 +272,7 @@ class VoucherService
 
         if ($alreadyFunded + (float) $voucher->amount > (float) $purchase->total_amount + 0.01) {
             throw ValidationException::withMessages([
-                'amount' => 'Total funding for this purchase would exceed its purchase total.',
+                'amount' => __('Total funding for this purchase would exceed its purchase total.'),
             ]);
         }
     }
@@ -396,7 +396,7 @@ class VoucherService
 
         if ($orders->count() !== $orderIds->count()) {
             throw ValidationException::withMessages([
-                'order_ids' => 'Select valid order invoices.',
+                'order_ids' => __('Select valid order invoices.'),
             ]);
         }
 
@@ -404,7 +404,7 @@ class VoucherService
 
         if ($customerIds->count() !== 1 || $orders->contains(fn (Order $order): bool => ! $order->customer_id)) {
             throw ValidationException::withMessages([
-                'order_ids' => 'All selected order invoices must belong to the same customer.',
+                'order_ids' => __('All selected order invoices must belong to the same customer.'),
             ]);
         }
 
@@ -412,7 +412,7 @@ class VoucherService
             $data['customer_id'] = $customerIds->first();
         } elseif ((int) $data['customer_id'] !== (int) $customerIds->first()) {
             throw ValidationException::withMessages([
-                'order_ids' => 'Selected order invoices must belong to the selected customer account.',
+                'order_ids' => __('Selected order invoices must belong to the selected customer account.'),
             ]);
         }
 
@@ -435,7 +435,7 @@ class VoucherService
 
         if (! $order || ! $order->isAccounted()) {
             throw ValidationException::withMessages([
-                'order_id' => 'Select a confirmed, processing, or completed order invoice for this refund.',
+                'order_id' => __('Select a confirmed, processing, or completed order invoice for this refund.'),
             ]);
         }
 

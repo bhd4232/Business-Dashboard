@@ -25,7 +25,7 @@ class PaymentGatewayResolver
         $class = $this->gateways[$gateway] ?? null;
 
         if ($class === null) {
-            throw ValidationException::withMessages(['payment' => "Unknown payment gateway: {$gateway}."]);
+            throw ValidationException::withMessages(['payment' => __('Unknown payment gateway: :gateway.', ['gateway' => $gateway])]);
         }
 
         return app($class);

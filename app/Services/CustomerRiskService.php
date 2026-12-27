@@ -86,7 +86,7 @@ class CustomerRiskService
     {
         $order->loadMissing('customer');
         if (! $order->customer) {
-            throw ValidationException::withMessages(['customer' => 'A customer is required for risk evaluation.']);
+            throw ValidationException::withMessages(['customer' => __('A customer is required for risk evaluation.')]);
         }
 
         $profile = $this->evaluateCustomer($order->customer, $order);
@@ -127,7 +127,7 @@ class CustomerRiskService
     {
         $order->loadMissing('customer');
         if (! $order->customer) {
-            throw ValidationException::withMessages(['customer' => 'A customer is required before courier booking.']);
+            throw ValidationException::withMessages(['customer' => __('A customer is required before courier booking.')]);
         }
         $profile = $this->evaluateCustomer($order->customer, $order);
 
@@ -137,7 +137,7 @@ class CustomerRiskService
             if ($review->status !== CustomerRiskReview::STATUS_APPROVED) {
                 $type = CustomerRiskReview::TYPES[$review->approval_type] ?? 'Approval';
 
-                throw ValidationException::withMessages(['risk' => "Courier booking is blocked because this order requires {$type}. Review request #{$review->getKey()} is {$review->status}."]);
+                throw ValidationException::withMessages(['risk' => __('Courier booking is blocked because this order requires :type. Review request #:number is :status.', ['type' => __($type), 'number' => $review->getKey(), 'status' => __($review->status)])]);
             }
         }
 

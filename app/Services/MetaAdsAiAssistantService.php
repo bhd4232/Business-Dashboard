@@ -59,7 +59,7 @@ class MetaAdsAiAssistantService
     {
         if (! $account->aiGuardrailsConfigured()) {
             throw ValidationException::withMessages([
-                'account' => 'Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account before generating recommendations.',
+                'account' => __('Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account before generating recommendations.'),
             ]);
         }
 
@@ -68,7 +68,7 @@ class MetaAdsAiAssistantService
 
         if (! $settings['enabled'] || blank($settings['api_key'])) {
             throw ValidationException::withMessages([
-                'account' => 'Turn on and configure the Ad Assistant (provider + API key) on Settings → Integrations → AI Integration → Ad Assistant first.',
+                'account' => __('Turn on and configure the Ad Assistant (provider + API key) on Settings → Integrations → AI Integration → Ad Assistant first.'),
             ]);
         }
 
@@ -92,7 +92,7 @@ class MetaAdsAiAssistantService
             foreach ($response['tool_calls'] as $call) {
                 if ($call['name'] === 'report_no_candidates') {
                     throw ValidationException::withMessages([
-                        'account' => 'The AI found nothing worth recommending right now: '.trim((string) ($call['input']['reason'] ?? 'no reason given.')),
+                        'account' => __('The AI found nothing worth recommending right now: :reason', ['reason' => trim((string) ($call['input']['reason'] ?? __('no reason given.')))]),
                     ]);
                 }
 

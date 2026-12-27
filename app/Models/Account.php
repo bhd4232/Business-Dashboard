@@ -73,7 +73,7 @@ class Account extends Model
         static::updating(function (Account $account): void {
             if ($account->isSystem() && $account->isDirty(['company_id', 'name', 'type', 'system_key', 'is_active'])) {
                 throw ValidationException::withMessages([
-                    'account' => 'Permanent system accounts cannot be edited.',
+                    'account' => __('Permanent system accounts cannot be edited.'),
                 ]);
             }
         });
@@ -81,7 +81,7 @@ class Account extends Model
         static::deleting(function (Account $account): void {
             if ($account->isSystem()) {
                 throw ValidationException::withMessages([
-                    'account' => 'Permanent system accounts cannot be deleted.',
+                    'account' => __('Permanent system accounts cannot be deleted.'),
                 ]);
             }
         });

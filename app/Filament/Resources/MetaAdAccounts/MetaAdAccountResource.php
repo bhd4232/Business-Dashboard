@@ -202,7 +202,7 @@ class MetaAdAccountResource extends Resource
                             $min = $get('ai_daily_budget_min');
 
                             if (filled($min) && filled($value) && (float) $value < (float) $min) {
-                                $fail('The Max Daily Budget must be greater than or equal to the Min Daily Budget.');
+                                $fail(__('The Max Daily Budget must be greater than or equal to the Min Daily Budget.'));
                             }
                         })
                         ->infoTip(__('Required for the AI assistant to generate recommendations for this account.')),

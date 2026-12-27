@@ -30,7 +30,7 @@ class CustomerBlacklist extends Model
     {
         static::saving(function (CustomerBlacklist $blacklist): void {
             if (blank($blacklist->phone) && blank($blacklist->email) && blank($blacklist->ip_address) && blank($blacklist->address)) {
-                throw ValidationException::withMessages(['phone' => 'A phone number, email, IP address, or address is required.']);
+                throw ValidationException::withMessages(['phone' => __('A phone number, email, IP address, or address is required.')]);
             }
             $blacklist->created_by ??= Auth::id();
             $blacklist->phone = filled($blacklist->phone)
@@ -39,7 +39,7 @@ class CustomerBlacklist extends Model
             $blacklist->email = filled($blacklist->email) ? mb_strtolower(trim($blacklist->email)) : null;
 
             if (filled($blacklist->ip_address) && filter_var($blacklist->ip_address, FILTER_VALIDATE_IP) === false) {
-                throw ValidationException::withMessages(['ip_address' => 'Enter a valid IPv4 or IPv6 address.']);
+                throw ValidationException::withMessages(['ip_address' => __('Enter a valid IPv4 or IPv6 address.')]);
             }
 
             $blacklist->ip_address = filled($blacklist->ip_address) ? trim($blacklist->ip_address) : null;

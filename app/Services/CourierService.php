@@ -24,7 +24,7 @@ class CourierService
 
         if (! $company) {
             throw ValidationException::withMessages([
-                'company' => 'A company is required before creating a courier booking.',
+                'company' => __('A company is required before creating a courier booking.'),
             ]);
         }
 
@@ -234,7 +234,7 @@ class CourierService
 
         if (! $order->company_id) {
             throw ValidationException::withMessages([
-                'order' => 'The order must belong to a company before booking courier.',
+                'order' => __('The order must belong to a company before booking courier.'),
             ]);
         }
 
@@ -244,13 +244,13 @@ class CourierService
 
         if ($provider->driver !== CourierProvider::DRIVER_MANUAL) {
             throw ValidationException::withMessages([
-                'provider' => 'Please select a custom/manual courier provider.',
+                'provider' => __('Please select a custom/manual courier provider.'),
             ]);
         }
 
         if ((int) $provider->company_id !== (int) $order->company_id) {
             throw ValidationException::withMessages([
-                'provider' => 'The courier provider must belong to the same company as the order.',
+                'provider' => __('The courier provider must belong to the same company as the order.'),
             ]);
         }
 
@@ -368,13 +368,13 @@ class CourierService
 
         if ($provider->driver !== CourierProvider::DRIVER_STEADFAST) {
             throw ValidationException::withMessages([
-                'provider' => 'Please select a Steadfast courier provider.',
+                'provider' => __('Please select a Steadfast courier provider.'),
             ]);
         }
 
         if ((int) $provider->company_id !== (int) $order->company_id) {
             throw ValidationException::withMessages([
-                'provider' => 'The courier provider must belong to the same company as the order.',
+                'provider' => __('The courier provider must belong to the same company as the order.'),
             ]);
         }
 
@@ -384,7 +384,7 @@ class CourierService
 
         if (($response['status'] ?? null) !== 200 || blank($consignment['tracking_code'] ?? null)) {
             throw ValidationException::withMessages([
-                'steadfast' => $this->refusalReason($response) ?? 'Steadfast order creation failed.',
+                'steadfast' => $this->refusalReason($response) ?? __('Steadfast order creation failed.'),
             ]);
         }
 
@@ -419,7 +419,7 @@ class CourierService
 
         if ($booking->provider?->driver !== CourierProvider::DRIVER_STEADFAST) {
             throw ValidationException::withMessages([
-                'provider' => 'Only Steadfast bookings can be synced with Steadfast.',
+                'provider' => __('Only Steadfast bookings can be synced with Steadfast.'),
             ]);
         }
 
@@ -429,7 +429,7 @@ class CourierService
 
         if (($response['status'] ?? null) !== 200 || blank($response['delivery_status'] ?? null)) {
             throw ValidationException::withMessages([
-                'steadfast' => 'Unable to sync Steadfast delivery status.',
+                'steadfast' => __('Unable to sync Steadfast delivery status.'),
             ]);
         }
 
@@ -510,7 +510,7 @@ class CourierService
 
         if (blank($consignment['consignment_id'] ?? null)) {
             throw ValidationException::withMessages([
-                'pathao' => $response['message'] ?? 'Pathao order creation failed.',
+                'pathao' => $response['message'] ?? __('Pathao order creation failed.'),
             ]);
         }
 
@@ -536,7 +536,7 @@ class CourierService
 
         if ($booking->provider?->driver !== CourierProvider::DRIVER_PATHAO) {
             throw ValidationException::withMessages([
-                'provider' => 'Only Pathao bookings can be synced with Pathao.',
+                'provider' => __('Only Pathao bookings can be synced with Pathao.'),
             ]);
         }
 
@@ -545,7 +545,7 @@ class CourierService
 
         if (blank($orderStatus)) {
             throw ValidationException::withMessages([
-                'pathao' => 'Unable to sync Pathao delivery status.',
+                'pathao' => __('Unable to sync Pathao delivery status.'),
             ]);
         }
 
@@ -598,7 +598,7 @@ class CourierService
 
         if (blank($trackingId)) {
             throw ValidationException::withMessages([
-                'redx' => $response['message'] ?? 'RedX parcel creation failed.',
+                'redx' => $response['message'] ?? __('RedX parcel creation failed.'),
             ]);
         }
 
@@ -620,7 +620,7 @@ class CourierService
 
         if ($booking->provider?->driver !== CourierProvider::DRIVER_REDX) {
             throw ValidationException::withMessages([
-                'provider' => 'Only RedX bookings can be synced with RedX.',
+                'provider' => __('Only RedX bookings can be synced with RedX.'),
             ]);
         }
 
@@ -629,7 +629,7 @@ class CourierService
 
         if (blank($status)) {
             throw ValidationException::withMessages([
-                'redx' => 'Unable to sync RedX delivery status.',
+                'redx' => __('Unable to sync RedX delivery status.'),
             ]);
         }
 
@@ -686,7 +686,7 @@ class CourierService
 
         if (($response['success'] ?? true) === false || blank($trackingId)) {
             throw ValidationException::withMessages([
-                'ecourier' => $response['message'] ?? 'E-Courier order placement failed.',
+                'ecourier' => $response['message'] ?? __('E-Courier order placement failed.'),
             ]);
         }
 
@@ -708,7 +708,7 @@ class CourierService
 
         if ($booking->provider?->driver !== CourierProvider::DRIVER_ECOURIER) {
             throw ValidationException::withMessages([
-                'provider' => 'Only E-Courier bookings can be synced with E-Courier.',
+                'provider' => __('Only E-Courier bookings can be synced with E-Courier.'),
             ]);
         }
 
@@ -721,7 +721,7 @@ class CourierService
 
         if (blank($status)) {
             throw ValidationException::withMessages([
-                'ecourier' => 'Unable to sync E-Courier delivery status.',
+                'ecourier' => __('Unable to sync E-Courier delivery status.'),
             ]);
         }
 
@@ -805,13 +805,13 @@ class CourierService
     {
         if ($provider->driver !== $driver) {
             throw ValidationException::withMessages([
-                'provider' => "Please select a {$label} courier provider.",
+                'provider' => __('Please select a :courier courier provider.', ['courier' => $label]),
             ]);
         }
 
         if ((int) $provider->company_id !== (int) $order->company_id) {
             throw ValidationException::withMessages([
-                'provider' => 'The courier provider must belong to the same company as the order.',
+                'provider' => __('The courier provider must belong to the same company as the order.'),
             ]);
         }
     }
@@ -922,7 +922,7 @@ class CourierService
 
         if ($booking->provider?->driver !== CourierProvider::DRIVER_STEADFAST) {
             throw ValidationException::withMessages([
-                'provider' => 'Return requests are currently only supported for Steadfast bookings.',
+                'provider' => __('Return requests are currently only supported for Steadfast bookings.'),
             ]);
         }
 
@@ -934,7 +934,7 @@ class CourierService
 
         if (($response['status'] ?? null) !== 200) {
             throw ValidationException::withMessages([
-                'steadfast' => $response['message'] ?? 'Steadfast return request failed.',
+                'steadfast' => $response['message'] ?? __('Steadfast return request failed.'),
             ]);
         }
 
@@ -984,7 +984,7 @@ class CourierService
     {
         if (! array_key_exists($status, CourierBooking::STATUSES)) {
             throw ValidationException::withMessages([
-                'status' => 'Please select a valid courier status.',
+                'status' => __('Please select a valid courier status.'),
             ]);
         }
 

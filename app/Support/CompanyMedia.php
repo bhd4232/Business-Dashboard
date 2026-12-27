@@ -49,7 +49,7 @@ final class CompanyMedia
     public static function require(mixed $record = null, mixed $companyId = null): Company
     {
         return self::resolveForWrite($record, $companyId) ?? throw ValidationException::withMessages([
-            'company_id' => 'Select a company before uploading media.',
+            'company_id' => __('Select a company before uploading media.'),
         ]);
     }
 
@@ -181,7 +181,7 @@ final class CompanyMedia
 
         if (! $user || ! $user->is_active || ! $user->canAccessCompany((int) $company->getKey())) {
             throw ValidationException::withMessages([
-                'company_id' => 'You are not allowed to upload media for the selected company.',
+                'company_id' => __('You are not allowed to upload media for the selected company.'),
             ]);
         }
 

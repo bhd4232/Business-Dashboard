@@ -624,7 +624,7 @@ class VoucherResource extends Resource
 
         if (! $company) {
             throw ValidationException::withMessages([
-                'attachments' => 'Select a company before uploading a voucher attachment.',
+                'attachments' => __('Select a company before uploading a voucher attachment.'),
             ]);
         }
 
@@ -638,7 +638,7 @@ class VoucherResource extends Resource
 
         if (! is_resource($stream)) {
             throw ValidationException::withMessages([
-                'attachments' => 'The voucher attachment could not be read. Please upload it again.',
+                'attachments' => __('The voucher attachment could not be read. Please upload it again.'),
             ]);
         }
 

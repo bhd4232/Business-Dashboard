@@ -114,6 +114,6 @@ abstract class AbstractCourierAdapter implements CourierProviderInterface
 
     protected function unsupported(string $operation): never
     {
-        throw ValidationException::withMessages(['courier' => "The {$operation} operation is not supported by this courier provider."]);
+        throw ValidationException::withMessages(['courier' => __('The :operation operation is not supported by this courier provider.', ['operation' => $operation])]);
     }
 }

@@ -51,7 +51,7 @@ class RedxCourierClient
 
         if (blank($accessToken)) {
             throw ValidationException::withMessages([
-                'credentials' => 'RedX API access token is required.',
+                'credentials' => __('RedX API access token is required.'),
             ]);
         }
 

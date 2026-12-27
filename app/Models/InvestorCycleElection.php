@@ -40,15 +40,15 @@ class InvestorCycleElection extends Model
     {
         static::saving(function (self $election): void {
             if (! array_key_exists($election->election, self::ELECTIONS)) {
-                throw ValidationException::withMessages(['election' => 'Choose withdraw, reinvest, or partial reinvest.']);
+                throw ValidationException::withMessages(['election' => __('Choose withdraw, reinvest, or partial reinvest.')]);
             }
 
             if ($election->election !== 'withdraw' && blank($election->next_project_id) && blank($election->next_group_id)) {
-                throw ValidationException::withMessages(['next_project_id' => 'A next project or an open group is required to reinvest.']);
+                throw ValidationException::withMessages(['next_project_id' => __('A next project or an open group is required to reinvest.')]);
             }
 
             if (in_array($election->election, ['partial_reinvest', 'partial_keep'], true) && (float) $election->reinvest_amount <= 0) {
-                throw ValidationException::withMessages(['reinvest_amount' => 'Enter how much of the payout is being reinvested.']);
+                throw ValidationException::withMessages(['reinvest_amount' => __('Enter how much of the payout is being reinvested.')]);
             }
         });
 

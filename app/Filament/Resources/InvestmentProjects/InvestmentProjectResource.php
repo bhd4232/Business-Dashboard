@@ -165,7 +165,7 @@ class InvestmentProjectResource extends Resource
     {
         return static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
             if (! static::hasValidProfitSplit($get)) {
-                $fail('Investor, channel partner, and company shares must total exactly 100.00%.');
+                $fail(__('Investor, channel partner, and company shares must total exactly 100.00%.'));
             }
         };
     }

@@ -99,7 +99,7 @@ class ProductCsvService
 
         if (! $handle) {
             throw ValidationException::withMessages([
-                'csv' => 'Unable to read the uploaded CSV file.',
+                'csv' => __('Unable to read the uploaded CSV file.'),
             ]);
         }
 
@@ -110,7 +110,7 @@ class ProductCsvService
             fclose($handle);
 
             throw ValidationException::withMessages([
-                'csv' => 'Missing required CSV columns: '.implode(', ', $missingHeadings),
+                'csv' => __('Missing required CSV columns: :columns', ['columns' => implode(', ', $missingHeadings)]),
             ]);
         }
 
@@ -178,7 +178,7 @@ class ProductCsvService
 
         if (! $handle) {
             throw ValidationException::withMessages([
-                'csv' => 'Unable to read the uploaded CSV file.',
+                'csv' => __('Unable to read the uploaded CSV file.'),
             ]);
         }
 
@@ -189,7 +189,7 @@ class ProductCsvService
             fclose($handle);
 
             throw ValidationException::withMessages([
-                'csv' => 'Missing required CSV columns: '.implode(', ', $missingHeadings),
+                'csv' => __('Missing required CSV columns: :columns', ['columns' => implode(', ', $missingHeadings)]),
             ]);
         }
 
@@ -239,7 +239,7 @@ class ProductCsvService
         $sku = trim((string) ($data['sku'] ?? ''));
 
         if ($sku === '') {
-            throw ValidationException::withMessages(['sku' => 'SKU is required.']);
+            throw ValidationException::withMessages(['sku' => __('SKU is required.')]);
         }
 
         $stock = $this->integer($data['stock'] ?? null, 'Stock');
@@ -262,13 +262,13 @@ class ProductCsvService
 
         if (! $product) {
             throw ValidationException::withMessages([
-                'sku' => "SKU \"{$sku}\" was not found.",
+                'sku' => __('SKU ":sku" was not found.', ['sku' => $sku]),
             ]);
         }
 
         if ($product->has_variants) {
             throw ValidationException::withMessages([
-                'sku' => "SKU \"{$sku}\" belongs to a variant product — its stock is derived from its variants, so update the variant SKUs instead.",
+                'sku' => __('SKU ":sku" belongs to a variant product — its stock is derived from its variants, so update the variant SKUs instead.', ['sku' => $sku]),
             ]);
         }
 
@@ -282,22 +282,22 @@ class ProductCsvService
         $salePrice = $this->decimal($data['sale_price'] ?? null);
 
         if ($sku === '') {
-            throw ValidationException::withMessages(['sku' => 'SKU is required.']);
+            throw ValidationException::withMessages(['sku' => __('SKU is required.')]);
         }
 
         if ($name === '') {
-            throw ValidationException::withMessages(['name' => 'Product name is required.']);
+            throw ValidationException::withMessages(['name' => __('Product name is required.')]);
         }
 
         if ($salePrice === null) {
-            throw ValidationException::withMessages(['sale_price' => 'Sale price is required and must be numeric.']);
+            throw ValidationException::withMessages(['sale_price' => __('Sale price is required and must be numeric.')]);
         }
 
         $category = $this->categoryFor($data['category'] ?? null);
         $stock = $this->integer($data['stock'] ?? 0, 'Stock');
 
         if (Product::onlyTrashed()->where('sku', $sku)->exists()) {
-            throw ValidationException::withMessages(['sku' => "SKU \"{$sku}\" belongs to a product in Trash. Restore it, or delete it permanently, first."]);
+            throw ValidationException::withMessages(['sku' => __('SKU ":sku" belongs to a product in Trash. Restore it, or delete it permanently, first.', ['sku' => $sku])]);
         }
 
         $product = Product::query()->firstOrNew(['sku' => $sku]);
@@ -329,7 +329,7 @@ class ProductCsvService
             $kg = $this->decimal($weight);
 
             if ($kg === null || $kg < 0) {
-                throw ValidationException::withMessages(['weight_kg' => "Weight (kg) \"{$weight}\" is not a number."]);
+                throw ValidationException::withMessages(['weight_kg' => __('Weight (kg) ":weight" is not a number.', ['weight' => $weight])]);
             }
 
             $product->weight_kg = round($kg, 3);
@@ -456,7 +456,7 @@ class ProductCsvService
 
         if ($number === null || $number < 0) {
             throw ValidationException::withMessages([
-                Str::slug($label, '_') => "{$label} must be a non-negative number.",
+                Str::slug($label, '_') => __(':field must be a non-negative number.', ['field' => __($label)]),
             ]);
         }
 
@@ -476,7 +476,7 @@ class ProductCsvService
 
         if (! array_key_exists($status, Product::STATUSES)) {
             throw ValidationException::withMessages([
-                'status' => 'Status must be one of: '.implode(', ', array_keys(Product::STATUSES)),
+                'status' => __('Status must be one of: :statuses', ['statuses' => implode(', ', array_keys(Product::STATUSES))]),
             ]);
         }
 

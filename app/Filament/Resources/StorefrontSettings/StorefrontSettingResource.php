@@ -2010,7 +2010,7 @@ class StorefrontSettingResource extends Resource
             $ratio = StorefrontSetting::colorContrastRatio((string) $value, (string) $get($backgroundField));
 
             if ($ratio < $minimum) {
-                $fail("Choose a color with at least {$minimum}:1 contrast against {$backgroundLabel}.");
+                $fail(__('Choose a color with at least :minimum:1 contrast against :background.', ['minimum' => $minimum, 'background' => __($backgroundLabel)]));
             }
         };
     }

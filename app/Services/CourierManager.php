@@ -29,7 +29,7 @@ class CourierManager
         $driver = $provider instanceof CourierProvider ? $provider->driver : $provider;
         $adapter = $this->adapters[$driver] ?? null;
         if (! $adapter) {
-            throw ValidationException::withMessages(['provider' => "The {$driver} live adapter is not configured."]);
+            throw ValidationException::withMessages(['provider' => __('The :driver live adapter is not configured.', ['driver' => $driver])]);
         }
 
         return app($adapter);
@@ -59,7 +59,7 @@ class CourierManager
     protected function assertSameCompany(Order $order, CourierProvider $provider): void
     {
         if ((int) $order->company_id !== (int) $provider->company_id) {
-            throw ValidationException::withMessages(['provider' => 'The courier provider must belong to the same company as the order.']);
+            throw ValidationException::withMessages(['provider' => __('The courier provider must belong to the same company as the order.')]);
         }
     }
 }

@@ -87,7 +87,7 @@ class Investor extends Model
                 $partner = ChannelPartner::query()->withoutGlobalScopes()->find($investor->channel_partner_id);
 
                 if (! $partner || (int) $partner->company_id !== (int) $investor->company_id) {
-                    throw ValidationException::withMessages(['channel_partner_id' => 'The channel partner must belong to the same company.']);
+                    throw ValidationException::withMessages(['channel_partner_id' => __('The channel partner must belong to the same company.')]);
                 }
             }
 
@@ -100,11 +100,11 @@ class Investor extends Model
             }
 
             if (! Auth::user()?->hasPermission('investments.manage_channel_partner')) {
-                throw ValidationException::withMessages(['channel_partner_id' => 'Only a Super Admin may change an assigned channel partner.']);
+                throw ValidationException::withMessages(['channel_partner_id' => __('Only a Super Admin may change an assigned channel partner.')]);
             }
 
             if (blank($investor->channel_partner_change_reason)) {
-                throw ValidationException::withMessages(['channel_partner_change_reason' => 'A reason is required when changing an assigned channel partner.']);
+                throw ValidationException::withMessages(['channel_partner_change_reason' => __('A reason is required when changing an assigned channel partner.')]);
             }
         });
     }

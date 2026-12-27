@@ -108,7 +108,7 @@ class CompanyResource extends Resource
                         ->directory(function (?Company $record): string {
                             if (! $record?->exists) {
                                 throw ValidationException::withMessages([
-                                    'logo' => 'Save the company before uploading its logo.',
+                                    'logo' => __('Save the company before uploading its logo.'),
                                 ]);
                             }
 

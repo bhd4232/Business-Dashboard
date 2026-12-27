@@ -14,31 +14,31 @@ class FundTransferService
     {
         if (! $user->canCreateFundTransfer()) {
             throw ValidationException::withMessages([
-                'type' => 'You do not have permission to create a fund transfer.',
+                'type' => __('You do not have permission to create a fund transfer.'),
             ]);
         }
 
         if ((float) ($data['amount'] ?? 0) <= 0) {
             throw ValidationException::withMessages([
-                'amount' => 'Amount must be greater than zero.',
+                'amount' => __('Amount must be greater than zero.'),
             ]);
         }
 
         if ((float) ($data['transaction_cost'] ?? 0) < 0) {
             throw ValidationException::withMessages([
-                'transaction_cost' => 'Transaction cost cannot be negative.',
+                'transaction_cost' => __('Transaction cost cannot be negative.'),
             ]);
         }
 
         if (empty($data['from_account_id']) || empty($data['to_account_id'])) {
             throw ValidationException::withMessages([
-                'from_account_id' => 'Both source and destination accounts are required.',
+                'from_account_id' => __('Both source and destination accounts are required.'),
             ]);
         }
 
         if ((int) $data['from_account_id'] === (int) $data['to_account_id']) {
             throw ValidationException::withMessages([
-                'to_account_id' => 'The destination account must be different from the source account.',
+                'to_account_id' => __('The destination account must be different from the source account.'),
             ]);
         }
 
@@ -56,13 +56,13 @@ class FundTransferService
     {
         if ($transfer->status !== FundTransfer::STATUS_PENDING) {
             throw ValidationException::withMessages([
-                'status' => 'Only a pending transfer can be approved.',
+                'status' => __('Only a pending transfer can be approved.'),
             ]);
         }
 
         if ($transfer->from_account_id === $transfer->to_account_id) {
             throw ValidationException::withMessages([
-                'to_account_id' => 'The destination account must be different from the source account.',
+                'to_account_id' => __('The destination account must be different from the source account.'),
             ]);
         }
 
@@ -117,7 +117,7 @@ class FundTransferService
     {
         if ($transfer->status !== FundTransfer::STATUS_PENDING) {
             throw ValidationException::withMessages([
-                'status' => 'Only a pending transfer can be rejected.',
+                'status' => __('Only a pending transfer can be rejected.'),
             ]);
         }
 

@@ -24,13 +24,13 @@ class ExpenseScanPublisher
             $scan = ExpenseScan::query()->lockForUpdate()->findOrFail($scan->getKey());
 
             if ($scan->isPublished()) {
-                throw ValidationException::withMessages(['items' => 'This scan has already been published.']);
+                throw ValidationException::withMessages(['items' => __('This scan has already been published.')]);
             }
 
             $items = $scan->items()->get();
 
             if ($items->isEmpty()) {
-                throw ValidationException::withMessages(['items' => 'There are no expense lines to publish.']);
+                throw ValidationException::withMessages(['items' => __('There are no expense lines to publish.')]);
             }
 
             $this->validate($items->all());
@@ -53,7 +53,7 @@ class ExpenseScanPublisher
                     ]);
                 } catch (ValidationException $exception) {
                     throw ValidationException::withMessages([
-                        'items' => 'Line '.($index + 1).': '.collect($exception->errors())->flatten()->first(),
+                        'items' => __('Line :number: :error', ['number' => $index + 1, 'error' => collect($exception->errors())->flatten()->first()]),
                     ]);
                 }
 

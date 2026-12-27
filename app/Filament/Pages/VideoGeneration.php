@@ -503,7 +503,7 @@ class VideoGeneration extends Page
 
         if ($sourcePath === null) {
             throw ValidationException::withMessages([
-                'data.source_image' => 'Upload a starting image, or pick one from your video-reference pool.',
+                'data.source_image' => __('Upload a starting image, or pick one from your video-reference pool.'),
             ]);
         }
 

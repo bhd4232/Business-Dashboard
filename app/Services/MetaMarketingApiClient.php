@@ -371,7 +371,7 @@ class MetaMarketingApiClient
     {
         if (! $account->hasCredentials()) {
             throw ValidationException::withMessages([
-                'credentials' => 'A Meta access token and ad account ID are required.',
+                'credentials' => __('A Meta access token and ad account ID are required.'),
             ]);
         }
 

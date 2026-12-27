@@ -37,7 +37,7 @@ class ProjectSettlement extends Model
             $immutable = ['project_id', 'total_revenue', 'total_cost', 'net_profit', 'investor_pool_amount', 'channel_partner_amount', 'company_net_amount', 'annualized_return_percent', 'rate_per_lac', 'outcome', 'investor_loss_percent', 'basis', 'loss_reason', 'settled_by', 'settled_at'];
 
             if ($settlement->isDirty($immutable)) {
-                throw ValidationException::withMessages(['settlement' => 'Settlement figures are immutable. Void the settlement and recalculate instead.']);
+                throw ValidationException::withMessages(['settlement' => __('Settlement figures are immutable. Void the settlement and recalculate instead.')]);
             }
 
             // Status moves forward: draft → confirmed → paid_out.
@@ -56,7 +56,7 @@ class ProjectSettlement extends Model
                         || $settlement->channelPartnerPayouts()->where('payment_status', 'pending')->exists());
 
                 if (! $payoutUnpaidAgain && ! in_array($settlement->status, $allowed[$from] ?? [], true)) {
-                    throw ValidationException::withMessages(['status' => "A settlement cannot move from {$from} to {$settlement->status}."]);
+                    throw ValidationException::withMessages(['status' => __('A settlement cannot move from :from to :to.', ['from' => $from, 'to' => $settlement->status])]);
                 }
 
                 // IMS v2 (PRD FR-47): once every payout is paid the cycle's

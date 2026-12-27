@@ -142,7 +142,7 @@ class SteadfastCourierClient
 
         if (blank($apiKey) || blank($secretKey)) {
             throw ValidationException::withMessages([
-                'credentials' => 'Steadfast API key and secret key are required.',
+                'credentials' => __('Steadfast API key and secret key are required.'),
             ]);
         }
 

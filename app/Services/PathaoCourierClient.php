@@ -86,7 +86,7 @@ class PathaoCourierClient
         foreach (['client_id', 'client_secret', 'username', 'password'] as $field) {
             if (blank($credentials[$field] ?? null)) {
                 throw ValidationException::withMessages([
-                    'credentials' => 'Pathao client ID, client secret, username, and password are required.',
+                    'credentials' => __('Pathao client ID, client secret, username, and password are required.'),
                 ]);
             }
         }
@@ -109,7 +109,7 @@ class PathaoCourierClient
 
         if ($token === '') {
             throw ValidationException::withMessages([
-                'pathao' => 'Pathao did not return an access token. Check the credentials.',
+                'pathao' => __('Pathao did not return an access token. Check the credentials.'),
             ]);
         }
 

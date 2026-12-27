@@ -1,17 +1,33 @@
 # Update Notes
 
+## 2026-12-27 — Error messages in Bangla
+
+Noticed while checking the order form: a Bangla screen showed "The কাস্টমার field is required." Two causes: there was no Bangla file for the field rules, and about 200 messages in 63 files were plain English text in the code.
+
+- New `lang/bn/validation.php` (every framework rule, same placeholders). English still comes from the framework.
+- The hand-written messages are wrapped in `__()` (169 keys in `lang/en.json` and `lang/bn.json`); the ones glued from pieces are now one sentence with `:placeholders`.
+- The Bangla wording is new; it can be changed in the two language files without touching code.
+
+Not covered: messages that are not form errors (access-refused pages, plain exceptions from outside services).
+
+Important files: `lang/bn/validation.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/BanglaErrorMessagesTest.php`, the services, models and pages that raise the messages.
+
+Verification: 2657 related tests pass; the order form was looked at in Bangla in the browser (two required fields, and a taken invoice number). The full test suite was still running when this was committed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-27 — A simpler order form
 
 The order form was the next heavy screen: 20 fields, and no product in view when the page opened. A proposal was shown in pictures first; the owner said to carry on.
 
 - Items are a table (one line each). The SKU moved from the old card title into the product picker, which also searches it.
-- "Invoice Details" became **Delivery** (status, method, courier or rider) and **More options** (invoice number, date, warehouse, reseller, delivery status), closed. A mistake inside it opens it.
+- "Invoice Details" became **Delivery** (status, method, courier or rider) and **More options** (invoice number, date, warehouse, reseller, delivery status), closed. It opens when the first mistake on the page is inside it.
 - The note is closed while empty. The header card is left on the edit page only.
 - The proposal also merged the Totals and Payment cards. That was not done: the advance has its own card by the owner's request of 2026-10-23 (`OrderFormTest`).
 
 Important files: `app/Filament/Resources/Orders/Schemas/OrderForm.php`, `Support/OrderFormData.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/OrderFormRedesignTest.php`.
 
-Verification: order tests pass; looked at in Bangla and English at 1366 and 360 pixels, with a variation product, a taken invoice number, an order saved in the browser, the edit page and the phone pop-up. "Fill with AI" was checked by test only. The full test suite was still running when this was committed.
+Verification: order tests pass; looked at in Bangla and English at 1366 and 360 pixels, with a variation product, a taken invoice number, an order saved in the browser, the edit page and the phone pop-up. "Fill with AI" was checked by test only. Full suite on that commit: 6557 passed, 2 skipped.
 
 Noticed, not changed: validation messages stay English on a Bangla screen (for example "The ... has already been taken").
 

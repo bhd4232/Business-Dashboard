@@ -13,7 +13,7 @@ class AccessibleCompany implements ValidationRule
         $user = Auth::user();
 
         if (! filled($value) || ! $user || ! $user->canAccessCompany((int) $value)) {
-            $fail('You are not allowed to manage storefront media for the selected company.');
+            $fail(__('You are not allowed to manage storefront media for the selected company.'));
         }
     }
 }

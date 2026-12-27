@@ -39,7 +39,7 @@ class CompanyDataMigrationService
             $existing = $selected->isEmpty() ? collect() : DB::table($table)->whereIn('id', $selected)->pluck('id');
 
             if ($existing->count() !== $selected->count()) {
-                throw ValidationException::withMessages([$key => "One or more selected {$key} records do not exist."]);
+                throw ValidationException::withMessages([$key => __('One or more selected :type records do not exist.', ['type' => $key])]);
             }
 
             $ids[$key] = $existing->map(fn ($id): int => (int) $id)->all();
@@ -137,7 +137,7 @@ class CompanyDataMigrationService
                 ->exists();
 
             if ($mismatch) {
-                throw ValidationException::withMessages(['mapping' => "Company mismatch detected in {$child}."]);
+                throw ValidationException::withMessages(['mapping' => __('Company mismatch detected in :record.', ['record' => $child])]);
             }
         }
     }

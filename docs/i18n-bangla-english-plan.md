@@ -148,7 +148,7 @@ Do it **page by page**, one PR per group so reviews stay small:
 5.4 Cart, checkout, success, payment return messages.
 5.5 Track, account (login/OTP/register/orders/profile/reviews), reseller.
 5.6 Offers (landing blocks, checkout, thank-you), contact, complaints, static pages.
-5.7 Validation messages: `lang/bn/validation.php` + `lang/en/validation.php` (field names via `attributes`), and every `ValidationException::withMessages([...])` string in storefront controllers/services through `__()`.
+5.7 Validation messages: `lang/bn/validation.php` + `lang/en/validation.php` (field names via `attributes`), and every `ValidationException::withMessages([...])` string in storefront controllers/services through `__()`. *(2026-12-27: `lang/bn/validation.php` exists and every `withMessages`/`$fail` text in `app/` goes through `__()`; storefront field names (`attributes`) are still to do.)*
 5.8 Flash/status messages (`->with('storefront_status', ...)`).
 
 Per PR: grep the touched files for any remaining quoted English between tags (`>[A-Z][a-z]`) — the guard test in 5.9 should enforce it.
