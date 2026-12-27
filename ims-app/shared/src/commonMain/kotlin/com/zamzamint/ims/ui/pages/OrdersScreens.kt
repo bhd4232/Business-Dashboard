@@ -769,8 +769,8 @@ fun CreateOrderScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    // Desktop: the form is centred and no wider than a comfortable form (plan §4.2).
-                    .then(if (isDesktop()) Modifier.wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = DesktopFormWidth + 40.dp) else Modifier)
+                    // Desktop: the form is no wider than a comfortable form (plan §4.2), under the title.
+                    .then(if (isDesktop()) Modifier.wrapContentWidth(Alignment.Start).widthIn(max = DesktopFormWidth + 40.dp) else Modifier)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

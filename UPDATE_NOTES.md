@@ -20,6 +20,8 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Also changed: `ui/pages/EmailInboxScreens.kt`, `ui/pages/OperationsScreens.kt` (new helper `adaptiveItems` in `StaffDesktop.kt`).
 - `StaffOrdersScreen` has a new optional `orderPane` parameter: when `ImsApp.kt` passes it (lead), a wide window shows the order next to the list instead of opening a new page.
 - Verification: `./gradlew :shared:webAppDevelopment` passes; screenshots at 1440×900 (Staff Home, Orders, Sales report, Approvals, Notifications, More, Courier, Resellers, Email & SMS, Executive e-mail inbox, Feed) and 390×844 (Staff Home, Orders, Courier, Email & SMS — unchanged).
+- Final checks: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` all pass; screenshots also at 900×1000 (Staff Home, narrow rail) and of Order detail, Customers, New order and Profile at 1440×900.
+- For the lead: no new strings were needed. To turn on the reading panes, pass `orderPane` to `StaffOrdersScreen` and `threadPane` to `EmailInboxScreen` / `StaffEmailSmsScreen` in `ImsApp.kt` (the pane can be the existing detail screen with `onBack = onClose`).
 - Status: committed and pushed to `feature/zamzam-one-desktop-staff`.
 
 <!-- desktop-notes:manager -->

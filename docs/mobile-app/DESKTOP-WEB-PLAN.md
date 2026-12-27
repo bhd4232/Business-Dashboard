@@ -81,7 +81,7 @@ Each area is one agent on its own branch `feature/zamzam-one-desktop-<area>`, me
 | Shell: window classes, side menu, bars hidden, centred frames, grid `CardList` | ✅ 2026-12-27 |
 | ceo | in progress |
 | warehouse | in progress |
-| staff | in progress |
+| staff | ✅ 2026-12-27 — Staff Home dashboard, centred Staff pages, list grids, Orders (stage Bento row, grid, optional `orderPane`), Order/Customer detail main + side, New order form width, Reports, Approvals, Notifications, More, Profile, three-pane e-mail inbox (optional `threadPane`), Staff Email & SMS, Executive Reports/Courier/Resellers grids (branch `feature/zamzam-one-desktop-staff`) |
 | manager | in progress |
 | investor | in progress |
 | website | in progress |
