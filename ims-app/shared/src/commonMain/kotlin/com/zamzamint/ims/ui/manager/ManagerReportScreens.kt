@@ -13,7 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -92,7 +97,7 @@ fun ManagerReportsScreen(session: Session, repo: Repository, onBack: () -> Unit,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 ManagerCompanyTabs(list.companies, list.companyId) { ManagerCompany.selected = it }
-                list.reports.forEach { r ->
+                MgrGrid(list.reports, desktopColumns(minCell = 320.dp, max = 3)) { r ->
                     val (icon, tint) = reportLook(r.key)
                     StaffRow(icon, tint, r.title, onClick = { onOpen(r.key) }, titleMaxLines = 2)
                 }
@@ -135,6 +140,10 @@ fun ManagerReportScreen(session: Session, repo: Repository, key: String, onBack:
 @Composable
 private fun ReportBody(report: TradeReport, onFrom: (String) -> Unit, onTo: (String) -> Unit, onFile: (format: String, share: Boolean) -> Unit, busy: Boolean) {
     val columns = report.columns
+    if (isDesktop()) {
+        ReportDesktop(report, onFrom, onTo, onFile, busy)
+        return
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
@@ -202,6 +211,100 @@ private fun ReportCard(labels: List<String>, cells: List<String>, total: Boolean
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(0.55f),
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Desktop: the period and the file buttons on one line, then the report as a real table: every
+ * column with its name, numbers right-aligned, the total as the last (shaded) line.
+ */
+@Composable
+private fun ReportDesktop(report: TradeReport, onFrom: (String) -> Unit, onTo: (String) -> Unit, onFile: (format: String, share: Boolean) -> Unit, busy: Boolean) {
+    val columns = report.columns
+    val weightOf = { i: Int -> if (i == 0) 1.8f else 1f }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ManagerCompanyTabs(report.companies, report.companyId) { ManagerCompany.selected = it }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(report.title, style = staffText(20.sp, FontWeight.SemiBold))
+                    if (report.notes.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        MgrTip(report.notes.joinToString("\n\n"))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    StaffPill(report.period, white = true, height = 28.dp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+                    when (report.kind) {
+                        "day" -> MgrDateField(report.from, onFrom, stringResource(R.string.mgr_date), modifier = Modifier.width(260.dp))
+                        "month" -> MgrDateField(report.from, onFrom, stringResource(R.string.mgr_month_any_day), modifier = Modifier.width(260.dp))
+                        "range" -> {
+                            MgrDateField(report.from, onFrom, stringResource(R.string.mgr_from), modifier = Modifier.width(220.dp))
+                            MgrDateField(report.to, onTo, stringResource(R.string.mgr_to), modifier = Modifier.width(220.dp))
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                        else {
+                            StaffActionPill(stringResource(R.string.mgr_pdf), strong = true) { onFile("pdf", false) }
+                            StaffActionPill(stringResource(R.string.mgr_share_pdf), Tint.Sky) { onFile("pdf", true) }
+                            StaffActionPill(stringResource(R.string.mgr_excel), Tint.Mint) { onFile("xlsx", false) }
+                            StaffActionPill(stringResource(R.string.mgr_share_excel), Tint.Sky) { onFile("xlsx", true) }
+                        }
+                        MgrTip(stringResource(R.string.mgr_tip_report_files))
+                    }
+                }
+            }
+        }
+        if (report.rows.isEmpty()) {
+            item { StaffRow(Icons.Outlined.TableChart, Tint.Plain, stringResource(R.string.mgr_nothing_period), onClick = null, titleMaxLines = 2) }
+        } else item {
+            StaffCard {
+                // Header line.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    columns.forEachIndexed { i, c ->
+                        Text(
+                            c.label.uppercase(), style = staffText(11.sp, FontWeight.SemiBold, Staff.Muted).copy(letterSpacing = 0.6.sp),
+                            textAlign = if (c.numeric) TextAlign.End else TextAlign.Start, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(weightOf(i)),
+                        )
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Staff.Line))
+                @Composable
+                fun line(cells: List<String>, total: Boolean) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(if (total) Modifier.background(Staff.PageSoft) else Modifier)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        columns.forEachIndexed { i, c ->
+                            Text(
+                                cells.getOrNull(i).orEmpty(),
+                                style = staffText(if (i == 0) 14.sp else 13.5.sp, if (total || i == 0) FontWeight.SemiBold else FontWeight.Medium),
+                                textAlign = if (c.numeric) TextAlign.End else TextAlign.Start, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(weightOf(i)),
+                            )
+                        }
+                    }
+                }
+                report.rows.forEachIndexed { i, row ->
+                    if (i > 0) LedgerRule()
+                    line(row, total = false)
+                }
+                report.totals?.let { totals ->
+                    Spacer(Modifier.height(4.dp))
+                    line(listOf(stringResource(R.string.mgr_total)) + totals.drop(1), total = true)
                 }
             }
         }
