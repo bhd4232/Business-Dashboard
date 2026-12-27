@@ -208,11 +208,20 @@ fun DesktopSideNav(
                 .clip(RoundedCornerShape(16.dp)).background(look.logoBackground),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painterResource(R.drawable.logo_zamzam_one_white), contentDescription = "ZamZam One",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.padding(horizontal = if (expanded) 18.dp else 8.dp, vertical = 10.dp).fillMaxSize(),
-            )
+            if (expanded) {
+                Image(
+                    painterResource(R.drawable.logo_zamzam_one_white), contentDescription = "ZamZam One",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp).fillMaxSize(),
+                )
+            } else {
+                // The narrow rail shows only the round "Z" mark: the left end of the logo artwork.
+                Image(
+                    painterResource(R.drawable.logo_zamzam_one_white), contentDescription = "ZamZam One",
+                    contentScale = ContentScale.Crop, alignment = Alignment.CenterStart,
+                    modifier = Modifier.size(30.dp),
+                )
+            }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = if (expanded) 14.dp else 10.dp),
