@@ -55,7 +55,7 @@ Owner: the same `/zamzam-one/` address must show a proper desktop layout on a de
 - Lead: new string `mgr_lc_no_label` ("LC no." / "এলসি নম্বর") for the Manager LC number field labels; `mgr_lc_number` stays for the "LC <number>" lines.
 - Lead, final check after merging all six areas (2026-12-27): `:shared:webAppDevelopment`, `:app:assembleDebug` and `:shared:testAndroidHostTest` pass; screenshots at 1440×900 (CEO, Staff, Investor, Manager, Warehouse), 900×1000 (narrow rail) and 390×844 (phone bars and layout as before).
 
-Commit status: on branch `feature/zamzam-one-desktop` (not on `main`; needs the owner's approval).
+Commit status: merged to `main` 2026-12-27 with the owner's approval. The first `main` build ran out of memory in the web build step (Wasm link, 3 GB); the workflow now gives the Kotlin compiler 6 GB (development) and 7 GB (production). Both builds passed with those settings on a 16 GB / 4-core machine before the push (production in 14 min 36 s).
 
 ## 2026-12-26 — The invoice keeps its own barcode
 
