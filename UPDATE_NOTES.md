@@ -7,10 +7,11 @@ Reason: the owner pressed Approve on a verified withdrawal and "Paid from (fund 
 - Cause: that picker listed rows of `fund_sources`. The Fund Sources page is retired; every other picker already uses `FundSourceSelect`, which lists the money accounts and makes the account's fund source on first use. This one was missed.
 - `ResellerPayoutRequestResource` uses `FundSourceSelect`, narrowed to the request's company (new optional company argument there and on `FundSource::moneyAccountOptions()`). The service refuses another company's fund source.
 - Second fault found while testing: a refused approval ("This expense would make the account balance negative.") left the chosen account on the voucher. `ResellerPayoutService::completeAndApprove()` does both in one transaction; the request list and the Vouchers list use it.
-- Unchanged: the category picker (as the owner asked), and that a voucher which already has an account and category is approved without asking.
-- Tests: `ResellerPayoutVoucherTest` (three new), `ResellerCommissionTest`. No new strings, no migration.
+- Unchanged: the category picker (as the owner asked).
+- Then, owner request 2026-12-27 ("show the account field every time, then push to main"): the account picker is in both approve windows even when the voucher already has an account, pre-selected and changeable. Left as shown, the voucher keeps the fund source it has. `needsApprovalDetails()` removed; one modal text reworded (en + bn).
+- Tests: `ResellerPayoutVoucherTest` (four new), `ResellerCommissionTest`, translation parity. No migration.
 
-Commit status: on branch `claude/reseller-module-status-v9tobe`; not on `main`.
+Commit status: goes to `main` on 2026-12-27 with the owner's approval.
 
 ## 2026-12-26 — Stock check: units sold against current stock
 

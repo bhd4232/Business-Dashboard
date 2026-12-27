@@ -9861,7 +9861,7 @@
     "Enter the transaction ID or add a screenshot of the payment (or both).": "Enter the transaction ID or add a screenshot of the payment (or both).",
     "Approve and pay": "Approve and pay",
     "This voucher does not say which account the money is paid from yet. Choose it here.": "This voucher does not say which account the money is paid from yet. Choose it here.",
-    "The amount leaves the voucher's account and the reseller sees the request as paid.": "The amount leaves the voucher's account and the reseller sees the request as paid.",
+    "The amount leaves the account chosen below and the reseller sees the request as paid.": "The amount leaves the account chosen below and the reseller sees the request as paid.",
     "Could not verify voucher": "Could not verify voucher",
     "Voucher :number is verified. It can be approved now.": "Voucher :number is verified. It can be approved now.",
     "This withdrawal request has no voucher waiting to be verified.": "This withdrawal request has no voucher waiting to be verified.",

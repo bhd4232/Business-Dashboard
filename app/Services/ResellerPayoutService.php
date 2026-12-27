@@ -121,8 +121,8 @@ class ResellerPayoutService
     }
 
     /**
-     * The payer approves the verified voucher: if it does not yet say which account the money leaves and which
-     * category it is, they choose them now ($data fund_source_id / expense_category_id); the request is then paid.
+     * The payer approves the verified voucher: they confirm or change the account the money leaves, and choose the
+     * category when the voucher has none ($data fund_source_id / expense_category_id); the request is then paid.
      *
      * @param  array{fund_source_id?: int|string|null, expense_category_id?: int|string|null}  $data
      */
@@ -155,16 +155,19 @@ class ResellerPayoutService
         });
     }
 
-    /** Writes the account (from the fund source) and category the payer chose onto a voucher that lacks them. */
+    /** Writes the account (from the fund source) the payer chose, and the category when the voucher has none. */
     protected function completeApprovalDetails(Voucher $voucher, array $data): void
     {
         $update = [];
 
-        if (blank($voucher->account_id) && filled($data['fund_source_id'] ?? null)) {
+        if (filled($data['fund_source_id'] ?? null)) {
             $fundSource = $this->fundSourceFor($data['fund_source_id'], (int) $voucher->company_id);
 
-            $update['fund_source_id'] = $fundSource->getKey();
-            $update['account_id'] = $fundSource->account_id;
+            // Left on the account it was shown with, the voucher keeps the fund source it has.
+            if ((int) $fundSource->account_id !== (int) $voucher->account_id) {
+                $update['fund_source_id'] = $fundSource->getKey();
+                $update['account_id'] = $fundSource->account_id;
+            }
         }
 
         if (blank($voucher->expense_category_id) && filled($data['expense_category_id'] ?? null)) {
@@ -190,12 +193,6 @@ class ResellerPayoutService
         }
 
         return $fundSource;
-    }
-
-    /** Whether the voucher still needs the account or the category chosen before it can be approved. */
-    public function needsApprovalDetails(Voucher $voucher): bool
-    {
-        return blank($voucher->account_id) || blank($voucher->expense_category_id);
     }
 
     /**

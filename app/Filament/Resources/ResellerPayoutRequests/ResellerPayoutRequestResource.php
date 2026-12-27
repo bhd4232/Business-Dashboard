@@ -8,6 +8,7 @@ use App\Filament\Forms\Components\FundSourceSelect;
 use App\Filament\Resources\ResellerPayoutRequests\Pages\ListResellerPayoutRequests;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ExpenseCategory;
+use App\Models\FundSource;
 use App\Models\ResellerPayoutRequest;
 use App\Models\Voucher;
 use App\Filament\Resources\Vouchers\VoucherResource;
@@ -224,9 +225,9 @@ class ResellerPayoutRequestResource extends Resource
                     ->visible(fn (ResellerPayoutRequest $record): bool => static::waitingForVoucherStep($record, [Voucher::STATUS_VERIFIED]) && (Auth::user()?->canApproveVoucher() ?? false))
                     ->requiresConfirmation()
                     ->modalHeading(__('Approve and pay'))
-                    ->modalDescription(fn (ResellerPayoutRequest $record): string => app(ResellerPayoutService::class)->needsApprovalDetails($record->voucher)
+                    ->modalDescription(fn (ResellerPayoutRequest $record): string => blank($record->voucher?->account_id)
                         ? __('This voucher does not say which account the money is paid from yet. Choose it here.')
-                        : __('The amount leaves the voucher\'s account and the reseller sees the request as paid.'))
+                        : __('The amount leaves the account chosen below and the reseller sees the request as paid.'))
                     ->schema(fn (ResellerPayoutRequest $record): array => static::approvalDetailFields($record->voucher))
                     ->action(function (ResellerPayoutRequest $record, array $data): void {
                         try {
@@ -309,9 +310,9 @@ class ResellerPayoutRequestResource extends Resource
     }
 
     /**
-     * The fields shown when a payout voucher is approved but still lacks the account the money leaves or its
-     * category (owner request 2026-11-21): the payer chooses them in the pop-up, starting from the last payout's.
-     * Nothing is asked when the voucher already has both. Used by this list and by the Vouchers list.
+     * The fields shown when a reseller's payout voucher is approved. The account the money leaves is shown every time
+     * (owner request 2026-12-27), starting on the voucher's own account or else the last payout's, so the payer can
+     * change it; the category is asked only when the voucher has none. Used by this list and by the Vouchers list.
      *
      * @return array<int, \Filament\Schemas\Components\Component>
      */
@@ -321,14 +322,13 @@ class ResellerPayoutRequestResource extends Resource
             return [];
         }
 
-        $fields = [];
-
-        if (blank($voucher->account_id)) {
-            $fields[] = FundSourceSelect::make('fund_source_id', (int) $voucher->company_id)
+        $fields = [
+            FundSourceSelect::make('fund_source_id', (int) $voucher->company_id)
                 ->label(__('Paid from (fund source)'))
-                ->default(fn (): ?int => static::lastPaidVoucher((int) $voucher->company_id)?->fund_source_id)
-                ->required();
-        }
+                // The value in this picker is an account id (see FundSourceSelect).
+                ->formatStateUsing(fn (): ?int => static::suggestedAccountId($voucher))
+                ->required(),
+        ];
 
         if (blank($voucher->expense_category_id)) {
             $fields[] = Select::make('expense_category_id')
@@ -340,6 +340,14 @@ class ResellerPayoutRequestResource extends Resource
         }
 
         return $fields;
+    }
+
+    /** The account the approve window starts on, when it is still one that money can be paid from. */
+    protected static function suggestedAccountId(Voucher $voucher): ?int
+    {
+        $accountId = (int) ($voucher->account_id ?? static::lastPaidVoucher((int) $voucher->company_id)?->account_id);
+
+        return array_key_exists($accountId, FundSource::moneyAccountOptions((int) $voucher->company_id)) ? $accountId : null;
     }
 
     /** Pre-fills the fund source/category with whatever was used last time. */

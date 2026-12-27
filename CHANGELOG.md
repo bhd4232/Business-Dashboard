@@ -8,6 +8,10 @@
 - **A refused approval no longer keeps the chosen account.** Choosing an account without enough money saved it on the voucher although the approval failed, so no other account could be chosen. Choosing and approving now succeed or fail together.
 - "Expense category" and the account a pop-up starts with now come from the last payout of the same company.
 
+### Changed
+
+- **The account is shown at every withdrawal approval (owner request 2026-12-27).** "Approve and pay" and the Vouchers list's Approve show "Paid from (fund source)" each time, starting on the voucher's account (copied from the last payout), and the payer can change it. Before, a voucher that already had an account was approved from it without showing it. The expense category is still asked only when the voucher has none.
+
 ## [2.190.0] - 2026-12-26
 
 **Release type:** Minor Feature Update

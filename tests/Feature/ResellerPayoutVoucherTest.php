@@ -409,6 +409,53 @@ class ResellerPayoutVoucherTest extends TestCase
             ->assertTableActionDataSet(['fund_source_id' => $nagad->id, 'expense_category_id' => $this->category->id]);
     }
 
+    /** Owner request 2026-12-27: the account is shown at every approval, on the one used last, and can be changed. */
+    public function test_the_account_is_shown_at_every_approval_and_can_be_changed(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        $nagad = Account::query()->create(['name' => 'Nagad Personal', 'type' => 'mobile_banking', 'opening_balance' => 10000]);
+        $details = ['fund_source_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id];
+
+        $first = $this->request(1000);
+        app(ResellerPayoutService::class)->verifyWithEvidence($first->fresh(), 'TRX-1', null, $this->admin);
+        app(ResellerPayoutService::class)->approveWithDetails($first->fresh(), ['fund_source_id' => $this->fundSource->id, 'expense_category_id' => $details['expense_category_id']], $this->admin);
+        $this->travel(5)->minutes();
+
+        // The next voucher already carries that account; the window still shows it, and another can be picked.
+        $second = $this->request(700);
+        $this->assertSame($this->fundSource->account_id, $second->voucher->account_id);
+        app(ResellerPayoutService::class)->verifyWithEvidence($second->fresh(), 'TRX-2', null, $this->admin);
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->mountTableAction('approveVoucher', $second->fresh())
+            ->assertMountedActionModalSee('account chosen below')
+            ->assertTableActionDataSet(['fund_source_id' => $this->fundSource->account_id])
+            ->setTableActionData(['fund_source_id' => $nagad->id])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+        $second->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $second->status);
+        $this->assertSame($nagad->id, $second->voucher->account_id);
+        $this->assertSame($nagad->id, FundSource::query()->findOrFail($second->voucher->fund_source_id)->account_id);
+        $this->assertSame($this->category->id, $second->voucher->expense_category_id);
+        $this->travel(5)->minutes();
+
+        // Left as it is shown, the voucher keeps its fund source, even when the account has an older one.
+        $third = $this->request(300);
+        $capital = FundSource::query()->create(['name' => 'Owner money', 'type' => 'owner_investment', 'account_id' => $nagad->id]);
+        $third->voucher->update(['fund_source_id' => $capital->id, 'account_id' => $nagad->id]);
+        app(ResellerPayoutService::class)->verifyWithEvidence($third->fresh(), 'TRX-3', null, $this->admin);
+        Livewire::test(ListVouchers::class)
+            ->mountTableAction('approve', $third->fresh()->voucher)
+            ->assertTableActionDataSet(['fund_source_id' => $nagad->id])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+        $third->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $third->status);
+        $this->assertSame($capital->id, $third->voucher->fund_source_id);
+        $this->assertSame($nagad->id, $third->voucher->account_id);
+    }
+
     public function test_an_account_without_enough_money_is_refused_and_another_can_still_be_chosen(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
