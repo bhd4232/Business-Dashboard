@@ -148,7 +148,7 @@
                     <div wire:key="version-{{ $version->id }}" class="zz-agent-version">
                         <div class="zz-agent-version-main">
                             <p class="zz-agent-version-title">
-                                {{ __('Version :number', ['number' => $version->id]) }}
+                                {{ __('Version :number', ['number' => \App\Support\BanglaDigits::number($version->id)]) }}
                                 @if ($version->status === 'published')
                                     <x-filament::badge color="success" size="sm" class="ms-1 inline-flex">{{ __('Live') }}</x-filament::badge>
                                 @endif

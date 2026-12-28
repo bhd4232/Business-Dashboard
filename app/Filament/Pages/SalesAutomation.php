@@ -6,6 +6,7 @@ use App\Filament\Clusters\Crm;
 use App\Filament\Widgets\CrmSalesMetrics;
 use App\Models\CrmAiRun;
 use App\Support\InfoTip;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -82,7 +83,7 @@ class SalesAutomation extends Page implements HasTable
             TextColumn::make('customer')->label(__('Customer'))
                 ->state(fn (CrmAiRun $record): string => $record->conversation?->profileDisplayName() ?? '—')
                 ->weight('medium')
-                ->description(fn (CrmAiRun $record): string => $record->created_at?->format('d M, H:i') ?? '—')
+                ->description(fn (CrmAiRun $record): string => $record->created_at ? LocalTime::dateTime($record->created_at) : '—')
                 ->searchable(query: fn (Builder $query, string $search): Builder => $query
                     ->whereHas('conversation', fn (Builder $conversation): Builder => $conversation
                         ->where('contact_name', 'like', "%{$search}%"))),

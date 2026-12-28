@@ -12653,5 +12653,7 @@
     "Storefront Setting": "ওয়েবসাইট সেটিংস",
     "Transaction Ledger": "লেনদেনের খাতা",
     "No permissions": "কোনো অনুমতি নেই",
-    ":count permissions": ":countটি অনুমতি"
+    ":count permissions": ":countটি অনুমতি",
+    ":in in / :out out": ":in ইনপুট / :out আউটপুট",
+    "Rates incomplete": "রেট পূরণ করা নেই"
 }

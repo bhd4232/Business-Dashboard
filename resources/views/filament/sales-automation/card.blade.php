@@ -17,7 +17,7 @@
         <span class="zz-sales-run-avatar" aria-hidden="true">{{ $initials }}</span>
         <div class="zz-sales-run-identity">
             <b>{{ $name }}</b>
-            <span>{{ $run->created_at?->format('d M, H:i') ?? '—' }}</span>
+            <span>{{ $run->created_at ? \App\Support\LocalTime::dateTime($run->created_at) : '—' }}</span>
         </div>
         <span class="zz-sales-run-status is-{{ $run->status }}">{{ __((string) str_replace('_', ' ', ucfirst((string) $run->status))) }}</span>
     </div>
@@ -26,8 +26,8 @@
     @endif
     <div class="zz-sales-run-meta">
         @if ($run->model) <span>{{ $run->model }}</span> @endif
-        @if ($run->estimated_cost_usd !== null) <span>${{ number_format((float) $run->estimated_cost_usd, 4) }}</span> @endif
-        @if ($run->input_tokens !== null || $run->output_tokens !== null) <span>{{ number_format((int) $run->input_tokens) }} in / {{ number_format((int) $run->output_tokens) }} out</span> @endif
-        @if ($run->duration_ms !== null) <span>{{ number_format((int) $run->duration_ms) }} ms</span> @endif
+        @if ($run->estimated_cost_usd !== null) <span>${{ \App\Support\BanglaDigits::numberFormat((float) $run->estimated_cost_usd, 4) }}</span> @endif
+        @if ($run->input_tokens !== null || $run->output_tokens !== null) <span>{{ __(':in in / :out out', ['in' => \App\Support\BanglaDigits::numberFormat((int) $run->input_tokens), 'out' => \App\Support\BanglaDigits::numberFormat((int) $run->output_tokens)]) }}</span> @endif
+        @if ($run->duration_ms !== null) <span>{{ \App\Support\BanglaDigits::numberFormat((int) $run->duration_ms) }} ms</span> @endif
     </div>
 </div>

@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 134–143: chat and AI settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). These lists already had phone cards; some counts, times and figures were still in English digits and two texts were untranslated.
+
+- Channel, knowledge, FAQ and quick-reply cards, sales-automation run cards and figures, setup checklist and agent versions use Bangla digits and `LocalTime`.
+- Added keys: ":in in / :out out", "Rates incomplete", and the Meta missing-token message stored on a channel is now translated when shown.
+- Nothing was hidden or removed.
+
+Verification: 297 related tests passed (channels, knowledge, FAQ, quick replies, sales automation, checklist, agent desk, translation, info tip); screenshots and digit scan at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 126–133: connection settings
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

@@ -28,7 +28,7 @@
 
     <div class="zz-knowledge-card-meta">
         @if ($document->updated_at)
-            <span>{{ __('Updated') }} {{ $document->updated_at->diffForHumans() }}</span>
+            <span>{{ __('Updated') }} {{ \App\Support\BanglaDigits::localize($document->updated_at->diffForHumans()) }}</span>
         @endif
         @if ($document->trashed())
             <span>{{ __('Moved to trash at') }} {{ $document->deleted_at?->format('d M Y H:i') }}</span>

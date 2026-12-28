@@ -12653,5 +12653,7 @@
     "Storefront Setting": "Storefront Setting",
     "Transaction Ledger": "Transaction Ledger",
     "No permissions": "No permissions",
-    ":count permissions": ":count permissions"
+    ":count permissions": ":count permissions",
+    ":in in / :out out": ":in in / :out out",
+    "Rates incomplete": "Rates incomplete"
 }

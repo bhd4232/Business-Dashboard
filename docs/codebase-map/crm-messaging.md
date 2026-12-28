@@ -1,5 +1,6 @@
 > Merge 2026-12-27 (`feature/ims-app-owner-test` + `main`): the Staff "+" quick quotation / sale keeps `office/quotations` (`OfficeQuotationsController`); the Noor Solar quotation portal moved to `office/quotation-portal` (`OfficeQuotationPortalController`), so the two never answer the same address. One PDF template for both: main's letterhead plus the portal's fields when filled.
 # CRM & Omnichannel Messaging
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 134–143: Bangla numbers on the chat and AI settings)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (report screens: localized numbers and dates; `ConversationModeEvent::noteForScreen()`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (Staff sheets redesign: column names head the editor, phone cards on list and Trash)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (Broadcasts redesign; `Concerns/HasCardListPage` for list pages with phone cards)
