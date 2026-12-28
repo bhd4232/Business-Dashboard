@@ -8776,13 +8776,6 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     font-weight: 600;
 }
 
-.zz-courier-media {
-    align-content: center;
-    justify-content: center;
-    background: var(--pv-soft);
-    color: var(--pv-softink);
-}
-
 /* Courier providers pilot: desktop table, phone provider cards. */
 .fi-resource-courier-providers.zz-list-page .zz-provider-card-cell,
 .fi-resource-courier-providers.zz-list-page .fi-ta-cell-phone-card,

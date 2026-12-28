@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\CourierService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -88,7 +89,9 @@ class CourierBookingsPilotTest extends TestCase
             ->assertSee($active->tracking_id)
             ->assertSee($delivered->tracking_id)
             ->assertSee('zz-list-page')
-            ->assertSee('zz-courier-card', false);
+            ->assertSee('zz-courier-card', false)
+            // The margin is written only where there is one.
+            ->assertSee('Margin');
     }
 
     public function test_courier_booking_view_uses_the_shared_identity_and_fact_cards(): void
@@ -99,8 +102,18 @@ class CourierBookingsPilotTest extends TestCase
             ->assertOk()
             ->assertSee($booking->tracking_id)
             ->assertSee('Delivery Economics')
-            ->assertSee('Status Logs')
+            // The amount is said once, in the header.
             ->assertSee('zz-pd-head', false)
-            ->assertSee('zz-pd-facts', false);
+            ->assertSee('zz-payment-head-amount', false)
+            ->assertDontSee('zz-pd-facts', false)
+            // No status change yet, so no empty log box. (The page's own tabs name the Status Logs page.)
+            ->assertDontSee('zz-booking-logs', false);
+
+        app(CourierService::class)->updateStatus($booking, CourierBooking::STATUS_IN_TRANSIT, 'Picked up');
+
+        $this->get('/admin/courier/courier-bookings/'.$booking->getKey())
+            ->assertOk()
+            ->assertSee('zz-booking-logs', false)
+            ->assertSee('Picked up');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CourierBookings\Pages;
 use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\CourierBookings\CourierBookingResource;
 use App\Models\CourierBooking;
+use App\Support\BanglaDigits;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -37,17 +38,17 @@ class ListCourierBookings extends ListRecords
         ];
 
         return [
-            'all' => Tab::make(__('All'))->badge((clone $all)->count()),
+            'all' => Tab::make(__('All'))->badge(BanglaDigits::numberFormat((clone $all)->count())),
             'active' => Tab::make(__('Active'))
-                ->badge((clone $all)->whereIn('status', CourierBooking::ACTIVE_STATUSES)->count())
+                ->badge(BanglaDigits::numberFormat((clone $all)->whereIn('status', CourierBooking::ACTIVE_STATUSES)->count()))
                 ->badgeColor('warning')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', CourierBooking::ACTIVE_STATUSES)),
             'delivered' => Tab::make(__('Delivered'))
-                ->badge((clone $all)->whereIn('status', [CourierBooking::STATUS_DELIVERED, CourierBooking::STATUS_PARTIAL_DELIVERED])->count())
+                ->badge(BanglaDigits::numberFormat((clone $all)->whereIn('status', [CourierBooking::STATUS_DELIVERED, CourierBooking::STATUS_PARTIAL_DELIVERED])->count()))
                 ->badgeColor('success')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', [CourierBooking::STATUS_DELIVERED, CourierBooking::STATUS_PARTIAL_DELIVERED])),
             'problem' => Tab::make(__('Problem'))
-                ->badge((clone $all)->whereIn('status', $problem)->count())
+                ->badge(BanglaDigits::numberFormat((clone $all)->whereIn('status', $problem)->count()))
                 ->badgeColor('danger')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', $problem)),
         ];

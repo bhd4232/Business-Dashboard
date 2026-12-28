@@ -16,7 +16,7 @@
     <div class="zz-courier-card-top">
         <div class="zz-courier-card-identity">
             <b>{{ $booking->tracking_id }}</b>
-            <span>{{ $booking->booked_at?->format('d M Y') }} · {{ $booking->order?->order_number ?: __('No invoice') }}</span>
+            <span>{{ $booking->booked_at?->localFormat('d M Y') }} · {{ $booking->order?->order_number ?: __('No invoice') }}</span>
         </div>
         <span class="zz-courier-card-status zz-courier-card-status-{{ $tone }}">{{ __($status) }}</span>
     </div>
@@ -38,7 +38,7 @@
     </div>
 
     <div class="zz-courier-card-money">
-        <b>{{ MoneyFormatter::currency((float) $booking->cod_amount, 'BDT') }}</b>
-        <span>{{ __('COD') }} · {{ __('Margin') }} {{ MoneyFormatter::currency((float) ($booking->margin ?? 0), 'BDT') }}</span>
+        <b>{{ MoneyFormatter::screenCurrency((float) $booking->cod_amount) }}</b>
+        <span>{{ __('COD') }}@if ($booking->margin !== null) · {{ __('Margin') }} {{ MoneyFormatter::screenCurrency((float) $booking->margin) }}@endif</span>
     </div>
 </div>

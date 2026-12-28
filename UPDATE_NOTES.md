@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 19: Courier bookings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `CourierBookings/Tables/CourierBookingsTable.php`: recipient + phone column, invoice + courier column, margin only when set, `booked_at` hidden by default, quiet View button; recipient name and phone are searchable.
+- `filament/courier-bookings/view-head.blade.php`: no icon box, amount large on the right; `view-facts.blade.php` removed.
+- `CourierBookingResource` infolist: recipient, address, invoice link, consignment ID only when present; economics closed while empty; status log only with entries.
+- `ViewCourierBooking`: Update status is the button, the rest under ⋯.
+- KPI cards, tab counts and phone cards in Bangla digits and dates.
+
+Verification: booking, courier, list column, Bangla, translation and info tip tests pass; `npm run build`; screenshots at 1366px and 390px (demo courier data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 18: Courier dashboard
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

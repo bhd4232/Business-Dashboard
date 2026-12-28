@@ -3,8 +3,9 @@
 namespace App\Filament\Resources\CourierBookings\Support;
 
 use App\Models\CourierBooking;
-use App\Support\MoneyFormatter;
+use App\Support\BanglaDigits;
 use App\Support\ModuleGuard;
+use App\Support\MoneyFormatter;
 
 class CourierBookingListData
 {
@@ -32,10 +33,10 @@ class CourierBookingListData
                 ->sum('cod_amount');
 
             return [
-                ['label' => __('In transit'), 'value' => number_format($active), 'note' => __('Active bookings'), 'tone' => $active > 0 ? 'warn' : 'plain'],
-                ['label' => __('Delivered this month'), 'value' => number_format($delivered), 'note' => __('This month'), 'tone' => $delivered > 0 ? 'ok' : 'plain'],
-                ['label' => __('Failed / returned'), 'value' => number_format($problem), 'note' => __('Needs attention'), 'tone' => $problem > 0 ? 'bad' : 'plain'],
-                ['label' => __('COD due'), 'value' => MoneyFormatter::currency($cod, 'BDT'), 'note' => __('In transit'), 'tone' => 'plain'],
+                ['label' => __('In transit'), 'value' => BanglaDigits::numberFormat($active), 'note' => __('Active bookings'), 'tone' => $active > 0 ? 'warn' : 'plain'],
+                ['label' => __('Delivered this month'), 'value' => BanglaDigits::numberFormat($delivered), 'note' => __('This month'), 'tone' => $delivered > 0 ? 'ok' : 'plain'],
+                ['label' => __('Failed / returned'), 'value' => BanglaDigits::numberFormat($problem), 'note' => __('Needs attention'), 'tone' => $problem > 0 ? 'bad' : 'plain'],
+                ['label' => __('COD due'), 'value' => MoneyFormatter::screenCurrency($cod), 'note' => __('In transit'), 'tone' => 'plain'],
             ];
         }, []);
     }
