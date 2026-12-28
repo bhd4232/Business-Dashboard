@@ -1,4 +1,6 @@
 @php
+    use App\Support\BanglaDigits;
+    use App\Support\LocalTime;
     use Illuminate\Support\Str;
 
     $transfer = $record;
@@ -17,7 +19,7 @@
             <b>{{ $transfer->product?->name ?: __('Product') }}</b>
             <span>{{ $variant ?: ($transfer->product?->sku ?: '—') }}</span>
         </div>
-        <span class="zz-transfer-card-date">{{ $transfer->created_at?->format('d M Y H:i') ?: '—' }}</span>
+        <span class="zz-transfer-card-date">{{ LocalTime::dateTime($transfer->created_at, '—') }}</span>
     </div>
 
     <div class="zz-transfer-card-flow">
@@ -27,7 +29,7 @@
     </div>
 
     <div class="zz-transfer-card-bottom">
-        <span>{{ __('Quantity') }} <b>{{ $quantity }}</b></span>
+        <span>{{ __('Quantity') }} <b>{{ BanglaDigits::numberFormat($quantity) }}</b></span>
         @if ($transfer->note)
             <span>{{ Str::limit($transfer->note, 90) }}</span>
         @endif

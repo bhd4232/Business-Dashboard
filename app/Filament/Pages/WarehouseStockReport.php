@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\StockMovementService;
+use App\Support\BanglaDigits;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -18,7 +20,6 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use App\Support\Lang;
 
 /**
  * One product list with the on-hand quantity in the selected warehouse.
@@ -98,6 +99,7 @@ class WarehouseStockReport extends Page implements HasTable
                         'warehouse' => $this->selectedWarehouse()?->name ?? __('Warehouse'),
                     ]))
                     ->badge()
+                    ->formatStateUsing(fn (int $state): string => BanglaDigits::numberFormat($state))
                     ->color(fn (int $state, Product $record): string => $state <= (int) $record->reorder_level ? 'danger' : 'success')
                     ->getStateUsing(fn (Product $record): int => $this->warehouseStock($record)),
 

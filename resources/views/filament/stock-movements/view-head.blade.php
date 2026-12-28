@@ -1,5 +1,7 @@
 @php
     use App\Models\StockMovement;
+    use App\Support\BanglaDigits;
+    use App\Support\LocalTime;
 
     $movement = $getLivewire()->getRecord();
     $impact = (int) $movement->signed_quantity;
@@ -27,8 +29,8 @@
         </p>
         <div class="zz-pd-chips">
             <span class="zz-pd-chip zz-pd-chip-{{ $tone }}">{{ $typeLabel }}</span>
-            <span class="zz-pd-chip">{{ sprintf('%+d', $impact) }}</span>
-            <span class="zz-pd-chip">{{ $movement->created_at?->format('d M Y H:i') ?: '—' }}</span>
+            <span class="zz-pd-chip">{{ BanglaDigits::localize(sprintf('%+d', $impact)) }}</span>
+            <span class="zz-pd-chip">{{ LocalTime::dateTime($movement->created_at, '—') }}</span>
         </div>
     </div>
 </div>

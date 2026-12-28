@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 33–36: stock desk, stock by warehouse, stock movements, transfer history
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `StockDesk`: card list page with `filament/stock-desk/ledger-card.blade.php`; Sale pinned on the phone header; date column in the configured local format; totals line and low-stock / best-seller text localized; the week line is drawn only when something was sold.
+- `WarehouseStockReport` and its card: localized numbers; "Available" chip removed (coming soon stays); "Reorder Level" shown when set.
+- Movement table, card and view partials: localized stock change, `LocalTime` for dates, duplicate quantity line removed; `theme.css` keeps the movement icon small on a phone.
+- `theme.css`: a custom page's table (`.zz-list-page .fi-page-content:has(> .fi-ta)`) lays its toolbar out in one row on a phone; filter chips take their own row.
+
+Verification: stock, warehouse, menu, Bangla, translation and info tip tests pass, three new in `tests/Feature/StockPagesPhoneTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 32: products
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

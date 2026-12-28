@@ -1,4 +1,7 @@
 @php
+    use App\Support\BanglaDigits;
+    use App\Support\LocalTime;
+
     $movement = $getLivewire()->getRecord();
     $impact = (int) $movement->signed_quantity;
 @endphp
@@ -6,8 +9,7 @@
 <div class="zz-pv zz-pd-facts">
     <div class="zz-pd-fact">
         <span>{{ __('Stock impact') }}</span>
-        <b class="zz-movement-impact {{ $impact < 0 ? 'is-out' : 'is-in' }}">{{ sprintf('%+d', $impact) }}</b>
-        <small>{{ __('Quantity') }}: {{ $movement->quantity }}</small>
+        <b class="zz-movement-impact {{ $impact < 0 ? 'is-out' : 'is-in' }}">{{ BanglaDigits::localize(sprintf('%+d', $impact)) }}</b>
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Warehouse') }}</span>
@@ -21,7 +23,7 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Created') }}</span>
-        <b>{{ $movement->created_at?->format('d M Y') ?: '—' }}</b>
-        <small>{{ $movement->created_at?->format('H:i') ?: '—' }}</small>
+        <b>{{ LocalTime::date($movement->created_at, '—') }}</b>
+        <small>{{ LocalTime::time($movement->created_at, '—') }}</small>
     </div>
 </div>

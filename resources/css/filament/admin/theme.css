@@ -4340,6 +4340,10 @@
    white card around tabs and table is dissolved so each control becomes an item of the page's own grid and can be put in order. */
 @media (max-width: 47.999rem) {
     .zz-list-page .fi-page-content > .fi-grid { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    /* A custom page's table sits straight in the page content, not in a grid: the same row layout applies to it. */
+    .zz-list-page .fi-page-content:has(> .fi-ta) { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    .zz-list-page .fi-page-content:has(> .fi-ta) > :not(.fi-ta) { flex: 0 0 100%; min-width: 0; }
+    .zz-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
     /* Header widgets (Expense/Account category summaries) are a normal section
        above the list; the flex list layout would collapse their grid column. */
     .zz-list-page .fi-page-content > .fi-grid:has(.fi-wi-stats-overview) { display: block; }
@@ -19482,6 +19486,15 @@ a.zz-ai-tool-card:hover {
     background: var(--pv-soft);
     color: var(--pv-softink);
 }
+
+/* A movement has no picture: on a phone its icon stays a small square beside the name, not a tall empty block. */
+@media (max-width: 767px) {
+    .zz-stock-movement-page .zz-pd-head { display: flex; align-items: center; }
+    .zz-stock-movement-page .zz-pd-head .zz-movement-media { width: 3rem; height: 3rem; aspect-ratio: auto; }
+}
+
+/* Stock desk: room under a card's text for its week line. */
+.zz-stock-desk-page .fi-wi-stats-overview-stat:has(.fi-wi-stats-overview-stat-chart) { padding-bottom: 3rem; }
 
 .zz-stock-movement-page .zz-movement-impact {
     font-variant-numeric: tabular-nums;
