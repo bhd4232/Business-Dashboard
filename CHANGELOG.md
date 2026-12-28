@@ -32,6 +32,7 @@
 
 ### Technical Notes
 
+- `docs/redesign-checklist.md` numbers every panel page (249) for the page-by-page redesign (owner request 2026-12-28).
 - `main` (v2.189.1) merged into the redesign. The Transaction ID column stays open on the payments list, because `main` now marks a repeated ID there; the 30 language keys that only named old menu paths stay removed.
 - The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.
 

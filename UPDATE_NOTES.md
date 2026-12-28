@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-28 — Every page numbered for the redesign; `main` merged
+
+Reason: the owner asked for a serial number for every page, then to go through them one after another.
+
+- `docs/redesign-checklist.md`: 249 numbered entries in sidebar order (admin 1–166, then the four other portals), with what earlier work already touched.
+- `origin/main` (v2.193.1: one quotation form, battery codes, ZamZam One work) merged into the branch; language files key by key, note files keep both sides.
+
+Verification: 383 related tests pass after the merge; the full suite has not been run on the merged branch yet.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — One "new quotation" form
 
 Reason: the owner asked on 2026-12-28 to "Merge the forms". There were two forms for a new quotation: the Quotations list's form (full customer details, terms, editing) and the Staff home "+" form (battery QR scan).
