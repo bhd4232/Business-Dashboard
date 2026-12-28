@@ -9,10 +9,10 @@
     <div class="zz-pd-id">
         <p class="zz-pd-kicker">{{ $receipt->supplier?->name ?: __('Supplier') }}</p>
         <h2>{{ $receipt->receipt_number }}</h2>
-        <p class="zz-pd-sub">{{ $receipt->received_on?->format('d M Y') }}@if ($receipt->reference) · {{ $receipt->reference }} @endif</p>
+        <p class="zz-pd-sub">{{ \App\Support\LocalTime::date($receipt->received_on) }}@if ($receipt->reference) · {{ $receipt->reference }} @endif</p>
         <div class="zz-pd-chips">
             <span class="zz-pd-chip {{ $receipt->is_opening ? 'zz-pd-chip-warn' : 'zz-pd-chip-ok' }}">{{ $receipt->is_opening ? __('Opening receipt') : __('Goods received') }}</span>
-            <span class="zz-pd-chip">{{ __('Pieces') }} {{ number_format($receipt->totalPieces()) }}</span>
+            <span class="zz-pd-chip">{{ __('Pieces') }} {{ \App\Support\BanglaDigits::numberFormat($receipt->totalPieces()) }}</span>
         </div>
     </div>
 </div>

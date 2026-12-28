@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Shipments;
 
 use App\Models\Shipment;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -13,9 +14,9 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use UnitEnum;
-use App\Support\Lang;
 
 class ShipmentResource extends Resource
 {
@@ -43,7 +44,7 @@ class ShipmentResource extends Resource
             TextInput::make('tracking_number')->required()->maxLength(100), TextInput::make('carrier')->maxLength(255),
             Select::make('container_id')->relationship('container', 'container_number')->searchable()->preload(),
             Select::make('purchase_id')->relationship('purchase', 'purchase_number')->searchable()->preload(),
-            Select::make('transport_mode')->options(['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road'), 'rail' => __('Rail')])->required(),
+            Select::make('transport_mode')->options(fn (): array => self::modeOptions())->required(),
             Select::make('status')->options(Lang::map(Shipment::STATUSES))->required(), DatePicker::make('shipped_at'), DatePicker::make('estimated_arrival'), DatePicker::make('received_at'), Textarea::make('notes')->columnSpanFull(),
         ])->columns(2);
     }
@@ -51,8 +52,36 @@ class ShipmentResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('tracking_number')->searchable()->sortable(), TextColumn::make('purchase.purchase_number')->label(__('Purchase'))->searchable(), TextColumn::make('container.container_number')->label(__('Container'))->searchable(), TextColumn::make('carrier'), TextColumn::make('transport_mode')->badge(), TextColumn::make('status')->badge(), TextColumn::make('estimated_arrival')->date()->sortable(),
+            TextColumn::make('tracking_number')->searchable()->sortable(), TextColumn::make('purchase.purchase_number')->label(__('Purchase'))->searchable(), TextColumn::make('container.container_number')->label(__('Container'))->searchable(), TextColumn::make('carrier'), TextColumn::make('transport_mode')->badge()->formatStateUsing(fn (string $state): string => self::modeLabel($state)), TextColumn::make('status')->badge()->formatStateUsing(fn (string $state): string => self::statusLabel($state))->color(fn (string $state): string => self::statusColor($state)), TextColumn::make('estimated_arrival')->date()->sortable(),
+            ViewColumn::make('phone_card')->view('filament.shipments.list-card')->label('')->hiddenFrom('md'),
         ])->recordActions([EditAction::make()]);
+    }
+
+    /** @return array<string, string> */
+    public static function modeOptions(): array
+    {
+        return ['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road'), 'rail' => __('Rail')];
+    }
+
+    public static function modeLabel(?string $mode): string
+    {
+        return self::modeOptions()[$mode] ?? (string) $mode;
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return __(Shipment::STATUSES[$status] ?? $status);
+    }
+
+    public static function statusColor(string $status): string
+    {
+        return match ($status) {
+            'shipped', 'in_transit', 'customs' => 'warning',
+            'booked' => 'info',
+            'received' => 'success',
+            'cancelled' => 'danger',
+            default => 'gray',
+        };
     }
 
     public static function getPages(): array

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SupplierImports\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\SupplierImports\SupplierImportResource;
 use App\Models\SupplierImportToken;
 use App\Models\User;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Auth;
 
 class ListSupplierImports extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = SupplierImportResource::class;
 
     /** @var array{code:string,expires_at:Carbon}|null */

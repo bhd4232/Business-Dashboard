@@ -19487,16 +19487,11 @@ a.zz-ai-tool-card:hover {
     color: var(--pv-softink);
 }
 
-/* A movement has no picture: on a phone its icon stays a small square beside the name, not a tall empty block. */
+/* A record without a picture (every view head with its own kind of media box, `zz-pd-media zz-…`): on a phone its
+   icon or initial stays a small square beside the name, not a tall empty block. A product keeps its large picture. */
 @media (max-width: 767px) {
-    .zz-stock-movement-page .zz-pd-head { display: flex; align-items: center; }
-    .zz-stock-movement-page .zz-pd-head .zz-movement-media { width: 3rem; height: 3rem; aspect-ratio: auto; }
-}
-
-/* A category without a picture: on a phone its initial or icon stays a small square beside the name. */
-@media (max-width: 767px) {
-    .zz-pd-head:has(> .zz-category-media:not(:has(img))) { display: flex; align-items: center; }
-    .zz-pd-head > .zz-category-media:not(:has(img)) { width: 3.5rem; height: 3.5rem; aspect-ratio: auto; }
+    .zz-pd-head:has(> .zz-pd-media[class*=" zz-"]:not(:has(img))) { display: flex; align-items: center; }
+    .zz-pd-head > .zz-pd-media[class*=" zz-"]:not(:has(img)) { width: 3.5rem; height: 3.5rem; aspect-ratio: auto; }
 }
 
 /* Stock desk: room under a card's text for its week line. */

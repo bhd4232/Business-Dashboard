@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\SupplierImportService;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
@@ -24,13 +25,13 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
-use App\Support\Lang;
 
 /**
  * Captures posted by the paired Alibaba/1688 browser extension, reviewed and
@@ -105,6 +106,11 @@ class SupplierImportResource extends Resource
                     ->label(__('Captured'))
                     ->dateTime()
                     ->sortable(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.supplier-imports.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')

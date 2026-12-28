@@ -4,6 +4,10 @@ namespace App\Filament\Resources\SupplierOrders\Tables;
 
 use App\Filament\Resources\SupplierOrders\SupplierOrderResource;
 use App\Models\SupplierOrder;
+use App\Support\BanglaDigits;
+use App\Support\Lang;
+use App\Support\LocalTime;
+use App\Support\MoneyFormatter;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -17,7 +21,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use App\Support\Lang;
 
 class SupplierOrdersTable
 {
@@ -31,7 +34,7 @@ class SupplierOrdersTable
                     ->label(__('Order'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (SupplierOrder $record): string => trim(($record->order_date?->format('d M Y') ?? '').' · '.trans_choice(':count piece|:count pieces', $record->totalPieces(), ['count' => $record->totalPieces()]))),
+                    ->description(fn (SupplierOrder $record): string => trim(LocalTime::date($record->order_date).' · '.trans_choice(':count piece|:count pieces', $record->totalPieces(), ['count' => BanglaDigits::numberFormat($record->totalPieces())]))),
 
                 TextColumn::make('supplier.name')
                     ->label(__('Supplier'))
@@ -50,7 +53,7 @@ class SupplierOrdersTable
                     ->label(__('Customer pays'))
                     ->state(fn (SupplierOrder $record): float => $record->totalAmount())
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->description(fn (SupplierOrder $record): string => __('Off account :amount', ['amount' => \App\Support\MoneyFormatter::currency($record->isTaken() ? $record->takenValue() : 0, 'BDT')])),
+                    ->description(fn (SupplierOrder $record): string => __('Off account :amount', ['amount' => MoneyFormatter::screenCurrency($record->isTaken() ? $record->takenValue() : 0, 'BDT')])),
 
                 TextColumn::make('status')
                     ->label(__('Status'))

@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (purchase section phone cards `filament/{containers,shipments,supplier-account-adjustments,supplier-imports}/list-card.blade.php`; `ShipmentResource::statusLabel/modeLabel`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (category, warehouse and pool cards: localized numbers and dates, status chip only when inactive)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (stock desk phone cards `filament/stock-desk/ledger-card.blade.php`; localized numbers and dates on the four stock pages)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (bulk stock phone cards `filament/products/bulk-stock-card.blade.php`; product list and Trash use `HasCardListPage`)

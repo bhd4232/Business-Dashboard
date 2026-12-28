@@ -9,13 +9,13 @@
             <b>{{ $record->supplier?->name ?: '—' }}</b>
             <span>{{ $record->payment_number }}</span>
         </div>
-        <b class="zz-payment-card-amount is-out">{{ MoneyFormatter::currency((float) $record->amount, 'BDT') }}</b>
+        <b class="zz-payment-card-amount is-out">{{ MoneyFormatter::screenCurrency((float) $record->amount, 'BDT') }}</b>
     </div>
 
     <div class="zz-payment-card-meta">
         <span class="zz-payment-card-chip">{{ $record->account?->name ?: '—' }}</span>
         <span class="zz-payment-card-chip">{{ __(SupplierPayment::METHODS[$record->method] ?? $record->method) }}</span>
-        <span>{{ $record->payment_date?->format('d M Y') ?: '—' }}</span>
+        <span>{{ \App\Support\LocalTime::date($record->payment_date, '—') }}</span>
     </div>
 
     @if ($record->for_supplier_account)
@@ -27,6 +27,6 @@
     @endif
 
     @if ($record->trashed())
-        <div class="zz-payment-card-trash">{{ __('Moved to trash at') }} {{ $record->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-payment-card-trash">{{ __('Moved to trash at') }} {{ \App\Support\LocalTime::dateTime($record->deleted_at) }}</div>
     @endif
 </div>

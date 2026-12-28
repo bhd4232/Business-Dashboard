@@ -12440,5 +12440,19 @@
     "Updated stock for :count products.": ":count টি প্রোডাক্টের স্টক বদলেছে।",
     "The entered values already match the current stock.": "লেখা সংখ্যাগুলো এখনকার স্টকের সমান।",
     "Change icon": "আইকন বদলান",
-    "Choose icon": "আইকন সিলেক্ট করুন"
+    "Choose icon": "আইকন সিলেক্ট করুন",
+    "Invoice balance": "ইনভয়েস ব্যালেন্স",
+    "No goods received yet": "এখনো কোনো মাল আসেনি",
+    ":count line|:count lines": ":count লাইন|:count লাইন",
+    ":count piece|:count pieces": ":count পিস|:count পিস",
+    ":count purchase|:count purchases": ":count টা ক্রয়|:count টা ক্রয়",
+    "Received Purchase — Logistics History": "মাল পাওয়া ক্রয় — পরিবহনের ইতিহাস",
+    "Cancelled Purchase — Logistics History": "বাতিল ক্রয় — পরিবহনের ইতিহাস",
+    "Draft Purchase — Shipping Plan": "খসড়া ক্রয় — শিপিং পরিকল্পনা",
+    "This purchase has been received. Shipment records are retained as read-only history.": "এই ক্রয়ের মাল পাওয়া গেছে। শিপমেন্টের রেকর্ড শুধু দেখার ইতিহাস হিসেবে থাকবে।",
+    "This purchase was cancelled. Existing shipment records are retained for audit.": "এই ক্রয় বাতিল হয়েছে। আগের শিপমেন্টের রেকর্ড অডিটের জন্য থাকবে।",
+    "Plan and update the shipment and container before marking the purchase as received.": "ক্রয়কে পাওয়া গেছে করার আগে শিপমেন্ট আর কনটেইনারের পরিকল্পনা দিন ও হালনাগাদ করুন।",
+    "Received purchases show completed logistics history.": "পাওয়া ক্রয়ে শেষ হওয়া পরিবহনের ইতিহাস দেখা যায়।",
+    "Cancelled purchases show audit history only.": "বাতিল ক্রয়ে শুধু অডিটের ইতিহাস দেখা যায়।",
+    "Add the shipment and container plan for this draft purchase.": "এই খসড়া ক্রয়ের শিপমেন্ট আর কনটেইনারের পরিকল্পনা যোগ করুন।"
 }

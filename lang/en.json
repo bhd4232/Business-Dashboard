@@ -12440,5 +12440,19 @@
     "Updated stock for :count products.": "Updated stock for :count products.",
     "The entered values already match the current stock.": "The entered values already match the current stock.",
     "Change icon": "Change icon",
-    "Choose icon": "Choose icon"
+    "Choose icon": "Choose icon",
+    "Invoice balance": "Invoice balance",
+    "No goods received yet": "No goods received yet",
+    ":count line|:count lines": ":count line|:count lines",
+    ":count piece|:count pieces": ":count piece|:count pieces",
+    ":count purchase|:count purchases": ":count purchase|:count purchases",
+    "Received Purchase — Logistics History": "Received Purchase — Logistics History",
+    "Cancelled Purchase — Logistics History": "Cancelled Purchase — Logistics History",
+    "Draft Purchase — Shipping Plan": "Draft Purchase — Shipping Plan",
+    "This purchase has been received. Shipment records are retained as read-only history.": "This purchase has been received. Shipment records are retained as read-only history.",
+    "This purchase was cancelled. Existing shipment records are retained for audit.": "This purchase was cancelled. Existing shipment records are retained for audit.",
+    "Plan and update the shipment and container before marking the purchase as received.": "Plan and update the shipment and container before marking the purchase as received.",
+    "Received purchases show completed logistics history.": "Received purchases show completed logistics history.",
+    "Cancelled purchases show audit history only.": "Cancelled purchases show audit history only.",
+    "Add the shipment and container plan for this draft purchase.": "Add the shipment and container plan for this draft purchase."
 }

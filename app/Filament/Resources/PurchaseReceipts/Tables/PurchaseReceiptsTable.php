@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\PurchaseReceipts\Tables;
 
+use App\Filament\Resources\PurchaseReceipts\PurchaseReceiptResource;
 use App\Models\PurchaseReceipt;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -29,7 +32,7 @@ class PurchaseReceiptsTable
                     ->label(__('Receipt'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (PurchaseReceipt $record): string => trim(($record->received_on?->format('d M Y') ?? '').' · '.trans_choice(':count line|:count lines', $record->items->count(), ['count' => $record->items->count()]))),
+                    ->description(fn (PurchaseReceipt $record): string => trim(LocalTime::date($record->received_on).' · '.trans_choice(':count line|:count lines', $record->items->count(), ['count' => BanglaDigits::numberFormat($record->items->count())]))),
 
                 TextColumn::make('supplier.name')
                     ->label(__('Supplier'))
@@ -82,7 +85,7 @@ class PurchaseReceiptsTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->using(fn (Collection $records) => $records->each(
-                            fn ($record): bool => \App\Filament\Resources\PurchaseReceipts\PurchaseReceiptResource::deleteSafely($record)
+                            fn ($record): bool => PurchaseReceiptResource::deleteSafely($record)
                         )),
                 ]),
             ]);

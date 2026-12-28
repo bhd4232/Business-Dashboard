@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 40–48: the purchase section
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Purchase, supplier, supplier payment, purchase receipt and supplier order views, cards, list columns and KPI tiles use `MoneyFormatter::screenCurrency`, `LocalTime` and `BanglaDigits`; missing plural keys added.
+- Phone cards: new `filament/{containers,shipments,supplier-account-adjustments,supplier-imports}/list-card.blade.php`; `ShipmentsRelationManager` (purchase page) uses the shipment card and translated badges; `ContainerResource` / `ShipmentResource` gained `statusLabel`, `statusColor`, `modeLabel`.
+- Account entries: the New button moved from the table header to the page header (`ManageSupplierAccountAdjustments`).
+- Supplier view: head chips removed except Inactive (the balances are in the boxes below); the supplier account shows its amount without a minus sign with the Supplier account report's wording (`SupplierViewData::balanceWording`).
+- `theme.css`: every view head without a picture keeps a small icon on a phone.
+
+Verification: full suite on `28b2c45f` (page 32): 6645 passed, 2 skipped. For this change: purchase, supplier, container, shipment, trash, menu, translation and info tip tests (1110 passed), four new in `tests/Feature/PurchasePhoneCardsTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 37–39: categories, warehouses, shared stock pools
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

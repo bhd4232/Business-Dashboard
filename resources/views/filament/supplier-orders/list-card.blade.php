@@ -9,14 +9,14 @@
         SupplierOrder::STATUS_RETURNED, SupplierOrder::STATUS_CANCELLED => 'bad',
         default => 'info',
     };
-    $pieces = trans_choice(':count piece|:count pieces', $order->totalPieces(), ['count' => $order->totalPieces()]);
+    $pieces = trans_choice(':count piece|:count pieces', $order->totalPieces(), ['count' => \App\Support\BanglaDigits::numberFormat($order->totalPieces())]);
 @endphp
 
 <div class="zz-supplier-order-card">
     <div class="zz-supplier-order-card-top">
         <div class="zz-supplier-order-card-identity">
             <b>{{ $order->order_number }}</b>
-            <span>{{ $order->order_date?->format('d M Y') }} · {{ $pieces }}</span>
+            <span>{{ \App\Support\LocalTime::date($order->order_date) }} · {{ $pieces }}</span>
         </div>
         <span class="zz-supplier-order-card-status zz-supplier-order-card-status-{{ $tone }}">{{ __($status) }}</span>
     </div>
@@ -29,12 +29,12 @@
     </div>
 
     <div class="zz-supplier-order-card-meta">
-        <span class="zz-supplier-order-card-chip">{{ __('Advance') }} {{ MoneyFormatter::currency((float) $order->advance_amount, 'BDT') }}</span>
-        <span class="zz-supplier-order-card-chip">{{ __('Off account') }} {{ MoneyFormatter::currency($order->isTaken() ? $order->takenValue() : 0, 'BDT') }}</span>
+        <span class="zz-supplier-order-card-chip">{{ __('Advance') }} {{ MoneyFormatter::screenCurrency((float) $order->advance_amount, 'BDT') }}</span>
+        <span class="zz-supplier-order-card-chip">{{ __('Off account') }} {{ MoneyFormatter::screenCurrency($order->isTaken() ? $order->takenValue() : 0, 'BDT') }}</span>
     </div>
 
     <div class="zz-supplier-order-card-money">
-        <b>{{ MoneyFormatter::currency($order->totalAmount(), 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency($order->totalAmount(), 'BDT') }}</b>
         <span>{{ __('Customer pays') }}</span>
     </div>
 </div>
