@@ -1570,7 +1570,6 @@
     "Leave blank to use \"investor.\" + this company's own domain. Super Admin only.": "Leave blank to use \"investor.\" + this company's own domain. Super Admin only.",
     "Active: :active · Invited, password not set yet: :invited · Disabled: :disabled": "Active: :active · Invited, password not set yet: :invited · Disabled: :disabled",
     "The portal has no address yet: turn it on, and give this company a domain (or set a portal domain).": "The portal has no address yet: turn it on, and give this company a domain (or set a portal domain).",
-    "Portal address (add it to the server's domains first, see docs/deployment.md):": "Portal address (add it to the server's domains first, see docs/deployment.md):",
     "Investor portal settings saved": "Investor portal settings saved",
     "A portal account must belong to an investor or a channel partner.": "A portal account must belong to an investor or a channel partner.",
     "The portal account and its investor or channel partner must belong to the same company.": "The portal account and its investor or channel partner must belong to the same company.",
@@ -12655,5 +12654,7 @@
     "No permissions": "No permissions",
     ":count permissions": ":count permissions",
     ":in in / :out out": ":in in / :out out",
-    "Rates incomplete": "Rates incomplete"
+    "Rates incomplete": "Rates incomplete",
+    "Portal address:": "Portal address:",
+    "Add it to the server's domains first, see docs/deployment.md.": "Add it to the server's domains first, see docs/deployment.md."
 }

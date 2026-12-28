@@ -156,7 +156,7 @@
                         <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                             <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('SMTP host') }}</dt><dd class="min-w-0 break-all text-right font-medium">{{ $sending['provider']->host !== '' ? $sending['provider']->host.($sending['port'] ? ':'.$sending['port'] : '') : '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('From address') }}</dt><dd class="min-w-0 break-all text-right font-medium">{{ $sending['from'] ?: '—' }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('This month') }}</dt><dd class="text-right font-medium">{{ __(':sent sent, :failed failed', ['sent' => $sending['sent'], 'failed' => $sending['failed']]) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('This month') }}</dt><dd class="text-right font-medium">{{ __(':sent sent, :failed failed', ['sent' => \App\Support\BanglaDigits::numberFormat($sending['sent']), 'failed' => \App\Support\BanglaDigits::numberFormat($sending['failed'])]) }}</dd></div>
                         </dl>
                         @if ($sending['from'] && strcasecmp((string) $sending['from'], $mailbox->address) !== 0)
                             <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Replies are sent from :address; the email account\'s own From address is :from. Most services only send from an address or domain you verified with them.', ['address' => $mailbox->address, 'from' => $sending['from']]) }}</p>
@@ -183,7 +183,7 @@
                             <span class="flex min-w-0 items-center gap-2">
                                 <span class="h-3 w-3 shrink-0 rounded" style="background: {{ $palette[$label->color] ?? '#898781' }}" aria-hidden="true"></span>
                                 <span class="truncate font-medium">{{ $label->name }}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ trans_choice(':count conversation|:count conversations', $label->threads_count) }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ \App\Support\BanglaDigits::localize(trans_choice(':count conversation|:count conversations', $label->threads_count)) }}</span>
                             </span>
                             <span class="zz-mail-settings-row-actions">
                                 <x-filament::button color="gray" size="xs" wire:click="editLabel({{ $label->id }})">{{ __('Edit') }}</x-filament::button>

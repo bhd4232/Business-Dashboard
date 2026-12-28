@@ -16,6 +16,7 @@ use App\Services\Email\EmailProvider;
 use App\Services\Email\EmailUsageService;
 use App\Services\Email\Inbox\EmailAutoReplier;
 use App\Services\StorefrontNotificationService;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -288,7 +289,7 @@ class EmailInboxSettings extends Page
                     ])->infoTip(__('Gives staff time to answer first, and lets a customer finish writing.')),
                     Select::make('ai_auto_hourly_limit')->label(__('Most automatic replies in one hour'))->selectablePlaceholder(false)->options([
                         5 => 5, 10 => 10, 20 => 20, 50 => 50,
-                    ])->infoTip(__('Also at most :count replies to one sender a day.', ['count' => EmailAutoReplier::MAX_PER_SENDER_PER_DAY])),
+                    ])->infoTip(__('Also at most :count replies to one sender a day.', ['count' => BanglaDigits::number(EmailAutoReplier::MAX_PER_SENDER_PER_DAY)])),
                     Toggle::make('ai_auto_disclose')->label(__('Say that an AI wrote the reply'))->columnSpanFull()->infoTip(__('The reply ends with a short line saying so and that the customer can ask for a person.')),
                 ]),
             ]);

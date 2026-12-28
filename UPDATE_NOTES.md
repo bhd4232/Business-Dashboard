@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 144–152: email, delivery and portal settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). Some figures were still in English digits and the investor portal address line carried an instruction in grey text.
+
+- Email usage labels (months, week ranges, reset date), mailbox sent/failed counts and label counts, the auto-reply limit, investor-portal account counts and agreement card version, count and dates use Bangla digits / `LocalTime`.
+- Investor portal settings: the instruction of the portal address line moved into an ⓘ; the label and link stay. The unused old key was removed from both language files; the Bangla of the "New token" step now names the button as it is shown.
+- Nothing was hidden or removed.
+
+Verification: 357 related tests passed; full suite on the pages 110–118 commit (`331f3602`): 6669 passed, 2 skipped, exit 0; screenshots and digit scan at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 134–143: chat and AI settings
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). These lists already had phone cards; some counts, times and figures were still in English digits and two texts were untranslated.

@@ -1570,7 +1570,6 @@
     "Leave blank to use \"investor.\" + this company's own domain. Super Admin only.": "খালি রাখলে \"investor.\" + এই কোম্পানির নিজের ডোমেইন ব্যবহার হবে। শুধু Super Admin।",
     "Active: :active · Invited, password not set yet: :invited · Disabled: :disabled": "সক্রিয়: :active · আমন্ত্রিত, পাসওয়ার্ড এখনো সেট হয়নি: :invited · বন্ধ: :disabled",
     "The portal has no address yet: turn it on, and give this company a domain (or set a portal domain).": "পোর্টালের এখনো কোনো ঠিকানা নেই: এটি চালু করুন এবং কোম্পানিকে একটি ডোমেইন দিন (অথবা পোর্টাল ডোমেইন বসান)।",
-    "Portal address (add it to the server's domains first, see docs/deployment.md):": "পোর্টালের ঠিকানা (আগে সার্ভারের ডোমেইন তালিকায় যোগ করুন, docs/deployment.md দেখুন):",
     "Investor portal settings saved": "ইনভেস্টর পোর্টাল সেটিংস সেভ হয়েছে",
     "A portal account must belong to an investor or a channel partner.": "পোর্টাল অ্যাকাউন্ট অবশ্যই একজন বিনিয়োগকারী বা চ্যানেল পার্টনারের হতে হবে।",
     "The portal account and its investor or channel partner must belong to the same company.": "পোর্টাল অ্যাকাউন্ট এবং তার বিনিয়োগকারী বা চ্যানেল পার্টনার একই কোম্পানির হতে হবে।",
@@ -2149,7 +2148,7 @@
     "Set the price your customer pays for each variation, never below what you pay the store. Leave a price empty to use the suggested price.": "প্রতিটি ভেরিয়েশনে আপনার কাস্টমার যে দাম দেবে তা ঠিক করুন, স্টোরকে আপনি যা দেন তার কম নয়। ফাঁকা রাখলে প্রস্তাবিত দাম ব্যবহার হবে।",
     "This variation has no price yet, so it cannot be sold.": "এই ভেরিয়েশনের এখনো কোনো দাম নেই, তাই বিক্রি করা যাবে না।",
     "Return charge per order": "প্রতি অর্ডারে রিটার্ন চার্জ",
-    "Taken once from the reseller's deposit when one of their orders is returned (not when it is cancelled before delivery). Enter 0 for no charge. If the deposit holds less, it goes below zero and the reseller's next credits make it up.": "রিসেলারের কোনো অর্ডার রিটার্ন হলে তাঁর ডিপোজিট থেকে একবার কাটা হয় (ডেলিভারির আগে বাতিল হলে নয়)। কোনো চার্জ না নিতে 0 দিন। ডিপোজিটে কম থাকলে সেটা শূন্যের নিচে নেমে যায়, আর রিসেলারের পরের জমা দিয়ে আগে সেটা মেটানো হয়।",
+    "Taken once from the reseller's deposit when one of their orders is returned (not when it is cancelled before delivery). Enter 0 for no charge. If the deposit holds less, it goes below zero and the reseller's next credits make it up.": "রিসেলারের কোনো অর্ডার রিটার্ন হলে তাঁর ডিপোজিট থেকে একবার কাটা হয় (ডেলিভারির আগে বাতিল হলে নয়)। কোনো চার্জ না নিতে ০ দিন। ডিপোজিটে কম থাকলে সেটা শূন্যের নিচে নেমে যায়, আর রিসেলারের পরের জমা দিয়ে আগে সেটা মেটানো হয়।",
     "You will go to the secure payment page to pay :amount. The store packs the parcel once the payment is confirmed.": ":amount দিতে আপনি নিরাপদ পেমেন্ট পেজে যাবেন। পেমেন্ট নিশ্চিত হলে স্টোর পার্সেল প্যাক করবে।",
     "Order :number was created. Finish the payment to send it to the store.": "অর্ডার :number তৈরি হয়েছে। স্টোরে পাঠাতে পেমেন্ট শেষ করুন।",
     "Order :number was updated. Finish the payment for the extra.": "অর্ডার :number আপডেট হয়েছে। বাড়তি অংশের পেমেন্ট শেষ করুন।",
@@ -10247,7 +10246,7 @@
     "Type a quantity for at least one variation.": "অন্তত একটা ভ্যারিয়েশনে পরিমাণ লিখুন।",
     "Worker variables": "ওয়ার্কারের ভেরিয়েবল",
     "Step 1: make the forwarding address": "ধাপ ১: ফরওয়ার্ডিং ঠিকানা বানান",
-    "Press \"New token\" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.": "উপরের \"New token\" চাপুন। যে ঠিকানা তৈরি হবে সেটাই INBOX_URL-এর মান। এটি শুধু একবারই দেখানো হয় এবং আগের ঠিকানা বন্ধ হয়ে যায়। ঠিকানা তৈরি হলে কপি করার ভেরিয়েবলগুলো এখানে আসবে।",
+    "Press \"New token\" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.": "উপরের \"নতুন টোকেন\" চাপুন। যে ঠিকানা তৈরি হবে সেটাই INBOX_URL-এর মান। এটি শুধু একবারই দেখানো হয় এবং আগের ঠিকানা বন্ধ হয়ে যায়। ঠিকানা তৈরি হলে কপি করার ভেরিয়েবলগুলো এখানে আসবে।",
     "Step 2: in Cloudflare open the Worker → Settings → Variables and Secrets → Add. For each row: copy the name into \"Variable name\", copy the value into \"Value\", choose the type shown, then press Deploy. Keep the forwarding address secret.": "ধাপ ২: Cloudflare-এ ওয়ার্কার খুলে Settings → Variables and Secrets → Add চাপুন। প্রতিটি সারির জন্য: নাম কপি করে \"Variable name\"-এ, মান কপি করে \"Value\"-তে বসান, দেখানো ধরনটি বাছুন, তারপর Deploy চাপুন। ফরওয়ার্ডিং ঠিকানা গোপন রাখুন।",
     "Secret": "Secret (গোপন)",
     "Copy name": "নাম কপি",
@@ -12655,5 +12654,7 @@
     "No permissions": "কোনো অনুমতি নেই",
     ":count permissions": ":countটি অনুমতি",
     ":in in / :out out": ":in ইনপুট / :out আউটপুট",
-    "Rates incomplete": "রেট পূরণ করা নেই"
+    "Rates incomplete": "রেট পূরণ করা নেই",
+    "Portal address:": "পোর্টালের ঠিকানা:",
+    "Add it to the server's domains first, see docs/deployment.md.": "আগে সার্ভারের ডোমেইন তালিকায় যোগ করতে হবে, docs/deployment.md দেখুন।"
 }

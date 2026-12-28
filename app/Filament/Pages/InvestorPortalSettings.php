@@ -8,6 +8,8 @@ use App\Models\Company;
 use App\Models\InvestorPortalAccount;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -162,7 +164,7 @@ class InvestorPortalSettings extends Page
                     ->icon('heroicon-o-users')
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->schema([
-                        Text::make(fn (): string => __('Active: :active · Invited, password not set yet: :invited · Disabled: :disabled', $this->accountCounts())),
+                        Text::make(fn (): string => __('Active: :active · Invited, password not set yet: :invited · Disabled: :disabled', array_map([BanglaDigits::class, 'number'], $this->accountCounts()))),
                     ]),
             ]);
     }
@@ -188,7 +190,7 @@ class InvestorPortalSettings extends Page
             return __('The portal has no address yet: turn it on, and give this company a domain (or set a portal domain).');
         }
 
-        $text = e(__('Portal address (add it to the server\'s domains first, see docs/deployment.md):'));
+        $text = e(__('Portal address:')).' '.InfoTip::html(__('Add it to the server\'s domains first, see docs/deployment.md.'))->toHtml();
 
         return new HtmlString($text.' <a class="text-primary-600 underline" href="'.e($url).'" target="_blank" rel="noopener">'.e($url).'</a>');
     }
