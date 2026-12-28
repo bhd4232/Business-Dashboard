@@ -21,7 +21,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction 
 - Language files: one new key ("Answered by :name").
 - `tests/Feature/NeedsAttentionPilotTest.php`: follows the new view and wording; one test added for the tabs.
 
-Verification: 324 queue, guard, translation and menu tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway items; the ⋯ menu was opened in a browser at both widths. The full suite has not been run on this change.
+Verification: 324 queue, guard, translation and menu tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway items; the ⋯ menu was opened in a browser at both widths. Full suite at this commit (pages 5 to 7 together): 6,607 passed, 2 skipped, 1 failed. The failure is `AiToolMenuTest::test_tool_menu_header_links_image_governance_for_super_admin_only`: its helper makes two companies with a random `invoice_prefix` (`AIT` + 100 to 999) and they drew the same number; the file passes when run again, and neither it nor the page it tests was changed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
