@@ -2,6 +2,7 @@
 
 ### Added
 
+- **StorX panel: own account (owner request 2026-12-28).** A reseller can change their name, business name, e-mail and SMS choice and their password, keep their payout accounts, see and download their vouchers, and download their balance statement as CSV or PDF in the StorX panel, by the same rules as the reseller portal. Staff logins can change only their own password.
 - **StorX panel follows the newer reseller rules (owner request 2026-12-28).** Applying in the StorX panel needs the terms tick, shows the company's terms, and takes a team leader's code while the team program is on (off by default). A turned-down applicant who signs in sees the reason and can apply again. A team member's cost in the StorX panel is the team price.
 
 - **API for the StorX reseller panel (owner request 2026-12-24).** A new reseller panel (`storx.cc`) can show and place a reseller's real orders, show and set product prices, and show balances and request withdrawals, beside the reseller portal and with the same figures. It is off until a key of the new type **Reseller panel (StorX)** is made under Settings → Integrations → Website API.

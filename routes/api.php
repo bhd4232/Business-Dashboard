@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderControl
 use App\Http\Controllers\Api\V1\Reseller\OrderEditController as ResellerOrderEditController;
 use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
 use App\Http\Controllers\Api\V1\Reseller\ReportController as ResellerReportController;
+use App\Http\Controllers\Api\V1\Reseller\SelfServiceController as ResellerSelfServiceController;
 use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
 use App\Http\Controllers\Api\V1\Reseller\TeamController as ResellerTeamController;
 use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
@@ -779,6 +780,7 @@ Route::prefix('v1/reseller')
             Route::post('fraud-check', ResellerFraudCheckController::class);
             Route::get('alerts', [ResellerAlertController::class, 'index']);
             Route::post('alerts/read', [ResellerAlertController::class, 'read']);
+            Route::post('password', [ResellerSelfServiceController::class, 'password'])->middleware('throttle:10,1');
         });
 
         // Prices and money: the owner only.
@@ -807,6 +809,16 @@ Route::prefix('v1/reseller')
             Route::post('coupons', [ResellerCouponController::class, 'store']);
             Route::patch('coupons/{coupon}', [ResellerCouponController::class, 'update'])->whereNumber('coupon');
             Route::delete('coupons/{coupon}', [ResellerCouponController::class, 'destroy'])->whereNumber('coupon');
+            Route::get('profile', [ResellerSelfServiceController::class, 'profile']);
+            Route::patch('profile', [ResellerSelfServiceController::class, 'updateProfile']);
+            Route::get('payout-accounts', [ResellerSelfServiceController::class, 'payoutAccounts']);
+            Route::post('payout-accounts', [ResellerSelfServiceController::class, 'addPayoutAccount']);
+            Route::patch('payout-accounts/{account}', [ResellerSelfServiceController::class, 'changePayoutAccount'])->whereNumber('account');
+            Route::post('payout-accounts/{account}/default', [ResellerSelfServiceController::class, 'defaultPayoutAccount'])->whereNumber('account');
+            Route::delete('payout-accounts/{account}', [ResellerSelfServiceController::class, 'removePayoutAccount'])->whereNumber('account');
+            Route::get('vouchers', [ResellerSelfServiceController::class, 'vouchers']);
+            Route::get('vouchers/{voucher}/pdf', [ResellerSelfServiceController::class, 'voucherPdf'])->whereNumber('voucher');
+            Route::get('statement/file', [ResellerSelfServiceController::class, 'statement']);
         });
     });
 

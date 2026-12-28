@@ -17,9 +17,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -96,6 +96,29 @@ class PayoutAccounts extends Page implements HasTable
 
             return $account->refresh();
         });
+    }
+
+    /**
+     * Changes a saved account. Asking for the default moves the flag off every other account; leaving it off takes
+     * the flag away from this one.
+     *
+     * @param  array{method: string, account_details: string, label?: ?string, is_default?: bool}  $data
+     */
+    public static function change(ResellerPayoutAccount $record, array $data): ResellerPayoutAccount
+    {
+        $record->update([
+            'method' => $data['method'],
+            'account_details' => $data['account_details'],
+            'label' => $data['label'] ?? null,
+        ]);
+
+        if ($data['is_default'] ?? false) {
+            static::makeDefault($record);
+        } else {
+            $record->forceFill(['is_default' => false])->save();
+        }
+
+        return $record;
     }
 
     /** Used by the Withdrawals form's "save this account" toggle. */
@@ -203,21 +226,7 @@ class PayoutAccounts extends Page implements HasTable
                     ->size(Size::Small)
                     ->modalWidth('lg')
                     ->schema($this->accountFields())
-                    ->using(function (ResellerPayoutAccount $record, array $data): ResellerPayoutAccount {
-                        $record->update([
-                            'method' => $data['method'],
-                            'account_details' => $data['account_details'],
-                            'label' => $data['label'] ?? null,
-                        ]);
-
-                        if ($data['is_default'] ?? false) {
-                            static::makeDefault($record);
-                        } else {
-                            $record->forceFill(['is_default' => false])->save();
-                        }
-
-                        return $record;
-                    }),
+                    ->using(fn (ResellerPayoutAccount $record, array $data): ResellerPayoutAccount => static::change($record, $data)),
 
                 Action::make('makeDefault')
                     ->label(__('Make default'))

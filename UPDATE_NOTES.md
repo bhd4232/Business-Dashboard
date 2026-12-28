@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-28 — StorX panel API: own account
+
+Reason: the owner asked (2026-12-28) for profile, password, saved payout accounts, vouchers and statement download in the StorX panel.
+
+- New `app/Services/ResellerProfileService.php`: the profile and password rules that were inside the portal's `Profile` page; the page now uses it.
+- `PayoutAccounts::change()` (was inline in the page's edit action), `ResellerBalanceVoucherPdfController::pdf()` and `Statement::csv()/pdf()` (were inside the download handlers), so the API reuses them.
+- New `Api\V1\Reseller\SelfServiceController` and 10 routes (see `docs/api/reseller-api.md` "Own account").
+- Tests: new `tests/Feature/StorxSelfServiceApiTest.php` (7), including another reseller's account and voucher being 404 and staff being refused; the portal's own page tests pass unchanged.
+- No migration. Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX panel API: terms, team code, turned-down applicants
 
 Reason: the owner asked (2026-12-28) that StorX follows the reseller rules of ERP `main` it lacked.

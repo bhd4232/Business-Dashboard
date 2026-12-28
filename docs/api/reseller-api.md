@@ -92,13 +92,26 @@ By the portal's own rules (`CustomerAccountService::applicationVerification()`).
 
 Limits: 3000 requests a minute per key, 240 per login, and the shared login limit.
 
+## Own account
+
+| Call | What | Who |
+|---|---|---|
+| `GET profile` / `PATCH profile` | `name`, `business_name`, `email`, `sms` (SMS about orders and money); `phone` is the login and is never changed | owner |
+| `POST password` | `current_password`, `password`; the login's own password (owner or staff). This token stays signed in, the login's other tokens end. Five wrong current passwords lock it for 15 minutes | any login |
+| `GET payout-accounts`, `POST payout-accounts`, `PATCH payout-accounts/{id}`, `POST payout-accounts/{id}/default`, `DELETE payout-accounts/{id}` | `method`, `account_details`, `label`, `is_default`; the number always comes back masked. The first account becomes the default | owner |
+| `GET vouchers` | 20 a page: `number`, `order`, `date`, `products`, `delivery`, `from_deposit`, `from_earnings`, `total` | owner |
+| `GET vouchers/{id}/pdf` | the voucher as a PDF file (not JSON) | owner |
+| `GET statement/file` | `format` (`csv`/`pdf`), `from`, `until` (`Y-m-d`), `part` (`deposit`/`earnings`): the balance statement as a file | owner |
+
+The rules are the portal's own pages' (`ResellerProfileService`, `PayoutAccounts::store()/change()/makeDefault()`, `ResellerBalanceVoucherPdfController::pdf()`, `Statement::csv()/pdf()`). Another reseller's account or voucher is 404.
+
 ## Not here yet
 
 Online payment of an advance.
 
 ## Code
 
-`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerStaffService` (also the portal's pages). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`, `StorxTeamPriceTest.php`.
+`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerStaffService` (also the portal's pages). Own account: `SelfServiceController`. Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `StorxResellerRulesApiTest.php`, `StorxSelfServiceApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`, `StorxTeamPriceTest.php`.
 
 ## Store setup (owner only)
 
