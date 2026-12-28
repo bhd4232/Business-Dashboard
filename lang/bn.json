@@ -12415,5 +12415,6 @@
     ":days days without an order": ":days দিন অর্ডার নেই",
     "The AI asked for a person to answer this.": "AI একজন মানুষকে উত্তর দিতে বলেছে।",
     "The AI was only :percent% sure of its answer.": "AI তার উত্তরে মাত্র :percent% নিশ্চিত ছিল।",
-    "Open action": "খুলুন"
+    "Open action": "খুলুন",
+    "Terms and reference": "শর্ত ও রেফারেন্স"
 }

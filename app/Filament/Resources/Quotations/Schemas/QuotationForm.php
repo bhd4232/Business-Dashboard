@@ -67,36 +67,6 @@ class QuotationForm
                                         ->required()
                                         ->native(false)
                                         ->infoTip(__('Retail or wholesale: a product picked after this gets that price. You can still change every price.')),
-
-                                    TextInput::make('referred_by')
-                                        ->label(__('Reference (who sent the customer)'))
-                                        ->maxLength(190),
-
-                                    Select::make('customer_source')
-                                        ->label(__('Where the customer came from'))
-                                        ->options(Lang::map(Customer::SOURCES))
-                                        ->native(false),
-
-                                    TextInput::make('required_by')
-                                        ->label(__('Needed by'))
-                                        ->datalist(QuotationService::REQUIRED_BY)
-                                        ->maxLength(120),
-
-                                    TextInput::make('payment_terms')
-                                        ->label(__('Payment terms'))
-                                        ->datalist(QuotationService::PAYMENT_TERMS)
-                                        ->maxLength(255),
-
-                                    TextInput::make('delivery_terms')
-                                        ->label(__('Delivery terms'))
-                                        ->datalist(QuotationService::DELIVERY_TERMS)
-                                        ->maxLength(255),
-
-                                    Textarea::make('notes')
-                                        ->label(__('Details'))
-                                        ->rows(3)
-                                        ->maxLength(4000)
-                                        ->columnSpanFull(),
                                 ])
                                 ->columns(2),
 
@@ -109,6 +79,7 @@ class QuotationForm
                                         ->schema([
                                             Select::make('product_id')
                                                 ->label(__('Product'))
+                                                ->columnSpan(['default' => 2])
                                                 ->relationship('product', 'name', fn ($query) => $query->where('is_active', true))
                                                 ->searchable()
                                                 ->live()
@@ -132,6 +103,7 @@ class QuotationForm
 
                                             Select::make('product_variant_id')
                                                 ->label(__('Variation'))
+                                                ->columnSpan(['default' => 2])
                                                 ->options(function (Get $get): array {
                                                     $product = Product::query()->with('activeVariants')->find($get('product_id'));
 
@@ -165,16 +137,6 @@ class QuotationForm
 
                                             Hidden::make('variant_label'),
 
-                                            TextInput::make('model')
-                                                ->label(__('Model'))
-                                                ->maxLength(120),
-
-                                            Select::make('unit')
-                                                ->label(__('Unit'))
-                                                ->options(array_combine(QuotationService::UNITS, QuotationService::UNITS))
-                                                ->default('pcs')
-                                                ->native(false),
-
                                             TextInput::make('quantity')
                                                 ->label(__('Quantity'))
                                                 ->integer()
@@ -204,6 +166,16 @@ class QuotationForm
                                                 ->numeric()
                                                 ->prefix('৳')
                                                 ->readOnly(),
+
+                                            TextInput::make('model')
+                                                ->label(__('Model'))
+                                                ->maxLength(120),
+
+                                            Select::make('unit')
+                                                ->label(__('Unit'))
+                                                ->options(array_combine(QuotationService::UNITS, QuotationService::UNITS))
+                                                ->default('pcs')
+                                                ->native(false),
                                         ])
                                         ->columns(['default' => 2, 'md' => 4])
                                         ->defaultItems(1)
@@ -215,6 +187,47 @@ class QuotationForm
                                         ->columnSpanFull(),
                                 ])
                                 ->columns(1),
+
+                            Section::make(__('Terms and reference'))
+                                ->icon('heroicon-o-ellipsis-horizontal-circle')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                ->collapsible()
+                                // Closed while there is nothing in it; a quotation that has any of these opens with them.
+                                ->collapsed(fn (?Quotation $record): bool => ! $record || collect([
+                                    'referred_by', 'customer_source', 'required_by', 'payment_terms', 'delivery_terms', 'notes',
+                                ])->every(fn (string $field): bool => blank($record->{$field})))
+                                ->schema([
+                                    TextInput::make('referred_by')
+                                        ->label(__('Reference (who sent the customer)'))
+                                        ->maxLength(190),
+
+                                    Select::make('customer_source')
+                                        ->label(__('Where the customer came from'))
+                                        ->options(Lang::map(Customer::SOURCES))
+                                        ->native(false),
+
+                                    TextInput::make('required_by')
+                                        ->label(__('Needed by'))
+                                        ->datalist(QuotationService::REQUIRED_BY)
+                                        ->maxLength(120),
+
+                                    TextInput::make('payment_terms')
+                                        ->label(__('Payment terms'))
+                                        ->datalist(QuotationService::PAYMENT_TERMS)
+                                        ->maxLength(255),
+
+                                    TextInput::make('delivery_terms')
+                                        ->label(__('Delivery terms'))
+                                        ->datalist(QuotationService::DELIVERY_TERMS)
+                                        ->maxLength(255),
+
+                                    Textarea::make('notes')
+                                        ->label(__('Details'))
+                                        ->rows(3)
+                                        ->maxLength(4000)
+                                        ->columnSpanFull(),
+                                ])
+                                ->columns(2),
                         ])
                             ->columnSpan(['default' => 1, 'lg' => 2])
                             ->extraAttributes(['class' => 'zz-pe-main']),

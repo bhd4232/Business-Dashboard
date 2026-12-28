@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 16: Quotations
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Quotations/Schemas/QuotationForm.php`: order is Quotation (lead, customer, status, valid until, price), Items, "Terms and reference" (collapsed while empty). In an item the product is full width on a phone; quantity and price come before model and unit.
+- `Quotations/Tables/QuotationsTable.php`, `filament/quotations/list-card.blade.php`: quiet Edit button, Bangla counts.
+- `Quotations/Pages/EditQuotation.php`: Delete under ⋯.
+- One new key: "Terms and reference".
+
+Verification: quotation, translation and info tip tests pass (`QuotationsPilotTest` has a new test); `npm run build`; screenshots at 1366px and 390px. The date box still shows English month names on a Bangla screen: Filament's date picker has no Bangla pack.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 15: Customers
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

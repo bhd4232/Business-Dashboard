@@ -12,7 +12,7 @@
     };
     $party = $quotation->customer?->name ?: ($quotation->lead?->name ?: __('No customer or lead'));
     $days = $quotation->valid_until ? (int) today()->diffInDays($quotation->valid_until, false) : null;
-    $items = trans_choice(':count item|:count items', (int) ($quotation->items_count ?? 0), ['count' => (int) ($quotation->items_count ?? 0)]);
+    $items = trans_choice(':count item|:count items', (int) ($quotation->items_count ?? 0), ['count' => \App\Support\BanglaDigits::number((int) ($quotation->items_count ?? 0))]);
 @endphp
 
 <div class="zz-quotation-card">
