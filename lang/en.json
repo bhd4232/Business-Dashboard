@@ -12383,5 +12383,6 @@
     "The Meta access token is missing. Add a permanent system-user token in Chat Channels.": "The Meta access token is missing. Add a permanent system-user token in Chat Channels.",
     "Forward email": "Forward",
     "From (sender)": "From",
-    "To (recipient)": "To"
+    "To (recipient)": "To",
+    "Answered by :name": "Answered by :name"
 }

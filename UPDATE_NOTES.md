@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 7: Needs attention
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/NeedsAttention.php`: tabs (Waiting, Late, Given to me, Done, All) through Filament's `HasTabs`; one main button per row with Claim and Done under ⋯; First reply merged under the waiting time; waiting time and opening time written in the admin's language; an empty state. The page now uses the default page view, so `resources/views/filament/pages/needs-attention.blade.php` is removed.
+- `resources/views/filament/needs-attention/card.blade.php`, `theme.css`: shorter phone card, avatar styles removed, the own card border that no longer fits under a tab strip removed.
+- Language files: one new key ("Answered by :name").
+- `tests/Feature/NeedsAttentionPilotTest.php`: follows the new view and wording; one test added for the tabs.
+
+Verification: 324 queue, guard, translation and menu tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway items; the ⋯ menu was opened in a browser at both widths. The full suite has not been run on this change.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 6: Unfinished forms (list and Trash)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.

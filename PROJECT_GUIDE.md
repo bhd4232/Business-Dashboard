@@ -2122,6 +2122,7 @@ Do not leave business-critical behavior only in code or conversation history.
 - `NeedsAttention` adds `getHeading` and `getPageClasses`; `resources/views/filament/pages/needs-attention.blade.php` is the page view and `filament/needs-attention/card.blade.php` is the phone card. Scoped `zz-attention-*` CSS is in `theme.css`.
 - Search/filter queries, 15-second polling, Open inbox/Open lead, Claim, Done, response target, company scope and `crm.view`/`crm.manage` permissions are unchanged. No KPI strip, create/edit page or Trash was added.
 - Tests: `NeedsAttentionPilotTest`, `AttentionQueueTest`, `AiHandoverRulesTest`, `CrmTrashTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/needs-attention-pilot/`.
+- **Redesign page 7 (2026-12-28) replaces the above where they differ:** tabs Waiting / Late / Given to me / Done / All (`HasTabs`, `?tab=`); one row button (Open inbox or Open lead), Claim and Done under ⋯; no First reply column (who answered sits under the waiting time); Outcome and Closed only on Done and All; times in the admin's language; the default page view (the pilot's own page view is gone).
 
 ### Agent Desk pilot (2026-11-22)
 

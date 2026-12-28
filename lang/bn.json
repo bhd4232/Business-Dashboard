@@ -12383,5 +12383,6 @@
     "The Meta access token is missing. Add a permanent system-user token in Chat Channels.": "Meta-র অ্যাক্সেস টোকেন নেই। Chat Channels-এ একটা স্থায়ী system-user টোকেন যোগ করতে হবে।",
     "Forward email": "ফরোয়ার্ড করুন",
     "From (sender)": "প্রেরক",
-    "To (recipient)": "প্রাপক"
+    "To (recipient)": "প্রাপক",
+    "Answered by :name": "উত্তর দিয়েছেন: :name"
 }
