@@ -8,6 +8,9 @@ use App\Models\Order;
 use App\Models\StorefrontCartRecord;
 use App\Models\StorefrontPayment;
 use App\Models\User;
+use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
+use App\Support\MoneyFormatter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -44,19 +47,75 @@ class ToChaseService
         $sources = array_values(array_intersect($sources ?? array_keys(self::SOURCES), array_keys(self::SOURCES)));
 
         $found = collect();
-        if (in_array('cart', $sources, true)) {
-            $found = $found->concat($this->carts($since));
-        }
-        if (in_array('checkout', $sources, true)) {
-            $found = $found->concat($this->checkouts($since));
-        }
-        if (in_array('lead', $sources, true)) {
-            $found = $found->concat($this->leads($since));
+        foreach ($sources as $source) {
+            $found = $found->concat($this->signals($source, $since));
         }
 
+        $rows = $this->build($found, $this->lastOrderTimes($since), $this->marks());
+
+        // Contacted, and nothing new since: hidden unless asked for.
+        return $rows
+            ->reject(fn (array $row): bool => ! $includeContacted && $this->isContacted($row))
+            ->take($limit)
+            ->values();
+    }
+
+    /**
+     * The lists the page shows, from one read of the data: everyone still to chase, the same for each source on
+     * its own, and the people already contacted. A source's list is built from that source alone, so its time and
+     * detail are that source's.
+     *
+     * @return array<string, Collection<string, array{phone:string,name:?string,sources:list<string>,last_at:Carbon,detail:?string,contacted_at:?Carbon}>> keyed by view, each keyed by phone
+     */
+    public function views(int $days = 7, int $limit = 2000): array
+    {
+        $since = now()->subDays($days);
         $ordered = $this->lastOrderTimes($since);
-        $marks = ChaseMark::query()->pluck('contacted_at', 'phone');
+        $marks = $this->marks();
 
+        $signals = [];
+        foreach (array_keys(self::SOURCES) as $source) {
+            $signals[$source] = $this->signals($source, $since);
+        }
+
+        $everyone = $this->build(collect($signals)->flatten(1), $ordered, $marks);
+        $waiting = fn (Collection $rows): Collection => $rows
+            ->reject(fn (array $row): bool => $this->isContacted($row))
+            ->take($limit)
+            ->keyBy('phone');
+
+        return [
+            'all' => $waiting($everyone),
+            ...collect($signals)->map(fn (Collection $found): Collection => $waiting($this->build($found, $ordered, $marks)))->all(),
+            'contacted' => $everyone->filter(fn (array $row): bool => $this->isContacted($row))->take($limit)->keyBy('phone'),
+        ];
+    }
+
+    /** Contacted, and nothing new from them since. */
+    protected function isContacted(array $row): bool
+    {
+        return $row['contacted_at'] !== null && $row['contacted_at']->greaterThanOrEqualTo($row['last_at']);
+    }
+
+    /** @return Collection<int, array{phone:string,name:?string,source:string,at:Carbon,detail:?string}> */
+    protected function signals(string $source, Carbon $since): Collection
+    {
+        return match ($source) {
+            'cart' => $this->carts($since),
+            'checkout' => $this->checkouts($since),
+            'lead' => $this->leads($since),
+        };
+    }
+
+    /** @return Collection<string, Carbon|string> */
+    protected function marks(): Collection
+    {
+        return ChaseMark::query()->pluck('contacted_at', 'phone');
+    }
+
+    /** One row per phone, newest sign of interest first, without anyone who ordered after it. */
+    protected function build(Collection $found, array $ordered, Collection $marks): Collection
+    {
         return $found
             ->groupBy('phone')
             ->map(function (Collection $group, string $phone) use ($marks): array {
@@ -73,10 +132,7 @@ class ToChaseService
             })
             // Ordered after the last sign of interest: no longer to chase.
             ->reject(fn (array $row): bool => isset($ordered[$row['phone']]) && $ordered[$row['phone']]->greaterThanOrEqualTo($row['last_at']))
-            // Contacted, and nothing new since: hidden unless asked for.
-            ->reject(fn (array $row): bool => ! $includeContacted && $row['contacted_at'] && $row['contacted_at']->greaterThanOrEqualTo($row['last_at']))
             ->sortByDesc('last_at')
-            ->take($limit)
             ->values();
     }
 
@@ -108,9 +164,14 @@ class ToChaseService
                 'name' => $cart->customer_name,
                 'source' => 'cart',
                 'at' => $cart->last_activity_at,
-                'detail' => trim($cart->itemCount().' '.__('items').' · '.number_format((float) $cart->subtotal, 0)),
+                'detail' => __(':count items', ['count' => BanglaDigits::number($cart->itemCount())]).' · '.$this->money((float) $cart->subtotal),
             ])
             ->filter(fn (array $row): bool => $row['phone'] !== '');
+    }
+
+    protected function money(float $amount): string
+    {
+        return MoneyFormatter::screenCurrency($amount, app(CompanyContext::class)->company()?->currency ?: 'BDT');
     }
 
     /** A checkout that went to the payment page and was never paid. */
@@ -129,7 +190,7 @@ class ToChaseService
                     'name' => $data['name'] ?? null,
                     'source' => 'checkout',
                     'at' => $payment->created_at,
-                    'detail' => __('Advance of :amount not paid', ['amount' => number_format((float) $payment->amount, 0)]),
+                    'detail' => __('Advance of :amount not paid', ['amount' => $this->money((float) $payment->amount)]),
                 ];
             })
             ->filter(fn (array $row): bool => $row['phone'] !== '');

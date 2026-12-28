@@ -2109,12 +2109,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - The 30-day out-of-scope query, last-message lookup, FAQ/knowledge creation, validation, FAQ cache clearing, Open inbox, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
 - Tests: `UnansweredQuestionsPilotTest`, `KnowledgeBaseTest`, `AgentDeskTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/unanswered-questions-pilot/`.
 
-### To chase pilot (2026-11-22)
+### To chase (redesigned 2026-12-28)
 
-- CRM → To chase now uses a compact Filters card and two-line follow-up rows. Phones use card-only rows with initials, name/phone, source chips, last activity/detail, contacted state and full-width Mark contacted; desktop keeps Call/WhatsApp/Mark contacted or Undo on the right.
-- The filter explanation is in the shared ⓘ heading. `resources/views/filament/pages/to-chase.blade.php` keeps all existing Livewire bindings and actions; `theme.css` holds scoped `zz-chase-*` rules.
-- Look-back/source/contacted filters, ordered-after-interest exclusion, one row per phone, the contacted hide/return rule, Call/WhatsApp, mark/undo, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
-- Tests: `ToChasePilotTest`, `ToChaseListTest`, `BladePagesInfoTipTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/to-chase-pilot/`.
+- CRM → To chase is a table with tabs: All, Cart, Checkout, Lead (where the person stopped) and Contacted. Each row shows the customer and number, where they stopped, what they wanted and when; the row button is WhatsApp, with Call and Mark contacted / Undo under ⋯. Phones get a card whose number can be tapped to call.
+- `ToChaseService::views()` gives every tab's list from one read. A source tab is built from that source alone, so its time and detail are that source's.
+- The 7 / 14 / 30 days choice is the filter; search takes a name or number, Bangla digits too. The page explanation is in the shared ⓘ heading.
+- Ordered-after-interest exclusion, one row per phone, the contacted hide / return rule, company scope and crm permissions are unchanged.
+- Tests: `ToChasePilotTest`, `ToChaseListTest`, `BladePagesInfoTipTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures of the earlier layout: `docs/design/to-chase-pilot/`.
 
 ### Needs attention pilot (2026-11-22)
 

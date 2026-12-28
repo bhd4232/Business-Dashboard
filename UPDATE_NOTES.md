@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 9: To chase
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/ToChase.php`: a Filament table over the derived rows, tabs through `HasTabs`, search, one look-back filter, one WhatsApp button per row with Call and Mark contacted / Undo under ⋯, an empty state. `filament/pages/to-chase.blade.php` is deleted; the phone card is `filament/to-chase/card.blade.php`.
+- `app/Services/Crm/ToChaseService.php`: `views()` reads the data once and returns every tab's list; `rows()` and the rules (ordered since, contacted until new interest, one row per phone) are unchanged. Money and counts in the detail are written for the screen.
+- `BanglaDigits::toLatin()` so a number typed in Bangla digits is found; `MoneyFormatter::number()` no longer strips the zeros of a whole number asked without decimals.
+- Changed for staff: "Include people already contacted" is now the Contacted tab (those people only, not mixed into the list); the list shows 10 a page, up to 2,000 people a tab (it was one page of at most 300).
+- Language files: three new keys ("Where they stopped", "What they wanted", "Nobody is marked as contacted.").
+
+Verification: 171 chase, sales list, money, date, translation, menu, company isolation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway leads, carts and a checkout; the ⋯ menu, the filter and the Contacted tab were opened in a browser at both widths. The full suite has not been run on this change.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Bangla times: the part of the day first
 
 Reason: owner request ("সময় ঠিক করো") after "১০:০৬ রাত" was pointed out on the redesigned pages.

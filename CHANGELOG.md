@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **To chase is split into tabs (page-by-page redesign, page 9):** All, Cart, Checkout, Lead and Contacted replace the Filters card and its four ticks. Each row has one button, WhatsApp; Call and Mark contacted (Undo) are under ⋯, and on a phone the number can be tapped to call. The 7 / 14 / 30 days choice is behind the filter button and the list can now be searched by name or number. The table shows where each person stopped, what they wanted and when; amounts, counts and times are written in Bangla on a Bangla screen.
 - **Sales follow-ups is split into tabs (page-by-page redesign, page 8):** Scheduled, Needs review, Sent, Cancelled and All replace the status filter, and the page opens on Scheduled with the soonest reminder first. **Cancel reminder** moved under ⋯ (it was a bare red ✕). "Trigger: link:11" now reads Checkout link or Quotation with its number. The Sent column became a line under the reminder time, and Status shows only where a tab holds more than one. The phone card drops the initials circle.
 - **Needs attention is split into tabs (page-by-page redesign, page 7):** Waiting, Late, Given to me, Done and All replace the "Show" filter and the "Late only" / "Given to me" switches (Late only stays in the filter for finished items). Each row has one button (Open inbox or Open lead); **Claim** and **Done** are under ⋯. The First reply column became a line under the waiting time, and Outcome shows only on Done and All. The phone card drops the initials circle and the empty "—" lines.
 - **The unfinished-forms list is quieter (page-by-page redesign, page 6):** a visitor with no name is not shown the same number twice, the note sits under the status instead of in a column of dashes, and the Lead column appears only where a converted form can be. On a phone each form is one card (name, form, time, note; Call and ⋯), without row checkboxes.
@@ -30,6 +31,7 @@
 
 ### Fixed
 
+- **An amount asked for without decimals kept only its first digits:** 500 was written as "5" and 4,500 as "4,5". No screen asked for it that way before; the number formatter now strips zeros only after a decimal point.
 - **Bangla times name the part of the day first:** "রাত ১০:০৬", no longer "১০:০৬ রাত", on every screen that writes a time in Bangla (tables, detail pages, hand-written dates, quoted e-mail lines). The words now follow common use: রাত (8pm to 4am), ভোর (4 to 6), সকাল (6 to 12), দুপুর (12 to 3), বিকাল (3 to 6), সন্ধ্যা (6 to 8); before, 10 in the morning read "দুপুর". The order timeline, reseller order pages and the e-mail snooze / schedule times use the same style.
 - Sales follow-ups in Bangla showed the reason in English ("Quiet hours."), English dates on phones and "বাকি" (money owed) as the heading of the time column.
 - Needs attention in Bangla showed "28 Dec, 19:23" and "95 মিনিট"; the time is now written in Bangla and the wait in hours and days ("১ ঘণ্টা ৩৫ মিনিট").

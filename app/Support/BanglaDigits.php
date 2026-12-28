@@ -19,6 +19,12 @@ class BanglaDigits
         return app()->getLocale() === 'bn' ? strtr($text, self::MAP) : $text;
     }
 
+    /** Bangla digits as Latin ones, for what a person types into a search box. */
+    public static function toLatin(string $text): string
+    {
+        return strtr($text, array_flip(self::MAP));
+    }
+
     /**
      * A date or time the screens print by hand, in the admin's language. English keeps the format as it is. Bangla
      * writes the day first with the full month name ("16 November 2026") and names the part of the day before the

@@ -12406,5 +12406,8 @@
     "Quotation is no longer awaiting a response.": "কোটেশনটি আর উত্তরের অপেক্ষায় নেই।",
     "Lead closed or customer placed an order.": "লিড বন্ধ হয়েছে, অথবা কাস্টমার অর্ডার করেছেন।",
     "An active company channel is required.": "কোম্পানির একটি চালু চ্যানেল লাগবে।",
-    "An approved WhatsApp template is required.": "অনুমোদিত হোয়াটসঅ্যাপ টেমপ্লেট লাগবে।"
+    "An approved WhatsApp template is required.": "অনুমোদিত হোয়াটসঅ্যাপ টেমপ্লেট লাগবে।",
+    "Where they stopped": "কোথায় থেমেছেন",
+    "What they wanted": "কী চেয়েছিলেন",
+    "Nobody is marked as contacted.": "যোগাযোগ হয়েছে বলে কাউকে চিহ্নিত করা হয়নি।"
 }

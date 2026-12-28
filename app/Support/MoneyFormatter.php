@@ -37,7 +37,8 @@ class MoneyFormatter
 
         $formatted = number_format((float) $amount, $maxDecimals, '.', ',');
 
-        return rtrim(rtrim($formatted, '0'), '.');
+        // Only the zeros after a decimal point are spare; "500" with no decimals must stay 500.
+        return str_contains($formatted, '.') ? rtrim(rtrim($formatted, '0'), '.') : $formatted;
     }
 
     /**

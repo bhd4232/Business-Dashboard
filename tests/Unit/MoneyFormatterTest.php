@@ -18,4 +18,11 @@ class MoneyFormatterTest extends TestCase
         $this->assertSame('BDT (৳)', MoneyFormatter::label());
         $this->assertSame('$ 2,520.5', MoneyFormatter::currency(2520.50, 'USD'));
     }
+
+    public function test_an_amount_asked_without_decimals_keeps_its_own_zeros(): void
+    {
+        $this->assertSame('500', MoneyFormatter::number(500, 0));
+        $this->assertSame('4,500', MoneyFormatter::number(4500, 0));
+        $this->assertSame('0', MoneyFormatter::number(0, 0));
+    }
 }
