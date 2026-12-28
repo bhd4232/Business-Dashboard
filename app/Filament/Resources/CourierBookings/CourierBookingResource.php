@@ -244,7 +244,7 @@ class CourierBookingResource extends Resource
             ->visible(fn (CourierBooking $record): bool => filled(app(CourierManager::class)->adapter($record->provider)->labelUrl($record)));
     }
 
-    protected static function statusColor(?string $status): string
+    public static function statusColor(?string $status): string
     {
         return match ($status) {
             CourierBooking::STATUS_DELIVERED => 'success',

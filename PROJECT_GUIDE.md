@@ -260,7 +260,7 @@ Implemented behavior:
 - The Courier Providers list has a Steadfast "Balance" action that shows the current merchant balance via `get_balance`.
 - API calls use bounded timeouts and retry/backoff.
 - Signed incoming webhooks are deduplicated, logged, queued, retried, and processed inside the provider's explicit company context.
-- Courier Status Log and Webhook Log resources provide operational diagnostics.
+- Courier Status Log and Webhook Log resources provide operational diagnostics. Status Logs, Returns, Webhook Logs and the Steadfast settlement list (`CourierPaymentHistory`) show a card per row on a phone (`resources/views/filament/courier-logs/`, `courier-payments/`); settlements list six fields and keep the others behind the column button and in View. Verify with `php artisan test tests/Feature/CourierLogListsTest.php`.
 - Booking actions support cancellation and configurable tracking/label URL templates.
 - `CourierReportService` exposes provider/company delivery, return, cancellation, success-rate, and COD aggregates.
 - Production monitoring: `couriers:sync-statuses` runs every 30 minutes (per company, cooldown/batch limit/thresholds admin-configurable on the provider's Monitoring & Alerts section). `CourierAlertService` sends persistent database notifications (admin panel bell) to super admins and the owning company's managers on repeated sync failures, stale bookings, and webhooks that fail after all retries — deduplicated once per subject per day. The courier dashboard shows the Courier Health figures only when one of them needs a look (stale bookings, failed webhooks, sync errors).

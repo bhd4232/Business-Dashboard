@@ -12421,5 +12421,15 @@
     "Balance unavailable.": "Balance unavailable.",
     "No bookings in this status yet.": "No bookings in this status yet.",
     "Showing the latest :shown of :total — open Bookings for the full list.": "Showing the latest :shown of :total — open Bookings for the full list.",
-    "Refresh :name balance": "Refresh :name balance"
+    "Refresh :name balance": "Refresh :name balance",
+    "Before: :status": "Before: :status",
+    "Attempts: :count": "Attempts: :count",
+    "Set up a courier": "Set up a courier",
+    "Payment ID": "Payment ID",
+    "Due bills": "Due bills",
+    "Paid bills": "Paid bills",
+    "Ready at": "Ready at",
+    "Unable to determine this payment's reference.": "Unable to determine this payment's reference.",
+    "Steadfast returned no details for this payment.": "Steadfast returned no details for this payment.",
+    ":count consignments cleared under this settlement": ":count consignments cleared under this settlement"
 }

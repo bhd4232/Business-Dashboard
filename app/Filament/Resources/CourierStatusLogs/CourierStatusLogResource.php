@@ -3,17 +3,20 @@
 namespace App\Filament\Resources\CourierStatusLogs;
 
 use App\Filament\Clusters\Courier;
+use App\Filament\Resources\CourierBookings\CourierBookingResource;
 use App\Filament\Resources\CourierStatusLogs\Pages\ListCourierStatusLogs;
 use App\Models\CourierBooking;
 use App\Models\CourierStatusLog;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 class CourierStatusLogResource extends Resource
 {
@@ -39,15 +42,41 @@ class CourierStatusLogResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('created_at', 'desc')->columns([
-            TextColumn::make('booking.tracking_id')->label(__('Tracking ID'))->searchable(),
-            TextColumn::make('booking.order.order_number')->label(__('Invoice'))->searchable(),
-            TextColumn::make('from_status')->placeholder(__('New'))->badge(),
-            TextColumn::make('to_status')->badge(),
-            TextColumn::make('note')->limit(60),
-            TextColumn::make('creator.name')->label(__('Changed by'))->placeholder(__('System')),
-            TextColumn::make('created_at')->dateTime()->sortable(),
-        ])->filters([SelectFilter::make('to_status')->options(Lang::map(CourierBooking::STATUSES))]);
+        $label = fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString();
+
+        return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['booking.order', 'creator']))
+            ->defaultSort('created_at', 'desc')
+            ->recordUrl(fn (CourierStatusLog $record): ?string => $record->booking
+                ? CourierBookingResource::getUrl('view', ['record' => $record->booking])
+                : null)
+            ->columns([
+                TextColumn::make('booking.tracking_id')
+                    ->label(__('Tracking ID'))
+                    ->description(fn (CourierStatusLog $record): ?string => $record->booking?->order?->order_number)
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('booking', fn (Builder $booking): Builder => $booking
+                        ->where(fn (Builder $either): Builder => $either
+                            ->where('tracking_id', 'like', "%{$search}%")
+                            ->orWhereHas('order', fn (Builder $order): Builder => $order->where('order_number', 'like', "%{$search}%"))))),
+                TextColumn::make('to_status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing($label)
+                    ->color(fn (?string $state): string => CourierBookingResource::statusColor($state))
+                    ->description(fn (CourierStatusLog $record): string => $record->from_status
+                        ? __('Before: :status', ['status' => $label($record->from_status)])
+                        : __('New')),
+                TextColumn::make('note')->limit(80)->wrap()->placeholder('—'),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->description(fn (CourierStatusLog $record): string => $record->creator?->name ?? __('System')),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier-logs.status-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
+            ])
+            ->filters([SelectFilter::make('to_status')->label(__('Status'))->options(Lang::map(CourierBooking::STATUSES))]);
     }
 
     public static function canViewAny(): bool

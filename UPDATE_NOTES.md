@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 20–23: courier status logs, returns, webhook logs, payment history
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `CourierStatusLogResource`: one status column (new, with the previous one under it), invoice under tracking ID, person under the time, row opens the booking, phone card (`filament/courier-logs/status-card.blade.php`).
+- `CourierReturnResource`: return reference under the courier, coloured status, row opens the booking, phone card.
+- `CourierWebhookLogResource`: translated coloured status, event ID under the courier, attempts only above one, Processed at hidden by default, phone card.
+- `CourierPaymentHistory`: translated column names, money and dates formatted, six columns listed (the rest toggleable and in View), phone card, Refresh only with a Steadfast provider, empty state links to courier setup, the last untranslated strings translated.
+- New test `tests/Feature/CourierLogListsTest.php`.
+
+Verification: 586 courier, list, Bangla, translation, info tip and isolation tests pass; the new test passes (5); screenshots at 1366px and 390px with demo logs and settlements (not real courier data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 19: Courier bookings
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

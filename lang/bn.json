@@ -12421,5 +12421,15 @@
     "Balance unavailable.": "ব্যালেন্স পাওয়া যায়নি।",
     "No bookings in this status yet.": "এই অবস্থায় এখনো কোনো বুকিং নেই।",
     "Showing the latest :shown of :total — open Bookings for the full list.": ":total টির মধ্যে সর্বশেষ :shown টি দেখানো হচ্ছে — পুরো তালিকার জন্য বুকিং খুলুন।",
-    "Refresh :name balance": ":name ব্যালেন্স আবার দেখুন"
+    "Refresh :name balance": ":name ব্যালেন্স আবার দেখুন",
+    "Before: :status": "আগে: :status",
+    "Attempts: :count": "চেষ্টা: :count",
+    "Set up a courier": "কুরিয়ার সেটআপ করুন",
+    "Payment ID": "পেমেন্ট আইডি",
+    "Due bills": "বাকি বিল",
+    "Paid bills": "পরিশোধিত বিল",
+    "Ready at": "প্রস্তুত হওয়ার সময়",
+    "Unable to determine this payment's reference.": "এই পেমেন্টের রেফারেন্স পাওয়া যাচ্ছে না।",
+    "Steadfast returned no details for this payment.": "এই পেমেন্টের কোনো বিস্তারিত Steadfast থেকে আসেনি।",
+    ":count consignments cleared under this settlement": "এই নিষ্পত্তিতে :count টি কনসাইনমেন্ট পরিশোধ হয়েছে"
 }

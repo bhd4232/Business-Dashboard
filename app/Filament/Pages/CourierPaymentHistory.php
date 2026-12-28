@@ -3,9 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Courier;
+use App\Filament\Concerns\HasCardListPage;
+use App\Filament\Resources\CourierProviders\CourierProviderResource;
 use App\Models\CourierProvider;
 use App\Services\CompanyContext;
 use App\Services\SteadfastCourierClient;
+use App\Support\BanglaDigits;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -16,6 +19,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -37,6 +41,7 @@ use Throwable;
  */
 class CourierPaymentHistory extends Page implements HasTable
 {
+    use HasCardListPage;
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
@@ -102,13 +107,13 @@ class CourierPaymentHistory extends Page implements HasTable
 
         $columns = $records === []
             ? [TextColumn::make('note')->label('')]
-            : collect(array_keys($records[0]))
-                ->map(fn (string $key): TextColumn => TextColumn::make($key)
-                    ->label(str($key)->headline())
-                    ->placeholder('-')
-                    ->wrap())
-                ->values()
-                ->all();
+            : [
+                ...$this->paymentColumns(array_keys($records[0])),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier-payments.card')
+                    ->label('')
+                    ->hiddenFrom('md'),
+            ];
 
         return $table
             ->records(fn (): array => collect($records)
@@ -119,6 +124,8 @@ class CourierPaymentHistory extends Page implements HasTable
                 Action::make('refresh')
                     ->label(__('Refresh'))
                     ->icon(Heroicon::ArrowPath)
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->activeProvider() !== null)
                     ->action(function (): void {
                         if ($provider = $this->activeProvider()) {
                             Cache::forget("courier-payments:{$provider->getKey()}");
@@ -132,7 +139,86 @@ class CourierPaymentHistory extends Page implements HasTable
                 ?? ($this->activeProvider()
                     ? __('Steadfast has not returned any settlement records yet.')
                     : __('Configure and activate a Steadfast courier provider with API credentials first.')))
-            ->emptyStateIcon(Heroicon::OutlinedBanknotes);
+            ->emptyStateIcon(Heroicon::OutlinedBanknotes)
+            ->emptyStateActions([
+                Action::make('setUpCourier')
+                    ->label(__('Set up a courier'))
+                    ->icon(Heroicon::OutlinedTruck)
+                    ->url(fn (): string => CourierProviderResource::getUrl())
+                    ->visible(fn (): bool => $this->activeProvider() === null && CourierProviderResource::canViewAny()),
+            ]);
+    }
+
+    /** Fields of a settlement shown in the list; the rest are behind the column button and in View. */
+    protected const LISTED_FIELDS = ['created_at', 'payment_id', 'amount', 'charges', 'total', 'status_label'];
+
+    protected const MONEY_FIELDS = ['amount', 'due_bills', 'paid_bills', 'charges', 'total'];
+
+    /**
+     * One column for each key Steadfast returns, the known ones named and formatted. A response with none of the
+     * known keys is shown whole, so nothing is lost if its shape changes.
+     *
+     * @param  list<string>  $keys
+     * @return list<TextColumn>
+     */
+    protected function paymentColumns(array $keys): array
+    {
+        $known = array_values(array_intersect(self::LISTED_FIELDS, $keys));
+        $ordered = [...$known, ...array_values(array_diff($keys, $known))];
+
+        return array_map(function (string $key) use ($known): TextColumn {
+            $column = TextColumn::make($key)
+                ->label(self::fieldLabel($key))
+                ->placeholder('-')
+                ->wrap()
+                ->toggleable(isToggledHiddenByDefault: $known !== [] && ! in_array($key, self::LISTED_FIELDS, true));
+
+            return match (true) {
+                in_array($key, self::MONEY_FIELDS, true) => $column->moneyWithoutTrailingZeroes('BDT'),
+                in_array($key, self::TIMELINE_FIELDS, true) => $column->dateTime(),
+                $key === 'status_label' => $column->badge()
+                    ->formatStateUsing(fn (?string $state): string => self::paymentStatusLabel($state))
+                    ->color(fn (?string $state): string => self::paymentStatusColor($state)),
+                default => $column,
+            };
+        }, $ordered);
+    }
+
+    public static function fieldLabel(string $key): string
+    {
+        return match ($key) {
+            'payment_id' => __('Payment ID'),
+            'status_label' => __('Status'),
+            'method' => __('Method'),
+            'total' => __('Total'),
+            'amount' => __('Amount'),
+            'charges' => __('Charges'),
+            'due_bills' => __('Due bills'),
+            'paid_bills' => __('Paid bills'),
+            'created_at' => __('Created at'),
+            'ready_at' => __('Ready at'),
+            'paid_at' => __('Paid at'),
+            default => str($key)->headline()->toString(),
+        };
+    }
+
+    /** Steadfast's two usual states in the screen's language; anything else as it came. */
+    public static function paymentStatusLabel(?string $status): string
+    {
+        return match (strtolower((string) $status)) {
+            'paid' => __('Paid'),
+            'pending' => __('Pending'),
+            default => (string) $status,
+        };
+    }
+
+    public static function paymentStatusColor(?string $status): string
+    {
+        return match (strtolower((string) $status)) {
+            'paid' => 'success',
+            'pending' => 'warning',
+            default => 'gray',
+        };
     }
 
     /**
@@ -148,6 +234,7 @@ class CourierPaymentHistory extends Page implements HasTable
         return Action::make('viewPaymentDetails')
             ->label(__('View'))
             ->icon(Heroicon::OutlinedEye)
+            ->button()
             ->color('gray')
             ->visible(fn (array $record): bool => $this->extractPaymentId($record) !== null)
             ->modalHeading(__('Payment Details'))
@@ -197,7 +284,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $id = $this->extractPaymentId($record);
 
         if (! $provider || $id === null) {
-            return [TextEntry::make('error')->label('')->state('Unable to determine this payment\'s reference.')];
+            return [TextEntry::make('error')->label('')->state(__('Unable to determine this payment\'s reference.'))];
         }
 
         try {
@@ -216,7 +303,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $body = data_get($detail, 'payment') ?? data_get($detail, 'data') ?? $detail;
 
         if (! is_array($body) || $body === []) {
-            return [TextEntry::make('empty')->label('')->state('Steadfast returned no details for this payment.')];
+            return [TextEntry::make('empty')->label('')->state(__('Steadfast returned no details for this payment.'))];
         }
 
         $sections = [];
@@ -239,7 +326,7 @@ class CourierPaymentHistory extends Page implements HasTable
                 ->columns(3)
                 ->schema($timelineFields
                     ->map(fn (string $key): TextEntry => TextEntry::make($key)
-                        ->label(str($key)->headline())
+                        ->label(self::fieldLabel($key))
                         ->state($body[$key])
                         ->dateTime()
                         ->placeholder('—'))
@@ -252,7 +339,7 @@ class CourierPaymentHistory extends Page implements HasTable
         if (is_array($consignments) && $consignments !== []) {
             $sections[] = Section::make(__('Consignments'))
                 // info-tip:keep (a live count)
-                ->description(count($consignments).' '.str('consignment')->plural(count($consignments)).' cleared under this settlement')
+                ->description(__(':count consignments cleared under this settlement', ['count' => BanglaDigits::number(count($consignments))]))
                 ->schema([$this->consignmentsRepeater($consignments)]);
         }
 
@@ -271,21 +358,18 @@ class CourierPaymentHistory extends Page implements HasTable
                     ->all());
         }
 
-        return $sections !== [] ? $sections : [TextEntry::make('empty')->label('')->state('Steadfast returned no details for this payment.')];
+        return $sections !== [] ? $sections : [TextEntry::make('empty')->label('')->state(__('Steadfast returned no details for this payment.'))];
     }
 
     protected function summaryEntry(string $key, string $type, mixed $value): TextEntry
     {
-        $entry = TextEntry::make($key)->label(str($key)->headline())->state($value)->placeholder('—');
+        $entry = TextEntry::make($key)->label(self::fieldLabel($key))->state($value)->placeholder('—');
 
         return match ($type) {
             'money' => $entry->moneyWithoutTrailingZeroes('BDT')->weight($key === 'total' ? 'bold' : null)->color($key === 'total' ? 'success' : null),
-            'badge' => $entry->badge()->color(fn (?string $state): string => match (true) {
-                $state === null => 'gray',
-                $key === 'status_label' && strtolower($state) === 'paid' => 'success',
-                $key === 'status_label' && strtolower($state) === 'pending' => 'warning',
-                default => 'gray',
-            }),
+            'badge' => $entry->badge()
+                ->formatStateUsing(fn (?string $state): ?string => $key === 'status_label' ? self::paymentStatusLabel($state) : $state)
+                ->color(fn (?string $state): string => $key === 'status_label' ? self::paymentStatusColor($state) : 'gray'),
             default => $entry->weight('bold'),
         };
     }

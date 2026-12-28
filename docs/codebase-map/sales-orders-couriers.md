@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier status, return, webhook and settlement lists have phone cards in `views/filament/courier-logs/` and `courier-payments/`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier booking view has no facts row; extra actions under the header menu)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier pages are menu tabs; courier dashboard simplified)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer payment view no longer has a facts row)
