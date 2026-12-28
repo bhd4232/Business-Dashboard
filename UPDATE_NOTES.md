@@ -10,7 +10,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction 
 - Changed for staff: "Include people already contacted" is now the Contacted tab (those people only, not mixed into the list); the list shows 10 a page, up to 2,000 people a tab (it was one page of at most 300).
 - Language files: three new keys ("Where they stopped", "What they wanted", "Nobody is marked as contacted.").
 
-Verification: 171 chase, sales list, money, date, translation, menu, company isolation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway leads, carts and a checkout; the ⋯ menu, the filter and the Contacted tab were opened in a browser at both widths. The full suite has not been run on this change.
+Verification: 171 chase, sales list, money, date, translation, menu, company isolation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway leads, carts and a checkout; the ⋯ menu, the filter and the Contacted tab were opened in a browser at both widths. Full suite with this change: 6,616 passed, 2 skipped, none failed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
