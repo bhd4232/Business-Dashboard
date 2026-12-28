@@ -66,7 +66,7 @@ class ExpenseScansTable
             ])
             ->recordActions([
                 ViewAction::make()
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->button()
                     ->color('primary')
                     ->visible(fn (ExpenseScan $record): bool => $record->isPublished() || $record->isBusy()),
@@ -79,7 +79,7 @@ class ExpenseScansTable
 
                 ActionGroup::make([
                     ViewAction::make('open')
-                        ->label(__('Open'))
+                        ->label(__('Open action'))
                         ->visible(fn (ExpenseScan $record): bool => ! $record->isPublished() && ! $record->isBusy()),
                 ])
                     ->icon('heroicon-o-ellipsis-horizontal')

@@ -95,7 +95,7 @@ class OrdersRelationManager extends RelationManager
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('order_date')->orderByDesc('id'))
             ->recordActions([
                 Action::make('open')
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->icon('heroicon-o-eye')
                     ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
             ])

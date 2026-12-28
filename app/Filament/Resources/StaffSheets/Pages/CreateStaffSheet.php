@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StaffSheets\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\StaffSheets\StaffSheetResource;
 use App\Services\StaffSheetService;
 use Filament\Resources\Pages\CreateRecord;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 
 class CreateStaffSheet extends CreateRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = StaffSheetResource::class;
 
     protected function handleRecordCreation(array $data): Model
@@ -20,6 +23,11 @@ class CreateStaffSheet extends CreateRecord
             (string) ($data['visibility'] ?? ''),
             Auth::user(),
         );
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->getStickySaveFormAction()];
     }
 
     protected function getRedirectUrl(): string

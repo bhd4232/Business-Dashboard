@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Support\BanglaDigits;
 use App\Support\InfoTip;
 use Filament\Actions\Action;
@@ -101,6 +102,16 @@ abstract class TrashedRecords extends ListRecords
     protected function getFooterWidgets(): array
     {
         return [];
+    }
+
+    /** A list with phone cards keeps them in its Trash, where Restore and Delete permanently sit under the card. */
+    public function getPageClasses(): array
+    {
+        $list = (static::getResource()::getPages()['index'] ?? null)?->getPage();
+
+        return $list !== null && in_array(HasCardListPage::class, class_uses_recursive($list), true)
+            ? [...parent::getPageClasses(), 'zz-list-page', 'zz-card-list-page']
+            : parent::getPageClasses();
     }
 
     public function table(Table $table): Table

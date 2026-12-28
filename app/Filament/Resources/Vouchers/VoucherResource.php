@@ -322,7 +322,7 @@ class VoucherResource extends Resource
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->icon('heroicon-o-eye')
                     ->button()
                     ->url(fn (Voucher $record): string => VoucherResource::getUrl('view', ['record' => $record])),

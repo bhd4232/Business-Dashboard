@@ -55,7 +55,7 @@ class ProductVideosRelationManager extends ProductLedgerRelationManager
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->icon('heroicon-o-play')
                     ->url(fn (ProductVideo $record): ?string => CompanyMedia::publicUrl(
                         $record->path,

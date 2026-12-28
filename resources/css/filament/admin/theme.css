@@ -22585,6 +22585,16 @@ a.zz-ai-tool-card:hover {
     .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
 }
 
+/* Staff sheet rows: the column name sits inside each box only where the header row is not drawn (a narrow screen),
+   and a row takes less height there. */
+.zz-sheet-grid .fi-input-wrp-prefix { width: 6.5rem; flex: none; overflow: hidden; }
+.zz-sheet-grid .fi-input-wrp-prefix .fi-input-wrp-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zz-sheet-grid > table > tbody > tr { gap: 0.5rem; padding: 0.75rem; }
+@container (min-width: 36rem) {
+    .zz-sheet-grid .fi-input-wrp-prefix { display: none; }
+    .zz-sheet-grid > table > tbody > tr { gap: 0; padding: 0; }
+}
+
 /* AI Inbox Report pilot: compact period/KPI surface with card-only channels
    on phones. The nine measures are the same report service values. */
 .zz-air-page .fi-page-content {

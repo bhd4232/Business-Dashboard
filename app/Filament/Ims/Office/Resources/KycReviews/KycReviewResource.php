@@ -83,7 +83,7 @@ class KycReviewResource extends Resource
                     ->options(collect(Investor::KYC_STATUSES)->map(fn (string $label): string => __($label))->all())
                     ->default(Investor::KYC_PENDING),
             ])
-            ->recordActions([ViewAction::make()->label(__('Open'))])
+            ->recordActions([ViewAction::make()->label(__('Open action'))])
             ->emptyStateHeading(__('No KYC is waiting'))
             ->emptyStateDescription(__('When an investor sends their NID pictures and selfie, they show here.'));
     }

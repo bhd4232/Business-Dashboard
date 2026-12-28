@@ -47,7 +47,7 @@ class OrdersRelationManager extends RelationManager
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('open')
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
             ]);
     }

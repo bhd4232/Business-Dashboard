@@ -58,7 +58,7 @@
                         @if ($step['url'])
                             <div class="zz-setup-step-action">
                                 <x-filament::button tag="a" :href="$step['url']" size="sm" :color="$step['done'] ? 'gray' : 'primary'" :outlined="$step['done']">
-                                    {{ $step['done'] ? __('Open') : __('Set up') }}
+                                    {{ $step['done'] ? __('Open action') : __('Set up') }}
                                 </x-filament::button>
                             </div>
                         @endif

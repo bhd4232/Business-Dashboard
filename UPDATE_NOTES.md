@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 13: Staff sheets, and two wrong button words
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `StaffSheets/StaffSheetResource.php`: one Open button with Delete under ⋯, owner under Who sees it, local dates and Bangla counts, phone card `filament/staff-sheets/card.blade.php`; the rows are headed by the column titles (letter when a column has none) and come before the Columns section.
+- `Pages/CreateStaffSheet.php`, `EditStaffSheet.php`: Save at the top; Add column and Delete under ⋯.
+- `Resources/Pages/TrashedRecords.php`: the Trash of a list that has phone cards uses the same cards.
+- `theme.css`: `.zz-sheet-grid` (column name inside each box only where the header row is not drawn).
+- Wording: the button that opens something uses the new key `Open action` ("খুলুন"); `Open` stays for the state ("চালু"). `lang/vendor/filament-panels/bn/resources/pages/edit-record.php` replaces Filament's Bangla for the save button ("সম্পাদন করুন") and the saved notice.
+- Who may open or delete a sheet, the save conflict check and the stored grid are unchanged.
+
+Verification: 1,651 related tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway sheets. Full suite: runs in a second checkout; recorded when it ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 12: Broadcasts
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

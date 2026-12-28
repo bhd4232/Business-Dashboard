@@ -46,7 +46,7 @@ class QuotationsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->url(fn (Quotation $record): string => QuotationResource::getUrl('edit', ['record' => $record])),
             ]);
     }

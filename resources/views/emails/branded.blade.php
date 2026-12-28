@@ -26,7 +26,7 @@
                             {!! $htmlBody !!}
                             @if ($link)
                                 <p style="margin:24px 0 0;">
-                                    <a href="{{ $link }}" style="display:inline-block;background:{{ $brand['color'] }};color:{{ $brand['foreground'] }};padding:12px 24px;border-radius:8px;font-weight:600;text-decoration:none;">{{ __('Open') }}</a>
+                                    <a href="{{ $link }}" style="display:inline-block;background:{{ $brand['color'] }};color:{{ $brand['foreground'] }};padding:12px 24px;border-radius:8px;font-weight:600;text-decoration:none;">{{ __('Open action') }}</a>
                                 </p>
                             @endif
                         </td>

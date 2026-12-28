@@ -159,7 +159,7 @@ class ResellersTable
                     ])),
 
                 ViewAction::make()
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->button()
                     ->color('primary')
                     ->visible(fn (Customer $record): bool => $record->reseller_status !== 'pending'),

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StaffSheets\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\StaffSheets\StaffSheetResource;
 use App\Support\InfoTip;
@@ -11,6 +12,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ListStaffSheets extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = StaffSheetResource::class;
 
     public function getHeading(): string|Htmlable
