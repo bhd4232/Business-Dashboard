@@ -14,7 +14,7 @@ use Throwable;
 final class ReportFormatter
 {
     /**
-     * @param  bool  $onScreen  true only for the admin's report table: money and numbers get Bangla digits in Bangla.
+     * @param  bool  $onScreen  true only for the admin's report table: money, numbers and dates are in Bangla in Bangla.
      *                          Print and PDF pass false and keep Latin digits.
      */
     public static function screen(ReportColumn $column, mixed $value, bool $onScreen = false): string
@@ -26,8 +26,8 @@ final class ReportFormatter
         return match ($column->type) {
             ReportColumn::MONEY => $onScreen ? MoneyFormatter::screenCurrency($value) : MoneyFormatter::currency($value),
             ReportColumn::NUMBER => $onScreen ? MoneyFormatter::screenNumber($value) : MoneyFormatter::number($value),
-            ReportColumn::DATE => self::date($value, 'd M Y'),
-            ReportColumn::MONTH => self::date($value.'-01', 'M Y'),
+            ReportColumn::DATE => self::date($value, 'd M Y', $onScreen),
+            ReportColumn::MONTH => self::date($value.'-01', 'M Y', $onScreen),
             // A number in a badge (stock) stays a number: headline() would drop a minus sign and turn 0 into nothing.
             ReportColumn::BADGE => match (true) {
                 isset($column->labels[(string) $value]) => $column->labels[(string) $value],
@@ -66,16 +66,14 @@ final class ReportFormatter
         return $value;
     }
 
-    private static function date(mixed $value, string $format): string
+    private static function date(mixed $value, string $format, bool $onScreen = false): string
     {
-        if ($value instanceof CarbonInterface) {
-            return $value->format($format);
-        }
-
         try {
-            return Carbon::parse((string) $value)->format($format);
+            $date = $value instanceof CarbonInterface ? $value : Carbon::parse((string) $value);
         } catch (Throwable) {
             return (string) $value;
         }
+
+        return $onScreen ? $date->localFormat($format) : $date->format($format);
     }
 }

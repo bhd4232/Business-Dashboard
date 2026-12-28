@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 32: products
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `BulkUpdateStock`: card list page with `filament/products/bulk-stock-card.blade.php`; the New Stock cell stays under each card on a phone (`theme.css`); ⓘ on the title; numbers and save messages translated.
+- Product list card and table: Bangla digits, status chip only when not available, reorder level only when set; `ListProducts` uses `HasCardListPage`, so the product Trash shows cards too (no link on a trashed product).
+- Product view partials: counts in the screen's language. `ReportFormatter::screen()`: on screen, dates and months are written in the screen's language (print, PDF and files unchanged).
+- `theme.css`: on a phone the search box and filter button of a card list share one row.
+- `lang/bn.json`: "Short By" → "কম আছে", "Category" → "ক্যাটাগরি".
+
+Verification: 952 product, report, bulk stock, Bangla, translation and info tip tests pass (1 skipped), four new in `tests/Feature/ProductPhoneCardsTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 27–31: fraud checker and customer risk
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

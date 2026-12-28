@@ -2,11 +2,12 @@
 
 namespace App\Filament\Resources\Products\Pages;
 
-use App\Filament\Concerns\HasListPageDesign;
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Product;
 use App\Services\ProductCsvService;
+use App\Support\BanglaDigits;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 
 class ListProducts extends ListRecords
 {
-    use HasListPageDesign;
+    use HasCardListPage;
 
     protected static string $resource = ProductResource::class;
 
@@ -120,7 +121,7 @@ class ListProducts extends ListRecords
 
                     Notification::make()
                         ->title(__('Products imported'))
-                        ->body(__('Created :created and updated :updated products.', ['created' => \App\Support\BanglaDigits::localize((string) $result['created']), 'updated' => \App\Support\BanglaDigits::localize((string) $result['updated'])]))
+                        ->body(__('Created :created and updated :updated products.', ['created' => BanglaDigits::localize((string) $result['created']), 'updated' => BanglaDigits::localize((string) $result['updated'])]))
                         ->success()
                         ->send();
                 }),

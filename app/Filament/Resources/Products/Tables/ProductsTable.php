@@ -5,7 +5,10 @@ namespace App\Filament\Resources\Products\Tables;
 use App\Filament\Concerns\PersistsProductFormData;
 use App\Filament\Resources\Products\Support\ProductReportAction;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\ProductTrashService;
+use App\Support\Lang;
+use App\Support\MoneyFormatter;
 use App\Support\TypeToConfirmDelete;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -25,7 +28,6 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use App\Support\Lang;
 
 class ProductsTable
 {
@@ -80,11 +82,12 @@ class ProductsTable
                 TextColumn::make('cost_price')
                     ->label(__('Cost Price'))
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->visible(fn (): bool => \App\Models\User::currentCanSeeCostPrice())
+                    ->visible(fn (): bool => User::currentCanSeeCostPrice())
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('stock')
                     ->label(__('Stock'))
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
                     ->badge()
                     ->color(fn (Product $record): string => $record->isLowStock() ? 'danger' : 'success')
                     ->description(fn (Product $record): ?string => $record->isLowStock() ? __('Low stock') : null),
@@ -108,7 +111,8 @@ class ProductsTable
 
                 TextColumn::make('reorder_level')
                     ->toggleable(isToggledHiddenByDefault: true)
-                    ->label(__('Reorder'))
+                    ->label(__('Reorder Level'))
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
                     ->badge(),
 
                 TextColumn::make('unit')

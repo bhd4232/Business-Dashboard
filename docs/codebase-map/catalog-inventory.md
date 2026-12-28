@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (bulk stock phone cards `filament/products/bulk-stock-card.blade.php`; product list and Trash use `HasCardListPage`)
 > Last checked: 2026-12-26, branch `claude/wonderful-planck-li886q` (`purchase_status_transitions.happened_on`: the day picked in the step pop-up, `PurchaseStatusTransition::happenedAt()`; `PurchaseWorkflowService::transition()` takes the date; `correctStep()` changes a finished step's date and note, with `POST office/{purchases,warehouse/imports,trade/imports}/{company}/{purchase}/step-date` for the app)
 > Last checked: 2026-12-24, branch `feature/product-page-report` (product view page shows `Widgets/ProductReportPanel`; see "Reports module" in accounts-finance.md)
 

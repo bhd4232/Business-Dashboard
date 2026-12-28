@@ -4,16 +4,21 @@ namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Product;
+use App\Support\BanglaDigits;
+use App\Support\InfoTip;
+use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -61,6 +66,21 @@ class BulkUpdateStock extends Page implements HasTable
     /** @var array<int|string, int|string|null> */
     public array $stockUpdates = [];
 
+    /**
+     * On a phone each product is one card with its own New Stock box under it.
+     *
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-card-list-page', 'zz-bulk-stock-page'];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(__('Bulk Update Stock'), __('Only the rows you fill in change. Nothing is saved until you press Save changes.'));
+    }
+
     public static function canAccess(array $parameters = []): bool
     {
         return auth()->user()?->canPerformModelAbility('update', Product::class) ?? false;
@@ -70,6 +90,7 @@ class BulkUpdateStock extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => Product::query()
+                ->with('category')
                 ->when($this->shortageOnly, fn (Builder $query) => $query->whereColumn('stock', '<=', 'reorder_level')))
             ->columns([
                 TextColumn::make('id')
@@ -96,21 +117,30 @@ class BulkUpdateStock extends Page implements HasTable
                     ->label(__('In Stock'))
                     ->badge()
                     ->sortable()
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
                     ->color(fn (Product $record): string => $record->isLowStock() ? 'danger' : 'success'),
 
                 TextColumn::make('reorder_level')
                     ->label(__('Reorder Level'))
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
                     ->toggleable(),
 
                 TextColumn::make('short_by')
                     ->label(__('Short By'))
                     ->state(fn (Product $record): int => max((int) $record->reorder_level - (int) $record->stock, 0))
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
                     ->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'danger' : 'gray'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.products.bulk-stock-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
 
                 TextInputColumn::make('new_stock')
                     ->label(__('New Stock'))
                     ->type('number')
+                    ->extraInputAttributes(['placeholder' => __('New Stock'), 'inputmode' => 'numeric', 'min' => 0])
                     ->rules(['nullable', 'integer', 'min:0'])
                     ->getStateUsing(fn (Product $record): ?int => $this->stockUpdates[$record->getKey()] ?? null)
                     ->updateStateUsing(function (Product $record, mixed $state): ?int {
@@ -213,10 +243,10 @@ class BulkUpdateStock extends Page implements HasTable
         $this->resetTable();
 
         $notification = Notification::make()
-            ->title($updatedCount > 0 ? 'Stock changes saved' : 'No stock changes required')
+            ->title($updatedCount > 0 ? __('Stock changes saved') : __('No stock changes required'))
             ->body($updatedCount > 0
-                ? "Updated stock for {$updatedCount} products."
-                : 'The entered values already match the current stock.');
+                ? __('Updated stock for :count products.', ['count' => BanglaDigits::localize((string) $updatedCount)])
+                : __('The entered values already match the current stock.'));
 
         if ($updatedCount > 0) {
             $notification->success();

@@ -12433,5 +12433,10 @@
     "Steadfast returned no details for this payment.": "Steadfast returned no details for this payment.",
     ":count consignments cleared under this settlement": ":count consignments cleared under this settlement",
     "Courier fraud check": "Courier fraud check",
-    ":total parcels, :success delivered": ":total parcels, :success delivered"
+    ":total parcels, :success delivered": ":total parcels, :success delivered",
+    "Only the rows you fill in change. Nothing is saved until you press Save changes.": "Only the rows you fill in change. Nothing is saved until you press Save changes.",
+    "Stock changes saved": "Stock changes saved",
+    "No stock changes required": "No stock changes required",
+    "Updated stock for :count products.": "Updated stock for :count products.",
+    "The entered values already match the current stock.": "The entered values already match the current stock."
 }

@@ -184,7 +184,7 @@
     "Cart": "কার্ট",
     "Cash": "নগদ",
     "Categories": "ক্যাটাগরি",
-    "Category": "ধরন",
+    "Category": "ক্যাটাগরি",
     "Channel Partner": "চ্যানেল পার্টনার",
     "Channel Partners": "চ্যানেল পার্টনার",
     "Channel partner \":value\" was not found among channel partners. Add them under Channel Partners, then pick them here.": "চ্যানেল পার্টনার \":value\" চ্যানেল পার্টনার তালিকায় পাওয়া যায়নি। Channel Partners-এ যোগ করে এখানে বাছাই করুন।",
@@ -8495,7 +8495,7 @@
     "AI Generated": "এআই দিয়ে তৈরি",
     "ID": "আইডি",
     "Product Name": "পণ্যের নাম",
-    "Short By": "সাজান",
+    "Short By": "কম আছে",
     "New Stock": "নতুন স্টক",
     "No stock changes to save": "সংরক্ষণের মতো কোনো স্টক পরিবর্তন নেই",
     "Enter a New Stock value for at least one product.": "অন্তত একটি পণ্যের নতুন স্টকের মান দিন।",
@@ -12433,5 +12433,10 @@
     "Steadfast returned no details for this payment.": "এই পেমেন্টের কোনো বিস্তারিত Steadfast থেকে আসেনি।",
     ":count consignments cleared under this settlement": "এই নিষ্পত্তিতে :count টি কনসাইনমেন্ট পরিশোধ হয়েছে",
     "Courier fraud check": "কুরিয়ার ফ্রড চেক",
-    ":total parcels, :success delivered": ":total টি পার্সেল, :success টি ডেলিভারি"
+    ":total parcels, :success delivered": ":total টি পার্সেল, :success টি ডেলিভারি",
+    "Only the rows you fill in change. Nothing is saved until you press Save changes.": "যে সারিগুলোতে সংখ্যা লিখবেন শুধু সেগুলোই বদলাবে। “পরিবর্তন সংরক্ষণ করুন” চাপার আগে কিছুই সংরক্ষণ হয় না।",
+    "Stock changes saved": "স্টকের পরিবর্তন সংরক্ষণ হয়েছে",
+    "No stock changes required": "স্টকে কোনো পরিবর্তন লাগেনি",
+    "Updated stock for :count products.": ":count টি প্রোডাক্টের স্টক বদলেছে।",
+    "The entered values already match the current stock.": "লেখা সংখ্যাগুলো এখনকার স্টকের সমান।"
 }

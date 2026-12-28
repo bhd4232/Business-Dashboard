@@ -15,8 +15,8 @@
             <div><dt>{{ __('Barcode') }}</dt><dd>{{ $d['barcode'] ?: '—' }}</dd></div>
             <div><dt>{{ __('Main supplier') }}</dt><dd>{{ $d['supplier'] ?: '—' }}</dd></div>
             <div><dt>{{ __('HS Code') }}</dt><dd>{{ $d['hsCode'] ?: '—' }}</dd></div>
-            <div><dt>{{ __('Pcs per carton') }}</dt><dd>{{ $d['pcsPerCarton'] ?: '—' }}</dd></div>
-            <div><dt>{{ __('Weight (kg)') }}</dt><dd>{{ $d['weight'] !== null ? $d['weight'].' kg' : ($d['variantWeights'] ? __('Set on each variation') : '—') }}</dd></div>
+            <div><dt>{{ __('Pcs per carton') }}</dt><dd>{{ $d['pcsPerCarton'] ? \App\Support\BanglaDigits::localize((string) $d['pcsPerCarton']) : '—' }}</dd></div>
+            <div><dt>{{ __('Weight (kg)') }}</dt><dd>{{ $d['weight'] !== null ? \App\Support\BanglaDigits::localize($d['weight']).' kg' : ($d['variantWeights'] ? __('Set on each variation') : '—') }}</dd></div>
             <div><dt>{{ __('VAT Rate') }}</dt><dd>{{ $d['vatRate'] }}</dd></div>
         </dl>
     </section>
@@ -27,10 +27,10 @@
             {{ __('Wholesale & reseller') }}
         </h3>
         <dl class="zz-pd-kv">
-            <div><dt>{{ __('Minimum order quantity (MOQ)') }}</dt><dd>{{ $d['moq'] }}</dd></div>
+            <div><dt>{{ __('Minimum order quantity (MOQ)') }}</dt><dd>{{ \App\Support\BanglaDigits::localize((string) $d['moq']) }}</dd></div>
             <div><dt>{{ __('Pre-order') }}</dt><dd>{{ $d['isPreorder'] ? __('Enabled') : __('Off') }}</dd></div>
             @if ($d['isPreorder'])
-                <div><dt>{{ __('Pre-order advance') }}</dt><dd>{{ $d['preorderAdvance'] }}%</dd></div>
+                <div><dt>{{ __('Pre-order advance') }}</dt><dd>{{ \App\Support\BanglaDigits::localize((string) $d['preorderAdvance']) }}%</dd></div>
             @endif
             <div>
                 <dt>{{ __('Reseller wholesale rate') }}</dt>
@@ -42,14 +42,14 @@
         <div class="zz-pd-subhead">
             <span>{{ __('Tiered prices') }}</span>
             @if ($d['tierCount'] > 0)
-                <span class="zz-pd-count">{{ $d['tierCount'] }}</span>
+                <span class="zz-pd-count">{{ \App\Support\BanglaDigits::localize((string) $d['tierCount']) }}</span>
             @endif
         </div>
         @if ($d['tiers'] !== [])
             <ul class="zz-pd-tiers">
                 @foreach ($d['tiers'] as $tier)
                     <li>
-                        <span>{{ __('From :count', ['count' => $tier['min_qty']]) }}</span>
+                        <span>{{ __('From :count', ['count' => \App\Support\BanglaDigits::localize((string) $tier['min_qty'])]) }}</span>
                         <b>{{ \App\Support\MoneyFormatter::screenCurrency($tier['price'], 'BDT') }}</b>
                     </li>
                 @endforeach

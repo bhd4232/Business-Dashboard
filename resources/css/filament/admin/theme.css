@@ -22557,6 +22557,10 @@ a.zz-ai-tool-card:hover {
 .zz-card-list-page .fi-page-content { gap: 1rem; }
 .zz-card-list-page .fi-ta-cell-phone-card,
 .zz-card-list-page .fi-ta-header-cell-phone-card { display: none; }
+/* Bulk stock update: on a phone the New Stock box stays under each product's card. */
+@media (max-width: 47.9375rem) {
+    .zz-card-list-page.zz-bulk-stock-page .fi-ta-row > .fi-ta-cell-new-stock { display: block; padding: 0.625rem 0 0; }
+}
 .zz-rcard { display: grid; width: 100%; min-width: 0; gap: 0.5rem; white-space: normal; }
 .zz-rcard-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
 .zz-rcard-identity { display: grid; flex: 1; min-width: 0; gap: 0.125rem; justify-items: start; }
@@ -22576,6 +22580,8 @@ a.zz-ai-tool-card:hover {
 .zz-rcard-note { color: var(--gray-500); font-size: 0.75rem; line-height: 1.125rem; overflow-wrap: anywhere; }
 .dark .zz-rcard-note { color: var(--gray-400); }
 @media (max-width: 47.9375rem) {
+    /* The search box and the filter button share one row on a phone. */
+    .zz-card-list-page .fi-ta-search-field { flex-basis: 12rem; }
     .zz-card-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
     .zz-card-list-page .fi-ta-table { width: 100%; min-width: 0; table-layout: fixed; }
     .zz-card-list-page .fi-ta-table tbody { grid-template-columns: minmax(0, 1fr); }
