@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Fixed
+- ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
+
 ## [2.193.1] - 2026-12-28
 
 **Release type:** Patch/Fix Update

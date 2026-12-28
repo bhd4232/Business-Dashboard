@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-28 — ZamZam One web: no more silent white screen
+
+Reason: the owner said on 2026-12-28 that the web app showed "a blank white screen".
+
+- Not reproduced here in Chromium. These all start normally: a fresh visit, an update from the previous release, a real CEO and Staff sign-in and reopen against a local test server, Bangla, and a phone-sized screen.
+- Found why a white screen could show no message at all. Compose draws the app in a shadow root on `<body>`, so once it runs nothing else in `<body>` is shown, including the start screen and its "Still opening…" / "could not start" messages. Also, after the first page every error was ignored.
+- `ims-app/shared/src/wasmJsMain/resources/index.html`: a problem message is now placed next to `<body>`, on top. A failure of the app's own code after the first page (a WebAssembly trap or an uncaught Kotlin exception) shows **The app stopped** with **Try again**. Try again clears the saved copy (`zamzam-one-*`, `compose_web_resources_cache`) and keeps the sign-in. Harmless errors are ignored.
+- `main.kt`: the first page waits at most 6 seconds for the Bangla fallback font. Before, a font load that never finished meant a white screen for ever.
+- বাংলায়: অ্যাপ চালু হওয়ার পরে কোনো সমস্যা হলে আর সাদা পাতা থাকবে না। কারণসহ একটা বার্তা আর "আবার চেষ্টা করুন" বাটন আসবে, লগ ইন থাকবে। বাংলা font লোড হতে দেরি হলেও অ্যাপ ৬ সেকেন্ডের মধ্যে খুলবে।
+
+Verification: in Chromium, a simulated app failure shows the message, a harmless error does not, Try again starts the app again, and the start message shows while Compose holds `<body>`. Normal start, sign-in, reopen and Bangla checked against a local server with a throwaway database outside the repo. `php artisan test --filter='ImsWebApp|SecurityHardening'` 25 passed. App `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
 ## 2026-12-28 — One "new quotation" form
 
 Reason: the owner asked on 2026-12-28 to "Merge the forms". There were two forms for a new quotation: the Quotations list's form (full customer details, terms, editing) and the Staff home "+" form (battery QR scan).
