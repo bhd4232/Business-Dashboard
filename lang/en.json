@@ -12485,5 +12485,9 @@
     ":parts SMS parts used": ":parts SMS parts used",
     "An estimate from your price per SMS. BulkSMSBD's own report has the exact charge.": "An estimate from your price per SMS. BulkSMSBD's own report has the exact charge.",
     ":parts parts × :price": ":parts parts × :price",
-    "Any date": "Any date"
+    "Any date": "Any date",
+    "Payout batch": "Payout batch",
+    "Batch details": "Batch details",
+    "Total payout: :amount": "Total payout: :amount",
+    "Each investor will see their profit in their portal and is told. Then you can pay them. Until someone is paid, you can still change the account.": "Each investor will see their profit in their portal and is told. Then you can pay them. Until someone is paid, you can still change the account."
 }

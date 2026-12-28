@@ -29,9 +29,9 @@
         </p>
         <div class="zz-pd-chips">
             <span class="zz-pd-chip zz-pd-chip-{{ $tone }}">{{ InvestmentRecordResource::statusLabel($record->status) }}</span>
-            <span class="zz-pd-chip">{{ MoneyFormatter::currency((float) $record->amount, 'BDT') }}</span>
+            <span class="zz-pd-chip">{{ MoneyFormatter::screenCurrency((float) $record->amount, 'BDT') }}</span>
             @if ($record->invested_at)
-                <span class="zz-pd-chip">{{ $record->invested_at->format('d M Y') }}</span>
+                <span class="zz-pd-chip">{{ $record->invested_at->localFormat('d M Y') }}</span>
             @endif
         </div>
     </div>

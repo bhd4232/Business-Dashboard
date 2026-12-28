@@ -11,11 +11,11 @@
         </div>
         <span class="zz-pr-card-chip">{{ __(ucfirst((string) $record->payment_status)) }}</span>
     </div>
-    <div class="zz-pr-card-money">{{ MoneyFormatter::currency((float) $record->total_payout, 'BDT') }}</div>
+    <div class="zz-pr-card-money">{{ MoneyFormatter::screenCurrency((float) $record->total_payout, 'BDT') }}</div>
     <div class="zz-pr-card-meta">
-        <span>{{ __('Profit share') }} {{ MoneyFormatter::currency((float) $record->profit_share_amount, 'BDT') }}</span>
+        <span>{{ __('Profit share') }} {{ MoneyFormatter::screenCurrency((float) $record->profit_share_amount, 'BDT') }}</span>
         @if ($record->paid_at)
-            <span>{{ __('Paid') }} {{ $record->paid_at->format('d M Y') }}</span>
+            <span>{{ __('Paid') }} {{ $record->paid_at->localFormat('d M Y') }}</span>
         @endif
         @if ($record->cycleElection?->election)
             <span>{{ __(InvestorCycleElection::ELECTIONS[$record->cycleElection->election] ?? $record->cycleElection->election) }}</span>

@@ -77,7 +77,7 @@ class ProjectsRelationManager extends RelationManager
             ->modalDescription(__('Enter the net profit of each finished cycle. Each one becomes a pending (draft) settlement dated on the day its cycle ended. Nothing is paid until you check and confirm it. Leave a project blank to do it later.'))
             ->schema(fn (): array => $service()->candidates($group())->map(
                 fn ($project) => TextInput::make('profit_'.$project->id)
-                    ->label('P'.$project->sequence_in_group.' · '.$project->start_date?->format('d M Y').' → '.$project->end_date?->format('d M Y'))
+                    ->label('P'.$project->sequence_in_group.' · '.\App\Support\LocalTime::date($project->start_date).' → '.\App\Support\LocalTime::date($project->end_date))
                     ->numeric()->minValue(0)->prefix('৳')
                     ->default(fn () => app(\App\Services\Investment\ProfitShareReportService::class)->settlementInputs($project)['net'] ?? null)
                     ->readOnly(fn (): bool => $project->profitReport !== null)

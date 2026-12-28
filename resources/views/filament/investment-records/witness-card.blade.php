@@ -6,7 +6,7 @@
     <div class="zz-pr-card-top">
         <div class="zz-pr-card-identity">
             <b>{{ $witness->name }}</b>
-            <span>{{ $witness->signed_date?->format('d M Y') ?: '—' }}</span>
+            <span>{{ $witness->signed_date?->localFormat('d M Y') ?: '—' }}</span>
         </div>
     </div>
     <div class="zz-pr-card-meta">

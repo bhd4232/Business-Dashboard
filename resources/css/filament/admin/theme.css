@@ -23898,7 +23898,7 @@ a.zz-ai-tool-card:hover {
 .zz-list-page .fi-ta-filters-dropdown { order: 3; }
 
 @media (max-width: 767px) {
-    .zz-list-page .zz-investor-picker { order: 2; flex: 1 1 100%; }
+    .zz-list-page .zz-investor-picker { order: 2; flex: 1 1 40%; min-width: 0; }
 }
 
 /* Investors list: the filter button goes to the right end, next to the column picker (owner request 2026-11-24). */
@@ -23908,6 +23908,8 @@ a.zz-ai-tool-card:hover {
 
 @media (max-width: 767px) {
     .fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 3; margin-left: 0; margin-right: 0; }
+    /* The search box keeps its own row above the two pickers. */
+    .fi-resource-investors.zz-list-page .fi-ta-search-field { flex: 1 1 100%; }
 }
 
 /* CRM → WhatsApp sales list: a list with tabs; card-only phones. */

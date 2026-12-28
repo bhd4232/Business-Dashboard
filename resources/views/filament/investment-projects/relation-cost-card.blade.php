@@ -14,7 +14,7 @@
             <b>{{ $cost->label }}</b>
             <span>{{ __(ProjectCostItem::CATEGORIES[$cost->category] ?? $cost->category) }}</span>
         </div>
-        <b class="zz-pr-card-amount">{{ MoneyFormatter::currency((float) $cost->amount, 'BDT') }}</b>
+        <b class="zz-pr-card-amount">{{ MoneyFormatter::screenCurrency((float) $cost->amount, 'BDT') }}</b>
     </div>
     <div class="zz-pr-card-meta">
         <span>{{ __('Proof') }}: {{ $proof }}</span>

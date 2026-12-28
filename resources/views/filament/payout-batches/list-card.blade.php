@@ -14,7 +14,7 @@
     <div class="zz-batch-card-top">
         <div class="zz-batch-card-identity">
             <b>{{ $record->label() }}</b>
-            <span>{{ $record->payout_date?->format('d M Y') ?: '—' }} · {{ $record->creator?->name ?: '—' }}</span>
+            <span>{{ $record->payout_date?->localFormat('d M Y') ?: '—' }} · {{ $record->creator?->name ?: '—' }}</span>
         </div>
         <span class="zz-batch-card-status zz-batch-card-status-{{ $tone }}">{{ PayoutBatch::statusLabel($record->status) }}</span>
     </div>
@@ -22,11 +22,11 @@
     <div class="zz-batch-card-metrics">
         <div>
             <span>{{ __('Total') }}</span>
-            <b>{{ MoneyFormatter::currency((float) $record->total_amount) }}</b>
+            <b>{{ MoneyFormatter::screenCurrency((float) $record->total_amount) }}</b>
         </div>
         <div>
             <span>{{ __('Payouts') }}</span>
-            <b>{{ number_format((int) $record->item_count) }}</b>
+            <b>{{ \App\Support\BanglaDigits::numberFormat((int) $record->item_count) }}</b>
         </div>
     </div>
 

@@ -19,7 +19,7 @@
             @else
                 <span class="zz-pd-chip zz-pd-chip-warn">{{ __('NID missing') }}</span>
             @endif
-            <span class="zz-pd-chip">{{ $partner->investors()->count() }} {{ __('investors') }}</span>
+            <span class="zz-pd-chip">{{ \App\Support\BanglaDigits::numberFormat($partner->investors()->count()) }} {{ __('investors') }}</span>
         </div>
     </div>
 </div>

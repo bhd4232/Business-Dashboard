@@ -15,7 +15,7 @@
         <x-filament::icon icon="heroicon-o-user-group" class="h-8 w-8" />
     </div>
     <div class="zz-pd-id">
-        <p class="zz-pd-kicker">{{ $group->group_code }} · {{ __(':count months per project', ['count' => $group->cycle_months]) }}</p>
+        <p class="zz-pd-kicker">{{ $group->group_code }} · {{ __(':count months per project', ['count' => \App\Support\BanglaDigits::numberFormat($group->cycle_months)]) }}</p>
         <h2>{{ $group->name }}</h2>
         <p class="zz-pd-sub">{{ $group->currentProject?->name ?: __('No project started yet') }}</p>
         <div class="zz-pd-chips">
@@ -24,7 +24,7 @@
                 <span class="zz-pd-chip">{{ __('Automatic cycles') }}</span>
             @endif
             @if ($group->running_since)
-                <span class="zz-pd-chip">{{ __('Running since') }} {{ $group->running_since->format('d M Y') }}</span>
+                <span class="zz-pd-chip">{{ __('Running since') }} {{ $group->running_since->localFormat('d M Y') }}</span>
             @endif
         </div>
     </div>

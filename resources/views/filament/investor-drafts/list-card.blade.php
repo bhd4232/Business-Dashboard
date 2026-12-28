@@ -24,7 +24,7 @@
         <span class="zz-draft-card-chip">{{ InvestorDraft::sourceLabel($record->source) }}</span>
         <span class="zz-draft-card-chip">{{ $record->existingInvestor ? __('Existing investor').': '.$record->existingInvestor->name : __('New investor') }}</span>
         @if ($record->created_at)
-            <span class="zz-draft-card-date">{{ $record->created_at->format('d M Y') }}</span>
+            <span class="zz-draft-card-date">{{ $record->created_at->localFormat('d M Y') }}</span>
         @endif
     </div>
 
@@ -32,7 +32,7 @@
         <div class="zz-draft-card-investment">
             <span>{{ $target ?: __('Investment') }}</span>
             @if ($amount > 0)
-                <b>{{ MoneyFormatter::currency($amount, 'BDT') }}</b>
+                <b>{{ MoneyFormatter::screenCurrency($amount, 'BDT') }}</b>
             @endif
         </div>
     @endif
@@ -42,6 +42,6 @@
     @endif
 
     @if ($record->trashed() && $record->deleted_at)
-        <p class="zz-draft-card-source">{{ __('Moved to trash at') }} {{ $record->deleted_at->format('d M Y H:i') }}</p>
+        <p class="zz-draft-card-source">{{ __('Moved to trash at') }} {{ $record->deleted_at->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</p>
     @endif
 </div>

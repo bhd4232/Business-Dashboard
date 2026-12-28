@@ -224,7 +224,7 @@ class InvestmentProjectResource extends Resource
                     ->color(fn (?float $state): string => static::fundingProgressColor($state))
                     ->icon(Heroicon::OutlinedChartBar)
                     ->description(fn (InvestmentProject $record): ?string => (float) $record->target_amount > 0
-                        ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::screenCurrency((float) $record->target_amount)
+                        ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' / '.MoneyFormatter::screenCurrency((float) $record->target_amount)
                         : null)
                     ->placeholder(__('No target')),
 

@@ -42,7 +42,7 @@
             </div>
             <div>
                 <dt>{{ __('Amount') }}</dt>
-                <dd>{{ MoneyFormatter::currency((float) $record->amount, 'BDT') }}</dd>
+                <dd>{{ MoneyFormatter::screenCurrency((float) $record->amount, 'BDT') }}</dd>
             </div>
             <div>
                 <dt>{{ __('Payment method') }}</dt>
@@ -54,7 +54,7 @@
             </div>
             <div>
                 <dt>{{ __('Invested at') }}</dt>
-                <dd>{{ $record->invested_at?->format('d M Y') ?: '—' }}</dd>
+                <dd>{{ $record->invested_at?->localFormat('d M Y') ?: '—' }}</dd>
             </div>
             <div>
                 <dt>{{ __('Status') }}</dt>
@@ -72,7 +72,7 @@
             <dl class="zz-pd-kv zz-ir-kv">
                 <div>
                     <dt>{{ __('Withdrawn on') }}</dt>
-                    <dd>{{ $record->withdrawn_at?->format('d M Y') ?: '—' }}</dd>
+                    <dd>{{ $record->withdrawn_at?->localFormat('d M Y') ?: '—' }}</dd>
                 </div>
                 <div>
                     <dt>{{ __('Withdrawal voucher') }}</dt>

@@ -12485,5 +12485,9 @@
     ":parts SMS parts used": ":parts পার্ট SMS খরচ হয়েছে",
     "An estimate from your price per SMS. BulkSMSBD's own report has the exact charge.": "আপনার দেওয়া প্রতি SMS-এর দাম থেকে আনুমানিক হিসাব। সঠিক খরচ BulkSMSBD-র নিজের রিপোর্টে আছে।",
     ":parts parts × :price": ":parts পার্ট × :price",
-    "Any date": "যে কোনো তারিখ"
+    "Any date": "যে কোনো তারিখ",
+    "Payout batch": "পেমেন্ট ব্যাচ",
+    "Batch details": "ব্যাচের বিবরণ",
+    "Total payout: :amount": "মোট পেমেন্ট: :amount",
+    "Each investor will see their profit in their portal and is told. Then you can pay them. Until someone is paid, you can still change the account.": "প্রত্যেক বিনিয়োগকারী তার পোর্টালে লাভ দেখতে পাবেন এবং তাকে জানানো হবে। তারপর আপনি টাকা দিতে পারবেন। কাউকে টাকা দেওয়ার আগ পর্যন্ত হিসাবটা বদলানো যাবে।"
 }

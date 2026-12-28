@@ -8,7 +8,7 @@
 <div class="zz-pv zz-pd-facts">
     <div class="zz-pd-fact">
         <span>{{ __('Amount') }}</span>
-        <b>{{ MoneyFormatter::currency((float) $record->amount, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $record->amount, 'BDT') }}</b>
         <small>{{ __('Capital') }}</small>
     </div>
     <div class="zz-pd-fact">
@@ -18,12 +18,12 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Invested at') }}</span>
-        <b>{{ $record->invested_at?->format('d M Y') ?: '—' }}</b>
+        <b>{{ $record->invested_at?->localFormat('d M Y') ?: '—' }}</b>
         <small>{{ __('Investment date') }}</small>
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Security instruments') }}</span>
-        <b>{{ number_format($record->securityInstruments()->count()) }}</b>
+        <b>{{ \App\Support\BanglaDigits::numberFormat($record->securityInstruments()->count()) }}</b>
         <small>{{ __('Contract') }}</small>
     </div>
 </div>

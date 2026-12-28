@@ -18,7 +18,7 @@
             <b>{{ $record->payee_name }}</b>
             <span>{{ $kind }}@if ($record->payable?->settlement?->project) · {{ $record->payable->settlement->project->project_code }}@endif</span>
         </div>
-        <span class="zz-batch-item-amount">{{ MoneyFormatter::currency((float) $record->amount) }}</span>
+        <span class="zz-batch-item-amount">{{ MoneyFormatter::screenCurrency((float) $record->amount) }}</span>
     </div>
     <div class="zz-batch-item-account">{{ $record->accountDisplay() ?: '—' }}</div>
     <div class="zz-batch-item-meta">

@@ -26,7 +26,7 @@
         <div class="zz-pd-chips">
             <span class="zz-pd-chip zz-pd-chip-{{ $tone }}">{{ __(InvestmentProject::STATUSES[$project->status] ?? $project->status) }}</span>
             @if ($progress !== null)
-                <span class="zz-pd-chip">{{ __('Funding') }} {{ $progress }}%</span>
+                <span class="zz-pd-chip">{{ __('Funding') }} {{ \App\Support\MoneyFormatter::screenNumber($progress) }}%</span>
             @endif
             @if ($project->isGrouped())
                 <a class="zz-pd-chip" href="{{ InvestorGroupResource::getUrl('view', ['record' => $project->group_id]) }}">{{ $project->group->name }} · P{{ $project->sequence_in_group }}</a>

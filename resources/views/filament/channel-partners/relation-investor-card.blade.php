@@ -8,7 +8,7 @@
             <b>{{ $record->name }}</b>
             <span>{{ $record->phone ?: '—' }}</span>
         </div>
-        <span class="zz-pr-card-amount">{{ MoneyFormatter::currency(app(\App\Services\InvestorPortalService::class)->capitalAtWorkOf((int) $record->getKey()), 'BDT') }}</span>
+        <span class="zz-pr-card-amount">{{ MoneyFormatter::screenCurrency(app(\App\Services\InvestorPortalService::class)->capitalAtWorkOf((int) $record->getKey()), 'BDT') }}</span>
     </div>
     <div class="zz-pr-card-meta">
         <span>{{ __('Active capital') }}</span>

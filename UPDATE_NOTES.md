@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 62–71: the investor screens (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). These pages already had their compact cards; what was left was English numbers and dates.
+
+- The card, head, fact and detail views under `resources/views/filament/{investment-projects,project-settlements,investment-records,investors,investor-drafts,investor-groups,investor-requests,payout-batches,channel-partners,exchange-rates}` use `MoneyFormatter::screenCurrency`, `localFormat()` and `BanglaDigits`; a few hand-built labels in the resources and `InvestmentProject::investmentWindowLabel()` too. Identifiers, project codes and phone numbers stay as typed.
+- `lang/*.json`: "Payout batch", "Batch details", "Total payout: :amount" and one missing settlement text.
+- Investor list on a phone: search on its own row, the two pickers side by side (theme.css).
+- Nothing was hidden or removed.
+
+Verification: investor, investment, partner, exchange rate, payout, settlement, translation, info tip, menu, phone and theme tests (1177 passed), one new in `tests/Feature/InvestorAdminPhoneTest.php`; `npm run build`; screenshots at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 55–61: the report screens
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).
