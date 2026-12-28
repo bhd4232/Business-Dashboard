@@ -101,6 +101,7 @@ Limits: 3000 requests a minute per key, 240 per login, and the shared login limi
 | `POST incomplete-orders/{id}/contacted` | `contacted` (boolean) | any login |
 | `POST incomplete-orders/{id}/order` | Idempotency-Key; one order through `ResellerIncompleteOrderService` (prices and stock checked again) → `number`; once made, 422 on `incomplete_order` | any login |
 | `GET reviews` | pending and approved reviews of this reseller's orders | owner |
+| `GET support-chat`, `POST support-chat/send` (`text`), `POST support-chat/reset` | The reseller portal's support chat (`SupportChatController`, surface `reseller`): the same thread as the portal for this login, 404 while the company has it off. `data{enabled, messages[], contact}`; `send` answers `messages` | any login |
 | `GET help` | `training[]` (`title`, `url`; web addresses only) and `announcement`, from Reseller Settings | any login |
 
 ## Products: many at once, photos, CSV orders

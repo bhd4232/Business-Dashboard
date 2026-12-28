@@ -790,6 +790,8 @@ Route::prefix('v1/reseller')
             Route::post('incomplete-orders/{record}/contacted', [ResellerCustomerController::class, 'contacted'])->whereNumber('record');
             Route::post('incomplete-orders/{record}/order', [ResellerCustomerController::class, 'order'])->whereNumber('record');
             Route::get('help', [ResellerCustomerController::class, 'help']);
+            // The reseller portal's support chat (19_SUPPORT_CHAT_PLAN.md), same surface and thread as the portal.
+            Route::middleware('throttle:60,1')->group(fn () => SupportChatController::routes(SupportSurface::RESELLER, 'api.reseller.chat.'));
         });
 
         // Prices and money: the owner only.

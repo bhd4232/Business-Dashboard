@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-28 — StorX panel: support chat
+
+Reason: the owner asked (2026-12-28) for the support chat in the StorX panel, using only what the ERP has.
+
+- `SupportChatController::routes(SupportSurface::RESELLER)` is also inside the reseller API (any login), and `owner()` reads the StorX token's login there. No new chat rules: the surface, knowledge, limits, AI switch and phone number are the portal's.
+- Tests: new `StorxSupportChatApiTest` (2: off until switched on; own thread only, same as the portal's, no outside call without the AI). `SupportChatTest` still passes.
+- Not done: a chat for visitors of a reseller's StorX store. The website surface speaks as the company's own shop, which a reseller's customer must not see.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX store: banner, own pages, tracking ids, corrected address
 
 Reason: the owner asked (2026-12-28) for these on the StorX stores.
