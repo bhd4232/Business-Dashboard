@@ -108,6 +108,7 @@ Limits: 3000 requests a minute per key, 240 per login, and the shared login limi
 | Call | What | Who |
 |---|---|---|
 | `POST products/prices` | `products[]` (ids, at most 200), `percent` (-100 to 1000) → `updated`, `skipped`: the suggested price + percent, never below cost (`ResellerCatalogService::setFromSuggested()`, also the portal's bulk action) | owner |
+| `GET products` rows | also carry `slug`: the product's page on the reseller's store is `/product/{slug}` | owner |
 | `GET products/{id}/photos` | the product's photos as a zip file (not JSON); 404 when none or not offered | owner |
 | `GET orders/import/template` | the empty CSV template | any login |
 | `POST orders/import` | multipart `file` (CSV, 256 KB), Idempotency-Key → `orders` (count). All or nothing: 422 `errors.file` lists the wrong rows (`ResellerOrderImportService`) | any login |

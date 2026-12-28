@@ -151,6 +151,8 @@ class ProductController extends ResellerApiController
             'id' => (int) $product->getKey(),
             'name' => $product->name,
             'sku' => $product->sku,
+            // The address of its page on the reseller's StorX store (/product/{slug}), for sharing.
+            'slug' => $product->slug,
             'category' => $product->category?->name,
             'image' => $this->photo($product),
             'stock' => (int) $product->stock,
