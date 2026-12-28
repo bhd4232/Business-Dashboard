@@ -36,7 +36,7 @@ class LedgersRelationManager extends RelationManager
                     ->formatStateUsing(fn (string $state): string => __(TransactionLedger::DIRECTIONS[$state] ?? $state))
                     ->color(fn (string $state): string => $state === 'in' ? 'success' : 'danger'),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('note')->limit(50)->placeholder('-'),
+                TextColumn::make('note')->formatStateUsing(fn (?string $state): ?string => TransactionLedger::noteForScreen($state))->limit(50)->placeholder('-'),
                 TextColumn::make('reference_type')->label(__('Reference'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reference_id')->label(__('Reference ID'))->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('phone_card')

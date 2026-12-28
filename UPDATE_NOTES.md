@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 49–54: the accounts section
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Account, transaction ledger, voucher, expense, smart scan and expense category views and cards use `MoneyFormatter::screenCurrency`, `LocalTime` and `BanglaDigits`; voucher list card labels and the payment method are translated.
+- `TransactionLedger::noteForScreen()` translates only the notes the system writes (the stored text does not change); used on the ledger list, views, account history and drilldown.
+- Status chips only when unusual; slug removed from the expense category card and head (still in the fact box); duplicate balance / voucher type chips removed; drilldown empty messages and links translated.
+- `theme.css`: the money cards fill the row and wrap.
+- `lang/bn.json`: "Supplier Payment" / "Customer Payment" now read সাপ্লায়ার পেমেন্ট / কাস্টমার পেমেন্ট.
+
+Verification: account, voucher, expense, ledger, fund transfer, scan, trash, menu, translation and info tip tests (1457 passed), three new in `tests/Feature/AccountingPhoneTest.php`; `npm run build`; screenshots at 390px and 1366px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 40–48: the purchase section
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

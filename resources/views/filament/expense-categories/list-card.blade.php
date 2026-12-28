@@ -9,9 +9,10 @@
     <div class="zz-expense-category-card-top">
         <div class="zz-expense-category-card-identity">
             <b>{{ $record->name }}</b>
-            <span>{{ __('Slug') }}: {{ $record->slug }}</span>
         </div>
-        <span class="zz-expense-category-card-status {{ $record->is_active ? 'zz-expense-category-card-status-ok' : '' }}">{{ $record->is_active ? __('Active') : __('Inactive') }}</span>
+        @if (! $record->is_active)
+            <span class="zz-expense-category-card-status">{{ __('Inactive') }}</span>
+        @endif
     </div>
 
     @if ($description)
@@ -19,6 +20,6 @@
     @endif
 
     @if ($record->trashed())
-        <div class="zz-expense-category-card-trash">{{ __('Moved to trash at') }} {{ $record->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-expense-category-card-trash">{{ __('Moved to trash at') }} {{ \App\Support\LocalTime::dateTime($record->deleted_at) }}</div>
     @endif
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Vouchers\Support;
 
+use App\Models\CustomerPayment;
 use App\Models\Voucher;
 use App\Support\MoneyFormatter;
 
@@ -58,7 +59,7 @@ class VoucherViewData
             'expenseCategory' => $voucher->expenseCategory?->name,
             'fundSource' => $voucher->fundSource?->name,
             'orders' => $voucher->orders->pluck('order_number')->filter()->values()->all(),
-            'paymentMethod' => $voucher->payment_method ? ucfirst((string) $voucher->payment_method) : null,
+            'paymentMethod' => $voucher->payment_method ? __(CustomerPayment::METHODS[$voucher->payment_method] ?? ucfirst((string) $voucher->payment_method)) : null,
             'confirmation' => $voucher->confirmation_source
                 ? __(Voucher::CONFIRMATION_SOURCES[$voucher->confirmation_source] ?? $voucher->confirmation_source)
                 : null,

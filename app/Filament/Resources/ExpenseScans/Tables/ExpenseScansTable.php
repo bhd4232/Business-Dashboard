@@ -45,7 +45,7 @@ class ExpenseScansTable
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('—')
                     ->description(fn (ExpenseScan $record): string => $record->published_at
-                        ? __('Published').' '.$record->published_at->format('d M Y')
+                        ? __('Published').' '.\App\Support\LocalTime::date($record->published_at)
                         : __('Not published')),
 
                 TextColumn::make('created_at')

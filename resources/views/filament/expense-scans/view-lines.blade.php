@@ -16,10 +16,10 @@
             <article class="zz-scan-line">
                 <div class="zz-scan-line-top">
                     <div class="zz-scan-line-date">
-                        <b>{{ $item->expense_date?->format('d M Y') ?: __('No date') }}</b>
+                        <b>{{ \App\Support\LocalTime::date($item->expense_date, __('No date')) }}</b>
                         <small>{{ $item->description ?: '—' }}</small>
                     </div>
-                    <b class="zz-scan-line-amount">{{ $item->amount !== null ? MoneyFormatter::currency((float) $item->amount, 'BDT') : '—' }}</b>
+                    <b class="zz-scan-line-amount">{{ $item->amount !== null ? MoneyFormatter::screenCurrency((float) $item->amount, 'BDT') : '—' }}</b>
                 </div>
                 <div class="zz-scan-line-meta">
                     <span>{{ $item->category?->name ?: ($item->new_category_name ? __('New: :name', ['name' => $item->new_category_name]) : __('No category')) }}</span>

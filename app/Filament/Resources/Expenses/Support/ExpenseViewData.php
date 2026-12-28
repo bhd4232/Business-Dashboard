@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Expenses\Support;
 
 use App\Models\Expense;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use Illuminate\Support\Str;
 
@@ -21,8 +22,8 @@ class ExpenseViewData
             'number' => $expense->expense_number,
             'category' => $expense->category?->name ?: __('No category'),
             'account' => $expense->account?->name ?: __('No account'),
-            'date' => $expense->expense_date?->format('d M Y'),
-            'amount' => MoneyFormatter::currency((float) $expense->amount, 'BDT'),
+            'date' => LocalTime::date($expense->expense_date),
+            'amount' => MoneyFormatter::screenCurrency((float) $expense->amount, 'BDT'),
             'reference' => $expense->reference,
             'supplier' => $expense->supplier?->name,
             'supplierCost' => $supplierCost,

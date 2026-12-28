@@ -12,7 +12,6 @@
         </p>
         <div class="zz-vd-chips">
             <span class="zz-vd-chip zz-vd-chip-{{ $d['statusTone'] }}">{{ $d['status'] }}</span>
-            <span class="zz-vd-chip zz-vd-chip-{{ $d['typeTone'] }}">{{ $d['type'] }}</span>
         </div>
     </div>
 
