@@ -1,8 +1,8 @@
 @php
     $detail = $this->detail();
     $row = $detail['row'] ?? [];
-    $cell = 'px-3 py-2 text-sm text-gray-950 dark:text-white';
-    $head = 'px-3 py-2 text-start text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400';
+    $cell = 'whitespace-nowrap px-3 py-2 text-sm text-gray-950 dark:text-white';
+    $head = 'whitespace-nowrap px-3 py-2 text-start text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400';
 @endphp
 
 <x-filament-panels::page>
@@ -15,7 +15,7 @@
 
         {{-- This product's part of the account --}}
         <x-filament::section icon="heroicon-o-scale" :heading="__('This product in the account')">
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 @foreach ([
                     [__('Received (pcs)'), $this->number($row['received'] ?? 0)],
                     [__('Short (pcs)'), $this->number($row['short'] ?? 0)],

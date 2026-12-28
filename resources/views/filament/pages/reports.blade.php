@@ -16,7 +16,7 @@
     <div class="space-y-6">
         {{-- Pick the report: the group, then the report in it. --}}
         <div class="space-y-3">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" x-data x-init="const open = $el.querySelector('.fi-active'); if (open) { const past = open.getBoundingClientRect().right - $el.getBoundingClientRect().right; if (past > 0) $el.scrollLeft += past + 24 }">
                 <x-filament::tabs :label="__('Report type')" class="min-w-max">
                     @foreach ($groups as $group => $data)
                         <x-filament::tabs.item
@@ -32,11 +32,12 @@
             </div>
 
             @if (count($activeItems) > 1)
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[&>*]:shrink-0" x-data x-init="const open = $el.querySelector('[data-open]'); if (open) { const past = open.getBoundingClientRect().right - $el.getBoundingClientRect().right; if (past > 0) $el.scrollLeft += past + 24 }">
                     @foreach ($activeItems as $item)
                         <x-filament::button
                             tag="a"
                             size="sm"
+                            :data-open="$item['active'] ? '1' : null"
                             :icon="$item['icon']"
                             :color="$item['active'] ? 'primary' : 'gray'"
                             :href="$item['url']"
@@ -61,11 +62,12 @@
                 </x-slot>
 
                 @if ($definition->usesDateRange() && ! $definition->usesAsOfDate())
-                    <div class="mb-4 flex flex-wrap gap-2">
+                    <div class="mb-4 flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[&>*]:shrink-0" x-data x-init="const open = $el.querySelector('[data-open]'); if (open) { const past = open.getBoundingClientRect().right - $el.getBoundingClientRect().right; if (past > 0) $el.scrollLeft += past + 24 }">
                         @foreach (\App\Reports\DatePresets::all() as $key => $preset)
                             <x-filament::button
                                 tag="a"
                                 size="sm"
+                                :data-open="$activePreset === $key ? '1' : null"
                                 :color="$activePreset === $key ? 'primary' : 'gray'"
                                 :href="$this->presetUrl($preset['from'], $preset['to'])"
                             >

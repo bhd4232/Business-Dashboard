@@ -1,5 +1,5 @@
 {{-- The tabs of a menu section (App\Support\Menu\AdminMenu::tabsFor()): Filament's own tabs, "More" for the rest. --}}
-<div class="zz-section-tabs" data-zz-section-tabs>
+<div class="zz-section-tabs" data-zz-section-tabs x-data x-init="$el.querySelectorAll('.fi-tabs').forEach((row) => { const open = row.querySelector('.fi-active'); if (! open) return; const past = open.getBoundingClientRect().right - row.getBoundingClientRect().right; if (past > 0) row.scrollLeft += past + 24 })">
     @foreach ([['items' => $tabs, 'overflow' => $more, 'level' => 'section'], ['items' => $pages, 'overflow' => $morePages, 'level' => 'page']] as $row)
         @if ($row['items'] !== [] || $row['overflow'] !== [])
             <x-filament::tabs :contained="false" data-zz-tab-level="{{ $row['level'] }}">

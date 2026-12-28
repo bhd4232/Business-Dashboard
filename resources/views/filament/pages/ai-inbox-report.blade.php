@@ -3,12 +3,12 @@
         $report = $this->report();
         $cards = [
             ['label' => __('Chats with customer messages'), 'value' => \App\Support\BanglaDigits::numberFormat($report['chats']), 'hint' => null],
-            ['label' => __('Handled by the AI alone'), 'value' => $report['ai_only_percent'] === null ? '—' : $report['ai_only_percent'].'%', 'hint' => __(':count chats', ['count' => $report['ai_only']])],
-            ['label' => __('AI replies'), 'value' => \App\Support\BanglaDigits::numberFormat($report['ai_replies']), 'hint' => __(':count team replies', ['count' => $report['staff_replies']])],
-            ['label' => __('AI handed over'), 'value' => \App\Support\BanglaDigits::numberFormat($report['handoffs']), 'hint' => __(':count taken over by the team', ['count' => $report['takeovers']])],
+            ['label' => __('Handled by the AI alone'), 'value' => $report['ai_only_percent'] === null ? '—' : \App\Support\BanglaDigits::number($report['ai_only_percent']).'%', 'hint' => __(':count chats', ['count' => \App\Support\BanglaDigits::numberFormat($report['ai_only'])])],
+            ['label' => __('AI replies'), 'value' => \App\Support\BanglaDigits::numberFormat($report['ai_replies']), 'hint' => __(':count team replies', ['count' => \App\Support\BanglaDigits::numberFormat($report['staff_replies'])])],
+            ['label' => __('AI handed over'), 'value' => \App\Support\BanglaDigits::numberFormat($report['handoffs']), 'hint' => __(':count taken over by the team', ['count' => \App\Support\BanglaDigits::numberFormat($report['takeovers'])])],
             ['label' => __('Back to AI on its own'), 'value' => \App\Support\BanglaDigits::numberFormat($report['auto_returns']), 'hint' => null],
             ['label' => __('Average first reply'), 'value' => $this->minutes($report['avg_response_minutes']), 'hint' => __('Median :time', ['time' => $this->minutes($report['median_response_minutes'])])],
-            ['label' => __('Late'), 'value' => $report['late_percent'] === null ? '—' : $report['late_percent'].'%', 'hint' => $report['late_percent'] === null ? __('No reply target set') : __(':count chats', ['count' => $report['late']])],
+            ['label' => __('Late'), 'value' => $report['late_percent'] === null ? '—' : \App\Support\BanglaDigits::number($report['late_percent']).'%', 'hint' => $report['late_percent'] === null ? __('No reply target set') : __(':count chats', ['count' => \App\Support\BanglaDigits::numberFormat($report['late'])])],
             ['label' => __('Never answered'), 'value' => \App\Support\BanglaDigits::numberFormat($report['never_answered']), 'hint' => null],
             ['label' => __('Waiting now'), 'value' => \App\Support\BanglaDigits::numberFormat($report['waiting_now']), 'hint' => $report['longest_wait_minutes'] === null ? null : __('Longest :time', ['time' => $this->minutes($report['longest_wait_minutes'])])],
         ];
@@ -91,7 +91,7 @@
                                     <tr wire:key="ai-report-channel-{{ $loop->index }}">
                                         <td>
                                             <b>{{ $row['name'] }}</b>
-                                            <span>{{ ucfirst($row['provider']) }}</span>
+                                            <span>{{ $this->providerLabel($row['provider']) }}</span>
                                         </td>
                                         <td>{{ \App\Support\BanglaDigits::numberFormat($row['chats']) }}</td>
                                         <td>{{ \App\Support\BanglaDigits::numberFormat($row['handoffs']) }}</td>
@@ -108,13 +108,13 @@
                             <div class="zz-air-channel-card" wire:key="ai-report-channel-card-{{ $loop->index }}">
                                 <div class="zz-air-channel-head">
                                     <b>{{ $row['name'] }}</b>
-                                    <span>{{ ucfirst($row['provider']) }}</span>
+                                    <span>{{ $this->providerLabel($row['provider']) }}</span>
                                 </div>
                                 <dl>
-                                    <div><dt>{{ __('Chats') }}</dt><dd>{{ number_format($row['chats']) }}</dd></div>
-                                    <div><dt>{{ __('Handed over') }}</dt><dd>{{ number_format($row['handoffs']) }}</dd></div>
+                                    <div><dt>{{ __('Chats') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($row['chats']) }}</dd></div>
+                                    <div><dt>{{ __('Handed over') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($row['handoffs']) }}</dd></div>
                                     <div><dt>{{ __('Average first reply') }}</dt><dd>{{ $this->minutes($row['avg_response_minutes']) }}</dd></div>
-                                    <div><dt>{{ __('Late') }}</dt><dd>{{ number_format($row['late']) }}</dd></div>
+                                    <div><dt>{{ __('Late') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($row['late']) }}</dd></div>
                                 </dl>
                             </div>
                         @endforeach

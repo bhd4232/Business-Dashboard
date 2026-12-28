@@ -7,6 +7,8 @@ use App\Models\Conversation;
 use App\Models\ConversationModeEvent;
 use App\Support\CsvSafe;
 use App\Support\InfoTip;
+use App\Support\Lang;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -22,7 +24,6 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use App\Support\Lang;
 
 /**
  * Every switch of a chat between the AI and the team, from every source —
@@ -79,6 +80,7 @@ class ConversationActivity extends Page implements HasTable
             Action::make('exportCsv')
                 ->label(__('Export CSV'))
                 ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
                 ->action(fn (): StreamedResponse => $this->exportCsv()),
         ];
     }
@@ -93,7 +95,7 @@ class ConversationActivity extends Page implements HasTable
                 TextColumn::make('customer')->label(__('Customer'))
                     ->state(fn (ConversationModeEvent $record): string => $record->conversation?->profileDisplayName() ?? '—')
                     ->weight('medium')
-                    ->description(fn (ConversationModeEvent $record): string => $record->created_at?->format('d M, H:i') ?? '—')
+                    ->description(fn (ConversationModeEvent $record): string => LocalTime::dateTime($record->created_at, '—'))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
                         ->whereHas('conversation', fn (Builder $conversation): Builder => $conversation
                             ->where('contact_name', 'like', "%{$search}%"))),
@@ -107,10 +109,10 @@ class ConversationActivity extends Page implements HasTable
 
                 TextColumn::make('reason')->label(__('Reason'))
                     ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(Conversation::HANDOVER_REASONS)[$state] ?? $state) : '—')
-                    ->description(fn (ConversationModeEvent $record): ?string => $record->note)
+                    ->description(fn (ConversationModeEvent $record): ?string => ConversationModeEvent::noteForScreen($record->note))
                     ->wrap(),
 
-                TextColumn::make('revert_at')->label(__('Back to AI at'))->dateTime('d M, H:i')->placeholder('—')
+                TextColumn::make('revert_at')->label(__('Back to AI at'))->dateTime()->placeholder('—')
                     ->visibleFrom('xl'),
 
                 TextColumn::make('user.name')->label(__('By'))->placeholder('—')

@@ -9,7 +9,7 @@
         <div class="zz-rsr-kpi">
             <span>{{ __('Orders') }}</span>
             <b>{{ \App\Support\BanglaDigits::numberFormat($totals['orders']) }}</b>
-            <small>{{ __(':cancelled cancelled, :returned returned', ['cancelled' => $totals['cancelled'], 'returned' => $totals['returned']]) }}</small>
+            <small>{{ __(':cancelled cancelled, :returned returned', ['cancelled' => \App\Support\BanglaDigits::numberFormat($totals['cancelled']), 'returned' => \App\Support\BanglaDigits::numberFormat($totals['returned'])]) }}</small>
         </div>
         <div class="zz-rsr-kpi">
             <span>{{ __('Sales') }}</span>

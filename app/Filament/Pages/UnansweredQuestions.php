@@ -190,17 +190,7 @@ class UnansweredQuestions extends Page implements HasTable
      */
     protected function handoverReason(?string $note): ?string
     {
-        $note = trim((string) $note);
-
-        if (preg_match('/^AI confidence (\d+(?:\.\d+)?) below threshold\.$/', $note, $match)) {
-            return __('The AI was only :percent% sure of its answer.', ['percent' => BanglaDigits::number((int) round((float) $match[1] * 100))]);
-        }
-
-        return match ($note) {
-            '' => null,
-            'AI flagged the question for a human.', 'AI requested a human.' => __('The AI asked for a person to answer this.'),
-            default => $note,
-        };
+        return ConversationModeEvent::noteForScreen($note);
     }
 
     /** The customer's last message at the time the AI handed the chat over. */

@@ -2,51 +2,13 @@
     @php
         $report = $this->report();
         $summary = $report['summary'] ?? null;
-        $th = 'py-1.5 ps-3 pe-3 font-medium text-right align-bottom';
-        $td = 'py-1.5 ps-3 pe-3 text-right';
+        $th = 'whitespace-nowrap py-1.5 ps-3 pe-3 font-medium text-right align-bottom';
+        $td = 'whitespace-nowrap py-1.5 ps-3 pe-3 text-right';
     @endphp
 
     <div class="space-y-6">
-        <x-filament::section :heading="__('Choose a supplier')">
-            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Supplier') }}</span>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="supplierId">
-                            <option value="">{{ __('Select a supplier') }}</option>
-                            @foreach ($this->supplierOptions() as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </label>
-
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Product') }}</span>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="productId">
-                            <option value="">{{ __('All products') }}</option>
-                            @foreach ($this->productOptions() as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </label>
-
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Purchased from') }}</span>
-                    <x-filament::input.wrapper>
-                        <x-filament::input type="date" wire:model.live="dateFrom" />
-                    </x-filament::input.wrapper>
-                </label>
-
-                <label class="space-y-1 text-sm">
-                    <span class="font-medium">{{ __('Purchased to') }}</span>
-                    <x-filament::input.wrapper>
-                        <x-filament::input type="date" wire:model.live="dateTo" />
-                    </x-filament::input.wrapper>
-                </label>
-            </div>
+        <x-filament::section>
+            {{ $this->filtersForm }}
 
             @if ($this->pdfUrl())
                 <div class="mt-4">
@@ -62,13 +24,17 @@
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Select a supplier to see the report.') }}</p>
         @else
             <x-filament::section :heading="__('Supplier info')">
-                <dl class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Supplier') }}</dt><dd class="font-medium">{{ $report['supplier']['name'] }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Company') }}</dt><dd>{{ $report['supplier']['company_name'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Phone') }}</dt><dd>{{ $report['supplier']['phone'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Email') }}</dt><dd>{{ $report['supplier']['email'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Address') }}</dt><dd>{{ $report['supplier']['address'] ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">{{ __('Payable to supplier') }}</dt><dd class="font-medium">{{ $this->money($report['supplier']['payable']) }}</dd></div>
+                <dl class="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
+                    @foreach (array_filter([
+                        __('Supplier') => $report['supplier']['name'],
+                        __('Company') => $report['supplier']['company_name'],
+                        __('Phone') => $report['supplier']['phone'],
+                        __('Email') => $report['supplier']['email'],
+                        __('Address') => $report['supplier']['address'],
+                        __('Payable to supplier') => $this->money($report['supplier']['payable']),
+                    ]) as $label => $value)
+                        <div class="min-w-0"><dt class="text-gray-500 dark:text-gray-400">{{ $label }}</dt><dd class="break-words font-medium">{{ $value }}</dd></div>
+                    @endforeach
                 </dl>
             </x-filament::section>
 
@@ -76,7 +42,7 @@
                 {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No received purchases from this supplier match these filters.') }}</p>
             @else
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     @foreach ([
                         [__('Purchases'), $this->number($summary['purchase_count']), $summary['first_date']?->localFormat('d M Y').' – '.$summary['last_date']?->localFormat('d M Y')],
                         [__('Total landed cost'), $this->money($summary['landed_cost']), __('Purchase :purchase + import :import', ['purchase' => $this->money($summary['purchase_value']), 'import' => $this->money($summary['import_cost'])])],
@@ -136,8 +102,8 @@
                             <tbody>
                                 @foreach ($report['purchases'] as $row)
                                     <tr class="border-t border-gray-200 dark:border-white/10">
-                                        <td class="py-1.5 pe-3">{{ $row['purchase_date']?->localFormat('d M Y') }}</td>
-                                        <td class="py-1.5 pe-3">{{ $row['purchase_number'] }}</td>
+                                        <td class="whitespace-nowrap py-1.5 pe-3">{{ $row['purchase_date']?->localFormat('d M Y') }}</td>
+                                        <td class="whitespace-nowrap py-1.5 pe-3">{{ $row['purchase_number'] }}</td>
                                         <td class="py-1.5 pe-3">{{ $row['warehouse'] ?? '-' }}</td>
                                         <td class="{{ $td }}">{{ $this->number($row['ordered']) }}</td>
                                         <td class="{{ $td }}">{{ $this->number($row['short']) }}</td>

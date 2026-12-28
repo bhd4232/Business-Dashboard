@@ -9,24 +9,24 @@
     <div class="zz-rsr-card-top">
         <div class="zz-rsr-card-identity">
             <a href="{{ ResellerResource::getUrl('view', ['record' => $row['id']]) }}">{{ $row['name'] }}</a>
-            <span>{{ number_format((int) $row['orders']) }} {{ __('Orders') }}@if ((int) $row['cancelled'] > 0 || (int) $row['returned'] > 0) · {{ number_format((int) $row['cancelled']) }} {{ __('Cancelled') }} · {{ number_format((int) $row['returned']) }} {{ __('Returned') }}@endif</span>
+            <span>{{ \App\Support\BanglaDigits::numberFormat((int) $row['orders']) }} {{ __('Orders') }}@if ((int) $row['cancelled'] > 0 || (int) $row['returned'] > 0) · {{ \App\Support\BanglaDigits::numberFormat((int) $row['cancelled']) }} {{ __('Cancelled') }} · {{ \App\Support\BanglaDigits::numberFormat((int) $row['returned']) }} {{ __('Returned') }}@endif</span>
         </div>
-        <span class="zz-rsr-card-profit">{{ MoneyFormatter::currency((float) $row['profit']) }}</span>
+        <span class="zz-rsr-card-profit">{{ MoneyFormatter::screenCurrency((float) $row['profit']) }}</span>
     </div>
 
     <div class="zz-rsr-card-metrics">
-        <div><span>{{ __('Sales') }}</span><b>{{ MoneyFormatter::currency((float) $row['sales']) }}</b></div>
-        <div><span>{{ __('Reseller profit') }}</span><b>{{ MoneyFormatter::currency((float) $row['profit']) }}</b></div>
+        <div><span>{{ __('Sales') }}</span><b>{{ MoneyFormatter::screenCurrency((float) $row['sales']) }}</b></div>
+        <div><span>{{ __('Reseller profit') }}</span><b>{{ MoneyFormatter::screenCurrency((float) $row['profit']) }}</b></div>
     </div>
 
     <div class="zz-rsr-card-meta">
-        <span>{{ __('Payable') }} {{ MoneyFormatter::currency((float) $row['payable']) }}</span>
-        <span>{{ __('Paid out') }} {{ MoneyFormatter::currency((float) $row['paid_out']) }}</span>
+        <span>{{ __('Payable') }} {{ MoneyFormatter::screenCurrency((float) $row['payable']) }}</span>
+        <span>{{ __('Paid out') }} {{ MoneyFormatter::screenCurrency((float) $row['paid_out']) }}</span>
         @if ((float) $row['team_share'] > 0)
-            <span>{{ __("Leader's share") }} {{ MoneyFormatter::currency((float) $row['team_share']) }}</span>
+            <span>{{ __("Leader's share") }} {{ MoneyFormatter::screenCurrency((float) $row['team_share']) }}</span>
         @endif
         @if ((float) $row['pending'] > 0)
-            <span>{{ __('Pending delivery') }} {{ MoneyFormatter::currency((float) $row['pending']) }}</span>
+            <span>{{ __('Pending delivery') }} {{ MoneyFormatter::screenCurrency((float) $row['pending']) }}</span>
         @endif
     </div>
 </div>

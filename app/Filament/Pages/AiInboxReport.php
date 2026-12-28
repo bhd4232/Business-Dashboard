@@ -5,11 +5,12 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Crm;
 use App\Models\Conversation;
 use App\Services\Crm\AiInboxReportService;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use App\Support\Lang;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
@@ -83,7 +84,12 @@ class AiInboxReport extends Page
         }
 
         return $minutes >= 60
-            ? __(':hours h :minutes min', ['hours' => intdiv($minutes, 60), 'minutes' => $minutes % 60])
-            : __(':minutes min', ['minutes' => $minutes]);
+            ? __(':hours h :minutes min', ['hours' => BanglaDigits::numberFormat(intdiv($minutes, 60)), 'minutes' => BanglaDigits::numberFormat($minutes % 60)])
+            : __(':minutes min', ['minutes' => BanglaDigits::numberFormat($minutes)]);
+    }
+
+    public function providerLabel(string $provider): string
+    {
+        return ['whatsapp' => 'WhatsApp', 'messenger' => 'Messenger'][$provider] ?? ucfirst($provider);
     }
 }

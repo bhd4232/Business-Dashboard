@@ -7,7 +7,11 @@ use App\Models\Supplier;
 use App\Services\SupplierReportService;
 use App\Support\MoneyFormatter;
 use BackedEnum;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -27,13 +31,13 @@ class SupplierReport extends Page
 
     protected string $view = 'filament.pages.supplier-report';
 
-    public string $supplierId = '';
+    public ?string $supplierId = '';
 
-    public string $productId = '';
+    public ?string $productId = '';
 
-    public string $dateFrom = '';
+    public ?string $dateFrom = '';
 
-    public string $dateTo = '';
+    public ?string $dateTo = '';
 
     public static function getNavigationLabel(): string
     {
@@ -58,11 +62,56 @@ class SupplierReport extends Page
         $this->productId = (string) request('product', '');
         $this->dateFrom = (string) request('date_from', '');
         $this->dateTo = (string) request('date_to', '');
+
+        $this->filtersForm->fill([
+            'supplierId' => $this->supplierId ?: null,
+            'productId' => $this->productId ?: null,
+            'dateFrom' => $this->dateFrom ?: null,
+            'dateTo' => $this->dateTo ?: null,
+        ]);
     }
 
     public function updatedSupplierId(): void
     {
         $this->productId = '';
+    }
+
+    /** The product and the purchase dates only mean something once a supplier is picked. */
+    public function filtersForm(Schema $schema): Schema
+    {
+        $picked = fn (): bool => $this->supplier() !== null;
+
+        return $schema->components([
+            Grid::make(['default' => 2, 'lg' => 4])->schema([
+                Select::make('supplierId')
+                    ->label(__('Supplier'))
+                    ->placeholder(__('Select a supplier'))
+                    ->options(fn (): array => $this->supplierOptions())
+                    ->searchable()
+                    ->live()
+                    ->columnSpan(['default' => 2, 'lg' => 1]),
+                Select::make('productId')
+                    ->label(__('Product'))
+                    ->placeholder(__('All products'))
+                    ->options(fn (): array => $this->productOptions())
+                    ->searchable()
+                    ->live()
+                    ->visible($picked)
+                    ->columnSpan(['default' => 2, 'lg' => 1]),
+                DatePicker::make('dateFrom')
+                    ->placeholder(__('Any date'))
+                    ->label(__('Purchased from'))
+                    ->closeOnDateSelection()
+                    ->live()
+                    ->visible($picked),
+                DatePicker::make('dateTo')
+                    ->placeholder(__('Any date'))
+                    ->label(__('Purchased to'))
+                    ->closeOnDateSelection()
+                    ->live()
+                    ->visible($picked),
+            ]),
+        ]);
     }
 
     public function supplierOptions(): array
@@ -89,7 +138,7 @@ class SupplierReport extends Page
             $supplier,
             $this->date($this->dateFrom),
             $this->date($this->dateTo),
-            $this->productId !== '' ? (int) $this->productId : null,
+            filled($this->productId) ? (int) $this->productId : null,
         );
     }
 
@@ -102,9 +151,9 @@ class SupplierReport extends Page
         return route('reports.supplier.pdf', array_filter([
             'supplier' => $this->supplierId,
             'product' => $this->productId,
-            'date_from' => $this->dateFrom,
-            'date_to' => $this->dateTo,
-        ], fn (string $value): bool => $value !== ''));
+            'date_from' => $this->date($this->dateFrom)?->toDateString(),
+            'date_to' => $this->date($this->dateTo)?->toDateString(),
+        ], filled(...)));
     }
 
     public function money(float|int|string|null $amount): string
@@ -119,13 +168,13 @@ class SupplierReport extends Page
 
     private function supplier(): ?Supplier
     {
-        return ctype_digit($this->supplierId) ? Supplier::query()->find((int) $this->supplierId) : null;
+        return ctype_digit((string) $this->supplierId) ? Supplier::query()->find((int) $this->supplierId) : null;
     }
 
-    private function date(string $value): ?Carbon
+    private function date(?string $value): ?Carbon
     {
         try {
-            return $value !== '' ? Carbon::parse($value) : null;
+            return filled($value) ? Carbon::parse($value) : null;
         } catch (\Throwable) {
             return null;
         }

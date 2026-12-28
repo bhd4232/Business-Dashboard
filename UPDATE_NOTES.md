@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 55–61: the report screens
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Reports: report buttons and date presets are one swipeable row under 640px (Tailwind utilities, so the view stays free of custom classes); the open tab is scrolled into view here and in the shared section tabs.
+- Supplier report: Filament `filtersForm` (date picker in the local style) instead of browser date inputs; product and dates appear once a supplier is picked; empty supplier fields are left out; the PDF link sends plain dates.
+- Supplier product account: two columns on a phone; table cells do not wrap.
+- AI inbox report, AI / team activity, reseller sales report: screen digits and `LocalTime`; `ConversationModeEvent::noteForScreen()` translates the notes the app writes (also used by Unanswered questions); export button is gray.
+- SMS dashboard: two cards in a row on a phone, help texts in ⓘ, the Parts column hidden on a phone, day-by-day only for days with SMS.
+- `lang/bn.json`: selection wording "নির্বাচন" → "সিলেক্ট" (election texts unchanged).
+
+Verification: report, supplier report, AI inbox, activity, SMS, reseller, translation, info tip, menu and phone tests (899 passed, one then fixed and 223 report tests rerun), three new in `tests/Feature/ReportPagesPhoneTest.php`; `npm run build`; screenshots at 390px (demo data). Full suite on `7d0cb843` (pages 40–48): 6654 passed, 2 skipped.
+
+Known limit: Filament's date picker has no Bangla month names, so a picked date still shows in English.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 49–54: the accounts section
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

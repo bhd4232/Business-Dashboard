@@ -4,7 +4,8 @@
     $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $currency);
     $counts = $summary['counts'];
     $maxDay = max(1, collect($summary['by_day'])->map(fn (array $day): int => $day['sent'] + $day['failed'])->max() ?? 1);
-    $cardStyle = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem';
+    // Only days on which something went out or was refused; an empty day is not a row.
+    $busyDays = array_values(array_filter(array_reverse($days), fn (string $day): bool => (($summary['by_day'][$day]['sent'] ?? 0) + ($summary['by_day'][$day]['failed'] ?? 0)) > 0));
 @endphp
 
 <x-filament-panels::page>
@@ -23,9 +24,7 @@
         </x-filament::section>
     @endif
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        @php($smsLogNote = __('Counts come from this system\'s SMS log. "Sent" means the gateway accepted the message; BulkSMSBD does not report whether the phone received it.'))
-        <x-info-tip :text="$smsLogNote" />
+    <div class="flex justify-end">
         <div style="min-width: 12rem">
             <x-filament::input.wrapper>
                 <x-filament::input.select wire:model.live="period" aria-label="{{ __('Period') }}">
@@ -37,9 +36,9 @@
         </div>
     </div>
 
-    <div style="{{ $cardStyle }}">
+    <div class="zz-sms-grid">
         {{-- Balance --}}
-        <x-filament::section>
+        <x-filament::section class="zz-sms-balance">
             <x-slot name="heading">{{ __('Balance on BulkSMSBD') }}</x-slot>
 
             @if ($allCompanies)
@@ -87,17 +86,17 @@
 
         {{-- Sent --}}
         <x-filament::section>
-            <x-slot name="heading">{{ __('SMS sent') }}</x-slot>
+            <x-slot name="heading">{{ \App\Support\InfoTip::heading(__('SMS sent'), __('A long or Bangla message takes more than one SMS part.')) }}</x-slot>
             <p class="text-3xl font-semibold text-success-600 dark:text-success-400">{{ \App\Support\BanglaDigits::numberFormat($counts['sent']) }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">{{ __(':parts SMS parts used (a long or Bangla message takes more than one)', ['parts' => \App\Support\BanglaDigits::numberFormat($summary['parts'])]) }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">{{ __(':parts SMS parts used', ['parts' => \App\Support\BanglaDigits::numberFormat($summary['parts'])]) }}</p>
         </x-filament::section>
 
         {{-- Cost --}}
         <x-filament::section>
-            <x-slot name="heading">{{ __('Estimated cost') }}</x-slot>
+            <x-slot name="heading">{{ \App\Support\InfoTip::heading(__('Estimated cost'), __('An estimate from your price per SMS. BulkSMSBD\'s own report has the exact charge.')) }}</x-slot>
             @if ($summary['cost'] !== null)
                 <p class="text-3xl font-semibold">{{ $money($summary['cost']) }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __(':parts parts × :price. An estimate: BulkSMSBD\'s own report has the exact charge.', ['parts' => \App\Support\BanglaDigits::numberFormat($summary['parts']), 'price' => $money($price)]) }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __(':parts parts × :price', ['parts' => \App\Support\BanglaDigits::numberFormat($summary['parts']), 'price' => $money($price)]) }}</p>
             @else
                 <p class="text-sm text-gray-500 dark:text-gray-400">
                     {{ __('Enter your price per SMS to see the estimated cost.') }}
@@ -108,26 +107,20 @@
 
         {{-- Refused --}}
         <x-filament::section>
-            <x-slot name="heading">{{ __('Refused by the gateway') }}</x-slot>
+            <x-slot name="heading">{{ \App\Support\InfoTip::heading(__('Refused by the gateway'), __('Wrong key or sender ID, no balance, an invalid number...')) }}</x-slot>
             <p class="text-3xl font-semibold {{ $counts['failed'] > 0 ? 'text-danger-600 dark:text-danger-400' : '' }}">{{ \App\Support\BanglaDigits::numberFormat($counts['failed']) }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Wrong key or sender ID, no balance, an invalid number...') }}
-                @if ($logsUrl)
-                    <a href="{{ $logsUrl }}" class="text-primary-600 underline dark:text-primary-400">{{ __('See why in the SMS Log') }}</a>
-                @endif
-            </p>
+            @if ($logsUrl && $counts['failed'] > 0)
+                <p class="text-xs"><a href="{{ $logsUrl }}" class="text-primary-600 underline dark:text-primary-400">{{ __('See why in the SMS Log') }}</a></p>
+            @endif
         </x-filament::section>
 
         {{-- Skipped / waiting --}}
         <x-filament::section>
-            <x-slot name="heading">{{ __('Not sent by our own rules') }}</x-slot>
+            <x-slot name="heading">{{ \App\Support\InfoTip::heading(__('Not sent by our own rules'), __('No wording written, number opted out, no phone... These cost nothing.')) }}</x-slot>
             <p class="text-3xl font-semibold">{{ \App\Support\BanglaDigits::numberFormat($counts['skipped']) }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                {{ __('No wording written, number opted out, no phone... These cost nothing.') }}
-                @if ($counts['queued'] > 0)
-                    {{ __(':count more are waiting in the queue.', ['count' => \App\Support\BanglaDigits::numberFormat($counts['queued'])]) }}
-                @endif
-            </p>
+            @if ($counts['queued'] > 0)
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __(':count more are waiting in the queue.', ['count' => \App\Support\BanglaDigits::numberFormat($counts['queued'])]) }}</p>
+            @endif
         </x-filament::section>
     </div>
 
@@ -142,10 +135,10 @@
                     <thead>
                         <tr class="text-gray-500 dark:text-gray-400">
                             <th class="py-2 pe-4 text-start font-medium">{{ __('Message') }}</th>
-                            <th class="whitespace-nowrap py-2 pe-4 text-end font-medium">{{ __('Sent') }}</th>
-                            <th class="whitespace-nowrap py-2 pe-4 text-end font-medium">{{ __('Parts') }}</th>
-                            <th class="whitespace-nowrap py-2 pe-4 text-end font-medium">{{ __('Refused') }}</th>
-                            <th class="whitespace-nowrap py-2 text-end font-medium">{{ __('Not sent') }}</th>
+                            <th class="py-2 pe-4 text-end font-medium sm:whitespace-nowrap">{{ __('Sent') }}</th>
+                            <th class="hidden whitespace-nowrap py-2 pe-4 text-end font-medium sm:table-cell">{{ __('Parts') }}</th>
+                            <th class="py-2 pe-4 text-end font-medium sm:whitespace-nowrap">{{ __('Refused') }}</th>
+                            <th class="py-2 text-end font-medium sm:whitespace-nowrap">{{ __('Not sent') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -153,7 +146,7 @@
                             <tr class="border-t border-gray-100 dark:border-white/10">
                                 <td class="py-2 pe-4">{{ $kindLabels[$kind] ?? $kind }}</td>
                                 <td class="py-2 pe-4 text-end">{{ \App\Support\BanglaDigits::numberFormat($row['sent']) }}</td>
-                                <td class="py-2 pe-4 text-end">{{ \App\Support\BanglaDigits::numberFormat($row['parts']) }}</td>
+                                <td class="hidden py-2 pe-4 text-end sm:table-cell">{{ \App\Support\BanglaDigits::numberFormat($row['parts']) }}</td>
                                 <td class="py-2 pe-4 text-end">{{ \App\Support\BanglaDigits::numberFormat($row['failed']) }}</td>
                                 <td class="py-2 text-end">{{ \App\Support\BanglaDigits::numberFormat($row['skipped'] + $row['queued']) }}</td>
                             </tr>
@@ -168,17 +161,20 @@
     <x-filament::section>
         <x-slot name="heading">{{ __('Day by day') }}</x-slot>
         <div class="space-y-1">
-            @foreach (array_reverse($days) as $day)
-                @php($row = $summary['by_day'][$day] ?? ['sent' => 0, 'failed' => 0])
+            @forelse ($busyDays as $day)
+                @php($row = $summary['by_day'][$day])
                 <div class="flex items-center gap-3 text-sm">
-                    <span class="w-24 shrink-0 text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Carbon::parse($day)->localFormat('d M, D') }}</span>
+                    <span class="w-28 shrink-0 whitespace-nowrap text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Carbon::parse($day)->localFormat('d M, D') }}</span>
                     <span class="flex h-3 min-w-0 flex-1 overflow-hidden rounded bg-gray-100 dark:bg-white/10" aria-hidden="true">
                         <span style="width: {{ round($row['sent'] / $maxDay * 100, 2) }}%; background: rgb(34 197 94)"></span>
                         <span style="width: {{ round($row['failed'] / $maxDay * 100, 2) }}%; background: rgb(239 68 68)"></span>
                     </span>
-                    <span class="w-40 shrink-0 text-end">{{ \App\Support\BanglaDigits::numberFormat($row['sent']) }} {{ __('sent') }}@if ($row['failed'] > 0), <span class="text-danger-600 dark:text-danger-400">{{ \App\Support\BanglaDigits::numberFormat($row['failed']) }} {{ __('refused') }}</span>@endif</span>
+                    <span class="shrink-0 text-end">{{ \App\Support\BanglaDigits::numberFormat($row['sent']) }} {{ __('sent') }}@if ($row['failed'] > 0), <span class="text-danger-600 dark:text-danger-400">{{ \App\Support\BanglaDigits::numberFormat($row['failed']) }} {{ __('refused') }}</span>@endif</span>
                 </div>
-            @endforeach
+            @empty
+                {{-- info-tip:keep (empty state) --}}
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No SMS in this period.') }}</p>
+            @endforelse
         </div>
     </x-filament::section>
 </x-filament-panels::page>
