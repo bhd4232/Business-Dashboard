@@ -7,7 +7,9 @@ use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
 use App\Models\Customer;
 use App\Models\ResellerLevel;
 use App\Services\ResellerTeamService;
+use App\Support\BanglaDigits;
 use App\Support\Lang;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -55,7 +57,7 @@ class ResellersTable
                         default => 'gray',
                     })
                     ->sortable()
-                    ->description(fn (Customer $record): string => $record->created_at?->format('d M Y') ?: '—'),
+                    ->description(fn (Customer $record): string => $record->created_at ? LocalTime::date($record->created_at) : '—'),
 
                 TextColumn::make('phone')
                     ->label(__('Contact'))
@@ -75,7 +77,7 @@ class ResellersTable
                     ->state(fn (Customer $record): float => (float) $record->deposit_balance)
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
-                    ->description(fn (Customer $record): string => trans_choice(':count order|:count orders', (int) $record->reseller_orders_count, ['count' => (int) $record->reseller_orders_count])),
+                    ->description(fn (Customer $record): string => BanglaDigits::localize(trans_choice(':count order|:count orders', (int) $record->reseller_orders_count, ['count' => (int) $record->reseller_orders_count]))),
 
                 // Only on a wide screen, so the buttons stay in view on a laptop; the Team filter and the page itself work everywhere.
                 TextColumn::make('referrer.name')
@@ -88,7 +90,7 @@ class ResellersTable
                 TextColumn::make('team_members_count')
                     ->label(__('Team size'))
                     ->state(fn (Customer $record): ?int => $record->hasLeaderRate() ? (int) $record->team_members_count : null)
-                    ->numeric()
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number((int) $state))
                     ->placeholder('-')
                     ->description(fn (Customer $record): ?string => $record->isBlockedLeader() ? __('Blocked leader') : null)
                     ->sortable()

@@ -12,6 +12,7 @@
     hidden
     data-zz-profile-alerts
     data-unread="{{ $unread }}"
+    data-unread-label="{{ \App\Support\BanglaDigits::localize($unread > 99 ? '99+' : (string) $unread) }}"
     data-update="{{ $update ? '1' : '0' }}"
     data-errors="{{ $errors }}"
     aria-hidden="true"
@@ -35,7 +36,7 @@
                 trigger.classList.toggle('zz-profile-has-notifications', unread > 0);
                 trigger.classList.toggle('zz-profile-has-update', update);
                 trigger.classList.toggle('zz-profile-has-errors', errors > 0);
-                trigger.dataset.zzNotificationCount = unread > 99 ? '99+' : String(unread);
+                trigger.dataset.zzNotificationCount = state.dataset.unreadLabel;
                 trigger.dataset.zzErrorCount = String(errors);
             };
 

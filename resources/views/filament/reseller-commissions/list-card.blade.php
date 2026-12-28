@@ -1,4 +1,6 @@
 @php
+    use App\Support\LocalTime;
+    use App\Support\BanglaDigits;
     use App\Models\ResellerCommission;
     use App\Support\MoneyFormatter;
 
@@ -21,18 +23,18 @@
     <div class="zz-commission-card-metrics">
         <div>
             <span>{{ __('Sales') }}</span>
-            <b>{{ MoneyFormatter::currency((float) $record->sales_amount) }}</b>
+            <b>{{ MoneyFormatter::screenCurrency((float) $record->sales_amount) }}</b>
         </div>
         <div>
             <span>{{ __('Reseller profit') }}</span>
-            <b>{{ MoneyFormatter::currency((float) $record->amount) }}</b>
+            <b>{{ MoneyFormatter::screenCurrency((float) $record->amount) }}</b>
         </div>
     </div>
 
     <div class="zz-commission-card-meta">
         @if ($record->payable_at)
-            <span>{{ __('Payable since') }} {{ $record->payable_at->format('d M Y') }}</span>
+            <span>{{ __('Payable since') }} {{ LocalTime::date($record->payable_at) }}</span>
         @endif
-        <span>{{ $record->created_at?->diffForHumans() }}</span>
+        <span>{{ BanglaDigits::localize((string) $record->created_at?->diffForHumans()) }}</span>
     </div>
 </div>

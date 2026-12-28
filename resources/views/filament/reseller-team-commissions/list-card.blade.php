@@ -17,7 +17,7 @@
             <b>{{ $record->leader?->name ?: '—' }}</b>
             <span>{{ $record->order?->order_number ?: '—' }} · {{ $record->member?->name ?: __('Deleted') }}</span>
         </div>
-        <b class="zz-payout-card-amount">{{ MoneyFormatter::currency((float) $record->amount) }}</b>
+        <b class="zz-payout-card-amount">{{ MoneyFormatter::screenCurrency((float) $record->amount) }}</b>
     </div>
 
     <div class="zz-payout-card-meta">
@@ -25,9 +25,9 @@
         <span class="zz-payout-card-date">{{ LocalTime::dateTime($record->created_at) }}</span>
     </div>
 
-    <p class="zz-payout-card-note">{{ __('Member paid') }}: {{ MoneyFormatter::currency((float) $record->company_amount + (float) $record->amount) }} · {{ __('Company gets') }}: {{ MoneyFormatter::currency((float) $record->company_amount) }}</p>
+    <p class="zz-payout-card-note">{{ __('Member paid') }}: {{ MoneyFormatter::screenCurrency((float) $record->company_amount + (float) $record->amount) }} · {{ __('Company gets') }}: {{ MoneyFormatter::screenCurrency((float) $record->company_amount) }}</p>
 
     @if ((float) $record->held_amount > 0)
-        <p class="zz-payout-card-note">{{ __('On hold') }}: {{ MoneyFormatter::currency((float) $record->held_amount) }}</p>
+        <p class="zz-payout-card-note">{{ __('On hold') }}: {{ MoneyFormatter::screenCurrency((float) $record->held_amount) }}</p>
     @endif
 </div>

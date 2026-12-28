@@ -20,7 +20,7 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Store orders') }}</span>
-        <b>{{ number_format($d['orders']) }}</b>
+        <b>{{ \App\Support\BanglaDigits::numberFormat($d['orders']) }}</b>
         <small>{{ __('All time') }}</small>
     </div>
 </div>

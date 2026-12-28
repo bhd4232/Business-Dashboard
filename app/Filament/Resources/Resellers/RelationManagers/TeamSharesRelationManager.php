@@ -55,9 +55,9 @@ class TeamSharesRelationManager extends RelationManager
                     ->searchable()
                     ->url(fn (ResellerTeamCommission $record): ?string => $record->order ? OrderResource::getUrl('view', ['record' => $record->order]) : null),
                 TextColumn::make('member.name')->label(__('Team member'))->placeholder(__('Deleted'))->searchable(),
-                TextColumn::make('company_amount')->label(__('Company gets'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->toggleable(),
-                TextColumn::make('amount')->label(__('Leader\'s share'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
-                TextColumn::make('held_amount')->label(__('On hold'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
+                TextColumn::make('company_amount')->label(__('Company gets'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->toggleable(),
+                TextColumn::make('amount')->label(__('Leader\'s share'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->sortable(),
+                TextColumn::make('held_amount')->label(__('On hold'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->sortable(),
                 TextColumn::make('state')
                     ->label(__('Status'))
                     ->badge()

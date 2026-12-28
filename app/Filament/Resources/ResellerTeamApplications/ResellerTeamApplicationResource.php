@@ -10,6 +10,7 @@ use App\Models\ResellerTeamApplication;
 use App\Services\ResellerTeamLeaderService;
 use App\Services\ResellerTeamReviewService;
 use App\Services\ResellerTeamService;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
 use App\Support\Lang;
 use BackedEnum;
@@ -88,7 +89,7 @@ class ResellerTeamApplicationResource extends Resource
                     ->description(fn (ResellerTeamApplication $record): string => (string) $record->reseller?->phone)
                     ->url(fn (ResellerTeamApplication $record): ?string => $record->reseller ? ResellerResource::getUrl('view', ['record' => $record->reseller]) : null)
                     ->searchable(),
-                TextColumn::make('delivered_orders')->label(__('Delivered orders'))->numeric()->sortable(),
+                TextColumn::make('delivered_orders')->label(__('Delivered orders'))->formatStateUsing(fn ($state): string => BanglaDigits::number((int) $state))->sortable(),
                 TextColumn::make('reseller.referrer.name')->label(__('In the team of'))->placeholder(__('Nobody')),
                 TextColumn::make('status')
                     ->label(__('Status'))

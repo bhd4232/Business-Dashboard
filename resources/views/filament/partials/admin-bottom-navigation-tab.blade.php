@@ -11,7 +11,7 @@
 >
     <span class="zz-bottom-tab-icon">
         <x-filament::icon :icon="$tab['icon']" class="h-6 w-6" />
-        @if (filled($tab['badge'] ?? null))<span class="zz-bottom-tab-badge">{{ $tab['badge'] }}</span>@endif
+        @if (filled($tab['badge'] ?? null))<span class="zz-bottom-tab-badge">{{ \App\Support\BanglaDigits::localize((string) $tab['badge']) }}</span>@endif
     </span>
     <span class="zz-bottom-tab-label">{{ $tab['label'] }}</span>
 </a>

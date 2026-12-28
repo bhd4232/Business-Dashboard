@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 110–118: the reseller screens (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). These pages already had phone cards; the amounts, dates and counts on them were in English digits.
+
+- Reseller cards, list figures (`ResellerListData`), view facts (`ResellerViewData`), relation cards and desktop money columns use `MoneyFormatter::screenCurrency()`, `LocalTime` and Bangla digits. The deposit fact keeps its two decimals.
+- The view page of a reseller without a logo lacked the `is-missing-image` class, so the initial was hidden inside a large empty box; on a phone any detail page without a picture now shows a small mark (theme.css).
+- Menu badges (section tabs, phone bottom bar, More sheet, profile alert count) are localized.
+- Nothing was hidden or removed.
+
+Verification: reseller, menu, navigation, translation and info tip tests (1,024 passed, the one failure was the deposit decimals, fixed and re-run), 2 new in `tests/Feature/ResellerListsBanglaTest.php`; `npm run build`; screenshots at 390px and 1366px (demo data). A full-suite run on 19da8e35 was stopped by its own 25-minute time limit before finishing and is being run again with more time.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 98–109: the marketing section (admin)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

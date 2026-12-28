@@ -6932,6 +6932,15 @@ body:has(.zz-ov-dock) .fi-main-ctn {
         aspect-ratio: 4 / 3;
     }
 
+    /* No picture: a small mark with the initial or icon, not a full-width empty box. */
+    .zz-pd-media.is-missing-image {
+        width: 3.5rem;
+        height: 3.5rem;
+        aspect-ratio: 1;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
     .zz-pd-id h2 {
         font-size: 1.25rem;
     }

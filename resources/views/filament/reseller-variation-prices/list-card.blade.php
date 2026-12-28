@@ -21,7 +21,7 @@
             <b>{{ $record->product?->name ?: '—' }}</b>
             <span>{{ $record->label() ?: '—' }}@if ($record->sku) · {{ $record->sku }}@endif</span>
         </div>
-        <b class="zz-price-card-sale">{{ MoneyFormatter::currency($record->baseSalePrice()) }}</b>
+        <b class="zz-price-card-sale">{{ MoneyFormatter::screenCurrency($record->baseSalePrice()) }}</b>
     </div>
 
     <div class="zz-price-card-fields">

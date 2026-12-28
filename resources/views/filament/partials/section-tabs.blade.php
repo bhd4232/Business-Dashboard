@@ -9,7 +9,7 @@
                         tag="a"
                         :href="$tab['url']"
                         :active="$tab['active']"
-                        :badge="$tab['badge']"
+                        :badge="$tab['badge'] === null ? null : \App\Support\BanglaDigits::localize($tab['badge'])"
                         :badge-color="$tab['badgeColor'] ?? null"
                     >
                         {{ $tab['label'] }}
@@ -31,7 +31,7 @@
                                 <x-filament::dropdown.list.item
                                     tag="a"
                                     :href="$link['url']"
-                                    :badge="$link['badge']"
+                                    :badge="$link['badge'] === null ? null : \App\Support\BanglaDigits::localize($link['badge'])"
                                     :badge-color="$link['badgeColor'] ?? null"
                                     :color="$link['active'] ? 'primary' : 'gray'"
                                 >

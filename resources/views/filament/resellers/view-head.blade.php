@@ -3,7 +3,7 @@
 @endphp
 
 <div class="zz-pv zz-pd-head">
-    <div class="zz-pd-media">
+    <div @class(['zz-pd-media', 'is-missing-image' => ! $d['logo']])>
         @if ($d['logo'])
             <img src="{{ $d['logo'] }}" alt="{{ $d['business'] }}" loading="lazy">
         @else

@@ -294,7 +294,7 @@
                     >
                         <span class="zz-more-icon"><x-filament::icon :icon="$group['icon']" class="h-5 w-5" /></span>
                         <b>{{ $group['label'] }}</b>
-                        @if ($group['badge'])<span class="zz-more-badge">{{ $group['badge'] }}</span>@endif
+                        @if ($group['badge'])<span class="zz-more-badge">{{ \App\Support\BanglaDigits::localize((string) $group['badge']) }}</span>@endif
                     </button>
                 @endforeach
             </div>
@@ -312,7 +312,7 @@
                     >
                         <span class="zz-more-icon"><x-filament::icon :icon="$page['icon']" class="h-5 w-5" /></span>
                         <span class="zz-more-copy"><b>{{ $page['label'] }}</b><small>{{ $page['details'] }}</small></span>
-                        @if ($page['badge'])<span class="zz-more-badge">{{ $page['badge'] }}</span>@endif
+                        @if ($page['badge'])<span class="zz-more-badge">{{ \App\Support\BanglaDigits::localize((string) $page['badge']) }}</span>@endif
                     </a>
                 @endforeach
             </div>
@@ -334,7 +334,7 @@
                             >
                                 <span class="zz-more-icon"><x-filament::icon :icon="$item['icon']" class="h-5 w-5" /></span>
                                 <span class="zz-more-copy"><b>{{ $item['label'] }}</b></span>
-                                @if ($item['badge'])<span class="zz-more-badge">{{ $item['badge'] }}</span>@endif
+                                @if ($item['badge'])<span class="zz-more-badge">{{ \App\Support\BanglaDigits::localize((string) $item['badge']) }}</span>@endif
                                 <x-filament::icon icon="heroicon-o-chevron-right" class="h-4 w-4" />
                             </button>
                         @else
@@ -349,7 +349,7 @@
                             >
                                 <span class="zz-more-icon"><x-filament::icon :icon="$item['icon']" class="h-5 w-5" /></span>
                                 <span class="zz-more-copy"><b>{{ $item['label'] }}</b></span>
-                                @if ($item['badge'])<span class="zz-more-badge">{{ $item['badge'] }}</span>@endif
+                                @if ($item['badge'])<span class="zz-more-badge">{{ \App\Support\BanglaDigits::localize((string) $item['badge']) }}</span>@endif
                             </a>
                         @endif
                     @endforeach
@@ -371,7 +371,7 @@
                                 >
                                     <span class="zz-more-icon"><x-filament::icon :icon="$child['icon']" class="h-5 w-5" /></span>
                                     <span class="zz-more-copy"><b>{{ $child['label'] }}</b></span>
-                                    @if ($child['badge'])<span class="zz-more-badge">{{ $child['badge'] }}</span>@endif
+                                    @if ($child['badge'])<span class="zz-more-badge">{{ \App\Support\BanglaDigits::localize((string) $child['badge']) }}</span>@endif
                                 </a>
                             @endforeach
                         </div>

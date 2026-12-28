@@ -125,7 +125,7 @@ class ResellerTeamCommissionResource extends Resource
 
     protected static function money(string $name, string $label): TextColumn
     {
-        return TextColumn::make($name)->label($label)->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state));
+        return TextColumn::make($name)->label($label)->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state));
     }
 
     /** The total of the rows shown by the filters; a cancelled order pays nothing, so it is left out. */
@@ -135,7 +135,7 @@ class ResellerTeamCommissionResource extends Resource
         return Sum::make('sum')
             ->label($label)
             ->query(fn ($query) => $query->where('status', '!=', ResellerCommission::STATUS_CANCELLED))
-            ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state));
+            ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state));
     }
 
     public static function getPages(): array
