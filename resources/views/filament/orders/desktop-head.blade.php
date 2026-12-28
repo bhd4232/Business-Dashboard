@@ -15,7 +15,7 @@
     $order->loadMissing(['customer', 'reseller']);
 
     $actions = $livewire->mobileActions();
-    $barNames = ['bookCourier', 'markHandedOver', 'completePayment', 'print', 'orderSummaryCard', 'edit'];
+    $barNames = ['markHandedOver', 'completePayment', 'print', 'edit'];
     $bar = array_filter(array_map(fn (string $name): ?array => $actions[$name] ?? null, $barNames));
     $primary = $actions['changeWorkflowStatus'] ?? null;
     $menu = array_diff_key($actions, array_flip([...$barNames, 'changeWorkflowStatus']));

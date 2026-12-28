@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (order list Trash is a page action under ⋯; order page button row)
 > Last checked: 2026-12-27, branch `claude/inspiring-cannon-e8db84` (battery codes per unit: `order_items.serial_numbers` (JSON) set by the app's sale form and copied from a quotation; `App\Support\UnitSerials` cleans them, finds lithium products and refuses a code already sold; `OfficeOrdersController::store` accepts `items.*.serial_numbers`, `createOptions` adds `needs_serial`)
 > Last checked: 2026-12-27 (order form layout in `Orders/Schemas/OrderForm.php`: items as a table repeater, Delivery and closed "More options" sections, header card on edit only; `OrderFormData::productLabel()`)
 > Last checked: 2026-12-25 (duplicate orders: `DuplicateOrderService`, columns `orders.duplicate_checked_at` / `duplicate_checked_by`, tab `ListOrders::TAB_DUPLICATES`, action `notDuplicate`, `filament/orders/warnings.blade.php`; the same transaction ID twice: `PaymentTransactionCheckService`)

@@ -16,7 +16,7 @@
 @endphp
 
 <div class="zz-od-card">
-    <h3 class="zz-od-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-od-i zz-od-sm" />{{ __('Items') }} · {{ $items->count() }}</h3>
+    <h3 class="zz-od-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-od-i zz-od-sm" />{{ __('Items') }} · {{ \App\Support\BanglaDigits::number($items->count()) }}</h3>
     <div class="zz-od-tbl">
         <table>
             <thead>

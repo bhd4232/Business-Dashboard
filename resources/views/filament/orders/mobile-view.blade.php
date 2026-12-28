@@ -201,7 +201,7 @@
 
         {{-- items --}}
         <div class="zz-ov-card">
-            <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-ov-i zz-ov-sm" />{{ __('Items') }} · {{ $items->count() }}</h3>
+            <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-ov-i zz-ov-sm" />{{ __('Items') }} · {{ \App\Support\BanglaDigits::number($items->count()) }}</h3>
             @foreach ($items as $item)
                 <div class="zz-ov-item">
                     @if ($imageUrl = $item->imageUrl())

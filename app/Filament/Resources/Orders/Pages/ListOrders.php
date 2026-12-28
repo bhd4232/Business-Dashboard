@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\Order;
@@ -55,6 +56,7 @@ class ListOrders extends ListRecords
         return [
             $this->importNuportOrdersAction(),
             $this->deductNuportStockAction(),
+            OrdersTable::trashAction(),
 
             // The marker class keeps "New order" on the same row as the page
             // title on mobile (see .zz-orders-mobile-header-action in

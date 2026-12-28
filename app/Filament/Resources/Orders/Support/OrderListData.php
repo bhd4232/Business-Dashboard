@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders\Support;
 use App\Models\CourierBooking;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use Illuminate\Support\Carbon;
 use App\Support\Lang;
@@ -49,14 +50,14 @@ class OrderListData
             [
                 'key' => 'not_booked',
                 'label' => __('Not booked yet'),
-                'value' => (string) $notBooked,
+                'value' => BanglaDigits::number($notBooked),
                 'note' => __('Orders ready for a courier'),
                 'tone' => $notBooked > 0 ? 'warn' : 'ok',
             ],
             [
                 'key' => 'in_transit',
                 'label' => __('In transit'),
-                'value' => (string) $inTransit,
+                'value' => BanglaDigits::number($inTransit),
                 'note' => __('Parcels with a courier now'),
                 'tone' => 'info',
             ],
@@ -64,13 +65,13 @@ class OrderListData
                 'key' => 'due',
                 'label' => __('Due to collect'),
                 'value' => $money((clone $dueOrders)->sum('due_amount')),
-                'note' => __('Across :count open orders', ['count' => (clone $dueOrders)->count()]),
+                'note' => __('Across :count open orders', ['count' => BanglaDigits::number((clone $dueOrders)->count())]),
                 'tone' => 'bad',
             ],
             [
                 'key' => 'returned',
                 'label' => __('Returned this month'),
-                'value' => (string) (clone $returned)->count(),
+                'value' => BanglaDigits::number((clone $returned)->count()),
                 'note' => __(':amount in goods', ['amount' => $money((clone $returned)->sum('total_amount'))]),
                 'tone' => 'plain',
             ],

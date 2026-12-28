@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 14: Orders list and order page
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). The create and edit form was done earlier.
+
+- `Orders/Tables/OrdersTable.php`: the Method quick button is gone (the filter stays under More filters); the Trash action is `trashAction()`, shown by `Pages/ListOrders.php` among the page's buttons (under ⋯). Its pop-up, permissions and type-the-count confirmation are unchanged.
+- `filament/orders/desktop-head.blade.php`: Book courier and Order summary card leave the button row for ⋯ (booking also stays on the courier card). The phone order page is unchanged.
+- `Support/OrderListData.php` and the item headings: Bangla digits.
+
+Verification: 1,169 order, courier, translation and info tip tests pass; `npm run build` passes; screenshots at 1366px and 390px. Full suite: runs in a second checkout; recorded when it ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 13: Staff sheets, and two wrong button words
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).
@@ -38,7 +50,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`); the owner asked fo
 - The questions listed, the 30 days, what saving an answer does and the permissions are unchanged.
 - Language files: two new keys for the reasons.
 
-Verification: 117 page, translation, info tip and time tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway chats; the row menu was opened in a browser at both widths. Full suite: runs in a second checkout while the next pages are built; the result is recorded when it ends.
+Verification: 117 page, translation, info tip and time tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway chats; the row menu was opened in a browser at both widths. Full suite on the page 11 commit (`f922af91`): 6,623 passed, 2 skipped, 0 failed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

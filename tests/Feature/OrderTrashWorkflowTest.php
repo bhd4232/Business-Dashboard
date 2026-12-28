@@ -44,7 +44,7 @@ class OrderTrashWorkflowTest extends TestCase
         $this->assertSame($order->getKey(), Order::onlyTrashed()->sole()->getKey());
     }
 
-    public function test_trash_toolbar_modal_lists_current_company_orders_and_permanently_deletes_them(): void
+    public function test_trash_header_modal_lists_current_company_orders_and_permanently_deletes_them(): void
     {
         [$admin, $companyA] = $this->adminForCompany();
         $companyB = $this->makeCompany('Trash Company B', 'trash-company-b');
@@ -73,11 +73,11 @@ class OrderTrashWorkflowTest extends TestCase
         $this->actingAs($admin);
 
         $component = Livewire::test(ListOrders::class)
-            ->assertTableActionExists('trash', fn (Action $action): bool => $action->getLabel() === 'Trash'
+            ->assertActionExists('trash', fn (Action $action): bool => $action->getLabel() === 'Trash'
                 && $action->getIcon() === 'heroicon-o-trash')
-            ->assertTableActionVisible('trash')
-            ->mountTableAction('trash')
-            ->assertTableActionMounted('trash');
+            ->assertActionVisible('trash')
+            ->mountAction('trash')
+            ->assertActionMounted('trash');
 
         $this->assertTrue($component->instance()->mountedActionShouldOpenModal());
 
@@ -114,7 +114,7 @@ class OrderTrashWorkflowTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(ListOrders::class)
-            ->assertTableActionHidden('trash')
+            ->assertActionHidden('trash')
             ->assertTableBulkActionHidden('delete');
     }
 
@@ -252,7 +252,7 @@ class OrderTrashWorkflowTest extends TestCase
         $this->actingAs($admin);
 
         Livewire::test(ListOrders::class)
-            ->assertTableActionHidden('trash');
+            ->assertActionHidden('trash');
     }
 
     /**
