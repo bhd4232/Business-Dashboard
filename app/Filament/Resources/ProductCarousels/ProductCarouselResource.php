@@ -11,6 +11,7 @@ use App\Filament\Resources\ProductCarousels\Pages\TrashedProductCarousels;
 use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -145,6 +146,7 @@ class ProductCarouselResource extends Resource
                 TextColumn::make('products_count')
                     ->counts('products')
                     ->label(__('Products'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->badge()
                     ->color(fn (int|string $state): string => (int) $state > 0 ? 'primary' : 'gray'),
 
@@ -157,6 +159,7 @@ class ProductCarouselResource extends Resource
 
                 TextColumn::make('sort_order')
                     ->label(__('Sort order'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->numeric()
                     ->sortable(),
 

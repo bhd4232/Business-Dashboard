@@ -33,15 +33,15 @@
 
     <div class="zz-page-card-chips">
         <span class="zz-page-card-chip">{{ $site }}</span>
-        <span class="zz-page-card-chip">{{ __('Sort order') }}: {{ $page->sort_order }}</span>
+        <span class="zz-page-card-chip">{{ __('Sort order') }}: {{ \App\Support\BanglaDigits::numberFormat($page->sort_order) }}</span>
     </div>
 
     <div class="zz-page-card-meta">
         @if ($page->updated_at)
-            <span>{{ __('Updated') }} {{ $page->updated_at->diffForHumans() }}</span>
+            <span>{{ __('Updated') }} {{ \App\Support\BanglaDigits::localize($page->updated_at->diffForHumans()) }}</span>
         @endif
         @if ($page->trashed())
-            <span>{{ __('Moved to trash at') }} {{ $page->deleted_at?->format('d M Y H:i') }}</span>
+            <span>{{ __('Moved to trash at') }} {{ $page->deleted_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
         @endif
     </div>
 </div>

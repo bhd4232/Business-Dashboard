@@ -16,6 +16,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use App\Support\Lang;
+use App\Support\BanglaDigits;
 
 class OffersTable
 {
@@ -51,6 +52,7 @@ class OffersTable
 
                 TextColumn::make('items_count')
                     ->label(__('Products'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->counts('items')
                     ->badge()
                     ->color(fn (int|string $state): string => (int) $state > 0 ? 'primary' : 'gray'),

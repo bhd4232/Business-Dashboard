@@ -9,6 +9,7 @@ use App\Filament\Resources\StorefrontFaqs\Pages\CreateStorefrontFaq;
 use App\Filament\Resources\StorefrontFaqs\Pages\EditStorefrontFaq;
 use App\Filament\Resources\StorefrontFaqs\Pages\ListStorefrontFaqs;
 use App\Filament\Resources\StorefrontFaqs\Pages\TrashedStorefrontFaqs;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontFaq;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -22,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 /**
  * Site → Website content → FAQ (Noor Solar move, step 5a): the questions and answers of the Next.js website's FAQ,
@@ -92,6 +94,11 @@ class StorefrontFaqResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontFaq $record): array => [
+                    'title' => $record->question,
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                    'body' => Str::limit(strip_tags((string) $record->answer), 140),
+                ]),
                 TextColumn::make('question')
                     ->label(__('Question'))
                     ->searchable()

@@ -9,7 +9,9 @@ use App\Filament\Resources\StorefrontCertifications\Pages\CreateStorefrontCertif
 use App\Filament\Resources\StorefrontCertifications\Pages\EditStorefrontCertification;
 use App\Filament\Resources\StorefrontCertifications\Pages\ListStorefrontCertifications;
 use App\Filament\Resources\StorefrontCertifications\Pages\TrashedStorefrontCertifications;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontCertification;
+use App\Support\CompanyMedia;
 use App\Support\StorefrontApi\Media;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -99,6 +101,12 @@ class StorefrontCertificationResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontCertification $record): array => [
+                    'title' => $record->name,
+                    'sub' => $record->issuer,
+                    'image' => CompanyMedia::filamentPublicUrl($record->image, $record),
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                ]),
                 ImageColumn::make('image')
                     ->label(__('Picture'))
                     ->getStateUsing(fn (StorefrontCertification $record): ?string => Media::url($record->image, $record->company)),

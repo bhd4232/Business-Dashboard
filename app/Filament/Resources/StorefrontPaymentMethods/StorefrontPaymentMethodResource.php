@@ -137,12 +137,12 @@ class StorefrontPaymentMethodResource extends Resource
                         ->label(__('Send-money / account number'))
                         ->maxLength(255)
                         ->required(fn (Get $get): bool => $get('type') === StorefrontPaymentMethod::TYPE_MANUAL)
-                        ->placeholder('01XXXXXXXXX or bank account number'),
+                        ->placeholder(__('01XXXXXXXXX or bank account number')),
                     Textarea::make('instructions')
                         ->label(__('Instructions'))
                         ->rows(2)
                         ->maxLength(500)
-                        ->placeholder('Send Money to this number, then enter the Transaction ID below.')
+                        ->placeholder(__('Send Money to this number, then enter the Transaction ID below.'))
                         ->columnSpanFull(),
                 ])
                 ->columns(['default' => 1, 'md' => 2]),

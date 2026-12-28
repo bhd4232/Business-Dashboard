@@ -9,7 +9,9 @@ use App\Filament\Resources\StorefrontStats\Pages\CreateStorefrontStat;
 use App\Filament\Resources\StorefrontStats\Pages\EditStorefrontStat;
 use App\Filament\Resources\StorefrontStats\Pages\ListStorefrontStats;
 use App\Filament\Resources\StorefrontStats\Pages\TrashedStorefrontStats;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontStat;
+use App\Support\BanglaDigits;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -104,13 +106,19 @@ class StorefrontStatResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontStat $record): array => [
+                    'title' => $record->label,
+                    'aside' => BanglaDigits::localize(trim(($record->prefix ?? '').rtrim(rtrim(number_format((float) $record->value, 2, '.', ','), '0'), '.').($record->suffix ?? ''))),
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                    'body' => $record->description,
+                ]),
                 TextColumn::make('label')
                     ->label(__('Caption'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('value')
                     ->label(__('Number'))
-                    ->formatStateUsing(fn (StorefrontStat $record): string => trim(($record->prefix ?? '').rtrim(rtrim(number_format((float) $record->value, 2, '.', ','), '0'), '.').($record->suffix ?? '')))
+                    ->formatStateUsing(fn (StorefrontStat $record): string => BanglaDigits::localize(trim(($record->prefix ?? '').rtrim(rtrim(number_format((float) $record->value, 2, '.', ','), '0'), '.').($record->suffix ?? ''))))
                     ->sortable(),
                 TextColumn::make('description')
                     ->label(__('Short note'))

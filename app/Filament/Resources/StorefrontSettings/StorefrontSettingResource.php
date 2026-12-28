@@ -902,7 +902,7 @@ class StorefrontSettingResource extends Resource
                         ->disabled()
                         ->dehydrated(false)
                         ->afterStateHydrated(function (TextInput $component, ?StorefrontSetting $record): void {
-                            $component->state($record ? self::readinessSummary($record) : 'Save first to calculate');
+                            $component->state($record ? self::readinessSummary($record) : __('Save first to calculate'));
                         }),
                     Textarea::make('missing_setup_display')
                         ->label(__('Missing Setup'))
@@ -910,7 +910,7 @@ class StorefrontSettingResource extends Resource
                         ->disabled()
                         ->dehydrated(false)
                         ->afterStateHydrated(function (Textarea $component, ?StorefrontSetting $record): void {
-                            $component->state($record ? self::missingSetup($record) : 'Save first to calculate');
+                            $component->state($record ? self::missingSetup($record) : __('Save first to calculate'));
                         }),
                     TextInput::make('visible_products_display')
                         ->label(__('Visible Products'))
@@ -1949,7 +1949,10 @@ class StorefrontSettingResource extends Resource
         $checks = self::readinessChecks($record);
         $passed = collect($checks)->filter()->count();
 
-        return "{$passed}/".count($checks).' ready';
+        return __(':passed of :total ready', [
+            'passed' => \App\Support\BanglaDigits::numberFormat($passed),
+            'total' => \App\Support\BanglaDigits::numberFormat(count($checks)),
+        ]);
     }
 
     public static function readinessColor(StorefrontSetting $record): string
@@ -1972,7 +1975,7 @@ class StorefrontSettingResource extends Resource
             ->keys()
             ->values();
 
-        return $missing->isEmpty() ? 'Ready to launch' : $missing->implode(', ');
+        return $missing->isEmpty() ? __('Ready to launch') : $missing->map(fn (string $check): string => __($check))->implode(', ');
     }
 
     public static function productCount(StorefrontSetting $record): int

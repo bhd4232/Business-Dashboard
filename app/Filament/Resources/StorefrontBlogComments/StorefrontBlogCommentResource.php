@@ -6,8 +6,10 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\ManagesWebsiteContent;
 use App\Filament\Resources\StorefrontBlogComments\Pages\ListStorefrontBlogComments;
 use App\Filament\Resources\StorefrontBlogComments\Pages\TrashedStorefrontBlogComments;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontBlogComment;
 use App\Support\Lang;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -25,6 +27,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Site → Website content → Blog comments (Noor Solar move, step 1b): the visitors' comments and replies on the blog
@@ -81,6 +84,14 @@ class StorefrontBlogCommentResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['post', 'parent']))
             ->defaultSort('created_at', 'desc')
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontBlogComment $record): array => [
+                    'title' => $record->author_name,
+                    'sub' => $record->post?->title,
+                    'badge' => Lang::map(StorefrontBlogComment::STATUSES)[$record->status] ?? $record->status,
+                    'badgeColor' => match ($record->status) { 'approved' => 'success', 'pending' => 'warning', default => 'gray' },
+                    'aside' => LocalTime::date($record->created_at),
+                    'body' => Str::limit((string) $record->content, 140),
+                ]),
                 TextColumn::make('author_name')
                     ->label(__('Name'))
                     ->searchable(['author_name', 'author_email', 'company_name'])

@@ -15,6 +15,7 @@ use App\Filament\Resources\StorefrontPages\Pages\TrashedStorefrontPages;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
 use App\Support\CompanyMedia;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -234,6 +235,7 @@ class StorefrontPageResource extends Resource
 
                 TextColumn::make('sort_order')
                     ->label(__('Sort order'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->sortable(),
 
                 TextColumn::make('updated_at')

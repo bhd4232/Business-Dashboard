@@ -41,7 +41,7 @@
     <div class="zz-slide-card-chips">
         <span class="zz-slide-card-chip">{{ $site }}</span>
         <span class="zz-slide-card-chip">{{ $theme }}</span>
-        <span class="zz-slide-card-chip">{{ __('Sort order') }}: {{ $slide->sort_order }}</span>
+        <span class="zz-slide-card-chip">{{ __('Sort order') }}: {{ \App\Support\BanglaDigits::numberFormat($slide->sort_order) }}</span>
     </div>
 
     <div class="zz-slide-card-destination">
@@ -51,15 +51,15 @@
     @if ($slide->starts_at || $slide->ends_at)
         <div class="zz-slide-card-meta">
             @if ($slide->starts_at)
-                <span>{{ __('Starts at') }} {{ $slide->starts_at->format('d M Y H:i') }}</span>
+                <span>{{ __('Starts at') }} {{ $slide->starts_at->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
             @endif
             @if ($slide->ends_at)
-                <span>{{ __('Ends at') }} {{ $slide->ends_at->format('d M Y H:i') }}</span>
+                <span>{{ __('Ends at') }} {{ $slide->ends_at->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
             @endif
         </div>
     @endif
 
     @if ($slide->trashed())
-        <div class="zz-slide-card-meta">{{ __('Moved to trash at') }} {{ $slide->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-slide-card-meta">{{ __('Moved to trash at') }} {{ $slide->deleted_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</div>
     @endif
 </div>

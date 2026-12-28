@@ -25,10 +25,10 @@
         <b>{{ $media->original_filename ?: __('Image') }}</b>
         <div class="zz-media-card-meta">
             @if ($media->size !== null)
-                <span>{{ number_format($media->size / 1024, 1) }} KB</span>
+                <span>{{ \App\Support\BanglaDigits::numberFormat($media->size / 1024, 1) }} KB</span>
             @endif
             @if ($media->created_at)
-                <span>{{ $media->created_at->diffForHumans() }}</span>
+                <span>{{ \App\Support\BanglaDigits::localize($media->created_at->diffForHumans()) }}</span>
             @endif
         </div>
         @if ($isAllCompanies && $media->company)

@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 72–97: the website section (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). On a phone most of these lists were plain tables cut off at the right, and several cards showed English dates, numbers and stored codes.
+
+- `App\Filament\Support\PhoneCardColumn` (one closure per resource, drawn by `resources/views/filament/components/phone-card.blade.php` with `<x-record-card>`) on the 16 plain lists and the Meta event log; their List pages use `HasCardListPage`. Desktop tables are unchanged apart from Bangla numbers.
+- `record-card` takes an `image` and, for a card inside the row's link, `in-link`: the number is then a span that calls, because an `<a>` inside an `<a>` broke the card's layout.
+- Stored codes are words now: `outcomeLabel()` / `paymentLabel()` (checkout attempts), `gatewayLabel()` / `statusLabel()` (payments), `statusLabel()` (Meta events), storefront readiness, complaint Telegram state.
+- Theme: the card's image and call link, a reorder handle row, and no empty action line under a card without buttons. Section tabs scroll the open tab into view again once the fonts have loaded. The upload boxes get a Bangla drop text for every `FileUpload` (FilePond has no Bangla of its own).
+- The create/edit forms of these pages were looked at; they already had ⓘ texts and Bangla.
+- Nothing was hidden or removed; the card column exists only below the medium width.
+
+Verification: storefront, offer, review, complaint, media, integrations, checkout, payment, info tip, translation, menu, phone, time and theme tests (2077 passed, then 407 after the last small changes), 3 new in `tests/Feature/WebsiteListsPhoneTest.php`; `npm run build`; screenshots at 390px and 1366px (demo data). The full suite on the report pages' commit (17075f99) had passed: 6660 passed, 2 skipped; a full run on this commit follows.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 62–71: the investor screens (admin)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). These pages already had their compact cards; what was left was English numbers and dates.

@@ -7,8 +7,10 @@ use App\Filament\Concerns\ManagesWebsiteContent;
 use App\Filament\Resources\StorefrontPortalRequests\Pages\EditStorefrontPortalRequest;
 use App\Filament\Resources\StorefrontPortalRequests\Pages\ListStorefrontPortalRequests;
 use App\Filament\Resources\StorefrontPortalRequests\Pages\TrashedStorefrontPortalRequests;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontPortalRequest;
 use App\Support\Lang;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -120,6 +122,14 @@ class StorefrontPortalRequestResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontPortalRequest $record): array => [
+                    'title' => $record->name,
+                    'phone' => $record->phone,
+                    'sub' => $record->email,
+                    'badge' => Lang::map(StorefrontPortalRequest::STATUSES)[$record->status] ?? $record->status,
+                    'aside' => LocalTime::date($record->created_at),
+                    'meta' => [Lang::map(StorefrontPortalRequest::SERVICES)[$record->service] ?? $record->service, $record->site_url],
+                ]),
                 TextColumn::make('name')
                     ->label(__('Name'))
                     ->searchable(['name', 'email', 'site_url'])

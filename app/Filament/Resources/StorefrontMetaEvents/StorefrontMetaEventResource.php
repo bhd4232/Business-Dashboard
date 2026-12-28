@@ -4,8 +4,10 @@ namespace App\Filament\Resources\StorefrontMetaEvents;
 
 use App\Filament\Clusters\Storefront;
 use App\Filament\Resources\StorefrontMetaEvents\Pages\ListStorefrontMetaEvents;
+use App\Filament\Support\PhoneCardColumn;
 use App\Jobs\RetryStorefrontMetaEventJob;
 use App\Models\StorefrontMetaEvent;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -16,6 +18,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class StorefrontMetaEventResource extends Resource
 {
@@ -46,16 +49,20 @@ class StorefrontMetaEventResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontMetaEvent $record): array => [
+                    'title' => $record->event_name,
+                    'badge' => static::statusLabel($record->status),
+                    'badgeColor' => static::statusColor($record->status),
+                    'meta' => [LocalTime::dateTime($record->created_at), $record->order?->order_number],
+                    'note' => $record->error ? Str::limit($record->error, 120) : null,
+                ]),
                 TextColumn::make('created_at')->label(__('Created'))->dateTime()->sortable(),
                 TextColumn::make('event_name')->label(__('Event'))->badge()->searchable(),
                 TextColumn::make('pixel_id')->toggleable(isToggledHiddenByDefault: true)->label(__('Pixel / Dataset'))->copyable(),
                 TextColumn::make('status')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        StorefrontMetaEvent::STATUS_SENT => 'success',
-                        StorefrontMetaEvent::STATUS_FAILED => 'danger',
-                        default => 'warning',
-                    }),
+                    ->formatStateUsing(fn (string $state): string => static::statusLabel($state))
+                    ->color(fn (string $state): string => static::statusColor($state)),
                 TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
                 TextColumn::make('event_id')->label(__('Deduplication ID'))->copyable()->searchable()->toggleable(),
                 TextColumn::make('payload_summary.value')->toggleable(isToggledHiddenByDefault: true)->label(__('Value'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
@@ -94,6 +101,25 @@ class StorefrontMetaEventResource extends Resource
                             ->send();
                     }),
             ]);
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            StorefrontMetaEvent::STATUS_PENDING => __('Pending'),
+            StorefrontMetaEvent::STATUS_SENT => __('Sent'),
+            StorefrontMetaEvent::STATUS_FAILED => __('Failed'),
+            default => $status,
+        };
+    }
+
+    public static function statusColor(string $status): string
+    {
+        return match ($status) {
+            StorefrontMetaEvent::STATUS_SENT => 'success',
+            StorefrontMetaEvent::STATUS_FAILED => 'danger',
+            default => 'warning',
+        };
     }
 
     public static function canViewAny(): bool

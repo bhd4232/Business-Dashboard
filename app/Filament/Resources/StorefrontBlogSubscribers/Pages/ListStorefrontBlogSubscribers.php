@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StorefrontBlogSubscribers\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\StorefrontBlogSubscribers\StorefrontBlogSubscriberResource;
 use App\Support\InfoTip;
@@ -12,6 +13,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ListStorefrontBlogSubscribers extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = StorefrontBlogSubscriberResource::class;
 
     public function getHeading(): string|Htmlable

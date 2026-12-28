@@ -15,7 +15,7 @@
     <div class="zz-complaint-card-top">
         <div class="zz-complaint-card-identity">
             <b>{{ $complaint->complaint_number }}</b>
-            <span>{{ $complaint->created_at?->format('d M Y') }} · {{ $complaint->order?->order_number ?: __('Not matched') }}</span>
+            <span>{{ $complaint->created_at?->localFormat('d M Y') }} · {{ $complaint->order?->order_number ?: __('Not matched') }}</span>
         </div>
         <span class="zz-complaint-card-status zz-complaint-card-status-{{ $tone }}">{{ __($status) }}</span>
     </div>
@@ -29,7 +29,7 @@
 
     <div class="zz-complaint-card-meta">
         <span class="zz-complaint-card-chip">{{ __(StorefrontComplaint::ISSUE_TYPES[$complaint->issue_type] ?? $complaint->issue_type) }}</span>
-        <span class="zz-complaint-card-chip">{{ __('Telegram: :status', ['status' => __($complaint->telegram_status)]) }}</span>
+        <span class="zz-complaint-card-chip">{{ __('Telegram: :status', ['status' => match ($complaint->telegram_status) { 'sent' => __('Sent'), 'failed' => __('Failed'), 'disabled' => __('Off'), default => __('Pending') }]) }}</span>
     </div>
 
     @if ($complaint->details)

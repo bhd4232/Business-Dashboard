@@ -10,8 +10,8 @@
 
 <div class="zz-review-card">
     <div class="zz-review-card-top">
-        <div class="zz-review-card-score" aria-label="{{ __('Rating') }}: {{ $review->rating }}/5">
-            <b>{{ $review->rating }}</b>
+        <div class="zz-review-card-score" aria-label="{{ __('Rating') }}: {{ \App\Support\BanglaDigits::localize($review->rating.'/5') }}">
+            <b>{{ \App\Support\BanglaDigits::numberFormat($review->rating) }}</b>
             <span>★</span>
         </div>
 
@@ -37,10 +37,10 @@
 
     <div class="zz-review-card-meta">
         @if ($review->created_at)
-            <span>{{ __('Submitted') }} {{ $review->created_at->diffForHumans() }}</span>
+            <span>{{ __('Submitted') }} {{ \App\Support\BanglaDigits::localize($review->created_at->diffForHumans()) }}</span>
         @endif
         @if ($review->trashed())
-            <span>{{ __('Moved to trash at') }} {{ $review->deleted_at?->format('d M Y H:i') }}</span>
+            <span>{{ __('Moved to trash at') }} {{ $review->deleted_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
         @endif
     </div>
 </div>

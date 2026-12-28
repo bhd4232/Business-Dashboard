@@ -446,6 +446,11 @@ class AppServiceProvider extends ServiceProvider
         // A Closure (not a shared Action instance) so each field gets its own.
         FileUpload::configureUsing(function (FileUpload $upload): void {
             $upload->hintAction(fn () => FileUploadClearAction::make());
+            // The upload widget has no Bangla of its own, so the drop area's words come from the app. A field that
+            // sets its own placeholder keeps it.
+            $upload->placeholder(fn (): ?string => app()->getLocale() === 'bn'
+                ? e(__('Drag a file here or')).' <span class="filepond--label-action">'.e(__('Choose a file')).'</span>'
+                : null);
         });
 
         $this->configureCloudStorage();

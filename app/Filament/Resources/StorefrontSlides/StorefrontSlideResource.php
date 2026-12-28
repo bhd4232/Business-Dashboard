@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
 use App\Support\CompanyMedia;
 use App\Support\StorefrontThemeRegistry;
 use BackedEnum;
@@ -305,6 +306,7 @@ class StorefrontSlideResource extends Resource
 
                 TextColumn::make('sort_order')
                     ->label(__('Sort order'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->sortable(),
 
                 TextColumn::make('starts_at')

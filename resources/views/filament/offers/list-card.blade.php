@@ -7,7 +7,7 @@
     $type = __(Offer::TYPES[$offer->type] ?? (string) $offer->type);
     $kind = $offer->isCollection() ? __(Offer::COLLECTION_KINDS[$offer->collection_kind] ?? (string) $offer->collection_kind) : null;
     $status = __(Offer::STATUSES[$offer->status] ?? (string) $offer->status);
-    $price = $offer->isCollection() ? '—' : MoneyFormatter::currency(app(OfferPricingService::class)->finalPrice($offer));
+    $price = $offer->isCollection() ? '—' : MoneyFormatter::screenCurrency(app(OfferPricingService::class)->finalPrice($offer));
 @endphp
 
 <div class="zz-offer-card">
@@ -18,7 +18,7 @@
         <div class="zz-offer-card-identity">
             <b>{{ $offer->title }}</b>
             <span>{{ $type }}@if ($kind) · {{ $kind }}@endif</span>
-            @if ($offer->company)
+            @if ($offer->company && app(\App\Services\CompanyContext::class)->isAllCompanies())
                 <span>{{ $offer->company->name }}</span>
             @endif
         </div>
@@ -32,13 +32,13 @@
         </div>
         <div>
             <span>{{ __('Products') }}</span>
-            <b>{{ $offer->items_count }}</b>
+            <b>{{ \App\Support\BanglaDigits::numberFormat($offer->items_count) }}</b>
         </div>
     </div>
 
     <div class="zz-offer-card-meta">
         @if ($offer->ends_at)
-            <span>{{ __('Ends at') }} {{ $offer->ends_at->format('d M Y H:i') }}</span>
+            <span>{{ __('Ends at') }} {{ $offer->ends_at->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
         @endif
         @if ($offer->is_ai_generated)
             <span>{{ __('AI generated') }}</span>
@@ -46,6 +46,6 @@
     </div>
 
     @if ($offer->trashed())
-        <div class="zz-offer-card-trash">{{ __('Moved to trash at') }} {{ $offer->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-offer-card-trash">{{ __('Moved to trash at') }} {{ $offer->deleted_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</div>
     @endif
 </div>

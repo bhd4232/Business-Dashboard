@@ -20,6 +20,10 @@ use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
 use App\Support\Lang;
+use App\Filament\Support\PhoneCardColumn;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
+use App\Support\MoneyFormatter;
 
 class StorefrontCartRecordResource extends Resource
 {
@@ -48,6 +52,16 @@ class StorefrontCartRecordResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontCartRecord $record): array => [
+                    'title' => $record->customer_name ?: __('Unknown'),
+                    'phone' => $record->phone,
+                    'badge' => Lang::map(StorefrontCartRecord::STATUSES)[$record->status] ?? ucfirst($record->status),
+                    'meta' => [
+                        LocalTime::dateTime($record->updated_at),
+                        trans_choice(':count product|:count products', $record->itemCount(), ['count' => BanglaDigits::numberFormat($record->itemCount())]),
+                        MoneyFormatter::screenCurrency($record->subtotal),
+                    ],
+                ]),
                 TextColumn::make('updated_at')->label(__('Last activity'))->dateTime()->sortable(),
                 TextColumn::make('customer_name')->label(__('Customer'))->placeholder(__('Unknown'))->searchable(),
                 TextColumn::make('phone')->placeholder('-')->searchable(),

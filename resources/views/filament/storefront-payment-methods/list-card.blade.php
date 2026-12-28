@@ -32,10 +32,10 @@
 
     <div class="zz-payment-method-card-chips">
         <span class="zz-payment-method-card-chip">{{ $type }}</span>
-        @if ($method->company)
+        @if ($method->company && app(\App\Services\CompanyContext::class)->isAllCompanies())
             <span class="zz-payment-method-card-chip">{{ $method->company->name }}</span>
         @endif
-        <span class="zz-payment-method-card-chip">{{ __('Sort order') }}: {{ $method->sort_order }}</span>
+        <span class="zz-payment-method-card-chip">{{ __('Sort order') }}: {{ \App\Support\BanglaDigits::numberFormat($method->sort_order) }}</span>
     </div>
 
     @if ($instructions)
@@ -44,10 +44,10 @@
 
     <div class="zz-payment-method-card-meta">
         @if ($method->updated_at)
-            <span>{{ __('Updated') }} {{ $method->updated_at->diffForHumans() }}</span>
+            <span>{{ __('Updated') }} {{ \App\Support\BanglaDigits::localize($method->updated_at->diffForHumans()) }}</span>
         @endif
         @if ($method->trashed())
-            <span>{{ __('Moved to trash at') }} {{ $method->deleted_at?->format('d M Y H:i') }}</span>
+            <span>{{ __('Moved to trash at') }} {{ $method->deleted_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
         @endif
     </div>
 </div>

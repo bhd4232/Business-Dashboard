@@ -22577,12 +22577,14 @@ a.zz-ai-tool-card:hover {
 }
 .zz-rcard { display: grid; width: 100%; min-width: 0; gap: 0.5rem; white-space: normal; }
 .zz-rcard-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
+.zz-rcard-image { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.5rem; object-fit: cover; background: rgb(0 0 0 / 0.05); }
 .zz-rcard-identity { display: grid; flex: 1; min-width: 0; gap: 0.125rem; justify-items: start; }
 .zz-rcard-identity b { color: var(--gray-950); font-size: 0.9375rem; font-weight: 750; overflow-wrap: anywhere; }
 .dark .zz-rcard-identity b { color: var(--gray-50); }
 .zz-rcard-identity a,
 .zz-rcard-identity span { color: var(--gray-500); font-size: 0.8125rem; overflow-wrap: anywhere; }
-.zz-rcard-identity a { text-decoration: underline; text-underline-offset: 2px; }
+.zz-rcard-identity a,
+.zz-rcard-identity .zz-rcard-call { text-decoration: underline; text-underline-offset: 2px; }
 .dark .zz-rcard-identity a,
 .dark .zz-rcard-identity span { color: var(--gray-400); }
 .zz-rcard-aside { display: grid; flex: none; justify-items: end; gap: 0.25rem; color: var(--gray-500); font-size: 0.75rem; white-space: nowrap; }
@@ -22603,7 +22605,8 @@ a.zz-ai-tool-card:hover {
     .zz-card-list-page .fi-ta-row { display: block; width: 100%; max-width: 100%; padding: 0.75rem; border-bottom: 1px solid var(--ol-line2); }
     .zz-card-list-page .fi-ta-row > td { display: none; }
     .zz-card-list-page .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
-    .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--ol-line2); }
+    .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-reorder-handle) { display: block; padding: 0 0 0.375rem; }
+    .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions > *) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--ol-line2); }
     .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
 }
 

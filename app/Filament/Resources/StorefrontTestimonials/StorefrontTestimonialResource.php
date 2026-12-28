@@ -9,7 +9,10 @@ use App\Filament\Resources\StorefrontTestimonials\Pages\CreateStorefrontTestimon
 use App\Filament\Resources\StorefrontTestimonials\Pages\EditStorefrontTestimonial;
 use App\Filament\Resources\StorefrontTestimonials\Pages\ListStorefrontTestimonials;
 use App\Filament\Resources\StorefrontTestimonials\Pages\TrashedStorefrontTestimonials;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontTestimonial;
+use App\Support\BanglaDigits;
+use App\Support\CompanyMedia;
 use App\Support\Lang;
 use App\Support\StorefrontApi\Media;
 use BackedEnum;
@@ -26,6 +29,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 /**
  * Site → Website content → Testimonials (Noor Solar move, step 5a): what customers say about the company, shown on the
@@ -115,6 +119,14 @@ class StorefrontTestimonialResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontTestimonial $record): array => [
+                    'title' => $record->author_name,
+                    'sub' => $record->author_company,
+                    'image' => CompanyMedia::filamentPublicUrl($record->photo, $record),
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                    'body' => Str::limit((string) $record->quote, 140),
+                    'meta' => [$record->rating ? '★ '.BanglaDigits::numberFormat($record->rating) : null],
+                ]),
                 ImageColumn::make('photo')
                     ->label(__('Photo'))
                     ->getStateUsing(fn (StorefrontTestimonial $record): ?string => Media::url($record->photo, $record->company))
@@ -132,6 +144,7 @@ class StorefrontTestimonialResource extends Resource
                     ->toggleable(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->placeholder('-')
                     ->toggleable(),
                 TextColumn::make('source')
