@@ -174,6 +174,8 @@ class ImsWebAppReleaseTest extends TestCase
         $this->assertStringStartsWith('text/html', (string) $index->headers->get('Content-Type'));
         $this->assertStringContainsString('no-cache', (string) $index->headers->get('Cache-Control'));
         $this->assertStringContainsString('ZamZam One', $index->streamedContent());
+        // The web app scans QR codes with the camera: allowed here (only on this site), never on the ERP's pages.
+        $this->assertSame('geolocation=(), microphone=(), camera=(self)', $index->headers->get('Permissions-Policy'));
         // App files need no session: no cookie is set.
         $this->assertSame([], $index->headers->getCookies());
 

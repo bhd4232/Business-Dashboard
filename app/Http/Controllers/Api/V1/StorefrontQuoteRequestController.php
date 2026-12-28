@@ -380,7 +380,7 @@ class StorefrontQuoteRequestController extends Controller
             'discount' => (float) $quotation->discount_amount,
             'total' => (float) $quotation->total_amount,
             'items' => $quotation->items->map(fn ($item): array => [
-                'name' => $item->product?->name,
+                'name' => $item->product?->name ?? $item->item_name,
                 'variant_label' => $item->variant_label,
                 'quantity' => (int) $item->quantity,
                 'unit_price' => (float) $item->unit_price,

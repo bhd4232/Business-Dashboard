@@ -423,6 +423,21 @@ class ReportService
         };
     }
 
+    /**
+     * The counted sales between two days as a query, for callers that group them their own way
+     * (the app's Warehouse → Selling, docs/mobile-app/SELLING-PLAN.md). Same rule as every report here.
+     */
+    public function salesBetween(CarbonInterface $from, CarbonInterface $to): Builder
+    {
+        return $this->salesQuery($from, $to);
+    }
+
+    /** Money customers paid in the range (the dashboard's "customer payments"; app Warehouse → Selling). */
+    public function collectedBetween(CarbonInterface $from, CarbonInterface $to): float
+    {
+        return round((float) $this->ledgerQuery('customer_payment', $from, $to)->sum('amount'), 2);
+    }
+
     protected function salesQuery(CarbonInterface $from, CarbonInterface $to): Builder
     {
         return Order::query()

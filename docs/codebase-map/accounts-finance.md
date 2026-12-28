@@ -1,4 +1,9 @@
 # Accounts & Finance
+> Last checked: 2026-12-27, branch `feature/ims-app-owner-test-imports` (app Accounts phase 2, import money: `Api\MobileApp\OfficeAccountsImportsController` — `index` / `show`, read only from `Purchase`, `PurchaseItem`, `LcFile`, `LandedCostService::worksheet()`, `Product::baseSellingPrice()`; routes `office/accounts/imports*` given to the lead as hook lines; test `MobileAppAccountsImportsTest`)
+
+> Last checked: 2026-12-27, branch `feature/ims-app-owner-test-vouchers` (Accounts phase 3, waiting vouchers: `OfficeAccountsVouchersController`, routes `routes/app/accounts-vouchers.php` → `office/accounts/{company}/vouchers*`; app `ui/pages/AccountsVoucherScreens.kt`, `data/AccountsVouchers.kt`)
+> Last checked: 2026-12-27, branch `feature/ims-app-owner-test` (`OfficeAccountsController`: `profit`, `position.stock`, `position.net` null and the Profit report 403 without `User::canSeeCostPrice()`; `can.cost_price`)
+> Last checked: 2026-12-26, branch `feature/ims-app-accounts` (app CEO Accounts Center: `App\Ims\Accounts\AccountsFigures`, `OfficeAccountsController`, routes `office/accounts*`, `office/home` `accounts` via `OfficeController::accountsCard()`; `TradeCashBookService::between()`)
 > Last checked: 2026-12-26, branch `feature/product-stock-check` (`Reports/Figures/ProductStockCheck`: units sold against stock taken out, in the Product report and on the product page)
 > Last checked: 2026-12-24, branch `feature/product-page-report` (the product report on the product page)
 > Last checked: 2026-12-24 (reseller withdrawals left out of the profit reports, shown as "Paid to resellers" in `ExpensesReport`)
@@ -47,7 +52,7 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | `app/Services/AccountBalanceService.php` | Dynamically evaluates real-time system balances (inventory value, customer dues). |
 | `app/Services/ReportService.php` | Aggregates income, expenses, profit/loss, and balance sheet metrics. |
 | `app/Services/ReportExportService.php` | Formats and streams accounting ledger data to CSV and Excel exports. |
-| `app/Services/TradeCashBookService.php` | Trade Portal cash book and simple balance sheet, read from `TransactionLedger` of the manual accounts (no ledger of its own): `day()`, `month()`, `balanceSheet()`, `openingOn()`; entries through the existing models — `moveMoney()` (FundTransfer submitted and approved via `FundTransferService::approve()`, ledger rows re-dated to the chosen day), `paySupplier()` (`SupplierPayment`), `recordCost()` (`Expense`, new category via `ExpenseCategory::createWithUniqueSlug()`). Moves between own accounts are shown but not counted as money in/out. An account's opening balance counts from the start of the book. |
+| `app/Services/TradeCashBookService.php` | Trade Portal cash book and simple balance sheet, read from `TransactionLedger` of the manual accounts (no ledger of its own): `day()`, `month()`, `between()` (any days, all accounts or one; used by the app's Accounts Center), `balanceSheet()`, `openingOn()`; entries through the existing models — `moveMoney()` (FundTransfer submitted and approved via `FundTransferService::approve()`, ledger rows re-dated to the chosen day), `paySupplier()` (`SupplierPayment`), `recordCost()` (`Expense`, new category via `ExpenseCategory::createWithUniqueSlug()`). Moves between own accounts are shown but not counted as money in/out. An account's opening balance counts from the start of the book. |
 | `app/Services/SupplierReportService.php` | Generates supplier purchase balances and payment settlement statements. |
 | `app/Services/ExpenseScan/ExpenseScanConfigService.php` | Manages AI/OCR credentials and model parameters for receipt scanning. |
 | `app/Services/ExpenseScan/ExpenseScanPublisher.php` | Converts reviewed OCR receipt data into approved business expenses and vouchers. |
@@ -132,6 +137,10 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | `tests/Feature/VoucherIsolationTest.php` | Asserts financial vouchers and accounts remain isolated to active companies. |
 | `tests/Feature/ExpenseScanTest.php` | Tests OCR receipt parsing, item line extraction, and expense publication. |
 | `tests/Feature/ReportsTest.php` | Tests financial report date filtering and export calculations. |
+| `app/Ims/Accounts/AccountsFigures.php` | The app's CEO Accounts Center figures for one company (2026-12-26): the days (`range()`), `overview()` (money, has and owes, profit, kinds, costs, accounts, attention), `attention()` (account below zero, vouchers pending/verified, supplier and customer dues), `account()` (one account's lines, opening and closing). |
+| `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php` | `/api/v1/app/office/accounts*`: the Accounts Center page, one account, the forms' lists, move / pay supplier / cost through `TradeCashBookService`, and the ERP report files (`reports.export`). Needs `accounts.view` or `finance.dashboard` and an open company. |
+| `app/Http/Controllers/Api/MobileApp/OfficeAccountsVouchersController.php`, `routes/app/accounts-vouchers.php` | `/api/v1/app/office/accounts/{company}/vouchers*`: the waiting (pending / verified) vouchers and the web Voucher list's Verify / Approve / Reject through `VoucherService`, each with its `voucher.*` permission; opens for whoever the web Voucher page opens for; a reseller's withdrawal is approved under Resellers. |
+| `tests/Feature/Api/MobileAppAccountsTest.php` | Tests the app's Accounts Center: permissions and company isolation, each action's permission, the actions and figures, Needs a look, calendar days and report files. |
 | `tests/Feature/TradeCashBookServiceTest.php` | Tests the Trade Portal cash book day/month figures, the balance sheet, the ERP refusals and company isolation. |
 | `tests/Feature/SupplierReportTest.php` | Tests supplier account statement aggregation and PDF downloads. |
 

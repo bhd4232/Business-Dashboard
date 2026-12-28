@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
+use App\Ims\Warehouse\SellingFigures;
 use App\Models\Account;
 use App\Models\Company;
 use App\Models\CourierBooking;
@@ -14,6 +15,7 @@ use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\CourierManager;
@@ -23,6 +25,7 @@ use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusWorkflowService;
 use App\Services\OrderStockCheckService;
 use App\Services\OrderSummaryCardPdfService;
+use App\Support\UnitSerials;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -69,7 +72,30 @@ class OfficeOrdersController extends Controller
         $search = trim((string) $request->query('q', ''));
         $companyFilter = (int) $request->query('company_id', 0);
 
-        $counts = ['all' => 0, 'confirmed' => 0, 'processing' => 0, 'shipping' => 0, 'completed' => 0];
+        // Warehouse → Selling opens this list already narrowed (owner 2026-12-24): one source
+        // (`source`, a website order also `site` = its storefront setting, 0 = none), the days
+        // (`period` as SellingFigures::range()), and `counted=1` for only the orders the sales count.
+        $source = trim((string) $request->query('source', ''));
+        $site = $request->has('site') ? (int) $request->query('site') : null;
+        $counted = $request->boolean('counted');
+        $days = $request->filled('period')
+            ? SellingFigures::range((string) $request->query('period'), $request->query('from'), $request->query('to'))
+            : null;
+
+        $narrow = function (Builder $query) use ($source, $site, $counted, $days): Builder {
+            return $query
+                ->when($source !== '', fn (Builder $q) => $source === Order::SOURCE_ADMIN
+                    ? $q->where(fn (Builder $inner) => $inner->where('source', $source)->orWhereNull('source'))
+                    : $q->where('source', $source))
+                ->when($site !== null, fn (Builder $q) => $site > 0 ? $q->where('storefront_setting_id', $site) : $q->whereNull('storefront_setting_id'))
+                ->when($counted, fn (Builder $q) => $q->whereIn('status', Order::ACCOUNTED_STATUSES))
+                ->when($days !== null, fn (Builder $q) => $q
+                    ->whereDate('order_date', '>=', $days[1]->toDateString())
+                    ->whereDate('order_date', '<=', $days[2]->toDateString()));
+        };
+
+        $siteName = null;
+        $counts = ['all' => 0, 'waiting' => 0, 'confirmed' => 0, 'processing' => 0, 'shipping' => 0, 'completed' => 0, 'cancelled' => 0, 'returned' => 0];
         $items = [];
 
         foreach ($this->staffAccess->companiesFor($user) as $company) {
@@ -77,24 +103,37 @@ class OfficeOrdersController extends Controller
                 continue;
             }
 
-            $this->context->within($company, function () use ($company, $status, $search, &$counts, &$items): void {
-                $counts['all'] += Order::query()->count();
-                $counts['confirmed'] += Order::query()->where('status', Order::STATUS_CONFIRMED)->count();
-                $counts['processing'] += Order::query()
+            $this->context->within($company, function () use ($company, $status, $search, $narrow, $site, &$siteName, &$counts, &$items): void {
+                if ($site !== null && $site > 0 && $siteName === null) {
+                    $setting = StorefrontSetting::query()->find($site);
+                    $siteName = $setting instanceof StorefrontSetting ? ($setting->siteDomain() ?: $setting->siteTypeLabel()) : null;
+                }
+
+                $counts['all'] += $narrow(Order::query())->count();
+                $counts['waiting'] += $narrow(Order::query())->where('status', Order::STATUS_DRAFT)->count();
+                $counts['confirmed'] += $narrow(Order::query())->where('status', Order::STATUS_CONFIRMED)->count();
+                $counts['processing'] += $narrow(Order::query())
                     ->where('status', Order::STATUS_PROCESSING)
                     ->whereNotIn('delivery_status', Order::SHIPPING_DELIVERY_STATUSES)
                     ->count();
-                $counts['shipping'] += Order::query()
+                $counts['shipping'] += $narrow(Order::query())
                     ->where('status', Order::STATUS_PROCESSING)
                     ->whereIn('delivery_status', Order::SHIPPING_DELIVERY_STATUSES)
                     ->count();
-                $counts['completed'] += Order::query()->where('status', Order::STATUS_COMPLETED)->count();
+                $counts['completed'] += $narrow(Order::query())->where('status', Order::STATUS_COMPLETED)->count();
+                $counts['cancelled'] += $narrow(Order::query())->where('status', Order::STATUS_CANCELLED)->count();
+                $counts['returned'] += $narrow(Order::query())->whereIn('status', [Order::STATUS_RETURNED, Order::STATUS_REFUNDED])->count();
 
-                $rows = Order::query()
+                $rows = $narrow(Order::query())
                     ->with(['customer:id,name,phone', 'courierBookings' => fn ($q) => $q->latest('id')->limit(1)])
                     ->withCount('items')
                     ->when($status !== '' && $status !== 'all', function (Builder $query) use ($status): void {
-                        if ($status === Order::STAGE_SHIPPING) {
+                        if ($status === 'waiting') {
+                            $query->where('status', Order::STATUS_DRAFT);
+                        } elseif ($status === Order::STATUS_RETURNED) {
+                            // Returned and refunded together, as Warehouse → Selling counts them.
+                            $query->whereIn('status', [Order::STATUS_RETURNED, Order::STATUS_REFUNDED]);
+                        } elseif ($status === Order::STAGE_SHIPPING) {
                             $query->where('status', Order::STATUS_PROCESSING)
                                 ->whereIn('delivery_status', Order::SHIPPING_DELIVERY_STATUSES);
                         } elseif ($status === Order::STAGE_PROCESSING) {
@@ -147,6 +186,15 @@ class OfficeOrdersController extends Controller
             'ok' => true,
             'counts' => $counts,
             'items' => array_slice($items, 0, self::LIST_LIMIT),
+            // What the list was narrowed to, for the app's "filter on" pill; null for the full list.
+            'narrowed' => ($source !== '' || $days !== null || $counted) ? [
+                'source' => $source !== '' ? $source : null,
+                'source_label' => $source !== '' ? SellingFigures::sourceLabel($source) : null,
+                'site' => $siteName,
+                'from' => $days ? $days[1]->toDateString() : null,
+                'to' => $days ? $days[2]->toDateString() : null,
+                'counted' => $counted,
+            ] : null,
         ]);
     }
 
@@ -172,7 +220,7 @@ class OfficeOrdersController extends Controller
         $payload = $this->context->within($company, function () use ($company, $search): array {
             $products = Product::query()
                 ->where('is_active', true)
-                ->with(['variants' => fn ($q) => $q->where('is_active', true)->orderBy('id')])
+                ->with(['category:id,name', 'variants' => fn ($q) => $q->where('is_active', true)->orderBy('id')])
                 ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
                     ->where('name', 'like', '%'.$search.'%')
                     ->orWhere('sku', 'like', '%'.$search.'%')))
@@ -188,6 +236,8 @@ class OfficeOrdersController extends Controller
                         'sku' => $product->sku,
                         'price' => $this->decimal($unitPrice),
                         'stock' => (int) ($product->stock ?? 0),
+                        // A lithium battery: each unit's QR code is scanned on the line (UnitSerials, owner 2026-12-27).
+                        'needs_serial' => UnitSerials::needsScan($product),
                         'variants' => $product->variants->map(fn (ProductVariant $v): array => [
                             'id' => (int) $v->getKey(),
                             'label' => (string) ($v->name ?: $v->sku ?: '#'.$v->getKey()),
@@ -254,7 +304,21 @@ class OfficeOrdersController extends Controller
                 'items.*.product_variant_id' => ['nullable', 'integer'],
                 'items.*.quantity' => ['required', 'integer', 'min:1'],
                 'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+                'items.*.serial_numbers' => ['nullable', 'array', 'max:1000'],
+                'items.*.serial_numbers.*' => ['nullable', 'string'],
             ]);
+
+            // Each unit's scanned code (lithium batteries): cleaned, once per order, never one that already left.
+            try {
+                $serials = [];
+                foreach (array_values($data['items']) as $i => $row) {
+                    $serials[$i] = UnitSerials::clean($row['serial_numbers'] ?? null, (int) $row['quantity'], "items.$i.serial_numbers", __('A product'));
+                }
+                UnitSerials::assertUniqueAcross($serials);
+                UnitSerials::assertNotSold(array_merge([], ...array_values($serials)));
+            } catch (ValidationException $exception) {
+                return response()->json(['ok' => false, 'error' => 'refused', 'message' => collect($exception->errors())->flatten()->first()], 422);
+            }
 
             $customer = null;
             if (! empty($data['customer_id'])) {
@@ -285,7 +349,7 @@ class OfficeOrdersController extends Controller
             }
 
             $lines = [];
-            foreach ($data['items'] as $row) {
+            foreach (array_values($data['items']) as $i => $row) {
                 $product = Product::query()->find((int) $row['product_id']);
                 if (! $product) {
                     return response()->json(['ok' => false, 'error' => 'refused', 'message' => __('Not found.')], 422);
@@ -307,6 +371,7 @@ class OfficeOrdersController extends Controller
                     'quantity' => (int) $row['quantity'],
                     'unit_price' => isset($row['unit_price']) ? round((float) $row['unit_price'], 2) : round($defaultPrice, 2),
                     'unit_cost' => round((float) ($variant?->cost_price ?? $product->cost_price ?? 0), 2),
+                    'serial_numbers' => $serials[$i] ?: null,
                 ];
             }
 
@@ -645,9 +710,15 @@ class OfficeOrdersController extends Controller
         }
 
         $search = trim((string) $request->query('q', ''));
+        // One company only, when Warehouse → Selling opens the list (owner 2026-12-24).
+        $companyFilter = (int) $request->query('company_id', 0);
         $items = [];
 
         foreach ($this->staffAccess->companiesFor($user) as $company) {
+            if ($companyFilter > 0 && (int) $company->getKey() !== $companyFilter) {
+                continue;
+            }
+
             $this->context->within($company, function () use ($company, $search, &$items): void {
                 $rows = Customer::query()
                     ->withCount(['orders' => fn (Builder $q) => $q->whereIn('status', Order::ACCOUNTED_STATUSES)])

@@ -631,7 +631,7 @@ fun StaffEmailSmsScreen(
                                 Box(
                                     Modifier.weight(1.2f).fillMaxHeight().padding(bottom = 16.dp)
                                         .clip(RoundedCornerShape(26.dp)).border(1.dp, Staff.Line, RoundedCornerShape(26.dp)),
-                                ) { androidx.compose.runtime.key(open.companyId, open.id) { threadPane!!(open) { picked = null } } }
+                                ) { androidx.compose.runtime.key(open.companyId, open.id) { threadPane(open) { picked = null } } }
                             }
                         }
                         return@Loadable

@@ -34,12 +34,15 @@ use App\Http\Controllers\Api\MobileApp\OfficeCourierController as MobileAppOffic
 use App\Http\Controllers\Api\MobileApp\OfficeEmailSmsController as MobileAppOfficeEmailSmsController;
 use App\Http\Controllers\Api\MobileApp\OfficeInventoryController as MobileAppOfficeInventoryController;
 use App\Http\Controllers\Api\MobileApp\OfficeWarehouseController as MobileAppOfficeWarehouseController;
+use App\Http\Controllers\Api\MobileApp\OfficeCeoQuotationsController as MobileAppOfficeCeoQuotationsController;
+use App\Http\Controllers\Api\MobileApp\OfficeQuotationPortalController as MobileAppOfficeQuotationPortalController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeController as MobileAppOfficeTradeController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeImportController as MobileAppOfficeTradeImportController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeMoneyController as MobileAppOfficeTradeMoneyController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeSetupController as MobileAppOfficeTradeSetupController;
 use App\Http\Controllers\Api\MobileApp\OfficeTradeSalesController as MobileAppOfficeTradeSalesController;
 use App\Http\Controllers\Api\MobileApp\OfficeOrdersController as MobileAppOfficeOrdersController;
+use App\Http\Controllers\Api\MobileApp\OfficeQuotationsController as MobileAppOfficeQuotationsController;
 use App\Http\Controllers\Api\MobileApp\OfficeProductsController as MobileAppOfficeProductsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReportsController as MobileAppOfficeReportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeWebsiteController as MobileAppOfficeWebsiteController;
@@ -49,6 +52,8 @@ use App\Http\Controllers\Api\MobileApp\OfficeWebsiteProductController as MobileA
 use App\Http\Controllers\Api\MobileApp\OfficeStaffSheetController as MobileAppOfficeStaffSheetController;
 use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileAppOfficeInvestorManageController;
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
+use App\Http\Controllers\Api\MobileApp\OfficeAccountsController as MobileAppOfficeAccountsController;
+use App\Http\Controllers\Api\MobileApp\OfficeAccountsImportsController as MobileAppOfficeAccountsImportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOfficeGroupsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -215,6 +220,13 @@ Route::prefix('v1/app')
             Route::post('orders/{company}/{order}/payment', [MobileAppOfficeOrdersController::class, 'recordPayment'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
             Route::post('orders/{company}/{order}/book-courier', [MobileAppOfficeOrdersController::class, 'bookCourier'])->whereNumber(['company', 'order'])->middleware('throttle:20,1');
             Route::post('orders/{company}/{order}/handover', [MobileAppOfficeOrdersController::class, 'handover'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            // Quick sale & quotation from the Staff home's "+" (owner 2026-12-27): crm.view / crm.manage, + sales.create to sell.
+            Route::get('quotations', [MobileAppOfficeQuotationsController::class, 'index']);
+            Route::get('quotations/create-options', [MobileAppOfficeQuotationsController::class, 'createOptions']);
+            Route::post('quotations/{company}', [MobileAppOfficeQuotationsController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            Route::get('quotations/{company}/{quotation}', [MobileAppOfficeQuotationsController::class, 'show'])->whereNumber(['company', 'quotation']);
+            Route::get('quotations/{company}/{quotation}/pdf', [MobileAppOfficeQuotationsController::class, 'pdf'])->whereNumber(['company', 'quotation'])->middleware('throttle:30,1');
+            Route::post('quotations/{company}/{quotation}/convert', [MobileAppOfficeQuotationsController::class, 'convert'])->whereNumber(['company', 'quotation'])->middleware('throttle:20,1');
             Route::get('customers', [MobileAppOfficeOrdersController::class, 'customers']);
             Route::get('customers/{company}/{customer}', [MobileAppOfficeOrdersController::class, 'customerShow'])->whereNumber(['company', 'customer']);
             Route::post('customers/{company}/{customer}/payments', [MobileAppOfficeOrdersController::class, 'recordCustomerPayment'])->whereNumber(['company', 'customer'])->middleware('throttle:20,1');
@@ -299,8 +311,30 @@ Route::prefix('v1/app')
             Route::post('resellers/payout-requests/{company}/{payoutRequest}/approve', [MobileAppOfficeResellersController::class, 'approvePayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
             Route::post('resellers/payout-requests/{company}/{payoutRequest}/reject', [MobileAppOfficeResellersController::class, 'rejectPayout'])->whereNumber(['company', 'payoutRequest'])->middleware('throttle:30,1');
 
+            // CEO Quotations (docs/mobile-app/CEO-QUOTATIONS-PLAN.md): read-only summary for the Executive Command Center (crm.view).
+            Route::get('ceo-quotations', [MobileAppOfficeCeoQuotationsController::class, 'index']);
+            Route::get('ceo-quotations/{company}/{quotation}', [MobileAppOfficeCeoQuotationsController::class, 'show'])->whereNumber(['company', 'quotation']);
+            // Quotations (Noor Solar, owner 2026-12-26, docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md §4): quotations.access /
+            // quotations.manage (or crm.view / crm.manage), in the person's own companies (QuotationPortalCompanies).
+            // Own path: office/quotations is the Staff "+" quick quotation / sale (OfficeQuotationsController).
+            Route::get('quotation-portal', [MobileAppOfficeQuotationPortalController::class, 'index']);
+            Route::get('quotation-portal/options', [MobileAppOfficeQuotationPortalController::class, 'options']);
+            Route::get('quotation-portal/customers', [MobileAppOfficeQuotationPortalController::class, 'customers']);
+            Route::get('quotation-portal/price', [MobileAppOfficeQuotationPortalController::class, 'price']);
+            Route::post('quotation-portal/{company}', [MobileAppOfficeQuotationPortalController::class, 'store'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::get('quotation-portal/{company}/{quotation}', [MobileAppOfficeQuotationPortalController::class, 'show'])->whereNumber(['company', 'quotation']);
+            Route::put('quotation-portal/{company}/{quotation}', [MobileAppOfficeQuotationPortalController::class, 'update'])->whereNumber(['company', 'quotation'])->middleware('throttle:30,1');
+            Route::post('quotation-portal/{company}/{quotation}/status', [MobileAppOfficeQuotationPortalController::class, 'status'])->whereNumber(['company', 'quotation'])->middleware('throttle:30,1');
+            Route::get('quotation-portal/{company}/{quotation}/pdf', [MobileAppOfficeQuotationPortalController::class, 'pdf'])->whereNumber(['company', 'quotation']);
+
             // Warehouse (W1–W6): China imports, LC files, Shipments/Containers, Landed Cost, Suppliers.
             Route::get('warehouse/home', [MobileAppOfficeWarehouseController::class, 'home']);
+            // Warehouse → Selling (owner 2026-12-24, docs/mobile-app/SELLING-PLAN.md).
+            Route::get('warehouse/selling', [MobileAppOfficeWarehouseController::class, 'selling']);
+            Route::get('warehouse/selling/products', [MobileAppOfficeWarehouseController::class, 'sellingProducts']);
+            Route::get('warehouse/selling/products/{product}', [MobileAppOfficeWarehouseController::class, 'sellingProduct'])->whereNumber('product');
+            Route::get('warehouse/selling/dues', [MobileAppOfficeWarehouseController::class, 'sellingDues']);
+            Route::get('warehouse/selling/report/{type}', [MobileAppOfficeWarehouseController::class, 'sellingReport'])->where('type', 'sales|profit|customer-dues');
             Route::get('warehouse/imports', [MobileAppOfficeWarehouseController::class, 'imports']);
             Route::get('warehouse/imports/create-options', [MobileAppOfficeWarehouseController::class, 'importCreateOptions']);
             Route::post('warehouse/imports/{company}', [MobileAppOfficeWarehouseController::class, 'importStore'])->whereNumber('company')->middleware('throttle:20,1');
@@ -440,6 +474,19 @@ Route::prefix('v1/app')
             Route::get('groups/{company}/{group}', [MobileAppOfficeGroupsController::class, 'group'])->whereNumber(['company', 'group']);
             Route::get('projects', [MobileAppOfficeRecordsController::class, 'projects']);
             Route::get('projects/{company}/{project}', [MobileAppOfficeRecordsController::class, 'project'])->whereNumber(['company', 'project']);
+            // CEO Accounts Center (owner 2026-12-26, docs/mobile-app/ACCOUNTS-PLAN.md): no bank integration, the account is picked from a list.
+            Route::get('accounts', [MobileAppOfficeAccountsController::class, 'index']);
+            Route::get('accounts/{company}/accounts/{account}', [MobileAppOfficeAccountsController::class, 'account'])->whereNumber(['company', 'account']);
+            Route::get('accounts/{company}/options', [MobileAppOfficeAccountsController::class, 'options'])->whereNumber('company');
+            Route::post('accounts/{company}/move', [MobileAppOfficeAccountsController::class, 'move'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::post('accounts/{company}/pay-supplier', [MobileAppOfficeAccountsController::class, 'paySupplier'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::post('accounts/{company}/cost', [MobileAppOfficeAccountsController::class, 'cost'])->whereNumber('company')->middleware('throttle:30,1');
+            Route::get('accounts/{company}/report/{type}', [MobileAppOfficeAccountsController::class, 'report'])->whereNumber('company')->where('type', 'expenses|ledger|customer-dues|supplier-dues|profit');
+            // Accounts → Import money (phase 2, read only): each import's invoice, paid, due and costs.
+            Route::get('accounts/imports', [MobileAppOfficeAccountsImportsController::class, 'index']);
+            Route::get('accounts/imports/{company}/{purchase}', [MobileAppOfficeAccountsImportsController::class, 'show'])->whereNumber(['company', 'purchase']);
+            // Accounts → waiting vouchers (phase 3): the web's Verify / Approve / Reject.
+            require __DIR__.'/app/accounts-vouchers.php';
             Route::get('money', [MobileAppOfficeRecordsController::class, 'money']);
             Route::post('money/{company}/{kind}/{id}/confirm', [MobileAppOfficeRecordsController::class, 'confirmMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');
             Route::post('money/{company}/{kind}/{id}/remove', [MobileAppOfficeRecordsController::class, 'removeMoney'])->whereNumber(['company', 'id'])->whereIn('kind', ['deposit', 'investment'])->middleware('throttle:30,1');

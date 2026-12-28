@@ -312,7 +312,7 @@ fun EmailInboxScreen(
                             .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Ims.Shadow.copy(alpha = 0.12f), spotColor = Ims.Shadow.copy(alpha = 0.12f))
                             .clip(RoundedCornerShape(26.dp)).background(Color.White),
                     ) {
-                        key(open.companyId, open.id) { threadPane!!(open) { picked = null } }
+                        key(open.companyId, open.id) { threadPane(open) { picked = null } }
                     }
                 }
             }

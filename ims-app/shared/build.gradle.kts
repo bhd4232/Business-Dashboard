@@ -108,6 +108,7 @@ kotlin {
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.datastore.preferences)
                 implementation(libs.mlkit.document.scanner)
+                implementation(libs.play.services.code.scanner)
                 implementation(project.dependencies.platform(libs.firebase.bom))
                 implementation(libs.firebase.messaging)
             }
@@ -160,8 +161,19 @@ fun Sync.webApp(compileTask: String, folder: String) {
         val digest = MessageDigest.getInstance("SHA-256")
         files.forEach { digest.update(it.toByteArray()); digest.update(root.resolve(it).readBytes()) }
         val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
-        val list = (listOf("./") + files).joinToString(",\n    ", "[\n    ", "\n]") { "'$it'" }
-        root.resolve("sw.js").writeText(template.readText().replace("'__VERSION__'", "'$version'").replace("const FILES = __FILES__;", "const FILES = $list;"))
+        // skikod8.mjs is skiko for the d8 shell, never loaded by a browser: kept in the folder, not saved on phones.
+        val saved = files.filter { it != "skikod8.mjs" }
+        val list = (listOf("./") + saved).joinToString(",\n    ", "[\n    ", "\n]") { "'$it'" }
+        // A fingerprint per file: a new version copies every unchanged file from the copy already on the phone
+        // and downloads only what changed (skiko.wasm, fonts and pictures rarely change).
+        val hashes = saved.joinToString(",\n    ", "{\n    ", "\n}") { f ->
+            val one = MessageDigest.getInstance("SHA-256").digest(root.resolve(f).readBytes())
+            "'$f': '${one.joinToString("") { "%02x".format(it) }.take(16)}'"
+        }
+        root.resolve("sw.js").writeText(
+            template.readText().replace("'__VERSION__'", "'$version'").replace("const FILES = __FILES__;", "const FILES = $list;")
+                .replace("const HASHES = __HASHES__;", "const HASHES = $hashes;"),
+        )
         root.resolve("version.txt").writeText(version + "\n")
     }
 }

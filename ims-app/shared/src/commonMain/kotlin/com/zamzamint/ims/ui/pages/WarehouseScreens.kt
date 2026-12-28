@@ -627,6 +627,7 @@ fun WarehouseCenterScreen(
     onBack: () -> Unit,
     onOpenStock: (companyId: Long?) -> Unit,
     onOpenPurchasing: (companyId: Long?) -> Unit,
+    onOpenSelling: (companyId: Long?) -> Unit = {},
 ) {
     // One company at a time (owner 2026-12-13: "All" is gone, the companies' figures cannot be added up).
     // Until a company is picked, the last one picked on this phone opens, else the first one.
@@ -695,8 +696,28 @@ fun WarehouseCenterScreen(
                         onOpen = { onOpenPurchasing(selectedCompanyId) },
                     )
                 }
-                WhGrid(doors, desktopColumns(minCell = 420.dp, max = 2), spacing = 18.dp) { it() }
-                if (!home.canStock && !canPurchasing) {
+                // Third door (owner 2026-12-24): what was sold and where from, for the same company.
+                if (home.canSelling) doors += {
+                    val door = home.selling
+                    WarehouseDoorCard(
+                        title = stringResource(R.string.wh_door_selling),
+                        line = stringResource(R.string.wh_door_selling_sub),
+                        art = listOf("ill_selling", "ill_website_store"),
+                        icon = CeoIcons.Sell,
+                        glow = listOf(Color(0xFFFFF4E8), Color(0xFFFFFBF6)),
+                        pills = {
+                            if (door != null) {
+                                StatusPill(stringResource(R.string.wh_door_sold_today, Money.short(door.salesToday, door.currency)), PillTone.Lime, compact = true)
+                                if (door.ordersToday > 0) StatusPill(stringResource(R.string.wh_door_orders_today, door.ordersToday), PillTone.Neutral, compact = true)
+                                if (home.canOrders && door.waiting > 0) StatusPill(stringResource(R.string.wh_door_waiting, door.waiting), PillTone.Amber, dot = true, compact = true)
+                            }
+                        },
+                        onOpen = { onOpenSelling(selectedCompanyId) },
+                    )
+                }
+                // Desktop: the doors side by side (two or three); the phone keeps one under the other.
+                WhGrid(doors, desktopColumns(minCell = 420.dp, max = 3), spacing = 18.dp) { it() }
+                if (!home.canStock && !canPurchasing && !home.canSelling) {
                     com.zamzamint.ims.ui.components.EmptyBento(stringResource(R.string.error_no_permission))
                 }
             }
@@ -1883,7 +1904,7 @@ fun WarehouseImportDetailScreen(
                                     side = {
                                         WarehouseHeroProgressCard(detail)
                                         if (detail.canUpdate && detail.nextStatus != null) {
-                                            val next = detail.nextStatus!!
+                                            val next = detail.nextStatus
                                             WarehouseAdvancePillBar(
                                                 label = stringResource(R.string.wh_advance_to, shortStepLabel(next.key, next.label)),
                                                 icon = stepIcon(next.key, detail.transportMode),
@@ -1934,7 +1955,7 @@ fun WarehouseImportDetailScreen(
 
                 // 4. Floating Bottom Advance Pill Bar (matching approved design)
                 if (hasFloatingBar && !isDesktop()) {
-                    val next = detail.nextStatus!!
+                    val next = detail.nextStatus
                     // CEO-033: the pill stands on a strip in the page colour, so the step's papers
                     // ("Proforma Invoice" …) scroll behind the strip instead of showing through under the pill.
                     Box(

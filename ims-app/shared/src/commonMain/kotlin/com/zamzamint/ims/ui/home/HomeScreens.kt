@@ -231,6 +231,11 @@ enum class CeoArea {
     AddInvestor,
     // Document Scanner (owner 2026-12-13): highlighted under the "More work" tiles.
     Scanner,
+    // Accounts (owner 2026-12-26): a wide card under the four tiles, above "More work".
+    Accounts,
+
+    // CEO Quotations (owner 2026-12-26): a card under the four tiles, before "More work".
+    Quotations,
 }
 
 @Composable
@@ -277,8 +282,20 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         CeoTiles(home, onOpen)
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
         // no "Go to Dashboard", no to-do list. The hub still opens the Business Health page.
+        // Accounts (owner 2026-12-26): one wide card, so the four tiles and the hub stay as they are.
+        home.accounts?.let { card ->
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp)) {
+                com.zamzamint.ims.ui.pages.AccountsHomeCard(card, home.currency) { onOpen(CeoArea.Accounts) }
+            }
+        }
         val tools = moreWorkTiles(user)
         Column(Modifier.padding(horizontal = 16.dp).graphicsLayer()) {
+            // CEO Quotations (owner 2026-12-26, CEO-QUOTATIONS-PLAN.md §3): a card, not a fifth tile, so the
+            // four plates and the hub stay as they are. With the Accounts card it goes: Accounts, Quotations, More work.
+            home.quotations?.let { q ->
+                com.zamzamint.ims.ui.pages.CeoQuotationsCard(q, onOpen = { onOpen(CeoArea.Quotations) })
+                Spacer(Modifier.height(18.dp))
+            }
             Text(stringResource(R.string.more_office_work), style = MaterialTheme.typography.titleLarge, color = Ims.Ink)
             Spacer(Modifier.height(10.dp))
             if (tools.isNotEmpty()) {
@@ -386,6 +403,13 @@ private fun CeoDeskFigures(home: CeoHome, onOpen: (CeoArea) -> Unit, columns: In
             row.forEach { card -> card(Modifier.weight(1f).fillMaxHeight()) }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
+    }
+    // Accounts and Quotations (owner 2026-12-26): the same two cards as on the phone home, same order.
+    home.accounts?.let { card ->
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.AccountsHomeCard(card, home.currency) { onOpen(CeoArea.Accounts) } }
+    }
+    home.quotations?.let { q ->
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.CeoQuotationsCard(q, onOpen = { onOpen(CeoArea.Quotations) }) }
     }
     // Business health (the hub's page) and today's sales, as on the health card.
     if (home.health != null) {

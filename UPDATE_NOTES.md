@@ -1,5 +1,185 @@
 # Update Notes
 
+## 2026-12-28 — One "new quotation" form
+
+Reason: the owner asked on 2026-12-28 to "Merge the forms". There were two forms for a new quotation: the Quotations list's form (full customer details, terms, editing) and the Staff home "+" form (battery QR scan).
+
+- One form now: `StaffQuotations.kt` `QuoteForm`, used by the Quotations list, the "+" → New quotation and the CEO Command Center. It gains the battery QR scan. A lithium product (`needs_serial`) gets one code slot per unit, with a Scan button and typing allowed. A code can't be on the form twice. Scanning is offered, never forced.
+- Server: `OfficeQuotationPortalController` options say `needs_serial` per product (`UnitSerials::needsScan`), and the save accepts `items.*.serial_numbers`. `QuotationService::lines` keeps the codes only on catalogue lines, at most one per unit, never twice in a quotation (`UnitSerials::clean` / `assertUniqueAcross`, the same rules as the sale).
+- The "+" page (`QuickSaleScreen`) is now **New sale** only. Its quotation mode, the `quick/quote` route, `repo.createQuotation`, `QuoteRequest` / `QuoteItemRequest` and 26 strings nothing used are deleted. "+" → New quotation opens the one form and shows only to people who may write quotations. The server's `office/quotations*` endpoints stay for older Android APKs.
+- বাংলায়: নতুন কোটেশন বানানোর এখন একটাই ফর্ম। হোমের "+" থেকে, কোটেশনের তালিকা থেকে বা CEO পাতা থেকে, সব জায়গায় এই একই ফর্ম খোলে। এই ফর্মেই এখন লিথিয়াম ব্যাটারির প্রতিটা ইউনিটের QR scan করা যায়। "+" পাতায় এখন শুধু নতুন বিক্রি বানানো যায়।
+
+Verification: `php artisan test --filter='Crm|Lead|Quotation|Order'` 1152 passed, 5 skipped, 1 failed (`OrderVariationsTest`, fails only in this container, passes in CI), including the new `test_the_one_form_keeps_battery_qr_codes`. App `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass. Desktop screenshots in sample mode: "+" → New quotation opens the one form; picking the sample battery shows "Battery QR codes · 0 of 1 scanned" with Scan.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-28 — One quotation list, rule-based access
+
+Reason: the owner said on 2026-12-27: "শুধুমাত্র rule-based access করা… যেই যেই ইউজারদের একাধিক কোম্পানির access থাকবে… ওই quotation-এর তালিকা থেকে… কোম্পানি select করা". Main's "+" quotation list/page and the Noor Solar quotation portal were two lists of the same quotations.
+
+- `app/Services/QuotationPortalCompanies.php`: the quotation companies are now the person's own office companies (`MobileAppStaffAccess::companiesFor`, Noor Solar first). The **Quotation portal** switch (`companies.quotation_portal_enabled`) is no longer used. Its toggle is gone from Companies → edit. The column stays, so nothing is lost. Permission is `quotations.access` **or** the web CRM's `crm.view` to open; `quotations.manage` **or** `crm.manage` to write.
+- `OfficeQuotationPortalController`: the detail gives each line's `serial_numbers`, the sale (`order_id`) and `can_convert` (not converted, draft/sent/accepted, write permission and `sales.create`). `OfficeQuotationsController::convert` now takes `quotations.manage` as well as `crm.manage`. `OfficeCeoQuotationsController` lets you make a quotation in any of the person's companies.
+- App: one Quotations list (Staff home tile and side menu) with company chips when the person has more than one company. The quotation page gains **Customer said yes: make it a sale**, **Open the sale** and the battery QR codes. The "+" keeps **New quotation** / **New sale** and opens the saved quotation on that same page. Main's separate `QuotesScreen` / `QuoteDetailScreen`, the `quotes` routes and their unused api/repository calls are deleted. The server's `office/quotations*` endpoints stay for older Android APKs.
+- বাংলায়: এখন কোটেশনের একটাই তালিকা। যার যে কোম্পানির access আছে, সে শুধু সেই কোম্পানির কোটেশন দেখে। একাধিক কোম্পানির access থাকলে তালিকার উপরে কোম্পানি বেছে নেওয়া যায়। কোম্পানির আলাদা "Quotation portal" সুইচ আর লাগে না। কোটেশনের পাতা থেকেই "কাস্টমার রাজি: বিক্রি বানাও" করা যায় এবং ব্যাটারির QR কোড দেখা যায়।
+
+Verification: `php artisan test --filter='Quotation|MobileAppAuth|Company'` 633 passed (including a new test, `test_one_list_for_crm_and_quotation_people_and_make_it_a_sale`); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass; desktop screenshots of the "+" sheet, the list and a quotation with QR code and the sale button.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-27 — ZamZam One app: small code clean-up
+
+Reason: owner (2026-12-27): remove useless code, make it lighter.
+
+- Deleted `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/ImsApp.kt.orig`, a 2,300-line copy of `ImsApp.kt` left by an old merge (on `main` since `39712131`, never built).
+- Removed the needless `!!` / `?.` the compiler warned about (EmailInbox, StaffModules, StaffPages, Warehouse, WebsiteWork, ManagerMoney, MoneyOut, Scanner.android) and a redundant `toLong()` in `Time.kt`. No behaviour change. The `else` fallbacks to "coming soon" stay on purpose; old icon names (AutoMirrored) left as they are.
+- বাংলায়: পুরনো merge-এর ফেলে যাওয়া অপ্রয়োজনীয় ফাইল মুছে ফেলা হলো আর কম্পাইলারের দেখানো অপ্রয়োজনীয় কোড পরিষ্কার করা হলো; কাজের কোনো পরিবর্তন নেই।
+
+Verification: `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-27 — ZamZam One web: lighter updates, camera for QR scan, section jumps on a computer
+
+Reason: owner (2026-12-27): the web app still loads heavily at times; fix the small bugs, keep the computer version easy to work in; merge to `main` without asking.
+
+- `ims-app/shared/build.gradle.kts` + `src/wasmJsMain/web/sw.js`: a fingerprint per file (`HASHES`); install copies unchanged files from the previous version's cache (kept under `__zamzam_one_hashes__`) and fetches the rest. `skikod8.mjs` is left out of the saved list. Test: two builds served one after the other in Chromium, one changed file → only that file (and the page / `sw.js`) fetched; 48 entries in the new cache.
+- `app/Http/Middleware/SecurityHeaders.php`: `camera=(self)` for `/zamzam-one/*` (the web QR scanner uses `getUserMedia`); `camera=()` stays everywhere else. Test in `ImsWebAppReleaseTest`.
+- `ImsApp.kt`: `goTab` works as `goSection` while the desktop layout shows (`DesktopNav.on`, set by `ImsApp`), so a card or link that jumps to a tab opens its first page; the phone bottom bar keeps each tab's inner page.
+- বাংলায়: ওয়েব অ্যাপ এখন নতুন সংস্করণে শুধু বদলানো ফাইল নামায়; QR স্ক্যানে ক্যামেরা চলে; কম্পিউটারে কার্ড/লিংক থেকে অংশের প্রথম পাতা খোলে।
+
+Verification: `php artisan test --filter='ImsWebAppReleaseTest|SecurityHardeningTest'` 25 passed; full `php artisan test` on the merge: 6553 passed, 7 skipped, 1 failed (`OrderVariationsTest`, fails only in this container, passes in CI); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass; desktop click-through of every CEO, Staff and Investor side-menu item checked by screenshot.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-27 — main merged into `feature/ims-app-owner-test`: two Staff quotation builds side by side
+
+Reason: owner (2026-12-27) asked to bring the Accounts work live and to merge to `main` without asking. `main` had a second Staff quotation build (Staff "+" quick quotation / sale, letterhead PDF, battery QR) at the same addresses and with the same class names as this branch's Noor Solar quotation portal; git merged `routes/api.php` without a conflict, which would have let the portal answer the "+" addresses.
+
+- Server: the "+" build keeps `office/quotations*` (`OfficeQuotationsController`, unchanged). The Noor Solar portal moved to `office/quotation-portal*` (`OfficeQuotationPortalController`, same code). `Quotation` / `QuotationItem` take both sides' fields (`note` from the "+" build and `notes` from the portal both stay: both are in use).
+- PDF: one template, main's letterhead (`BanglaPdf`, logo, theme colour, scanned codes) plus the portal's fields when filled (typed customer and company, Retail / Wholesale, required by, reference, payment / delivery terms, model and unit, a line without a product).
+- App: the portal's data classes and calls are `PortalQuote*` / `portalQuotation*` / `downloadPortalQuotationPdf`; main's names are unchanged. Strings, `lang/*.json`, Staff home (the Quotations tile and the "+" both stay) and routes keep both sides.
+- বাংলায়: main-এর "+" কোটেশন/বিক্রি আর আমাদের Noor Solar কোটেশন পোর্টাল এখন একসাথে চলে; দুটো আলাদা ঠিকানায়, একই PDF ছাঁচে।
+- Follow-up for the owner: two quotation lists on the Staff side (the tile and "+" → Quotations); they can become one once the owner picks the rules (Noor portal: `quotations.*`; "+": `crm.*`).
+
+Verification: `php artisan test --filter=Quotation` 60 passed (477 assertions); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: merge commit on `feature/ims-app-owner-test`; goes to `main` with the owner's standing approval of 2026-12-27.
+
+## 2026-12-27 — ZamZam One app: Accounts → Import money (phase 2)
+
+Owner (2026-12-24/26, ACCOUNTS-PLAN.md "ধাপ ২"): the money side of each import — invoice, advance paid, balance due, all landed costs, cost per piece against the selling price. Branch `feature/ims-app-owner-test-imports`, from `feature/ims-app-owner-test`.
+
+- Server: `app/Http/Controllers/Api/MobileApp/OfficeAccountsImportsController.php` (new, read only; reads `Purchase` totals and China-to-BD cost fields, `PurchaseItem` landed unit cost, `LandedCostService::worksheet()` for the LC file, `Product::baseSellingPrice()`; changes no import logic). Access: Accounts view and purchasing view; cost figures (buying price, cost per piece, LC per piece) only with `inventory.view_cost_price`. Routes are hook lines for the lead (`routes/api.php` is shared); `tests/Feature/Api/MobileAppAccountsImportsTest.php` registers the same two routes until they are added.
+- App: `ui/pages/AccountsImportScreens.kt` (list + one import, phone and desktop), `data/AccountsImports.kt` (classes + sample pages), `Api.kt` / `Repository.kt` calls, strings in their own `composeResources/values{,-bn}/strings_accounts_imports.xml` (the app's text loader `platform/Strings.kt` reads only `strings.xml`, so the lead either moves them there or adds the file to the loader — hook lines), `androidHostTest/.../ApiJsonAccountsImportsTest.kt` (payloads from the server test).
+- Gaps (not filled, ACCOUNTS-PLAN.md §6): advance is not linked to a supplier payment; two different cost-per-piece figures in the ERP; no margin computed anywhere; the web purchase page shows cost figures without the cost-price permission.
+- বাংলায়: Accounts-এ নতুন "ইমপোর্টের টাকা" পাতা: প্রতিটা ইমপোর্টের ইনভয়েস, কত দেওয়া হয়েছে, কত বাকি, চীন থেকে দেশে আনার খরচ, LC-র খরচের হিসাব, আর প্রতি পিসের কেনা দাম, খরচ ও বিক্রির দাম। শুধু দেখা যায়। খরচের সংখ্যা শুধু cost-price অনুমতি থাকলে দেখা যায়। ERP-তে যা নেই তা বানানো হয়নি, তালিকা করা হয়েছে।
+
+Verification: `php artisan test --filter=MobileAppAccountsImportsTest` 3 passed (52 assertions); full `php artisan test`: 6546 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing before this work). App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes (new `ApiJsonAccountsImportsTest`). Pages looked at in the web build with sample data at 1440×900, 900×1000 and 390×844 in English and Bangla, through a temporary local route and text-loader line (not committed).
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`). The lead added the routes (`routes/api.php`, office group), app navigation, the *Import money* row on the Accounts page (with `purchasing.view`) and moved the `aim_*` strings into the main `strings.xml` files; the test now uses the real routes (its companies are IMS companies, as every office route needs).
+
+## 2026-12-27 — ZamZam One desktop: CEO Quotations pages
+
+Owner (2026-12-27): everything must work on the web/desktop as well as the phone. Branch `feature/ims-app-owner-test-ceo-quotes`, from `feature/ims-app-owner-test`.
+
+- `ui/pages/CeoQuotationsDesktop.kt` (new): `QuotationsDesktopBody` (summary row, quotation grid, side column with retail / wholesale and makers; on a window under ~1000 dp of page width the side figures sit two to a row above the list) and `QuotationDetailDesktop` (`DeskSplit`: customer table and products left, total, money table and order right; one centred column when narrow).
+- `CeoQuotationsScreens.kt`: one `if (isDesktop()) return …` line at the top of each body; the phone code below is unchanged. `QuotationRow` / `quotePercent` made `internal` to share them.
+- `CeoQuotationForm.kt`: on a desktop the form is centred at `CeoFormWidth` (720 dp) and each section pairs short one-line fields two to a row (`PairedFields`); fields inside an item box stay full width. Phone path unchanged. Staff quotation files, shared files and strings not touched.
+- বাংলায়: ডেস্কটপ/ওয়েবে CEO-র কোটেশন পাতা এখন চওড়া জায়গা কাজে লাগায়: উপরে এক সারিতে মোট হিসাব, কোটেশনগুলো দুই কলামে, পাশে খুচরা/পাইকারি আর কে বানাচ্ছেন; একটা কোটেশনে বাঁয়ে গ্রাহক ও পণ্য, ডানে মোট টাকা ও অর্ডার; নতুন কোটেশনের ফর্ম মাঝখানে, ছোট ঘরগুলো পাশাপাশি। ফোনে কিছু বদলায়নি।
+
+Verification: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes. Web build checked with sample data at 1440×900 and 900×1000 (list, detail, form) and 390×844 (phone home card and list unchanged), in English and Bangla. No server change.
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`).
+
+## 2026-12-27 — ZamZam One: desktop/web layout of the Staff Quotations pages
+
+Parent-session task (owner instruction 2026-12-27: everything working on the web/desktop version and on the phone). Branch `feature/ims-app-owner-test-staff-quotes` from `feature/ims-app-owner-test` (c0d6cf0b).
+
+- `ui/staff/StaffQuotations.kt`: list → `adaptiveItems` grid (`desktopColumns(380 dp, max 3)`), search box max 560 dp; one quotation → `MainAndSide` on a wide window (items, Bill to + Quotation details side by side | total card, buttons, status, totals), Bill to + details side by side on a medium window; form → staff look only, centred at `DesktopFormWidth` (720 dp) with pairs of short fields. The page's parts are drawn once and placed per layout, so the phone keeps the same blocks in the same order.
+- `ui/staff/QuoteFormLook.kt` (`StaffQuoteLook`): hand cursor on picker rows and the remove-item icon on a desktop. The CEO look and `CeoQuotationForm.kt` are untouched; the form's two-column layout is only used when `look.simple` is false.
+- Every change is behind `isDesktop()`; no shared file, string file or business rule changed.
+- Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build checked with `?agent=sample` (Open as Staff → Quotations) at 1440×900 and 900×1000 (list, quotation, change form, new form; 1440 also in Bangla). At 390×844 the list, quotation, change form and new form are **pixel-identical** to the base build c0d6cf0b (screenshot diff).
+- For the lead (shared files): the desktop side menu has no Quotations entry yet (Staff home tile only).
+
+বাংলায়: কম্পিউটারে (ওয়েব) Staff পোর্টালের কোটেশন পাতাগুলো এখন চওড়া জায়গা কাজে লাগায়: তালিকা কার্ডের গ্রিডে; একটা কোটেশনে বাঁ দিকে পণ্য, কাস্টমার ও তথ্য, ডান দিকে মোট টাকা, বোতাম, অবস্থা আর হিসাব; ফর্ম মাঝখানে ৭২০ dp চওড়া, ছোট ঘরগুলো পাশাপাশি। ফোনের চেহারা একদম আগের মতোই (স্ক্রিনশট মিলিয়ে দেখা)।
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`); the lead added Quotations to the Staff desktop side menu (`canOpenQuotations`).
+
+## 2026-12-27 — ZamZam One: waiting vouchers in the CEO Accounts Center (Accounts phase 3)
+
+Parent-session task (owner instruction 2026-12-27). Branch `feature/ims-app-owner-test-vouchers` from `feature/ims-app-owner-test` (c0d6cf0b). New files only, plus four calls in `Api.kt` / `Repository.kt`.
+
+- Server: `app/Http/Controllers/Api/MobileApp/OfficeAccountsVouchersController.php`, routes in the new `routes/app/accounts-vouchers.php`. List = pending and verified vouchers (the rows "Needs a look" counts), oldest first, 100 at most; each row has `can` {verify, approve, reject} by the web's own conditions: Verify = pending + `canVerifyVoucher()`, Approve = pending/verified + `canApproveVoucher()` (a credit voucher only once verified, as `VoucherService::approve()` demands), Reject = pending/verified + `canRejectVoucher()` with a required reason. The actions call `VoucherService::verify()/approve()/reject()`; refusals come back as 422 with the service's words. A reseller's withdrawal voucher (`VoucherLinkedPayoutsService::waitingRequest()`) is not approved here: the web asks for its paying account, and the app already approves it under Resellers → withdrawal requests. Payment method shown as the web voucher page shows it (`ucfirst`). No cost-price figure is on this page.
+- App: `ui/pages/AccountsVoucherScreens.kt` (`AccountsVouchersScreen`: summary, a card per voucher with its facts and buttons, confirmation windows, Reject with reason; CEO look; desktop = 2-column grid, summary at reading width), `data/AccountsVouchers.kt` (JSON classes + `VoucherSamples` matching the sample Accounts page: 2 vouchers, ৳45,000), `Api.kt` (`accountsVouchers`, `accountsVoucherVerify/Approve/Reject`), `Repository.kt` (`accountsVouchers`, `decideVoucher`; sample mode saves nothing). Strings in the new `composeResources/values(-bn)/strings_accounts_vouchers.xml` — they must move into `strings.xml`, because `Strings.load()` reads only `strings.commonMain.cvr`; until then the screen shows string names.
+- For the lead (shared files, not touched here): the `require` line for the routes in `routes/api.php`, the route + `openVouchers` hook in `ImsApp.kt` / `AccountsScreens.kt`, and the strings.
+- Verification: `MobileAppAccountsVouchersTest` 2 passed; full `php artisan test` 6545 passed, 7 skipped, 1 failed (`OrderVariationsTest`, the order picture, already failing on `main`); `:shared:compileAndroidMain`, `:shared:testAndroidHostTest` (`ApiJsonAccountsVouchersTest` 2 passed), `:shared:webAppDevelopment` pass. With the hook lines added locally (not committed) the page was checked in the web build with sample data at 390×844 (EN and BN, and the Reject window), 900×1000 and 1440×900.
+
+বাংলায়: CEO-র Accounts পাতার "অনুমোদনের অপেক্ষায় ভাউচার" সারি চাপলে এখন অপেক্ষার ভাউচারগুলোর তালিকা খুলবে। প্রতিটায় কী, কত টাকা, কোন অ্যাকাউন্ট, কে লিখেছেন দেখা যাবে; ওয়েবের মতোই "যাচাই", "অনুমোদন" আর "বাতিল" (কারণ লিখে) করা যাবে, যার যে অনুমতি আছে শুধু সেই বোতাম দেখাবে। টাকা আসার ভাউচার আগে যাচাই, তারপর অনুমোদন। রিসেলারের টাকা তোলার ভাউচার Resellers পাতায় অনুমোদন হয়, ওয়েবের মতো। ফোনে ও কম্পিউটারে দুটোতেই চলে। নতুন কোনো নিয়ম বানানো হয়নি।
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`). The lead loads `routes/app/accounts-vouchers.php` in the office group of `routes/api.php` (so `EnsureMobileImsOfficeAccess` applies; the test now uses IMS companies and gives its roles `ims.office.access`), wired `Routes.AccountsVouchers` (`accounts-vouchers/{company}`) and the tap on *Vouchers waiting for approval* (for Super Admin or any `voucher.*`), and moved the `accv_*` strings into the main `strings.xml` files.
+
+## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
+
+Owner request (Bangla): fix what the check found, keep the app in step with the web version, then carry on with the rest.
+
+What changed:
+- `feature/ims-app-owner-test` holds Selling, Accounts, CEO quotations and Noor Solar staff quotations together on today's `main`, with every merge conflict fixed (both sides kept).
+- The web hides cost figures from people without *Inventory: See product cost price*; the app's Selling and Accounts now do the same: profit, margin, "Sold at a loss", product cost, sort by profit, stock value, net worth and the Profit report.
+- The Selling report PDF is made the web's way (mPDF, Bangla and ৳), since `main` changed the PDF template.
+
+কী বদলাল (বাংলা):
+- `feature/ims-app-owner-test` ব্রাঞ্চে Selling, Accounts, CEO-র কোটেশন আর Noor Solar স্টাফ কোটেশন আজকের `main`-এর ওপর একসাথে আছে; সব merge conflict ঠিক করা হয়েছে।
+- ওয়েবের মতো অ্যাপেও এখন লাভ, মার্জিন, "লোকসানে বিক্রি", পণ্যের কেনা দাম, লাভ দিয়ে সাজানো, স্টকের দাম, নিট সম্পদ আর Profit রিপোর্ট শুধু তাঁরাই দেখবেন যাঁদের *Inventory: See product cost price* অনুমতি আছে (বা Super Admin)।
+- Selling রিপোর্টের PDF এখন ওয়েবের মতো (বাংলা লেখা আর ৳ চিহ্নসহ)।
+
+- Web version (desktop): the CEO home shows the Accounts and Quotations cards; the side menu has Accounts; the Accounts Center has two columns; Selling pages are centred with rows two to a line. The phone is unchanged.
+- ওয়েব ভার্সন (কম্পিউটার): CEO হোমে হিসাব আর কোটেশন কার্ড, পাশের মেনুতে হিসাব, হিসাব পেজ দুই কলামে, বিক্রি পেজ মাঝখানে আর এক লাইনে দুটি করে। মোবাইল আগের মতোই।
+
+Important files: `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `ims-app/.../ui/pages/WarehouseSellingScreens.kt`, `ims-app/.../ui/pages/AccountsScreens.kt`, `ims-app/.../data/Api.kt`
+
+Commit status: on branch `feature/ims-app-owner-test`, not on `main` (needs the owner's approval).
+
+## 2026-12-26 — ZamZam One app: Accounts Center for the CEO (phase 1)
+
+Owner request (Bangla): the app has no accounts at all; they must be complete and much easier, in the CEO Executive Command Center, with the places where money is lost watched. No bank integration: when money comes or goes, the bank / cash / bKash account is chosen from a dropdown. Plan: `docs/mobile-app/ACCOUNTS-PLAN.md` (phase 1 built; phase 2 import money and phase 3 vouchers later).
+
+What changed:
+- CEO home: a wide Accounts card under the four tiles (the 2×2 tiles and the hub are unchanged), above More work. It shows money in every account now and today's in and out, adding up the companies with the home's currency.
+- Accounts Center (one company at a time, remembered on the phone): the money, Needs a look, each account and its lines, has and owes today, profit, in and out by kind, costs by head, five report files.
+- Move money / Pay a supplier / Record a cost with dropdowns, through `TradeCashBookService` (the web Cash Book's actions and rules).
+- `TradeCashBookService::between()` (any days, for all accounts or one).
+
+Important files: `app/Ims/Accounts/AccountsFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php` (`accountsCard()`), `app/Services/TradeCashBookService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppAccountsTest.php`; app: `ui/pages/AccountsScreens.kt`, `ui/home/HomeScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt` (sample data), EN + BN strings, `ApiJsonAccountsTest.kt`. No migration.
+
+Verification: full `php artisan test` 6456 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); `MobileAppAccountsTest` 5 passed; `--filter='MobileApp|TranslationParity|LocalTimeGuard|TradeCashBook|CashBook'` 262 passed; `ImsAppStringsParityTest` passed; app `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed. The JSON test reads payloads taken from the server's real answers.
+
+Commit status: on branch `feature/ims-app-accounts`, not on `main` (needs the owner's approval).
+
+## 2026-12-27 — ZamZam One web: side menu opens the clicked section
+
+Reason: owner report (live web app): "Home" in the side menu did not leave Warehouse (CEO) or Orders (Staff), and some tabs did not open in the Staff and Investment sides.
+
+- Cause: the desktop side menu used the phone tab rule `goTab` (`popUpTo(home) { saveState = true }` + `restoreState = true`). A non-inclusive pop to Home with `saveState` stores the popped pages under Home, so Home restored them; a tab with an inner page open restored that inner page.
+- Fix: `ImsApp.kt` `goSection(route, home)`, used only by `DesktopMenu.onSelect`: Home pops back to the home page, any other item replaces what is above Home; nothing is saved or restored. The phone bottom bar keeps `goTab`.
+- বাংলায়: কম্পিউটারে পাশের মেনুর প্রতিটা বোতাম এখন নিজের পাতার শুরুতে নেয়; ফোনের নিচের বার আগের মতোই।
+
+Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build at 1440×900 with `?agent=sample`: Staff Orders → Home, Staff Approvals inner page → Notifications → Approvals, CEO Warehouse → Home all open the right page.
+
+Commit status: owner approved merging fixes to `main` on their own (2026-12-27, "main-এ merge করে দিও নিজ দায়িত্বে"); branch `feature/ims-web-menu-fix`.
+
+## 2026-12-27 — ZamZam One Staff: "+" for quotation / sale, Noor Solar quotation PDF, battery QR scan
+
+Reason: owner request (Bangla, with two photos of a LiFePO4 cell's QR code). Branch `claude/inspiring-cannon-e8db84`.
+
+- Server: `Api/MobileApp/OfficeQuotationsController.php` (new), routes in `routes/api.php`, `Support/UnitSerials.php` (new), migration `2026_12_27_100000_add_unit_serials_to_quotation_and_order_items.php`, `QuotationItem` / `OrderItem` (`serial_numbers`), `Quotation` (`note`), `OfficeOrdersController` (codes on a sale, `needs_serial`), `LeadConversionService` (codes copied to the order), `QuotationPdfService` + `resources/views/quotations/pdf.blade.php` (letterhead PDF through mPDF), `lang/en.json` + `lang/bn.json` (8 messages).
+- App: `ui/staff/QuickSaleScreens.kt` (new), `ui/home/StaffHomeScreen.kt` ("+" on phone and desktop), `ImsApp.kt` (routes `quick/quote`, `quick/sale`, `quotes`, `quotes/{company}/{id}`), `data/Api.kt` + `data/Repository.kt` (calls, sample data), `platform/QrScanner*.kt` (new; Android code scanner, web camera + jsQR in `wasmJsMain/resources/vendor/`), `gradle/libs.versions.toml` + `shared/build.gradle.kts`, strings (en + bn).
+- Verification: `php artisan test --filter=MobileAppQuotationsApiTest` (5 tests: lithium detection, quotation → PDF → sale → resale refused, sale keeps codes, permissions and company isolation, letterhead), translation parity, `ImsAppStringsParityTest`, InfoTip and multi-company isolation tests pass; the full `php artisan test` suite: 6,526 pass, 2 fail, both order-card picture tests and both from the test container: one needed the Imagick extension (passes once it is installed), the other fails the same way on the unchanged base code; a sample PDF was rendered and checked by eye; `./gradlew :shared:compileKotlinWasmJs`, `:shared:webAppDevelopment` and `:app:compileDebugKotlin` pass. The sample Staff user now has `crm.manage`, so sample mode shows New quotation.
+- Seen in the web app (sample mode, 390×844, Chromium with a fake camera showing a QR code): the "+" at the far right of Staff home, the three-choice sheet, the new quotation form, the battery line with one code field per unit, the scanner layer, a scanned code written into Unit 1, the same code refused on Unit 2, the Quotations list and a quotation page. Fixed while checking: the scanner layer is put on `<html>`, because the app draws in a shadow root on `<body>` that hides `<body>`'s own children. `:shared:testAndroidHostTest` passes.
+- Not seen on a device: the Android code scanner and a real phone camera, and the share / print / save buttons with a real PDF; please try them on a phone with a real battery.
+- Needs Bangla review: the new app strings (`qs_*`, `qr_scan_*`) and the 8 server messages.
+
+Commit status: committed and pushed to `claude/inspiring-cannon-e8db84`; goes to `main` on 2026-12-27 with the owner's approval (CI green: Android build and tests, MySQL migrations).
+
 ## 2026-12-27 — A shorter form for a new investor
 
 Reason: the next heavy form of the redesign; the owner agreed to the proposed picture.
@@ -451,6 +631,50 @@ After merging `main` (v2.184.2 and the product page report): full suite 6474 pas
 After merging `main` (v2.186.0, the WhatsApp sales list): full suite 6484 passed, 2 skipped, 0 failed; `npm run build` OK.
 Commit status: on `main` (2026-12-26, with the owner's approval).
 
+## 2026-12-26 — ZamZam One app: CEO Quotations (Executive Command Center)
+
+Owner request (2026-12-26): the CEO is not the one who makes quotations, but must see from the Executive Command Center which quotations went where and to whom (name, phone), how much, which became a sale, and may make one if they want. The staff side (Noor Solar staff portal, quotation model and create endpoints) is built in another session on `feature/noor-solar-staff-quotations`; this branch is the CEO side only.
+
+What changed:
+- Server: `OfficeCeoQuotationsController` (`ceo-quotations` list + summary, `ceo-quotations/{company}/{quotation}` detail) and `App\Ims\Quotations\CeoQuotationFigures` (read only: waiting = draft/sent, became a sale = `converted_order_id`, lost = rejected/expired, sold = linked orders not cancelled). `office/home` adds the `quotations` card block.
+- Merged `feature/noor-solar-staff-quotations` (normal merge, no rebase; conflicts only where both sides added entries — `CHANGELOG.md`, `UPDATE_NOTES.md`, `CONTEXT.md`, `lang/*.json`, app strings, `ImsApp.kt`, `routes/api.php` — both kept). The CEO view now reads its model: `recipientName()` / `recipientPhone()`, `price_type` (retail / wholesale split `by_price_type`), `referred_by`, terms and notes. Permission: `crm.view` (every company) or `quotations.access` (Quotation portal companies only); `can.create` = `quotations.manage` + Quotation portal on, and "New quotation" opens the staff form (`quotations/new`).
+- Owner decision (2026-12-26): "New quotation" from the CEO side uses the CEO look, one form. The form is now `QuoteFormBody` + `QuoteFormLook` (`ui/staff/QuoteFormLook.kt`): `StaffQuoteLook` keeps the staff portal exactly as before, `CeoQuoteLook` (`ui/pages/CeoQuotationForm.kt`) draws it with CEO parts and folds the less-used fields under "More details". Route `ceo/quotation-new/{company}`. (বাংলায়: CEO পাতা থেকে "নতুন কোটেশন" এখন CEO-র নকশায় খোলে; ফর্ম একটাই, staff portal-এর চেহারা আগের মতো। CEO-র ফর্মে শুধু দরকারি ঘর দেখা যায়, বাকিগুলো "আরও তথ্য"-এর নিচে।)
+- App: Quotations card under the CEO home's four tiles, `CeoQuotationsScreen` and `CeoQuotationScreen` (`ui/pages/CeoQuotationsScreens.kt`), data classes and sample pages in `data/CeoQuotations.kt`, EN + BN strings (`cq_*`).
+- Plan and open questions: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
+
+Important files: `app/Http/Controllers/Api/MobileApp/OfficeCeoQuotationsController.php`, `app/Ims/Quotations/CeoQuotationFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php`, `routes/api.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/Api/MobileAppCeoQuotationsTest.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/CeoQuotations.kt,data/Api.kt,data/Repository.kt,ui/pages/CeoQuotationsScreens.kt,ui/home/HomeScreens.kt,ImsApp.kt}`, `ims-app/shared/src/androidHostTest/kotlin/com/zamzamint/ims/data/ApiJsonCeoQuotationsTest.kt`, strings in `composeResources/values{,-bn}/strings.xml`. No migration.
+
+Verification: `php artisan test --filter=MobileAppCeoQuotationsTest` 3 passed (66 assertions); full `php artisan test` (plain, no `--env`): 6454 passed, 7 skipped, 1 failed — `OrderVariationsTest` (PDF/picture), already failing on `main` before this work. App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes (new `ApiJsonCeoQuotationsTest`, payloads from the server test's real answers). Not checked on a phone yet.
+
+After merging `feature/noor-solar-staff-quotations`: `MobileAppCeoQuotationsTest` 4 passed and `MobileAppQuotationsTest` 6 passed (160 assertions together); full `php artisan test`: 6461 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); app compile + host tests pass.
+
+CEO-look form: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes. No server change in this step. Not checked on a phone yet.
+
+Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (merge commit with `feature/noor-solar-staff-quotations`, then the CEO-look form; not on `main`).
+
+## 2026-12-26 — Noor Solar quotations in the app (server part)
+
+Owner request (Bangla): inside the Staff portal, a part only for Noor Solar, with Noor-Solar-only credentials, for quotations: customer by name and number, reference, what they buy, details, retail or wholesale, in the Noor Solar website's format.
+
+What changed:
+- Company switch **Quotation portal** (Companies → edit, Super Admin) and permissions `quotations.access` / `quotations.manage` (bilingual labels). Nothing is switched on by code: turn it on for Noor Solar and give the staff a role with these permissions.
+- `QuotationService` writes every app quotation: customer by phone (reused, also from Trash; a new one gets the price type as customer type), reference, source, retail / wholesale, lines (catalogue product or typed item, model, unit), terms, details; status changes; the suggested price rule is also used by the web form.
+- API `api/v1/app/office/quotations*` (list, options, customers, price, create, show, edit, status, PDF), company from `QuotationPortalCompanies`, another company → 404. The sign-in payload has `quotation_companies`.
+- PDF in the Noor Solar layout (taken from the old Noor Solar staff app in the website repository: `mobile/android/.../quote/QuotePdf.kt`).
+- A quotation with a typed line cannot become an order until each line has a catalogue product.
+
+Important files: `database/migrations/2026_12_26_100000_add_noor_quotation_fields.php`, `app/Services/Crm/QuotationService.php`, `app/Services/QuotationPortalCompanies.php`, `app/Http/Controllers/Api/MobileApp/OfficeQuotationsController.php`, `resources/views/quotations/pdf.blade.php`, `app/Filament/Resources/Quotations/Schemas/QuotationForm.php`, `tests/Feature/Api/MobileAppQuotationsTest.php`, `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+
+Verification: `MobileAppQuotationsTest` 6 passed; related tests (translation, ⓘ, quotation, quote request, company, CRM Trash, resource access, Manager setup, time, migration names) 802 passed.
+
+Needs Bangla review: none known.
+
+App (same day): `ui/staff/StaffQuotations.kt` (list, one quotation, form), routes `quotations`, `quotations/new`, `quotations/{company}/{id}`, `.../edit` in `ImsApp.kt`, Staff home tile `StaffArea.Quotations` (first, shown with `AppUser.canOpenQuotations`), `Quote*` data classes and calls in `Api.kt`, `Repository.kt` (+ sample data), 70 new strings in English and Bangla, test `ApiJsonQuotationsTest`. Verification: `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` pass. Not yet tried on a phone.
+
+Full `php artisan test` (plain, no `--env`) on the branch: 6457 passed, 7 skipped, 1 failed — `OrderVariationsTest` (order picture rendering), which already fails on `main` before this work. `npm run build` passes.
+
+Commit status: on branch `feature/noor-solar-staff-quotations` (server part pushed first, then the app).
+
 ## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
 
 Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.
@@ -854,6 +1078,101 @@ Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step
 - Verified on MariaDB 10.11 locally: old step reproduces the same error, new step passes, and with 200400's `hasColumn` guard removed the new step fails (it still catches the original bug).
 - Not covered any more: the `down()` of those four migrations (production never rolls back; 200350's `down()` cannot run on today's schema).
 - Commit status: on `main` (2026-12-24, with the owner's approval).
+
+## 2026-12-24 (evening) — ZamZam One app: Selling "Needs a look", sorting, product comparison
+
+Owner request: "think yourself how it can be upgraded further, and do those". The question asked: where should a busy CEO look first? Where money is being lost, and where selling may stop. Plan: `docs/mobile-app/SELLING-PLAN.md` §8 (logged in CONTEXT).
+
+What changed:
+- **Needs a look** (only when there is something): products sold at a loss in these days, and products that sold while their stock is at or below their low-stock level. Tap → that product.
+- **Products list** sorts by most pieces / most money / most profit.
+- **One product** shows ↑ / ↓ % in pieces against the days just before, and "Stock low" by the product's own `reorder_level` (was: red only at 0).
+
+Rules: no new rule. A loss uses the Profit report's item rule (sales − pieces × cost). Low stock uses the Low Stock report's rule (`stock <= reorder_level`, `LowStockAlertService`). The days before use the same rule as the Selling Center. A new limit like "no sale in 30 days" was left out because the ERP has no such rule.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php` (`attention()`, `productPrevious()`, `products(..., $sort)`, product `reorder_level` / `low_stock`), `OfficeWarehouseController.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`; app `WarehouseSellingScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`; docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, CHANGELOG, codebase-map `catalog-inventory.md`.
+
+Needs Bangla review: the 11 new app strings (`sell_attention*`, `sell_loss_*`, `sell_low_*`, `sell_sort_*`, `sell_product_low`, `sell_product_vs_before_info`).
+
+Verification:
+- `php artisan test --filter="MobileApp|TranslationParity|LocalTimeGuard"`: 253 passed. It includes the new test: a loss of −300.00, low stock at `reorder_level`, the three sorts, and a product's change against the day before (+100%).
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (82 tests) passed.
+- Not run again: the full suite (the last full run, a few hours earlier on this branch, had only the 6 failures that main also has; this change only touches the Selling files).
+- Not verified: a look on a phone with real data (the server part is not deployed until `main`).
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+## 2026-12-24 (later) — ZamZam One app: Selling, second part (profit, products, reports)
+
+Owner request: "add all of them, but nothing unnecessary". The CEO wants to see, in a few taps, which product sold where, how much, when, at what price and whether it made a profit, plus the reports. Plan: `docs/mobile-app/SELLING-PLAN.md` §7 (logged in `docs/mobile-app/CONTEXT.md`).
+
+What the Selling Center adds:
+- A pill showing ↑ / ↓ % against the same number of days just before.
+- Four money tiles:
+  - Profit and margin.
+  - Collected.
+  - Customers owe → dues page → customer.
+  - Cancelled / returned → those orders, with new chips in the orders list.
+- The top 5 products with their profit, and "All products, or find one". The search also finds a product that did not sell.
+- One product's page: pieces, money, profit, average / lowest / highest price, last sold, stock now, sources, a chart in pieces, and the latest orders → order.
+- The top 5 customers.
+- Resellers (their sales and their own profit).
+- Reports: Sales, Profit and Customer dues, as PDF or Excel, through the phone's share sheet.
+
+Rules: no new business rule.
+- Profit is the ERP Profit report's own sum (`ReportService::profitForExport()`). The test checks it against that report.
+- Collected is the `customer_payment` ledger, as on the dashboard.
+- Dues come from `CustomerDueAlertService`, resellers from `ResellerSalesReportService`.
+- Cancelled / returned follows the reseller report (returned + refunded).
+- The report files are the web Reports page's own files, with the same `reports.export` check and audit line. The `customer-dues` key is the ERP's.
+
+Access:
+- Figures: as before.
+- The reseller part needs the reseller report and the company's reseller module.
+- Opening a customer or an order needs `sales.view`.
+- Files need `reports.export`.
+
+Left out on purpose (no ERP report behind them, so they would need new rules): sales per staff member, per category, and targets.
+
+Important files:
+- Server: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `OfficeOrdersController.php`, `app/Services/ReportService.php` (`collectedBetween()`), `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`.
+- App: `ui/pages/WarehouseSellingScreens.kt` (Selling Center, products, one product, dues), `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`.
+- Docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, codebase-map `catalog-inventory.md` + `sales-orders-couriers.md`.
+
+Needs Bangla review: the 47 new app strings (`sell_*` second part, `order_status_cancelled`, `order_status_returned`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSelling|MobileAppOrdersApiTest|MobileAppWarehouseTest"`: 16 passed. They include the profit check against the ERP Profit report (2470.00), the PDF and Excel files, and a check that another company's orders are never in the file.
+- Full `php artisan test` (plain, no `--env`): 6258 passed, 7 skipped, 6 failed. The 6 are the same ones that fail on `main` (0b63d83) without this work: `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (80 tests) passed.
+- Not verified here: the Wasm web build, `assembleDebug`, and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+## 2026-12-24 — ZamZam One app: Warehouse → Selling (third door)
+
+Owner request: on the CEO Warehouse Center, beside Stock and Purchasing, add a Selling door built the same way, showing what was sold and where from, with the ERP's data. Sales, products and orders come first, in detail; the owner will redesign each part afterwards. Plan: `docs/mobile-app/SELLING-PLAN.md` (owner said "make the plan and start", logged in `docs/mobile-app/CONTEXT.md`).
+
+What it shows: one company at a time (the one chosen on the Warehouse Center). The days are Today, 7 days, This month, or the calendar. It shows the total sold with orders / received / still to get, then "Where it sold" by order source with each website order under its own website. Then come a day-by-day chart (month by month over 62 days), the products sold most (5, up to 30 with "See all"), the orders in hand and the links (Orders, Customers, New order). Tapping a source, the orders count or a stage opens the app's orders list narrowed to it, with a pill and a ✕.
+
+Rules: no new business rule. A sale is what `ReportService` already counts (confirmed / processing / completed by order date); the sources and their labels are `Order::SOURCES`. Access: `sales.view`, or `reports.view` / `finance.dashboard` for the figures only (no stages, no order links). Another company returns 404.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeOrdersController.php`, `app/Services/ReportService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingTest.php`. App files: `ims-app/shared/.../ui/pages/WarehouseSellingScreens.kt`, `WarehouseScreens.kt`, `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, and `androidHostTest/.../ApiJsonWarehouseSellingTest.kt`. Docs: `docs/mobile-app/SELLING-PLAN.md`, `CONTEXT.md`, `ARCHITECTURE.md`, `TRD.md`, `docs/codebase-map/catalog-inventory.md`, `sales-orders-couriers.md`.
+
+Also fixed: the Sample-data mode wrote "en" instead of a number for the Warehouse "money in imports" figure (`"%.2f".format(Locale, …)` took the locale as the number).
+
+Open for the owner: simpler grouped source names (e.g. Website = storefront + API + WooCommerce), and sales per reseller. Both are listed in the plan.
+
+Needs Bangla review: the 30 new app strings (`wh_door_selling*`, `sell_*`, `order_status_waiting`, `orders_filter_clear`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSellingTest|MobileAppOrdersApiTest"` passed (5 tests). The related app API suites passed: 21 tests, including `MobileAppWarehouseTest`, `TranslationParityTest` and `LocalTimeGuardTest`.
+- Full `php artisan test` (plain, no `--env`) in a fresh container: 5734 passed. 526 failed, and 515 of those only because `public/build` was not built yet. After `npm run build`, the failed classes were rerun: 1802 passed, 6 failed. The same 6 fail on `main` (0b63d83) without this work: `InfoTipGuardTest` (reseller Coupons / StorePages), `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`. No frontend assets changed.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed.
+- Not verified here: the Wasm web build and `assembleDebug` (this session's network could not download some packages), and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
 
 ## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
 

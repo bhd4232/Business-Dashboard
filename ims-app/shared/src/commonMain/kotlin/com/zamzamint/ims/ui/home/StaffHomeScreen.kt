@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BarChart
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Receipt
@@ -77,6 +79,9 @@ import com.zamzamint.ims.ui.components.pressable
 import com.zamzamint.ims.ui.staff.BarItem
 import com.zamzamint.ims.ui.staff.CardHeader
 import com.zamzamint.ims.ui.staff.CircleButton
+import com.zamzamint.ims.ui.staff.QuickAction
+import com.zamzamint.ims.ui.staff.QuickActionSheet
+import com.zamzamint.ims.ui.staff.canQuickSell
 import com.zamzamint.ims.ui.staff.HeroTile
 import com.zamzamint.ims.ui.staff.LimeHeroCard
 import com.zamzamint.ims.ui.staff.ModuleTile
@@ -127,6 +132,10 @@ enum class StaffArea {
     ImsCompanies,
     Websites,
     Scanner,
+    Quotations,
+
+    QuickQuote,
+    QuickSale,
 }
 
 private data class ErpModuleTile(
@@ -279,6 +288,21 @@ fun StaffHomeScreen(
         }
     }
 
+    // "+" at the far right of the top bar: new quotation, new sale or the quotation list (owner 2026-12-27).
+    var quickOpen by remember { mutableStateOf(false) }
+    val showQuick = user.canQuickSell()
+    if (quickOpen) {
+        QuickActionSheet(session, onDismiss = { quickOpen = false }) { action ->
+            quickOpen = false
+            onOpen(
+                when (action) {
+                    QuickAction.NewQuote -> StaffArea.QuickQuote
+                    QuickAction.NewSale -> StaffArea.QuickSale
+                },
+            )
+        }
+    }
+
     StaffBackground {
         if (isDesktop()) {
             StaffHomeDesktop(
@@ -315,6 +339,7 @@ fun StaffHomeScreen(
                 },
                 counts = counts?.takeIf { showOrders && it.all > 0 },
                 pendingCount = pendingCount,
+                onQuick = if (showQuick) ({ quickOpen = true }) else null,
                 onOpen = onOpen,
             )
             return@StaffBackground
@@ -343,6 +368,10 @@ fun StaffHomeScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(initials(user.name), style = staffText(15.sp, FontWeight.Bold))
+                }
+                if (showQuick) {
+                    Spacer(Modifier.width(8.dp))
+                    QuickPlusButton { quickOpen = true }
                 }
             }
 
@@ -478,6 +507,7 @@ private fun StaffHomeDesktop(
     modules: List<DeskModule>,
     counts: OrderCounts?,
     pendingCount: Int?,
+    onQuick: (() -> Unit)?,
     onOpen: (StaffArea) -> Unit,
 ) {
     val user = session.user
@@ -515,6 +545,10 @@ private fun StaffHomeDesktop(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(initials(user.name), style = staffText(15.sp, FontWeight.Bold))
+                }
+                if (onQuick != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.handCursor()) { QuickPlusButton(onQuick) }
                 }
             }
 
@@ -637,6 +671,8 @@ private fun initials(name: String): String =
     name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
 
 private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
+    // Noor Solar quotations (owner 2026-12-26): first, so a quotation-only role finds it at once.
+    ErpModuleTile(StaffArea.Quotations, R.string.quote_tile, Icons.Outlined.Description, Tint.Lime, user.canOpenQuotations),
     ErpModuleTile(StaffArea.Orders, R.string.erp_orders_sales, Icons.Outlined.ShoppingCart, Tint.Lime, user.canSeeOrders()),
     ErpModuleTile(StaffArea.Courier, R.string.erp_courier, Icons.Outlined.LocalShipping, Tint.Sky, user.hasPermission("sales.view")),
     ErpModuleTile(StaffArea.Products, R.string.erp_products, Icons.Outlined.Inventory2, Tint.Mint, user.hasPermission("inventory.view")),
@@ -648,3 +684,19 @@ private fun buildErpModules(user: AppUser): List<ErpModuleTile> = listOf(
     // Website-admin move step 4: the website work (leads, forms, stock desk, content, sheets), by the web's permissions.
     ErpModuleTile(StaffArea.Websites, R.string.tile_website, Icons.Outlined.Language, Tint.Sky, com.zamzamint.ims.ui.pages.WebTool.forUser(user).isNotEmpty()),
 ).filter { it.permitted }
+
+/** The black "+" circle at the far right of the Staff home top bar. */
+@Composable
+private fun QuickPlusButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(46.dp).clip(CircleShape).background(Staff.Ink).pressable(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Outlined.Add,
+            stringResource(R.string.qs_plus),
+            tint = androidx.compose.ui.graphics.Color.White,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}

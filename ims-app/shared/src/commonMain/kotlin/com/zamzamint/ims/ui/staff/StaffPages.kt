@@ -496,7 +496,7 @@ private fun StaffOrdersDesktop(
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                                 val paneWidth = maxWidth
                                 androidx.compose.runtime.CompositionLocalProvider(com.zamzamint.ims.ui.desktop.LocalContentWidth provides paneWidth) {
-                                    orderPane!!(row) { picked = null }
+                                    orderPane(row) { picked = null }
                                 }
                             }
                         }
