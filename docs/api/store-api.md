@@ -13,6 +13,7 @@ Unknown label, reseller not approved, module off or another company's key: 404 `
 | `GET products/{slug}` | A card plus `images, summary, description_html` (sanitised), `specs[{label,value}], options[{id,name,price,in_stock,image}], own_text, related[card]` |
 | `GET pages/{about,privacy,contact}` | `title, paragraphs[]` |
 | `GET pages/{slug}` | One of the reseller's own published pages: `title, paragraphs[]` (plain text, show it as text), `own: true` |
+| `GET sitemap` | `data[{slug, updated_at}]`: products in the reseller's own words (none yet), `pages[{slug, updated_at}]`: own published pages |
 | `POST quote` | See below |
 | `POST checkout` | See below |
 | `POST payments/{payment}/finalize` | `ref, trx_id` from the return address. `{status: placed, number, token}`, or 422 `payment_not_completed`. Safe to repeat |

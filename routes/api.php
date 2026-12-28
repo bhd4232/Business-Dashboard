@@ -854,6 +854,7 @@ Route::prefix('v1/stores/{label}')
         Route::get('products', [StoreController::class, 'products']);
         Route::get('products/{slug}', [StoreController::class, 'product']);
         Route::get('pages/{page}', [StoreController::class, 'page']);
+        Route::get('sitemap', [StoreController::class, 'sitemap']);
         Route::post('quote', [StoreCheckoutController::class, 'quote']);
         Route::post('checkout', [StoreCheckoutController::class, 'place']);
         Route::post('payments/{payment}/finalize', [StoreCheckoutController::class, 'finalizePayment']);

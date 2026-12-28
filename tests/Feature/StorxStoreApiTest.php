@@ -347,6 +347,7 @@ class StorxStoreApiTest extends TestCase
         $this->store('GET', '')->assertJsonPath('data.pages', [['title' => 'Delivery information', 'slug' => 'delivery-information']]);
         $this->store('GET', 'pages/delivery-information')->assertOk()->assertJsonPath('data.paragraphs', ['<b>Fast</b> delivery.', 'Inside Dhaka in 2 days.'])->assertJsonPath('data.own', true);
         $this->store('GET', 'pages/draft')->assertNotFound();
+        $this->store('GET', 'sitemap')->assertOk()->assertJsonPath('data', [])->assertJsonCount(1, 'pages')->assertJsonPath('pages.0.slug', 'delivery-information');
 
         // Another reseller can neither see, change nor delete it, and their store does not show it.
         $other = $this->makeReseller('01711000005');

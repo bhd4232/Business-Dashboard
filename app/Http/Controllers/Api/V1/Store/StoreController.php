@@ -103,6 +103,21 @@ class StoreController extends Controller
             : response()->json(['ok' => false, 'error' => 'product_not_found'], 404);
     }
 
+    /**
+     * What may go in the store's sitemap: products in the reseller's own words (none yet: every store shows the
+     * company's text, see `own_text`) and the reseller's own published pages.
+     */
+    public function sitemap(Request $request): JsonResponse
+    {
+        [, $reseller] = $this->store($request);
+
+        return response()->json([
+            'data' => [],
+            'pages' => ResellerStorePage::query()->forReseller($reseller)->where('is_published', true)->orderBy('sort_order')->limit(200)->get(['slug', 'updated_at'])
+                ->map(fn (ResellerStorePage $page): array => ['slug' => $page->slug, 'updated_at' => $page->updated_at?->toIso8601String()])->all(),
+        ]);
+    }
+
     /** About, privacy and contact, in the reseller's own name. */
     public function page(Request $request, string $label, string $page): JsonResponse
     {
