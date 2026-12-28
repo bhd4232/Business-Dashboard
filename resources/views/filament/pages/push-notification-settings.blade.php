@@ -4,8 +4,8 @@
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">
                 {{ __('Enable push notifications') }}
+                <x-info-tip :text="__('Turn this on once every field below is filled in and saved.')" />
             </label>
-            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: -.6rem;">{{ __('Turn this on once every field below is filled in and saved.') }}</p>
         </div>
     </x-filament::section>
 
@@ -102,13 +102,13 @@
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                 {{ __('Service Account JSON') }} {{ ($settings['has_service_account'] ?? false) ? __('(already saved — leave blank to keep it)') : '' }}
                 <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['service_account_json']" size="xs" color="gray" />
+                <x-info-tip :text="__('Highly sensitive — stored encrypted and never shown again after saving.')" />
             </label>
             <x-filament::input.wrapper>
                 <textarea wire:model="settings.service_account_json" rows="8"
                     placeholder="{{ ($settings['has_service_account'] ?? false) ? __('{ ... already saved, paste a new file only to replace it ... }') : '{ \"type\": \"service_account\", ... }' }}"
                     style="width: 100%; border: none; background: transparent; outline: none; padding: .5rem .75rem; font-family: ui-monospace, monospace; font-size: .78rem; color: inherit; resize: vertical;"></textarea>
             </x-filament::input.wrapper>
-            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">{{ __('Highly sensitive — stored encrypted and never shown again after saving.') }}</p>
         </div>
     </x-filament::section>
 

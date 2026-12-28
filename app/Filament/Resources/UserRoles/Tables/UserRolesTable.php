@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\UserRoles\Tables;
 
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\UserRole;
+use App\Support\BanglaDigits;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -19,6 +21,16 @@ class UserRolesTable
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (UserRole $record): array => [
+                    'title' => $record->name,
+                    'sub' => $record->slug,
+                    'badge' => $record->is_active ? __('Active') : __('Inactive'),
+                    'badgeColor' => $record->is_active ? 'success' : 'gray',
+                    'meta' => [
+                        BanglaDigits::localize(__(':count permissions', ['count' => count(array_filter($record->permissions ?? []))])),
+                    ],
+                ]),
+
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),

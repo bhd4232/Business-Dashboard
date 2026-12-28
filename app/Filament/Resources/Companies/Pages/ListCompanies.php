@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Companies\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Services\CompanyContext;
 use Filament\Actions\CreateAction;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListCompanies extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = CompanyResource::class;
 
     protected function getHeaderActions(): array

@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 119–125: phone cards on company/user/role/audit lists; `app/Support/AuditLabels.php`; `tests/Feature/SettingsListsPhoneTest.php`)
 > Last checked: 2026-12-27 (Bangla form errors: `app/Support/FieldErrors.php`, `lang/bn/validation.php`)
 > Last checked: 2026-12-26 (record names in Bangla: `AppServiceProvider` gives every table without its own name the translated model name; a resource sets `getModelLabel()` / `getPluralModelLabel()`; `RecordNamesBanglaTest`)
 > Last checked: 2026-12-23 (memory limit for commands and off-site uploads: `App\Support\MemoryLimit`, called from `artisan`)
@@ -177,6 +178,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `app/Filament/Resources/UserRoles/UserRoleResource.php` | Defines permission roles and access matrices. |
 | `app/Filament/Resources/DeploymentErrors/DeploymentErrorResource.php` | Displays logged deployment and module runtime exceptions for super admins (a tab on Settings → Logs). |
 | `app/Filament/Resources/AuditLogs/AuditLogResource.php` | Searchable viewer for user action and data modification audit logs (a tab on Settings → Logs). |
+| `app/Support/AuditLabels.php` | Words the audit log shows: every action name and the record type, in both languages. |
 | `app/Filament/Pages/CompanySettings.php` | Settings page for company profile, logo, timezone, currency, address, and the dashboard colour / button-text style. |
 | `app/Filament/Pages/CloudStorageSettings.php` | Configures S3/R2 storage disks and credentials. |
 | `app/Filament/Pages/CoolifyDeploymentSettings.php` | Configures Coolify webhook deployment settings. |

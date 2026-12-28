@@ -4,8 +4,8 @@
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">
                 {{ __('Enable app-version rollback') }}
+                <x-info-tip :text="__('Turn this on once every field below is filled in, saved, and Test Connection succeeds.')" />
             </label>
-            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: -.6rem;">{{ __('Turn this on once every field below is filled in, saved, and Test Connection succeeds.') }}</p>
         </div>
     </x-filament::section>
 

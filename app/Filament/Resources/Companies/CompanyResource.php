@@ -9,6 +9,7 @@ use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
+use App\Filament\Support\PhoneCardColumn;
 use App\Filament\Trade\Pages\BusinessProfile;
 use App\Models\Company;
 use App\Services\CompanyDeletionService;
@@ -268,6 +269,18 @@ class CompanyResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (Company $record): array => [
+                    'title' => $record->name,
+                    'image' => CompanyMedia::publicUrl($record->logo, $record),
+                    'sub' => $record->domain ?: $record->slug,
+                    'badge' => $record->is_active ? __('Active') : __('Inactive'),
+                    'badgeColor' => $record->is_active ? 'success' : 'gray',
+                    'meta' => [
+                        $record->business_type,
+                        $record->currency,
+                        $record->reseller_module_enabled ? __('Resellers') : null,
+                    ],
+                ]),
                 ImageColumn::make('logo')
                     ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record))
                     ->height(40)
@@ -351,7 +364,8 @@ class CompanyResource extends Resource
     {
         return $schema->components([
             ImageEntry::make('logo')
-                ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record)),
+                ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record))
+                ->visible(fn (Company $record): bool => filled($record->logo)),
             TextEntry::make('name'),
             TextEntry::make('slug'),
             TextEntry::make('domain')

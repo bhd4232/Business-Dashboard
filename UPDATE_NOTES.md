@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 119–125: company, user, role and audit log settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). The four lists were wide tables cut off on a phone, and the audit log showed raw action names and class names.
+
+- Phone cards (`PhoneCardColumn` + `HasCardListPage`) on companies, users, user roles and audit logs; the desktop tables are unchanged.
+- `app/Support/AuditLabels.php` holds the words for every audit action found in the code (both languages); an action added later reads as its own words until it is listed. Record types use their headline name.
+- The user page shows the translated role; the company page hides an empty logo field.
+- Grey help lines in the login security, push notification and Coolify rollback views moved into ⓘ icons, word for word. The guard test does not see inline-styled grey lines, so more may exist in custom views.
+- Nothing was hidden or removed.
+
+Verification: 734 related tests passed (company, user, role, audit, login security, push, translation, info tip, menu), 3 new in `tests/Feature/SettingsListsPhoneTest.php`; `npm run build`; screenshots at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 110–118: the reseller screens (admin)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). These pages already had phone cards; the amounts, dates and counts on them were in English digits.

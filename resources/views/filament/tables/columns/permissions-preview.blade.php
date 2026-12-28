@@ -133,7 +133,7 @@
             {{ $permission }}
         </span>
     @empty
-        <span class="zz-permission-empty">No permissions</span>
+        <span class="zz-permission-empty">{{ __('No permissions') }}</span>
     @endforelse
 
     @if ($hiddenPermissions->isNotEmpty())

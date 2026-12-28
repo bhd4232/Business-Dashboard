@@ -4,8 +4,8 @@
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">
                 {{ __('Switch the security check on') }}
+                <x-info-tip :text="__('Turn this on once both keys below are saved.')" />
             </label>
-            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: -.6rem;">{{ __('Turn this on once both keys below are saved.') }}</p>
         </div>
     </x-filament::section>
 
@@ -14,22 +14,22 @@
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                     {{ __('Site key') }}
+                    <x-info-tip :text="__('Public: it is part of the sign-in page.')" />
                 </label>
                 <x-filament::input.wrapper :valid="! $errors->has('settings.site_key')">
                     <x-filament::input type="text" wire:model="settings.site_key" />
                 </x-filament::input.wrapper>
                 @error('settings.site_key') <p style="font-size: .75rem; color: rgb(220 38 38); margin-top: .25rem;">{{ $message }}</p> @enderror
-                <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">{{ __('Public: it is part of the sign-in page.') }}</p>
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                     {{ __('Secret key') }} {{ ($settings['has_secret_key'] ?? false) ? __('(already saved — leave blank to keep it)') : '' }}
+                    <x-info-tip :text="__('Secret: stored encrypted and never shown again after saving.')" />
                 </label>
                 <x-filament::input.wrapper :valid="! $errors->has('settings.secret_key')">
                     <x-filament::input type="password" wire:model="settings.secret_key" autocomplete="off" placeholder="{{ ($settings['has_secret_key'] ?? false) ? '••••••••' : '' }}" />
                 </x-filament::input.wrapper>
                 @error('settings.secret_key') <p style="font-size: .75rem; color: rgb(220 38 38); margin-top: .25rem;">{{ $message }}</p> @enderror
-                <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">{{ __('Secret: stored encrypted and never shown again after saving.') }}</p>
             </div>
         </div>
     </x-filament::section>

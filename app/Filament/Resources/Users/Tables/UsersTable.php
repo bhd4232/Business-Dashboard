@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\User;
 use App\Services\UserTrashService;
+use App\Support\Lang;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -15,7 +17,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use App\Support\Lang;
 
 class UsersTable
 {
@@ -23,6 +24,17 @@ class UsersTable
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (User $record): array => [
+                    'title' => $record->name,
+                    'sub' => $record->email,
+                    'badge' => self::roleName($record->role),
+                    'badgeColor' => 'primary',
+                    'meta' => [
+                        $record->companies->pluck('name')->implode(', '),
+                        $record->is_active ? null : __('Inactive'),
+                    ],
+                ]),
+
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
@@ -33,7 +45,7 @@ class UsersTable
 
                 TextColumn::make('role')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(User::ROLES)[$state] ?? str($state ?? '')->headline()->toString())
+                    ->formatStateUsing(fn (?string $state): string => self::roleName($state))
                     ->sortable(),
 
                 TextColumn::make('companies.name')
@@ -70,6 +82,11 @@ class UsersTable
                         ->using(fn (Collection $records) => self::moveToTrash($records)),
                 ]),
             ]);
+    }
+
+    public static function roleName(?string $role): string
+    {
+        return Lang::map(User::ROLES)[$role] ?? str($role ?? '')->headline()->toString();
     }
 
     /**
