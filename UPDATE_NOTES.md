@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-28 — StorX panel API: terms, team code, turned-down applicants
+
+Reason: the owner asked (2026-12-28) that StorX follows the reseller rules of ERP `main` it lacked.
+
+- `AccountController`: `GET apply/terms`, `terms` and `referral_code` on `POST apply`, "switched off stays off" after the code, `POST apply/again`. `AuthController::login()`: a turned-down applicant with the right password gets 403 `application_rejected` with the reason.
+- `ResellerApplicationService::applyAgain()` is the one rule for applying again; the portal's dashboard action uses it too.
+- Paying a new zero-condition order from the balance and the team price already went through the shared services; now covered by tests.
+- Tests: `tests/Feature/StorxResellerRulesApiTest.php` (8), `ResellerAccountApiTest` sends the tick.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX API branch: `main` merged in
 
 Reason: the owner asked (2026-12-28) for the StorX portal to be finished on a branch that has ERP `main`'s reseller rules. The branch `feature/storx-reseller-api-release` did not exist yet, so `origin/main` (`73d3cf41`) was merged into a new branch `feature/storx-portal-complete` made from `feature/storx-reseller-api` (`e7ef0141`).

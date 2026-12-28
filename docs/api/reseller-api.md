@@ -24,7 +24,9 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | Method and path | What | |
 |---|---|---|
 | `POST login` | `identifier` (phone or e-mail), `password`, `remember`, `device_token`, `client_ip`, `client_user_agent` → `token`, `expires_at`, `device_token` (send it back at the next login) | |
-| `POST apply` | `name`, `phone`, `business_name`, `note`, `password` (8 or more), `code`, `client_ip`. See below | |
+| `GET apply/terms` | `code` (optional), `client_ip` → `reseller[{title, body}]` (the company's own terms, else the standard ones), `team_program` (the team leader program is on), `code_found`, `team[]` (the team terms, only for a leader's code). Codes are looked up at most 60 a minute per visitor | |
+| `POST apply` | `name`, `phone`, `business_name`, `note`, `password` (8 or more), `code`, `terms` (must be accepted), `referral_code` (only read while the program is on; an unknown one is a 422 on `referral_code`), `client_ip`. See below | |
+| `POST apply/again` | `identifier`, `password`, `business_name`, `note` → `{status: pending}`. A turned-down applicant applies again; anyone else gets 422 `invalid_credentials` (same lockout as sign-in) | |
 | `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. The same answer whether or not a reseller has the phone; at most one SMS a minute per number | |
 | `POST password/reset` | `phone`, `code`, `password`, `client_ip`, `client_user_agent` → a login as from `login`, or `{status: pending}` while the application waits. Ends every other login | |
 | `POST logout` | ends this login only | |
@@ -34,7 +36,7 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `PATCH products/{id}` | `in_store`, and `price` or `option_prices` (`{variation id: price}`); null = the suggested price | owner |
 | `GET order-options` | products in the reseller's store, regular customers, where to send an advance | |
 | `POST orders/quote` | `method` (`store`/`own`/`zero`), `address`, `items[]` (`product_id`, `variant_id`, `quantity`, `price`) → totals; saves nothing | |
-| `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`; `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`), `sender`, `transaction_id`, `amount` → `number` | |
+| `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`, `separate_order` (the same product for the same customer today is refused on this field until it is `true`); `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`), `sender`, `transaction_id`, `amount` → `number` | |
 | `GET orders` | `stage`, `q`, `page`; 20 a page, with `counts` per stage | |
 | `GET orders/{number}` | one order; `can_edit` says whether it may still be changed | |
 | `GET orders/{number}/edit` | the order for the edit form: method, buyer, courier, `items[]` with `item_id` and the lowest price per method (`least_store`, `least_advance`) | |
@@ -75,11 +77,11 @@ By the portal's own rules (`ResellerOwnCourierService::canEdit()`): only orders 
 
 ## Applying
 
-By the portal's own rules (`CustomerAccountService::applicationVerification()`). A new phone number: 201 `{status: pending}`. A number that already belongs to a customer: 202 `{status: code_sent, expires_in_minutes}`; send the whole form again with `code`, or without it for a new code (after a minute). `{status: approved}` means the owner of the number already was a reseller, and now has the new password. Staff approve applications in the ERP as before.
+By the portal's own rules (`CustomerAccountService::applicationVerification()`). The terms tick is required. A leader's code joins that leader's team, once and for good (`ResellerReferralService`); while the program is off (the default) a code is ignored. A reseller that staff switched off stays off: after the code, 403 `account_switched_off`. A new phone number: 201 `{status: pending}`. A number that already belongs to a customer: 202 `{status: code_sent, expires_in_minutes}`; send the whole form again with `code`, or without it for a new code (after a minute). `{status: approved}` means the owner of the number already was a reseller, and now has the new password. Staff approve applications in the ERP as before.
 
 ## Errors
 
-`{"ok": false, "error": "<code>"}`: 401 `reseller_unauthenticated`; 403 `wrong_key_scope`, `reseller_module_disabled`, `application_pending`, `owner_only`; 422 `invalid_credentials`, `idempotency_key_required`, `code_invalid` (wrong, used or expired), `verification_unavailable` and `sms_unavailable` (no SMS gateway), `sms_failed`; 429 `too_many_attempts` (`retry_after`, seconds); 409 `order_locked`. Field problems are Laravel's 422 `errors`, keyed by the request's field (`items.0.price`, `amount`), in the language of `X-Locale`.
+`{"ok": false, "error": "<code>"}`: 401 `reseller_unauthenticated`; 403 `wrong_key_scope`, `reseller_module_disabled`, `application_pending`, `application_rejected` (with `reason`, may be null; only after the right password), `account_switched_off`, `owner_only`; 409 `staff_is_reseller` (a staff password, once the person has their own reseller account); 422 `invalid_credentials`, `idempotency_key_required`, `code_invalid` (wrong, used or expired), `verification_unavailable` and `sms_unavailable` (no SMS gateway), `sms_failed`; 429 `too_many_attempts` (`retry_after`, seconds); 409 `order_locked`. Field problems are Laravel's 422 `errors`, keyed by the request's field (`items.0.price`, `amount`), in the language of `X-Locale`.
 
 Limits: 3000 requests a minute per key, 240 per login, and the shared login limit.
 

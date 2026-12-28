@@ -191,7 +191,7 @@ class ResellerAccountApiTest extends TestCase
     protected function apply(string $phone, ?string $code = null, ?string $key = null): TestResponse
     {
         return $this->send('apply', [
-            'name' => 'Karim Uddin', 'phone' => $phone, 'business_name' => 'Karim Traders', 'password' => self::PASSWORD, 'code' => $code,
+            'name' => 'Karim Uddin', 'phone' => $phone, 'business_name' => 'Karim Traders', 'password' => self::PASSWORD, 'code' => $code, 'terms' => true,
         ], $key ?? (string) Str::uuid());
     }
 

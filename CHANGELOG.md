@@ -2,6 +2,8 @@
 
 ### Added
 
+- **StorX panel follows the newer reseller rules (owner request 2026-12-28).** Applying in the StorX panel needs the terms tick, shows the company's terms, and takes a team leader's code while the team program is on (off by default). A turned-down applicant who signs in sees the reason and can apply again. A team member's cost in the StorX panel is the team price.
+
 - **API for the StorX reseller panel (owner request 2026-12-24).** A new reseller panel (`storx.cc`) can show and place a reseller's real orders, show and set product prices, and show balances and request withdrawals, beside the reseller portal and with the same figures. It is off until a key of the new type **Reseller panel (StorX)** is made under Settings → Integrations → Website API.
 - **StorX stores (owner request 2026-12-24).** A reseller can set up their own store in the StorX panel: a name and address chosen once (`name.storx.cc`), logo, colour, contact details and text. The store shows the products they picked at their prices, and orders placed there go to the reseller like orders from the present store. Staff can correct a wrong store name or StorX address on the reseller's page. The present reseller stores and the websites work as before.
 - **Applying and "forgot password" in the StorX panel (owner request 2026-12-24).** The same rules as the reseller portal: a new number applies at once, a number that already belongs to a customer is proven with an SMS code first, and a forgotten password is reset with an SMS code.
