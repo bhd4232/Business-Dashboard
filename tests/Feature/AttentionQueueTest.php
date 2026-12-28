@@ -143,14 +143,19 @@ class AttentionQueueTest extends TestCase
         $this->assertSame('1', NeedsAttention::getNavigationBadge());
         $this->assertSame('danger', NeedsAttention::getNavigationBadgeColor());
 
-        Livewire::test(NeedsAttention::class)
-            ->assertOk()
+        $page = Livewire::test(NeedsAttention::class);
+        $this->assertSame('1', $page->instance()->getCachedTabs()['open']->getBadge());
+
+        $page->assertOk()
             ->assertCanSeeTableRecords([$item])
             ->filterTable('late', true)
             ->assertCanSeeTableRecords([$item])
             ->callTableAction('claim', $item)
             ->callTableAction('done', $item)
             ->assertHasNoErrors();
+
+        // The tab already counts without the closed row.
+        $this->assertSame('0', $page->instance()->getCachedTabs()['open']->getBadge());
 
         $item->refresh();
         $this->assertSame('dismissed', $item->outcome);

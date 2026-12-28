@@ -79,6 +79,42 @@ class ChatSalesListService
             ->orWhereNotNull('people.wrote_since_contact'));
     }
 
+    /** Numbers marked as contacted that have not written since. */
+    public function contacted(Builder $query): Builder
+    {
+        return $query->whereNotNull('people.contacted_at')->whereNull('people.wrote_since_contact');
+    }
+
+    /**
+     * How many numbers each of the page's tabs holds, from one read.
+     *
+     * @return array{all:int,waiting:int,no_order:int,old_buyers:int,contacted:int}
+     */
+    public function counts(int $oldBuyerDays, bool $includeContacted): array
+    {
+        $contacted = 'contacted_at is not null and wrote_since_contact is null';
+        $listed = $includeContacted ? '1 = 1' : "not ({$contacted})";
+
+        $numbers = $this->query()->toBase()
+            ->select(['people.last_direction', 'people.last_order_at', 'people.contacted_at', 'people.wrote_since_contact']);
+
+        $row = DB::query()->fromSub($numbers, 'numbers')
+            ->selectRaw("sum(case when {$listed} then 1 else 0 end) as everyone")
+            ->selectRaw("sum(case when {$listed} and last_direction = 'incoming' then 1 else 0 end) as waiting")
+            ->selectRaw("sum(case when {$listed} and last_order_at is null then 1 else 0 end) as no_order")
+            ->selectRaw("sum(case when {$listed} and last_order_at < ? then 1 else 0 end) as old_buyers", [now()->subDays($oldBuyerDays)])
+            ->selectRaw("sum(case when {$contacted} then 1 else 0 end) as contacted")
+            ->first();
+
+        return [
+            'all' => (int) $row?->everyone,
+            'waiting' => (int) $row?->waiting,
+            'no_order' => (int) $row?->no_order,
+            'old_buyers' => (int) $row?->old_buyers,
+            'contacted' => (int) $row?->contacted,
+        ];
+    }
+
     /** Numbers whose own messages (not ours) contain the words, in any of their chats. */
     public function mentioning(Builder $query, string $words): Builder
     {

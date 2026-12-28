@@ -97,17 +97,19 @@ class SalesFollowUps extends Page implements HasTable
     /** What is still to go, what needs a person, what went out and what was stopped. */
     public function getTabs(): array
     {
-        $scheduled = CrmSalesFollowUp::query()->whereIn('status', self::SCHEDULED)->count();
-        $review = CrmSalesFollowUp::query()->whereIn('status', self::REVIEW)->count();
+        // Counted when the tabs are drawn, not when they are made, so a reminder just cancelled is already left out.
+        $count = fn (array $statuses): ?string => ($rows = CrmSalesFollowUp::query()->whereIn('status', $statuses)->count()) > 0
+            ? BanglaDigits::number($rows)
+            : null;
         $only = fn (array $statuses) => fn (Builder $query): Builder => $query->whereIn('status', $statuses);
 
         return [
             'scheduled' => Tab::make(__('Scheduled'))
-                ->badge($scheduled > 0 ? $scheduled : null)
+                ->badge(fn (): ?string => $count(self::SCHEDULED))
                 ->badgeColor('warning')
                 ->modifyQueryUsing($only(self::SCHEDULED)),
             'review' => Tab::make(__('Needs review'))
-                ->badge($review > 0 ? $review : null)
+                ->badge(fn (): ?string => $count(self::REVIEW))
                 ->badgeColor('danger')
                 ->modifyQueryUsing($only(self::REVIEW)),
             'sent' => Tab::make(__('Sent'))->modifyQueryUsing($only(self::SENT)),

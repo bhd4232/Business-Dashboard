@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 10: WhatsApp sales list
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/WhatsAppSalesList.php`: tabs through `HasTabs` (all, waiting, no order, old buyers, contacted), the other filters behind the filter button with chips, one Open inbox button per row with Call, WhatsApp and Mark contacted / Undo under ⋯. `filament/pages/whats-app-sales-list.blade.php` is deleted; the phone card is `filament/whats-app-sales-list/card.blade.php`.
+- `app/Services/Crm/ChatSalesListService.php`: `contacted()` and `counts()` (all five tab numbers from one read). The list's rules (one row per number, order matching, opt-out, contacted until they write again) and the CSV columns are unchanged; the CSV follows the open tab, search and filters.
+- Changed for staff: "Hide people already contacted" (on by default) is now "Include people already contacted" (off by default) plus the Contacted tab; the reply status, order and contacted columns show only on the tabs where they say something.
+- Also fixed: the tab numbers on To chase, Needs attention and Sales follow-ups lagged one step after removing a filter or acting on a row (a test reproduced it on To chase, a probe on Needs attention). The numbers are now read when the tabs are drawn, in Bangla digits on all four pages.
+- Language files: three new keys (the two filter chips and "Messages mention: :words"); "Last message" is now "শেষ মেসেজ".
+- Nothing on the page sends a message and the chat archive is only read (`docs/whatsapp-web-rules.md`).
+
+Verification: 181 related tests pass (page, tabs, counts after filters and actions, translation, info tips); `npm run build` passes; screenshots at 1366px and 390px with throwaway chats and orders; the ⋯ menu, the filters and the Old buyers and Contacted tabs were opened in a browser at both widths. Full suite with this change: running.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 9: To chase
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.

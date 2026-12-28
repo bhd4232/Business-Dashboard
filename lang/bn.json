@@ -2635,7 +2635,7 @@
     "KYC — :name": "KYC — :name",
     "KYC — prove who you are": "KYC — আপনার পরিচয় নিশ্চিত করুন",
     "Kind": "ধরন",
-    "Last message": "শেষ বার্তা",
+    "Last message": "শেষ মেসেজ",
     "Late by :days days": ":days দিন দেরি",
     "Lay the card flat in good light, without glare. All four corners must be in the picture.": "কার্ডটি পর্যাপ্ত আলোতে সোজা করে রাখুন, যাতে আলোর ঝলকানি না পড়ে। কার্ডের চার কোণই ছবিতে স্পষ্টভাবে থাকতে হবে।",
     "Leave empty for no fixed term: the money then leaves with a 60-day notice.": "নির্দিষ্ট মেয়াদ না চাইলে ফাঁকা রাখুন: তখন ৬০ দিনের নোটিশে টাকা ফেরত হবে।",
@@ -12409,5 +12409,8 @@
     "An approved WhatsApp template is required.": "অনুমোদিত হোয়াটসঅ্যাপ টেমপ্লেট লাগবে।",
     "Where they stopped": "কোথায় থেমেছেন",
     "What they wanted": "কী চেয়েছিলেন",
-    "Nobody is marked as contacted.": "যোগাযোগ হয়েছে বলে কাউকে চিহ্নিত করা হয়নি।"
+    "Nobody is marked as contacted.": "যোগাযোগ হয়েছে বলে কাউকে চিহ্নিত করা হয়নি।",
+    "Last message within :days days": "শেষ মেসেজ :days দিনের মধ্যে",
+    "Messages mention: :words": "মেসেজে আছে: :words",
+    ":days days without an order": ":days দিন অর্ডার নেই"
 }

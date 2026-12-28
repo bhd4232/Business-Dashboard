@@ -183,7 +183,10 @@ class SalesOperationsPilotTest extends TestCase
         [, , $followUp] = $this->setupData();
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
 
-        Livewire::test(SalesFollowUps::class)->callTableAction('cancel', $followUp);
+        $page = Livewire::test(SalesFollowUps::class);
+        $this->assertSame('1', $page->instance()->getCachedTabs()['scheduled']->getBadge());
+        $page->callTableAction('cancel', $followUp);
+        $this->assertNull($page->instance()->getCachedTabs()['scheduled']->getBadge());
 
         $this->assertSame('cancelled', $followUp->fresh()->status);
         $this->assertSame('Cancelled by staff.', $followUp->fresh()->reason);

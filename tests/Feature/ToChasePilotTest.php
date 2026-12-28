@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\Crm\ToChaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -37,6 +38,18 @@ class ToChasePilotTest extends TestCase
 
         $this->admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
         $this->actingAs($this->admin);
+    }
+
+    public function test_a_removed_days_filter_counts_on_the_tabs_at_once(): void
+    {
+        $this->lead('01711000001', 'Today Buyer');
+        $this->lead('01711000002', 'Older Buyer', daysAgo: 10);
+        $all = fn (Testable $page): ?string => $page->instance()->getCachedTabs()['all']->getBadge();
+
+        $page = Livewire::test(ToChase::class);
+        $this->assertSame('1', $all($page));
+        $this->assertSame('2', $all($page->filterTable('days', 14)));
+        $this->assertSame('1', $all($page->removeTableFilters()));
     }
 
     private function lead(string $phone, string $name = 'Pilot Buyer', int $daysAgo = 0): void

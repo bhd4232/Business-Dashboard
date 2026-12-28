@@ -113,15 +113,14 @@ class NeedsAttention extends Page implements HasTable
     /** What is waiting, what is late, what is mine; the finished ones are a tab away. */
     public function getTabs(): array
     {
-        $late = self::late(AttentionItem::query()->open())->count();
-
+        // Counted when the tabs are drawn, not when they are made, so a row just closed is already left out.
         return [
             'open' => Tab::make(__('Waiting'))
-                ->badge(AttentionItem::query()->open()->count())
+                ->badge(fn (): string => BanglaDigits::number(AttentionItem::query()->open()->count()))
                 ->badgeColor('warning')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNull('resolved_at')),
             'late' => Tab::make(__('Late'))
-                ->badge($late > 0 ? $late : null)
+                ->badge(fn (): ?string => ($late = self::late(AttentionItem::query()->open())->count()) > 0 ? BanglaDigits::number($late) : null)
                 ->badgeColor('danger')
                 ->modifyQueryUsing(fn (Builder $query): Builder => self::late($query->whereNull('resolved_at'))),
             'mine' => Tab::make(__('Given to me'))

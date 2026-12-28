@@ -109,15 +109,12 @@ class ToChase extends Page implements HasTable
             'lead' => __('Lead'),
             'contacted' => __('Contacted'),
         ];
-        $views = $this->views();
 
-        return collect($labels)->map(function (string $label, string $view) use ($views): Tab {
-            $count = $views[$view]->count();
-
-            return Tab::make($label)
-                ->badge($count > 0 ? BanglaDigits::number($count) : null)
-                ->badgeColor($view === 'all' ? 'warning' : 'gray');
-        })->all();
+        return collect($labels)->map(fn (string $label, string $view): Tab => Tab::make($label)
+            // Asked for when the tabs are drawn, not when they are made, so a filter removed in this request counts.
+            ->badge(fn (): ?string => ($count = $this->views()[$view]->count()) > 0 ? BanglaDigits::number($count) : null)
+            ->badgeColor($view === 'all' ? 'warning' : 'gray'))
+            ->all();
     }
 
     /** The open tab; anything else in the address bar is the whole list. */
@@ -179,7 +176,6 @@ class ToChase extends Page implements HasTable
     private function forgetRows(): void
     {
         $this->views = [];
-        unset($this->cachedTabs);
         $this->flushCachedTableRecords();
     }
 

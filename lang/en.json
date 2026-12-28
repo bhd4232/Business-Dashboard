@@ -12409,5 +12409,8 @@
     "An approved WhatsApp template is required.": "An approved WhatsApp template is required.",
     "Where they stopped": "Where they stopped",
     "What they wanted": "What they wanted",
-    "Nobody is marked as contacted.": "Nobody is marked as contacted."
+    "Nobody is marked as contacted.": "Nobody is marked as contacted.",
+    "Last message within :days days": "Last message within :days days",
+    "Messages mention: :words": "Messages mention: :words",
+    ":days days without an order": ":days days without an order"
 }
