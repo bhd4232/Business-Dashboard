@@ -391,53 +391,56 @@ private fun UpdateViewer(
     var zoom by remember { mutableStateOf<ImageBitmap?>(null) }
     val u = full
     Dialog(onDismissRequest = onDismiss, properties = com.zamzamint.ims.platform.fullScreenDialog()) {
-        Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundTool(CeoIcons.Close, stringResource(R.string.close), enabled = true, onClick = onDismiss)
-                Text(stringResource(R.string.pu_update), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f).padding(start = 6.dp))
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    UpdateHeader(u)
-                    Spacer(Modifier.height(14.dp))
-                    Text(u.title, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, lineHeight = 27.sp)
-                    u.body?.takeIf { it.isNotBlank() }?.let {
-                        Spacer(Modifier.height(8.dp))
-                        Text(feedText(it), fontSize = 16.sp, lineHeight = 24.sp, color = Color(0xFF30342F))
-                    }
-                    u.videoUrl?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let { url ->
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            Modifier.clip(CircleShape).background(Pastel.Sky.bg).pressable { openUrl(url) }.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(CeoIcons.PlayCircle.ceoSized(18.dp), contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(18.dp))
-                            Text(stringResource(R.string.pu_open_video), color = Pastel.Sky.fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        // Desktop: a centred panel, not the whole window.
+        com.zamzamint.ims.ui.desktop.DeskDialogFrame {
+            Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RoundTool(CeoIcons.Close, stringResource(R.string.close), enabled = true, onClick = onDismiss)
+                    Text(stringResource(R.string.pu_update), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f).padding(start = 6.dp))
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                        UpdateHeader(u)
+                        Spacer(Modifier.height(14.dp))
+                        Text(u.title, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, lineHeight = 27.sp)
+                        u.body?.takeIf { it.isNotBlank() }?.let {
+                            Spacer(Modifier.height(8.dp))
+                            Text(feedText(it), fontSize = 16.sp, lineHeight = 24.sp, color = Color(0xFF30342F))
+                        }
+                        u.videoUrl?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let { url ->
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                Modifier.clip(CircleShape).background(Pastel.Sky.bg).pressable { openUrl(url) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(CeoIcons.PlayCircle.ceoSized(18.dp), contentDescription = null, tint = Pastel.Sky.fg, modifier = Modifier.size(18.dp))
+                                Text(stringResource(R.string.pu_open_video), color = Pastel.Sky.fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
                         }
                     }
+                    u.photoUrls.forEach { url ->
+                        Photo(url, loadPhoto, Modifier.fillMaxWidth().heightIn(min = 180.dp).aspectRatio(1.25f).padding(bottom = 4.dp), fit = ContentScale.Crop) { zoom = it }
+                    }
+                    Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Muted(if (u.visible) Money.digits(stringResource(R.string.pu_told, u.investors)) else stringResource(R.string.update_hidden))
+                        u.writtenBy?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.pu_written_by, it)) }
+                        if (u.company.isNotBlank()) Muted(u.company)
+                    }
                 }
-                u.photoUrls.forEach { url ->
-                    Photo(url, loadPhoto, Modifier.fillMaxWidth().heightIn(min = 180.dp).aspectRatio(1.25f).padding(bottom = 4.dp), fit = ContentScale.Crop) { zoom = it }
-                }
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Muted(if (u.visible) Money.digits(stringResource(R.string.pu_told, u.investors)) else stringResource(R.string.update_hidden))
-                    u.writtenBy?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.pu_written_by, it)) }
-                    if (u.company.isNotBlank()) Muted(u.company)
+                if (!u.visible || u.canDelete) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                        if (!u.visible) CardAction(CeoIcons.Campaign, stringResource(R.string.pu_publish), Ims.LimeDeep, enabled = !busy) { onShow(u) }
+                        if (u.canDelete) CardAction(CeoIcons.DeleteOutline, stringResource(R.string.pu_delete), Color(0xFFC62F35), enabled = !busy) { onDelete(u) }
+                    }
                 }
             }
-            if (!u.visible || u.canDelete) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    if (!u.visible) CardAction(CeoIcons.Campaign, stringResource(R.string.pu_publish), Ims.LimeDeep, enabled = !busy) { onShow(u) }
-                    if (u.canDelete) CardAction(CeoIcons.DeleteOutline, stringResource(R.string.pu_delete), Color(0xFFC62F35), enabled = !busy) { onDelete(u) }
-                }
-            }
-        }
-        zoom?.let { bmp ->
-            Dialog(onDismissRequest = { zoom = null }, properties = com.zamzamint.ims.platform.fullScreenDialog()) {
-                Box(Modifier.fillMaxSize().background(Color.Black).pressable { zoom = null }, contentAlignment = Alignment.Center) {
-                    Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            zoom?.let { bmp ->
+                Dialog(onDismissRequest = { zoom = null }, properties = com.zamzamint.ims.platform.fullScreenDialog()) {
+                    Box(Modifier.fillMaxSize().background(Color.Black).pressable { zoom = null }, contentAlignment = Alignment.Center) {
+                        Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
         }
@@ -483,171 +486,174 @@ private fun UpdateComposer(
     fun close() { if (!locked) onDismiss() }
 
     Dialog(onDismissRequest = ::close, properties = com.zamzamint.ims.platform.fullScreenDialog()) {
-        PlatformBackHandler(enabled = emojiOpen) { emojiOpen = false }
-        Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding().imePadding()) {
-            // Top bar: close · "Write an update" · Post.
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundTool(CeoIcons.Close, stringResource(R.string.close), enabled = !locked, onClick = ::close)
-                Text(stringResource(R.string.update_write), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f).padding(start = 6.dp))
-                Box(
-                    Modifier.clip(CircleShape).background(if (ok) Ims.Lime else FeedSoft)
-                        .then(
-                            if (ok) Modifier.pressable {
-                                val p = project ?: return@pressable
-                                reading = true
-                                scope.launch {
-                                    val read = readPhotos(photos.toList())
-                                    reading = false
-                                    if (read == null) AppToast.info(unreadable)
-                                    else onConfirm(p.companyId, NewUpdate(p.id, title.trim(), body.text.trim(), if (showVideo) video.trim() else "", visible, read))
-                                }
-                            } else Modifier,
-                        )
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        stringResource(if (locked) R.string.feed_posting else if (visible) R.string.feed_post else R.string.save),
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (ok || locked) Ims.Ink else Ims.TextMuted,
-                    )
-                }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
-
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)) {
-                // Who writes, about which project, and who will be told.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Initial(author, 48.dp, Pastel.Lime)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(author, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(5.dp))
-                        // The project chip: tap to change.
-                        val changeText = stringResource(R.string.wh_company_change)
-                        Row(
-                            Modifier.clip(CircleShape).background(Pastel.Lime.bg)
-                                .then(if (!locked && projects.size > 1) Modifier.pressable { pickProject = true } else Modifier)
-                                .semantics { contentDescription = (project?.name ?: "") + ", $changeText" }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(CeoIcons.Work.ceoSized(15.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(project?.name ?: stringResource(R.string.pu_choose_project), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            if (projects.size > 1) Icon(CeoIcons.UnfoldMore.ceoSized(15.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.padding(start = 4.dp).size(15.dp))
-                        }
-                    }
-                }
-                project?.let { p ->
-                    Text(
-                        listOf(p.group ?: stringResource(R.string.project_no_group_short), if (visible) Money.digits(stringResource(R.string.pu_will_tell, p.investors)) else stringResource(R.string.pu_saved_hidden)).joinToString(" · "),
-                        fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (visible && p.investors == 0) Ims.Red else Ims.TextMuted,
-                        modifier = Modifier.padding(top = 8.dp, start = 60.dp),
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                ComposerLine(title, { if (it.length <= 255) title = it }, stringResource(R.string.pu_title_hint), TextStyle(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink), enabled = !locked)
-                Spacer(Modifier.height(8.dp))
-                // The big text box: large letters while it is short, like Facebook.
-                val big = body.text.length < 90 && photos.isEmpty()
-                BasicTextField(
-                    value = body,
-                    onValueChange = { if (it.text.length <= 5000) body = it },
-                    enabled = !locked,
-                    textStyle = TextStyle(fontSize = if (big) 21.sp else 16.sp, lineHeight = if (big) 29.sp else 23.sp, color = Ims.Ink),
-                    cursorBrush = SolidColor(Ims.Ink),
-                    visualTransformation = remember { FeedMarkTransformation(Color(0xFFB4B9B0)) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp).animateContentSize(),
-                    decorationBox = { inner ->
-                        Box {
-                            if (body.text.isEmpty()) Text(stringResource(R.string.pu_body_hint), fontSize = if (big) 21.sp else 16.sp, color = Ims.TextMuted)
-                            inner()
-                        }
-                    },
-                )
-                AnimatedVisibility(photos.isNotEmpty()) {
-                    Column {
-                        Spacer(Modifier.height(10.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            photos.forEachIndexed { i, uri -> PhotoTile(uri, enabled = !locked) { photos.removeAt(i) } }
-                        }
-                        Text(Money.digits(stringResource(R.string.photos_label, photos.size, maxPhotos)), fontSize = 12.sp, color = Ims.TextMuted, modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
-                AnimatedVisibility(showVideo) {
-                    Row(
-                        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(FeedSoft).padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+        // Desktop: a centred panel, not the whole window.
+        com.zamzamint.ims.ui.desktop.DeskDialogFrame {
+            PlatformBackHandler(enabled = emojiOpen) { emojiOpen = false }
+            Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding().imePadding()) {
+                // Top bar: close · "Write an update" · Post.
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RoundTool(CeoIcons.Close, stringResource(R.string.close), enabled = !locked, onClick = ::close)
+                    Text(stringResource(R.string.update_write), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, modifier = Modifier.weight(1f).padding(start = 6.dp))
+                    Box(
+                        Modifier.clip(CircleShape).background(if (ok) Ims.Lime else FeedSoft)
+                            .then(
+                                if (ok) Modifier.pressable {
+                                    val p = project ?: return@pressable
+                                    reading = true
+                                    scope.launch {
+                                        val read = readPhotos(photos.toList())
+                                        reading = false
+                                        if (read == null) AppToast.info(unreadable)
+                                        else onConfirm(p.companyId, NewUpdate(p.id, title.trim(), body.text.trim(), if (showVideo) video.trim() else "", visible, read))
+                                    }
+                                } else Modifier,
+                            )
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
                     ) {
-                        Icon(CeoIcons.PlayCircle.ceoSized(20.dp), contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Box(Modifier.weight(1f)) {
-                            ComposerLine(video, { if (it.length <= 500) video = it }, stringResource(R.string.update_video_label), TextStyle(fontSize = 15.sp, color = Ims.Ink), enabled = !locked, uri = true)
-                        }
+                        Text(
+                            stringResource(if (locked) R.string.feed_posting else if (visible) R.string.feed_post else R.string.save),
+                            fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (ok || locked) Ims.Ink else Ims.TextMuted,
+                        )
                     }
                 }
-                Spacer(Modifier.height(18.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
-                OptionRow(CeoIcons.Campaign, stringResource(R.string.update_show_now), visible, !locked) { visible = it }
-            }
 
-            // Tool row above the keyboard.
-            Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val room = !locked && photos.size < maxPhotos
-                RoundTool(CeoIcons.PhotoLibrary, stringResource(R.string.photo_gallery), enabled = room, tint = Color(0xFF2E9E4F)) { gallery() }
-                RoundTool(CeoIcons.PhotoCamera, stringResource(R.string.photo_take), enabled = room, tint = Color(0xFF3B82F6)) { camera() }
-                RoundTool(CeoIcons.EmojiEmotions, stringResource(R.string.feed_emoji), enabled = !locked, tint = Color(0xFFE0A100), selected = emojiOpen) { emojiOpen = !emojiOpen }
-                RoundTool(CeoIcons.FormatBold, stringResource(R.string.feed_bold), enabled = !locked) { body = wrapSelection(body, "**") }
-                RoundTool(CeoIcons.FormatItalic, stringResource(R.string.feed_italic), enabled = !locked) { body = wrapSelection(body, "_") }
-                RoundTool(CeoIcons.FormatListBulleted, stringResource(R.string.feed_list), enabled = !locked) { body = toggleBullets(body) }
-                RoundTool(CeoIcons.PlayCircle, stringResource(R.string.pu_video), enabled = !locked, tint = Color(0xFFE5484D), selected = showVideo) { showVideo = !showVideo }
-                Spacer(Modifier.weight(1f))
-                InfoTipButton(stringResource(R.string.feed_format_info), size = 30.dp)
-            }
-            if (emojiOpen) {
-                FlowRow(
-                    Modifier.fillMaxWidth().heightIn(max = 230.dp).verticalScroll(rememberScrollState()).background(FeedSoft).padding(horizontal = 8.dp, vertical = 8.dp),
-                    maxItemsInEachRow = 8,
-                ) {
-                    FeedEmoji.forEach { e ->
-                        Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).pressable { body = insertText(body, e) }, contentAlignment = Alignment.Center) {
-                            Text(e, fontSize = 24.sp)
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    // Who writes, about which project, and who will be told.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Initial(author, 48.dp, Pastel.Lime)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(author, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(5.dp))
+                            // The project chip: tap to change.
+                            val changeText = stringResource(R.string.wh_company_change)
+                            Row(
+                                Modifier.clip(CircleShape).background(Pastel.Lime.bg)
+                                    .then(if (!locked && projects.size > 1) Modifier.pressable { pickProject = true } else Modifier)
+                                    .semantics { contentDescription = (project?.name ?: "") + ", $changeText" }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(CeoIcons.Work.ceoSized(15.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(project?.name ?: stringResource(R.string.pu_choose_project), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                if (projects.size > 1) Icon(CeoIcons.UnfoldMore.ceoSized(15.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.padding(start = 4.dp).size(15.dp))
+                            }
                         }
                     }
-                }
-            }
-        }
-
-        if (pickProject) {
-            ModalBottomSheet(onDismissRequest = { pickProject = false }, containerColor = Color.White, shape = ImsSheetShape, dragHandle = { ImsSheetHandle() }) {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.pu_which_project), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
-                    projects.forEach { p ->
-                        val selected = p == project
-                        val rowShape = RoundedCornerShape(22.dp)
+                    project?.let { p ->
+                        Text(
+                            listOf(p.group ?: stringResource(R.string.project_no_group_short), if (visible) Money.digits(stringResource(R.string.pu_will_tell, p.investors)) else stringResource(R.string.pu_saved_hidden)).joinToString(" · "),
+                            fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (visible && p.investors == 0) Ims.Red else Ims.TextMuted,
+                            modifier = Modifier.padding(top = 8.dp, start = 60.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    ComposerLine(title, { if (it.length <= 255) title = it }, stringResource(R.string.pu_title_hint), TextStyle(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink), enabled = !locked)
+                    Spacer(Modifier.height(8.dp))
+                    // The big text box: large letters while it is short, like Facebook.
+                    val big = body.text.length < 90 && photos.isEmpty()
+                    BasicTextField(
+                        value = body,
+                        onValueChange = { if (it.text.length <= 5000) body = it },
+                        enabled = !locked,
+                        textStyle = TextStyle(fontSize = if (big) 21.sp else 16.sp, lineHeight = if (big) 29.sp else 23.sp, color = Ims.Ink),
+                        cursorBrush = SolidColor(Ims.Ink),
+                        visualTransformation = remember { FeedMarkTransformation(Color(0xFFB4B9B0)) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp).animateContentSize(),
+                        decorationBox = { inner ->
+                            Box {
+                                if (body.text.isEmpty()) Text(stringResource(R.string.pu_body_hint), fontSize = if (big) 21.sp else 16.sp, color = Ims.TextMuted)
+                                inner()
+                            }
+                        },
+                    )
+                    AnimatedVisibility(photos.isNotEmpty()) {
+                        Column {
+                            Spacer(Modifier.height(10.dp))
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                photos.forEachIndexed { i, uri -> PhotoTile(uri, enabled = !locked) { photos.removeAt(i) } }
+                            }
+                            Text(Money.digits(stringResource(R.string.photos_label, photos.size, maxPhotos)), fontSize = 12.sp, color = Ims.TextMuted, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                    AnimatedVisibility(showVideo) {
                         Row(
-                            Modifier.fillMaxWidth().clip(rowShape)
-                                .border(if (selected) 1.5.dp else 1.dp, if (selected) Ims.Lime else FeedLine, rowShape)
-                                .pressable { project = p; pickProject = false }
-                                .padding(12.dp),
+                            Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(FeedSoft).padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Initial(p.name, 42.dp, Pastel.Lime)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    Money.digits(listOfNotNull(p.group ?: stringResource(R.string.project_no_group_short), stringResource(R.string.pu_investors_n, p.investors), p.company.takeIf { it.isNotBlank() }).joinToString(" · ")),
-                                    fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                )
+                            Icon(CeoIcons.PlayCircle.ceoSized(20.dp), contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Box(Modifier.weight(1f)) {
+                                ComposerLine(video, { if (it.length <= 500) video = it }, stringResource(R.string.update_video_label), TextStyle(fontSize = 15.sp, color = Ims.Ink), enabled = !locked, uri = true)
                             }
-                            if (selected) {
-                                Box(Modifier.size(26.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
-                                    Icon(CeoIcons.Check.ceoSized(17.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
+                    OptionRow(CeoIcons.Campaign, stringResource(R.string.update_show_now), visible, !locked) { visible = it }
+                }
+
+                // Tool row above the keyboard.
+                Box(Modifier.fillMaxWidth().height(1.dp).background(FeedLine))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val room = !locked && photos.size < maxPhotos
+                    RoundTool(CeoIcons.PhotoLibrary, stringResource(R.string.photo_gallery), enabled = room, tint = Color(0xFF2E9E4F)) { gallery() }
+                    RoundTool(CeoIcons.PhotoCamera, stringResource(R.string.photo_take), enabled = room, tint = Color(0xFF3B82F6)) { camera() }
+                    RoundTool(CeoIcons.EmojiEmotions, stringResource(R.string.feed_emoji), enabled = !locked, tint = Color(0xFFE0A100), selected = emojiOpen) { emojiOpen = !emojiOpen }
+                    RoundTool(CeoIcons.FormatBold, stringResource(R.string.feed_bold), enabled = !locked) { body = wrapSelection(body, "**") }
+                    RoundTool(CeoIcons.FormatItalic, stringResource(R.string.feed_italic), enabled = !locked) { body = wrapSelection(body, "_") }
+                    RoundTool(CeoIcons.FormatListBulleted, stringResource(R.string.feed_list), enabled = !locked) { body = toggleBullets(body) }
+                    RoundTool(CeoIcons.PlayCircle, stringResource(R.string.pu_video), enabled = !locked, tint = Color(0xFFE5484D), selected = showVideo) { showVideo = !showVideo }
+                    Spacer(Modifier.weight(1f))
+                    InfoTipButton(stringResource(R.string.feed_format_info), size = 30.dp)
+                }
+                if (emojiOpen) {
+                    FlowRow(
+                        Modifier.fillMaxWidth().heightIn(max = 230.dp).verticalScroll(rememberScrollState()).background(FeedSoft).padding(horizontal = 8.dp, vertical = 8.dp),
+                        maxItemsInEachRow = 8,
+                    ) {
+                        FeedEmoji.forEach { e ->
+                            Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).pressable { body = insertText(body, e) }, contentAlignment = Alignment.Center) {
+                                Text(e, fontSize = 24.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (pickProject) {
+                ModalBottomSheet(onDismissRequest = { pickProject = false }, containerColor = Color.White, shape = ImsSheetShape, dragHandle = { ImsSheetHandle() }) {
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.pu_which_project), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                        projects.forEach { p ->
+                            val selected = p == project
+                            val rowShape = RoundedCornerShape(22.dp)
+                            Row(
+                                Modifier.fillMaxWidth().clip(rowShape)
+                                    .border(if (selected) 1.5.dp else 1.dp, if (selected) Ims.Lime else FeedLine, rowShape)
+                                    .pressable { project = p; pickProject = false }
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Initial(p.name, 42.dp, Pastel.Lime)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "), fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        Money.digits(listOfNotNull(p.group ?: stringResource(R.string.project_no_group_short), stringResource(R.string.pu_investors_n, p.investors), p.company.takeIf { it.isNotBlank() }).joinToString(" · ")),
+                                        fontSize = 12.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
-                            } else {
-                                Box(Modifier.size(26.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDDE1DA), CircleShape))
+                                if (selected) {
+                                    Box(Modifier.size(26.dp).clip(CircleShape).background(Ims.Lime), contentAlignment = Alignment.Center) {
+                                        Icon(CeoIcons.Check.ceoSized(17.dp), contentDescription = null, tint = Ims.Ink, modifier = Modifier.size(17.dp))
+                                    }
+                                } else {
+                                    Box(Modifier.size(26.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDDE1DA), CircleShape))
+                                }
                             }
                         }
                     }

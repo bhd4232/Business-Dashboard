@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Tables;
 
 use App\Filament\Concerns\PersistsProductFormData;
+use App\Filament\Resources\Products\Support\ProductReportAction;
 use App\Models\Product;
 use App\Services\ProductTrashService;
 use App\Support\TypeToConfirmDelete;
@@ -173,6 +174,8 @@ class ProductsTable
                         ->label(__('View'))
                         ->color('info')
                         ->icon('heroicon-o-eye'),
+
+                    ProductReportAction::make(),
 
                     // Full product form in a slide-over, right on the list —
                     // ListProducts::getDefaultActionUrl() keeps this named

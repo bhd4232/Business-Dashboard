@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import com.zamzamint.ims.ui.desktop.deskCentre
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -640,7 +641,8 @@ fun SupportThreadScreen(
     PageFrame(stringResource(R.string.support_title), session, onBack, art = "ill_approvals") {
         Loadable(load, onSignedOut, reloadKey = reload) { t ->
             LazyColumn(
-                Modifier.fillMaxSize(),
+                // Desktop: the conversation at a readable width, centred.
+                Modifier.fillMaxSize().deskCentre(com.zamzamint.ims.ui.desktop.CeoReadingWidth),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

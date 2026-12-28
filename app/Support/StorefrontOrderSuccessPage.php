@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\URL;
  */
 final class StorefrontOrderSuccessPage
 {
+    /** Session flash: the buyer sent an order they had already placed today, so the page shows that one and says so. */
+    public const REPEATED = 'storefront_order_repeated';
+
     private function __construct(
         public readonly Order $order,
         public readonly ?StorefrontPayment $payment,

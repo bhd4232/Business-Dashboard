@@ -137,6 +137,9 @@ use App\Models\ResellerDepositEntry;
 use App\Models\ResellerLevel;
 use App\Models\ResellerPayoutAccount;
 use App\Models\ResellerPayoutRequest;
+use App\Models\ResellerReferralVisit;
+use App\Models\ResellerTeamApplication;
+use App\Models\ResellerTeamCommission;
 use App\Models\SettlementPayout;
 use App\Models\Shipment;
 use App\Models\SmsLog;
@@ -230,6 +233,7 @@ class MultiCompanyIsolationTest extends TestCase
             Offer::class, OfferItem::class, ProductReview::class,
             Broadcast::class, Media::class, GeneratedImage::class, GeneratedVideo::class,
             ExpenseScan::class, ExpenseScanItem::class,
+            ResellerTeamCommission::class, ResellerTeamApplication::class, ResellerReferralVisit::class,
             ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, OrderExtraShipment::class, OrderExtraShipmentItem::class, ResellerLevel::class,
             WhatsAppContact::class,
             // IMS v2

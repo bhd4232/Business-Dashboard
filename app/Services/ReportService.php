@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\ResellerCommission;
 use App\Models\Supplier;
 use App\Models\TransactionLedger;
 use App\Reports\ReportFilters;
@@ -254,7 +255,7 @@ class ReportService
     public function profitForExport(CarbonInterface $from, CarbonInterface $to): LazyCollection
     {
         return $this->salesQuery($from, $to)
-            ->with(['items.product', 'costs'])
+            ->with(['items.product', 'costs', 'resellerCommission', 'teamCommission'])
             ->lazyById()
             ->flatMap(function (Order $order): array {
                 $rows = $order->items->map(function ($item) use ($order): array {
@@ -277,10 +278,14 @@ class ReportService
 
                 // The order's own money besides its products (owner report 2026-12-17): the delivery and packaging
                 // charge the customer paid, the discount given, and the order's costs (the courier's delivery charge,
-                // its COD charge and anything staff entered). Without this line the report showed more profit than
-                // was earned. VAT is not income, so it stays out.
+                // its COD charge, anything staff entered and the reseller's commission). Without this line the report
+                // showed more profit than was earned. VAT is not income, so it stays out.
+                $commission = $order->resellerCommission;
+                $resellerShare = $commission && $commission->status !== ResellerCommission::STATUS_CANCELLED ? (float) $commission->amount : 0.0;
+                $team = $order->teamCommission;
+                $resellerShare += $team && $team->status !== ResellerCommission::STATUS_CANCELLED ? (float) $team->amount - (float) $team->forfeited_amount : 0.0;
                 $revenue = round((float) $order->shipping_fee + (float) $order->packaging_fee - (float) $order->discount, 2);
-                $cost = round((float) $order->costs->sum('amount'), 2);
+                $cost = round((float) $order->costs->sum('amount') + $resellerShare, 2);
 
                 if ($revenue !== 0.0 || $cost !== 0.0) {
                     $rows[] = [
@@ -399,6 +404,21 @@ class ReportService
             'pgsql' => "to_char({$column}, 'YYYY-MM')",
             default => "strftime('%Y-%m', {$column})",
         };
+    }
+
+    /**
+     * The counted sales between two days as a query, for callers that group them their own way
+     * (the app's Warehouse → Selling, docs/mobile-app/SELLING-PLAN.md). Same rule as every report here.
+     */
+    public function salesBetween(CarbonInterface $from, CarbonInterface $to): Builder
+    {
+        return $this->salesQuery($from, $to);
+    }
+
+    /** Money customers paid in the range (the dashboard's "customer payments"; app Warehouse → Selling). */
+    public function collectedBetween(CarbonInterface $from, CarbonInterface $to): float
+    {
+        return round((float) $this->ledgerQuery('customer_payment', $from, $to)->sum('amount'), 2);
     }
 
     protected function salesQuery(CarbonInterface $from, CarbonInterface $to): Builder

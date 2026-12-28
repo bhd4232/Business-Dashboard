@@ -40,7 +40,7 @@ class IncompleteOrders extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
 
-    protected static ?int $navigationSort = 13;
+    protected static ?int $navigationSort = 15;
 
     protected string $view = 'filament.reseller.pages.incomplete-orders';
 

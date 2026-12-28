@@ -9,7 +9,7 @@
     $brandName = $resellerBrand ? ($order->reseller?->resellerStoreName() ?? '') : ($company['name'] ?? '');
     $hotline = $resellerBrand ? null : ($invoice['hotline'] ?? null);
     $parcelId = $booking?->provider_reference ?: $booking?->tracking_id;
-    $barcode = Code128::svg($order->order_number);
+    $barcode = Code128::svg($order->parcelBarcodeValue());
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -52,9 +52,9 @@
             </div>
             <div class="body">
                 <div class="to">
-                    <strong>{{ $booking->recipient_name ?: $order->customer?->name ?: $order->customer_name }}</strong><br>
+                    <strong>{{ $booking->recipient_name ?: $order->deliveryName() }}</strong><br>
                     {{ $booking->recipient_phone ?: $order->customer?->phone }}<br>
-                    {{ $booking->recipient_address ?: $order->customer?->address }}
+                    {{ $booking->recipient_address ?: $order->deliveryAddress() }}
                 </div>
                 <div class="ref">
                     <div>{{ $booking->provider?->name }}</div>

@@ -140,6 +140,8 @@ class SupportChatController extends Controller
         };
         $user = Auth::guard($guard)->user();
         abort_unless($user, 401);
+        // A turned-down applicant may sign in only to read why and apply again.
+        abort_if($surface === SupportSurface::RESELLER && $user->reseller_status === 'rejected', 403);
 
         return [SupportChatService::accountKey($guard, $user->getAuthIdentifier()), [
             'name' => $user->name ?? null,

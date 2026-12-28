@@ -16,6 +16,7 @@ use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerPricing;
 use App\Services\StorefrontCheckoutPolicyService;
 use App\Services\StorefrontOrderTrackingService;
+use App\Support\ResellerBuyingRate;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -94,7 +95,7 @@ class OrderController extends ResellerApiController
         $reseller = $this->reseller($request);
         $catalog = $this->placement->catalog($reseller);
         $picks = ResellerProduct::query()->where('customer_id', $reseller->getKey())->get()->keyBy('product_id');
-        $perUnit = (float) ($reseller->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $perUnit = ResellerBuyingRate::for($reseller);
 
         return response()->json(['data' => [
             'products' => $catalog->map(function (Product $product) use ($picks, $perUnit): array {
@@ -166,7 +167,7 @@ class OrderController extends ResellerApiController
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate($this->lineRules() + $this->buyerRules() + $this->advanceRules() + ['note' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate($this->lineRules() + $this->buyerRules() + $this->advanceRules() + ['note' => ['nullable', 'string', 'max:1000'], 'separate_order' => ['sometimes', 'boolean']]);
         $reseller = $this->reseller($request);
 
         return $this->once($request, 'order', fn (): array => $this->apiErrors(function () use ($reseller, $data): array {
@@ -177,6 +178,8 @@ class OrderController extends ResellerApiController
                 $this->lines($data),
                 $data['method'] === 'own' ? $payment + ['courier_name' => $data['courier_name'] ?? null, 'parcel_id' => (string) ($data['parcel_id'] ?? '')] : null,
                 $data['method'] === 'zero' ? $payment : null,
+                // The same product for the same customer today is refused on `separate_order` until the reseller says it is another order.
+                (bool) ($data['separate_order'] ?? false),
             );
 
             return ['number' => $order->order_number];

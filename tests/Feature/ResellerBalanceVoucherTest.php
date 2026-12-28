@@ -309,7 +309,23 @@ class ResellerBalanceVoucherTest extends TestCase
         Livewire::test(\App\Filament\Reseller\Pages\Statement::class)
             ->assertSeeHtml('data-balance-statement')
             ->assertSee('Balance statement')
-            ->assertDontSee('9,999');
+            ->assertDontSee('9,999')
+            ->callAction('csv')
+            ->assertFileDownloaded('balance-statement-'.\App\Support\LocalTime::today().'.csv')
+            ->callAction('pdf')
+            ->assertFileDownloaded('balance-statement-'.\App\Support\LocalTime::today().'.pdf');
+
+        // Narrowed by part and date: fewer lines, each keeping its real balance.
+        $books = app(\App\Services\ResellerBalanceStatementService::class);
+        $deposits = $books->filtered($statement, part: 'deposit');
+        $this->assertNotEmpty($deposits);
+        $this->assertSame(['deposit'], $deposits->pluck('part')->unique()->values()->all());
+        $this->assertTrue($books->filtered($statement, from: now()->addDay()->toDateString())->isEmpty());
+        $this->assertSame($statement['rows']->count(), $books->filtered($statement, from: now()->subDay()->toDateString(), until: now()->addDay()->toDateString())->count());
+
+        Livewire::test(\App\Filament\Reseller\Pages\Earnings::class)
+            ->callAction('csv')
+            ->assertFileDownloaded('earnings-'.\App\Support\LocalTime::today().'.csv');
 
         $this->actAsStaff();
         Livewire::test(\App\Filament\Resources\Resellers\Pages\ViewReseller::class, ['record' => $this->reseller->getKey()])
@@ -665,7 +681,7 @@ class ResellerBalanceVoucherTest extends TestCase
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
         ], $lines, null, $payment ?? [
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX1',
-        ]);
+        ], separate: true);
     }
 
     protected function errorsFor(callable $callback): array
@@ -847,7 +863,7 @@ class ResellerBalanceVoucherTest extends TestCase
 
         return app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], separate: true);
     }
 
     /** A zero-condition order whose payment is still waiting (no deposit at the time). */

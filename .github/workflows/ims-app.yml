@@ -113,8 +113,10 @@ jobs:
       # The same app for iPhones (web, "Add to Home Screen"): built here so no change can break it unnoticed.
       - name: Build web app
         working-directory: ims-app
+        # The desktop layout (2026-12-27) made the Wasm link step need more than 3 GB: it failed with
+        # "OutOfMemoryError: Java heap space" on main. 6 GB passes on a 16 GB / 4-core machine like this runner.
         run: |
-          ./gradlew :shared:webAppDevelopment --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx3g
+          ./gradlew :shared:webAppDevelopment --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx6g
 
       - name: Upload debug APK
         continue-on-error: true
@@ -168,7 +170,7 @@ jobs:
         working-directory: ims-app
         run: |
           chmod +x ./gradlew
-          ./gradlew :shared:webAppProduction -PimsSampleMode=false --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx4g
+          ./gradlew :shared:webAppProduction -PimsSampleMode=false --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" -Pkotlin.daemon.jvmargs=-Xmx7g
           (cd shared/build/webApp/production && zip -q -r -9 "${RUNNER_TEMP}/zamzam-one-web.zip" .)
           ls -la "${RUNNER_TEMP}/zamzam-one-web.zip"
 

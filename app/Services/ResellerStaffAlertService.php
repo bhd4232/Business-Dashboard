@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Filament\Resources\Resellers\ResellerResource;
+use App\Filament\Resources\ResellerTeamApplications\ResellerTeamApplicationResource;
+use App\Filament\Resources\ResellerTeamCommissions\ResellerTeamCommissionResource;
 use App\Models\Company;
 use App\Models\Customer;
 use Throwable;
@@ -24,6 +26,10 @@ class ResellerStaffAlertService
 
     public const KIND_APPROVED = 'reseller.approved';
 
+    public const KIND_LEADER_APPLIED = 'reseller.leader_applied';
+
+    public const KIND_TEAM_MISMATCH = 'reseller.team_mismatch';
+
     public function __construct(
         protected BusinessNotificationService $alerts,
     ) {}
@@ -42,6 +48,20 @@ class ResellerStaffAlertService
         ]);
     }
 
+    /** A reseller asks to become a team leader. */
+    public function leaderApplied(Customer $reseller): void
+    {
+        $this->send($reseller, self::KIND_LEADER_APPLIED, fn (): array => [
+            __('New team leader application', [], $this->locale()),
+            __(':name (:phone) applied to become a team leader. Open the application to approve or reject it.', [
+                'name' => $this->label($reseller),
+                'phone' => (string) $reseller->phone,
+            ], $this->locale()),
+            ResellerTeamApplicationResource::getUrl('index', panel: 'admin'),
+            __('Open applications', [], $this->locale()),
+        ]);
+    }
+
     /** An application was approved: the reseller can sign in and sell. */
     public function approved(Customer $reseller): void
     {
@@ -54,6 +74,27 @@ class ResellerStaffAlertService
             ResellerResource::getUrl('view', ['record' => $reseller], panel: 'admin'),
             __('Open reseller', [], $this->locale()),
         ]);
+    }
+
+    /** The nightly check found leader shares that do not agree with their orders: only super admins hear it. */
+    public function teamMismatch(Company $company, int $count, string $order): void
+    {
+        try {
+            $this->alerts->notifySuperAdmins(
+                self::KIND_TEAM_MISMATCH,
+                __('Team leader shares do not agree with the orders', [], $this->locale()),
+                __(':company: :count differences, the first at order :order. "php artisan reseller:team-reconcile" on the server lists them all.', [
+                    'company' => $company->name,
+                    'count' => $count,
+                    'order' => $order,
+                ], $this->locale()),
+                ['company_id' => (string) $company->getKey()],
+                ResellerTeamCommissionResource::getUrl('index', panel: 'admin'),
+                __('Team commissions', [], $this->locale()),
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     /**

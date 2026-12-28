@@ -12,8 +12,12 @@ use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\Team;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Order;
+use App\Models\ResellerCommission;
 use App\Models\ResellerStaff;
 use App\Services\CompanyContext;
+use App\Support\MoneyFormatter;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -75,6 +79,47 @@ class ResellerPhase3StaffTest extends TestCase
 
         $this->actingAs($staff, 'customer');
         $this->assertFalse(Orders::canAccess());
+    }
+
+    public function test_staff_never_see_the_profit_on_an_order(): void
+    {
+        $this->company = $this->makeCompany();
+        app(CompanyContext::class)->set($this->company);
+        $owner = $this->makeReseller('a');
+        $staff = $this->makeStaff($owner, 'staff-a');
+        $buyer = Customer::query()->create(['company_id' => $this->company->getKey(), 'name' => 'Buyer', 'phone' => '01711555000', 'is_active' => true]);
+        $order = Order::withoutEvents(fn () => Order::query()->create([
+            'company_id' => $this->company->getKey(), 'order_number' => 'P3S-1', 'customer_id' => $buyer->getKey(),
+            'reseller_customer_id' => $owner->getKey(), 'customer_name' => 'Buyer', 'order_date' => now()->toDateString(),
+            'subtotal' => 900, 'discount' => 0, 'vat' => 0, 'shipping_fee' => 0, 'total_amount' => 900,
+            'paid_amount' => 0, 'due_amount' => 900, 'status' => Order::STATUS_CONFIRMED, 'source' => Order::SOURCE_STOREFRONT,
+        ]));
+        ResellerCommission::query()->create([
+            'company_id' => $this->company->getKey(), 'order_id' => $order->getKey(), 'customer_id' => $owner->getKey(),
+            'sales_amount' => 900, 'base_amount' => 612, 'amount' => 288, 'status' => ResellerCommission::STATUS_PENDING,
+        ]);
+        Filament::setCurrentPanel(Filament::getPanel('reseller'));
+        $view = TestAction::make('view')->table($order);
+        $profit = MoneyFormatter::screenCurrency(288, 'BDT');
+        $cost = MoneyFormatter::screenCurrency(612, 'BDT');
+
+        // The order's sheet as the page builds it (a modal's content is not part of the test page's HTML).
+        $sheet = fn (): string => Livewire::test(Orders::class)->mountAction($view)->instance()->getMountedAction()->getModalContent()->render();
+
+        // The owner sees what the order earns, in the list and on the order's sheet.
+        $this->actingAs($owner, 'customer');
+        Livewire::test(Orders::class)->assertSee($profit);
+        $this->assertStringContainsString($cost, $sheet());
+        $this->assertStringContainsString($profit, $sheet());
+
+        // Their staff handle the same order without the cost or the profit.
+        $this->actingAs($staff, 'customer');
+        Livewire::test(Orders::class)->assertSee('P3S-1')->assertDontSee($profit);
+        $html = $sheet();
+        $this->assertStringContainsString(MoneyFormatter::screenCurrency(900, 'BDT'), $html);
+        $this->assertStringNotContainsString($profit, $html);
+        $this->assertStringNotContainsString($cost, $html);
+        $this->assertStringNotContainsString(e(__('My profit')), $html);
     }
 
     protected function makeStaff(Customer $owner, string $tag): Customer

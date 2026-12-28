@@ -32,10 +32,20 @@
     </section>
 </div>
 
+@if ($d['rejectionReason'])
+    <details class="zz-pv zz-pd-fold zz-pd-fold-note" open>
+        <summary>
+            <span class="zz-pd-h"><x-filament::icon icon="heroicon-o-x-circle" class="zz-pd-hi" />{{ __('Rejection reason') }}</span>
+            <x-filament::icon icon="heroicon-o-chevron-down" class="zz-pd-fold-chevron" />
+        </summary>
+        <div class="zz-pd-fold-body">{{ $d['rejectionReason'] }}</div>
+    </details>
+@endif
+
 @if ($d['note'])
     <details class="zz-pv zz-pd-fold zz-pd-fold-note" open>
         <summary>
-            <span class="zz-pd-h"><x-filament::icon icon="heroicon-o-chat-bubble-left-right" class="zz-pd-hi" />{{ __('Application / rejection note') }}</span>
+            <span class="zz-pd-h"><x-filament::icon icon="heroicon-o-chat-bubble-left-right" class="zz-pd-hi" />{{ __('Application note') }}</span>
             <x-filament::icon icon="heroicon-o-chevron-down" class="zz-pd-fold-chevron" />
         </summary>
         <div class="zz-pd-fold-body">{{ $d['note'] }}</div>

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Meta\MetaGraphException;
 use App\Services\Meta\MetaGraphService;
 use App\Services\StorefrontNotificationService;
+use App\Services\WhatsAppWeb\WhatsAppWebSender;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -45,15 +46,13 @@ class ConversationMessengerService
             throw new \LogicException('A message can only be sent in a saved conversation.');
         }
 
-        // WhatsApp Web (QR) channels are a read-only archive: the bridge
-        // never sends, so the linked number is not put at extra ban risk. The
-        // scope-free lookup includes a channel in Trash on purpose: an archive
-        // chat stays read-only while its channel is in Trash.
-        if ($conversation->channel()->withoutGlobalScopes()->first()?->isWeb()) {
-            throw ValidationException::withMessages([
-                'body' => __('WhatsApp Web archive chats are read-only. Reply from the WhatsApp Business app on your phone, or add an internal note.'),
-            ]);
-        }
+        // A QR-linked (WhatsApp Web) number is read-only unless replies were
+        // turned on for it, and then only a staff reply or the AI's answer
+        // goes out (WhatsAppWebSender). The scope-free lookup includes a
+        // channel in Trash on purpose: its chats stay read-only.
+        $channel = $conversation->channel()->withoutGlobalScopes()->first();
+        $web = $channel?->isWeb() ? app(WhatsAppWebSender::class) : null;
+        $web?->assertAllowed($conversation, $sender, $automation, $mediaUrl);
 
         $message = ConversationMessage::query()->create([
             'conversation_id' => $conversation->getKey(),
@@ -68,12 +67,14 @@ class ConversationMessengerService
             'ai_confidence' => $automation['confidence'] ?? null,
             'ai_meta' => $automation['meta'] ?? null,
             'sent_at' => now(),
+            ...($web ? ['external_message_id' => $web->newMessageId($channel)] : []),
         ]);
 
         $this->updateConversationAfterAttempt($conversation, $sender);
 
-        $delivered = $this->deliver($message, $conversation);
-        if ($sender && $delivered->delivery_status === 'sent') {
+        $delivered = $web ? $web->deliver($message, $conversation) : $this->deliver($message, $conversation);
+        // 'sending' is a message waiting in the QR bridge's queue.
+        if ($sender && in_array($delivered->delivery_status, ['sent', 'sending'], true)) {
             CrmAiRun::query()->where('conversation_id', $conversation->getKey())->whereIn('status', ['handed_off', 'budget_blocked'])
                 ->whereNull('resolved_at')->update(['resolved_at' => now()]);
         }
@@ -142,6 +143,11 @@ class ConversationMessengerService
             ]);
         }
 
+        $channel = $conversation->channel()->withoutGlobalScopes()->first();
+        $web = $channel?->isWeb() ? app(WhatsAppWebSender::class) : null;
+        // A retry is a person pressing the button, so it counts as a staff reply.
+        $web?->assertAllowed($conversation, $sender ?? $message->sender, [], $message->media_path);
+
         $claimed = ConversationMessage::query()
             ->whereKey($message->getKey())
             ->where('direction', 'outgoing')
@@ -164,6 +170,13 @@ class ConversationMessengerService
         $message->refresh();
 
         $this->updateConversationAfterAttempt($conversation, $sender);
+
+        if ($web) {
+            // A new id: the bridge ignores a repeat of one it has already handled.
+            $message->forceFill(['external_message_id' => $web->newMessageId($channel)])->save();
+
+            return $web->deliver($message, $conversation);
+        }
 
         return $this->deliver($message, $conversation);
     }

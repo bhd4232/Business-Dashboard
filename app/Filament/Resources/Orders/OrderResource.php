@@ -64,7 +64,8 @@ class OrderResource extends Resource
     public static function canDelete(Model $record): bool
     {
         // A returned or refunded order is never trashed (owner decision 2026-10-15).
-        if ($record instanceof Order && ! $record->canBeMovedToTrash()) {
+        // One that was paid from a reseller's balance is cancelled first, so the money goes back.
+        if ($record instanceof Order && (! $record->canBeMovedToTrash() || $record->holdsResellerBalance())) {
             return false;
         }
 

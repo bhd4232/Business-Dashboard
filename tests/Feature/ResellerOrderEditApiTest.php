@@ -101,7 +101,7 @@ class ResellerOrderEditApiTest extends TestCase
 
         foreach (['01722000009', '01711000007'] as $phone) {
             $this->call_('POST', 'orders', ['method' => 'store', 'name' => 'Moved', 'phone' => $phone, 'address' => 'New road, Sylhet',
-                'items' => [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]], (string) Str::uuid())->assertCreated();
+                'items' => [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], 'separate_order' => true], (string) Str::uuid())->assertCreated();
         }
 
         // Couriers are given the customer's own address.

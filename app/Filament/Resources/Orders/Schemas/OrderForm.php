@@ -188,6 +188,15 @@ class OrderForm
                         'customer' => filled($get('customer_id')) ? Customer::query()->find($get('customer_id')) : null,
                     ])->render())),
 
+                    // Only an order that holds its own address (the phone belongs to an account that signs in,
+                    // see OrderBuyerService): the courier gets this one, so staff can correct it here.
+                    Textarea::make('delivery_address')
+                        ->label(__('Delivery address of this order'))
+                        ->infoTip(__('Typed on the order form with this customer\'s phone number. The parcel goes to this address, not to the address on the customer\'s record.'))
+                        ->rows(2)
+                        ->maxLength(1000)
+                        ->visible(fn (?Order $record, Get $get): bool => filled($record?->delivery_address) && (int) $get('customer_id') === (int) $record->customer_id),
+
                     Flex::make([
                         Actions::make([
                             Action::make('checkExternalCourierFraud')

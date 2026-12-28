@@ -102,6 +102,24 @@ class MobileAppEmailResellersApiTest extends TestCase
         $this->getJson('/api/v1/app/office/email/threads', $this->bearer($this->tokenFor($inv)))->assertStatus(403);
     }
 
+    public function test_rejecting_a_reseller_in_the_app_keeps_the_note_as_the_reason_the_applicant_reads(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'manager'));
+        $reseller = app(CompanyContext::class)->within($company, fn (): Customer => Customer::query()->create([
+            'company_id' => $company->id, 'name' => 'Rafi', 'business_name' => 'Rafi Mart', 'phone' => '01788000222',
+            'reseller_status' => 'pending', 'reseller_note' => 'My own note', 'is_active' => true,
+        ]));
+
+        $this->postJson("/api/v1/app/office/resellers/{$company->id}/{$reseller->id}/reject", ['note' => 'Address missing'], $this->bearer($token))
+            ->assertOk();
+
+        $reseller = Customer::withoutGlobalScopes()->withoutTrashed()->findOrFail($reseller->id);
+        $this->assertSame('rejected', $reseller->reseller_status);
+        $this->assertSame('Address missing', $reseller->reseller_rejection_reason);
+        $this->assertSame('My own note', $reseller->reseller_note);
+    }
+
     public function test_manager_approves_reseller_and_payout_request(): void
     {
         $company = $this->company('ZamZam');
@@ -155,6 +173,24 @@ class MobileAppEmailResellersApiTest extends TestCase
         // inventory_staff cannot view resellers
         $inv = $this->staffOf($company, 'inventory_staff');
         $this->getJson('/api/v1/app/office/resellers', $this->bearer($this->tokenFor($inv)))->assertStatus(403);
+    }
+
+    public function test_the_reseller_list_says_who_leads_and_who_is_in_whose_team(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'manager'));
+        app(CompanyContext::class)->within($company, function () use ($company): void {
+            $make = fn (string $name, string $phone, array $extra): Customer => tap((new Customer)->forceFill([
+                'company_id' => $company->id, 'name' => $name, 'phone' => $phone, 'reseller_status' => 'approved', 'is_active' => true, ...$extra,
+            ]))->save();
+            $leader = $make('Lima', '01788000301', ['team_leader_status' => Customer::LEADER_APPROVED, 'referral_code' => 'lima']);
+            $make('Mitu', '01788000302', ['referred_by_customer_id' => $leader->id]);
+        });
+
+        $items = collect($this->getJson('/api/v1/app/office/resellers', $this->bearer($token))->assertOk()->json('items'))->keyBy('name');
+
+        $this->assertSame([null, 'approved', 1], [$items['Lima']['team_leader_name'], $items['Lima']['team_leader_status'], $items['Lima']['team_size']]);
+        $this->assertSame(['Lima', 'none', 0], [$items['Mitu']['team_leader_name'], $items['Mitu']['team_leader_status'], $items['Mitu']['team_size']]);
     }
 
     private function company(string $name): Company

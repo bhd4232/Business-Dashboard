@@ -336,27 +336,49 @@ class OfficeInventoryController extends Controller
             $data = $request->validate([
                 'status' => ['required', 'string', Rule::in(array_keys(Purchase::STATUSES))],
                 'note' => ['nullable', 'string', 'max:300'],
+                'date' => ['nullable', 'date_format:Y-m-d'],
+                'without_bank_copy' => ['nullable', 'boolean'],
             ]);
 
             $record = Purchase::query()->findOrFail($purchase);
+            $journey = app(\App\Ims\Warehouse\ImportJourneyActions::class);
 
-            // Owner 2026-12-13/14: the goods leave the factory only after the bank's LC or TT copy is saved.
-            if ($data['status'] !== Purchase::STATUS_CANCELLED && app(\App\Ims\Warehouse\ImportJourneyActions::class)->needsBankCopy($record)) {
-                return response()->json([
-                    'ok' => false,
-                    'error' => 'refused',
-                    'message' => __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'),
-                ], 422);
+            // Owner 2026-12-13/14: the bank's LC or TT copy is asked for before the goods leave the factory;
+            // owner 2026-12-26: the person may choose to move without it.
+            $withoutBankCopy = $data['status'] !== Purchase::STATUS_CANCELLED && $journey->needsBankCopy($record);
+            if ($withoutBankCopy && ! $request->boolean('without_bank_copy')) {
+                return response()->json(['ok' => false, 'error' => 'refused', 'message' => $journey::bankCopyMissingMessage()], 422);
             }
 
             try {
-                $this->purchaseWorkflow->transition($record, (string) $data['status'], $data['note'] ?? null);
+                $this->purchaseWorkflow->transition($record, (string) $data['status'], $data['note'] ?? null, $data['date'] ?? null);
             } catch (ValidationException $exception) {
                 return response()->json([
                     'ok' => false,
                     'error' => 'refused',
                     'message' => collect($exception->errors())->flatten()->first() ?? __('Could not update purchase status.'),
                 ], 422);
+            }
+
+            if ($withoutBankCopy) {
+                $journey->recordBankCopySkipped($record, (string) $data['status']);
+            }
+
+            $fresh = $record->fresh()->load(['supplier:id,name,phone', 'warehouse:id,name', 'items.product:id,name,sku', 'shipments:id,purchase_id,tracking_number,carrier,status,estimated_arrival']);
+
+            return response()->json(['ok' => true, ...$this->purchaseDetailPayload($company, $user, $fresh)]);
+        });
+    }
+
+    /** Correct the day and note of a finished step (ImportJourneyActions::correctStepRefusal()). */
+    public function purchaseStepDate(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'purchasing.update', function (Company $company, User $user) use ($request, $purchase): JsonResponse {
+            $record = Purchase::query()->findOrFail($purchase);
+            $refusal = app(\App\Ims\Warehouse\ImportJourneyActions::class)->correctStepRefusal($request, $record);
+
+            if ($refusal !== null) {
+                return response()->json(['ok' => false, 'error' => 'refused', 'message' => $refusal], 422);
             }
 
             $fresh = $record->fresh()->load(['supplier:id,name,phone', 'warehouse:id,name', 'items.product:id,name,sku', 'shipments:id,purchase_id,tracking_number,carrier,status,estimated_arrival']);
@@ -431,6 +453,7 @@ class OfficeInventoryController extends Controller
             'paid_amount' => $this->decimal($purchase->paid_amount ?? 0),
             'due_amount' => $this->decimal($purchase->due_amount ?? 0),
             'can_update' => $canUpdate,
+            'needs_bank_copy' => app(\App\Ims\Warehouse\ImportJourneyActions::class)->needsBankCopy($purchase),
             'allowed_transitions' => array_values(array_map(fn (string $s): array => [
                 'key' => $s,
                 'label' => __(Purchase::STATUSES[$s] ?? ucfirst($s)),
@@ -439,6 +462,9 @@ class OfficeInventoryController extends Controller
                 'key' => $step,
                 'label' => __(Purchase::STATUSES[$step] ?? ucfirst($step)),
                 'done' => $currentIndex !== false && $idx <= $currentIndex,
+                'date' => $purchase->stepDate($step),
+                'note' => ($purchase->latestStepTransitions()[$step] ?? null)?->note,
+                'can_edit' => $canUpdate && $purchase->hasReachedStep($step),
             ], $flow, array_keys($flow))),
             'items' => $purchase->items->map(fn (PurchaseItem $item): array => [
                 'id' => (int) $item->getKey(),

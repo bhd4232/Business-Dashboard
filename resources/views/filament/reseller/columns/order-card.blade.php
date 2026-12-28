@@ -14,9 +14,12 @@
         default => 'gray',
     };
     $commission = $record->resellerCommission;
+    // A reseller's staff handle the order but never see the money the reseller makes on it.
+    $showMoney = ! (auth('customer')->user()?->isResellerStaff() ?? false);
     $own = (bool) $record->reseller_own_courier;
     $closed = in_array($stage, [Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED], true);
     $paymentNote = null;
+    $duplicateOf = \App\Services\DuplicateOrderService::label($getLivewire()->duplicatesOf($record));
 
     if ($own && ! $record->reseller_parcel_packed_at && ! $closed) {
         $paymentNote = ResellerOwnCourierService::paymentStateLabels()[app(ResellerOwnCourierService::class)->paymentState($record)] ?? null;
@@ -40,7 +43,7 @@
             <x-filament::icon icon="heroicon-o-user" class="h-5 w-5" />
         </span>
         <div class="min-w-0">
-            <div class="truncate font-semibold">{{ $record->customer?->name ?? $record->customer_name ?? '—' }}</div>
+            <div class="truncate font-semibold">{{ $record->deliveryName() ?? '—' }}</div>
             <div class="truncate text-sm text-gray-500 dark:text-gray-400">
                 {{ $record->customer?->phone ?? '—' }} · {{ trans_choice(':count item|:count items', (int) $record->items_count, ['count' => (int) $record->items_count]) }}
             </div>
@@ -50,6 +53,13 @@
             <span class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->buyerTotal(), $currency) }}</span>
         @endif
     </div>
+
+    @if ($duplicateOf)
+        <div class="flex items-start gap-2 rounded-xl bg-danger-50 px-3 py-2.5 text-sm font-medium text-danger-900 dark:bg-danger-500/10 dark:text-danger-200" data-duplicate-order>
+            <x-filament::icon icon="heroicon-o-document-duplicate" class="mt-0.5 h-4 w-4 shrink-0" />
+            <div>{{ $duplicateOf }}</div>
+        </div>
+    @endif
 
     @if ($paymentNote)
         <div class="flex items-start gap-2 rounded-xl bg-warning-50 px-3 py-2.5 text-sm text-warning-900 dark:bg-warning-500/10 dark:text-warning-200" data-payment-note>
@@ -64,21 +74,23 @@
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</div>
                 <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->buyerTotal(), $currency) }}</div>
             </div>
-            <div>
-                <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{ __('My profit') }}
+            @if ($showMoney)
+                <div>
+                    <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('My profit') }}
+                        @if ($commission)
+                            <x-filament::badge :color="$commission->status === ResellerCommission::STATUS_PAYABLE ? 'success' : ($commission->status === ResellerCommission::STATUS_CANCELLED ? 'danger' : 'warning')" size="sm">
+                                {{ ResellerCommission::portalLabel($commission->status) }}
+                            </x-filament::badge>
+                        @endif
+                    </div>
                     @if ($commission)
-                        <x-filament::badge :color="$commission->status === ResellerCommission::STATUS_PAYABLE ? 'success' : ($commission->status === ResellerCommission::STATUS_CANCELLED ? 'danger' : 'warning')" size="sm">
-                            {{ ResellerCommission::portalLabel($commission->status) }}
-                        </x-filament::badge>
+                        <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($commission->amount, $currency) }}</div>
+                    @else
+                        <div class="font-semibold">{{ $own ? __('Own courier') : '—' }}</div>
                     @endif
                 </div>
-                @if ($commission)
-                    <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($commission->amount, $currency) }}</div>
-                @else
-                    <div class="font-semibold">{{ $own ? __('Own courier') : '—' }}</div>
-                @endif
-            </div>
+            @endif
         </div>
     @endunless
 </div>

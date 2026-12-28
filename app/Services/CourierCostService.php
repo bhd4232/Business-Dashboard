@@ -132,7 +132,7 @@ class CourierCostService
         // The address the courier was given; the customer's own only when the booking holds none.
         $address = filled($booking->recipient_address)
             ? $booking->recipient_address
-            : Customer::withoutGlobalScopes()->find($order->customer_id)?->address;
+            : (filled($order->delivery_address) ? $order->delivery_address : Customer::withoutGlobalScopes()->find($order->customer_id)?->address);
         $zone = $company ? app(ShippingFeeService::class)->determineZone($address, $company) : null;
 
         return $zone !== null ? [$zone, true] : ['outside', false];

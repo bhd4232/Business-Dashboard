@@ -14,9 +14,15 @@ use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerSubdomainProbe;
+use App\Services\ResellerTeamImpactService;
+use App\Services\ResellerTeamLeaderService;
 use App\Services\SmsTemplateService;
+use App\Support\MoneyFormatter;
 use App\Support\ResellerStorePages;
+use App\Support\ResellerTerms;
+use App\Support\YouTubeLink;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
@@ -25,11 +31,16 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
@@ -109,6 +120,13 @@ class ResellerSettings extends Page
             'reseller_return_charge' => (float) ($setting?->reseller_return_charge ?? 50),
             'reseller_min_withdrawal' => (float) ($setting?->reseller_min_withdrawal ?? 0),
             'reseller_payout_user_id' => $setting?->reseller_payout_user_id,
+            'reseller_team_enabled' => (bool) ($setting?->reseller_team_enabled ?? false),
+            'reseller_team_rate' => (float) ($setting?->reseller_team_rate ?? 10),
+            'reseller_team_min_delivered_orders' => (int) ($setting?->reseller_team_min_delivered_orders ?? 50),
+            'reseller_team_reapply_days' => (int) ($setting?->reseller_team_reapply_days ?? 30),
+            'reseller_team_cookie_days' => (int) ($setting?->reseller_team_cookie_days ?? 30),
+            'reseller_team_leader_own_premium' => $setting?->reseller_team_leader_own_premium === null ? null : (float) $setting->reseller_team_leader_own_premium,
+            'reseller_team_rules' => $setting?->reseller_team_rules,
             'reseller_program_enabled' => (bool) ($setting?->reseller_program_enabled ?? true),
             'reseller_store_advance_enabled' => (bool) ($setting?->reseller_store_advance_enabled ?? false),
             'reseller_page_about' => $setting?->reseller_page_about,
@@ -116,7 +134,14 @@ class ResellerSettings extends Page
             'reseller_guide_enabled' => (bool) ($setting?->reseller_guide_enabled ?? true),
             'reseller_guide_intro' => $setting?->reseller_guide_intro,
             'reseller_guide_show_figures' => (bool) ($setting?->reseller_guide_show_figures ?? false),
+            'reseller_guide_video_url' => $setting?->reseller_guide_video_url,
+            'reseller_guide_payout_time' => $setting?->reseller_guide_payout_time,
+            'reseller_guide_show_counts' => (bool) ($setting?->reseller_guide_show_counts ?? false),
+            'reseller_guide_show_levels' => (bool) ($setting?->reseller_guide_show_levels ?? false),
+            'reseller_guide_reviews' => $setting?->reseller_guide_reviews ?? [],
+            'reseller_training_links' => $setting?->reseller_training_links ?? [],
             'reseller_guide_rules' => $setting?->reseller_guide_rules ?? [],
+            'reseller_team_member_rules' => $setting?->reseller_team_member_rules ?? [],
             'reseller_announcement_enabled' => (bool) ($setting?->reseller_announcement_enabled ?? false),
             'reseller_announcement' => $setting?->reseller_announcement,
             'reseller_banner_image' => $setting?->reseller_banner_image,
@@ -259,6 +284,68 @@ class ResellerSettings extends Page
                             ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
                     ])->columns(['default' => 1, 'md' => 2]),
 
+                Section::make(__('Team'))
+                    ->icon('heroicon-o-user-group')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                    ->infoTip(__('Resellers with enough delivered orders can become team leaders and bring new resellers in. A member of a team buys at the company\'s price plus the team rate, and that difference is the leader\'s once the order is delivered; the company gets the same as from any reseller. Only new applicants join a team: resellers you already have, and orders already placed, do not change.'))
+                    ->schema([
+                        Toggle::make('reseller_team_enabled')
+                            ->label(__('Team leader program on'))
+                            ->infoTip(__('Off: nobody can apply or join, and team members buy at the company\'s price from the next order. Shares already booked stay.'))
+                            ->live(),
+                        TextInput::make('reseller_team_rate')
+                            ->label(__('Team rate'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->step(0.01)
+                            ->suffix('%')
+                            ->required()
+                            ->infoTip(__('Added to the company\'s price for a team member. At 10%, a product of 200 costs the member 220 and the leader gets 20. A new rate counts for new orders only.')),
+                        TextInput::make('reseller_team_min_delivered_orders')
+                            ->label(__('Delivered orders needed to apply'))
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(100000)
+                            ->required()
+                            ->infoTip(__('The reseller\'s own delivered orders; their team\'s orders are not counted.')),
+                        TextInput::make('reseller_team_reapply_days')
+                            ->label(__('Days before applying again'))
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(3650)
+                            ->required()
+                            ->infoTip(__('How long a reseller waits after a turned-down application to become a leader.')),
+                        TextInput::make('reseller_team_cookie_days')
+                            ->label(__('Days a referral link is remembered'))
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(365)
+                            ->required()
+                            ->infoTip(__('A visitor who opens a leader\'s link and applies within this many days still sees that leader in the form. The last link opened counts.')),
+                        TextInput::make('reseller_team_leader_own_premium')
+                            ->label(__('What a leader pays on their own purchases'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(fn (Get $get): float => (float) $get('reseller_team_rate'))
+                            ->step(0.01)
+                            ->suffix('%')
+                            ->placeholder(__('Not decided'))
+                            ->infoTip(__('Only for a leader who is in another leader\'s team: this much is added to what they buy themselves and goes to the leader who brought them in. Their own team\'s share is all theirs. 0 means they buy at the company\'s price. While it is empty, a member of a team cannot be approved as a leader.')),
+                        Actions::make([$this->teamEffectAction()])->key('teamEffect')->columnSpanFull(),
+                        Textarea::make('reseller_team_rules')
+                            ->label(__('Rules a leader accepts'))
+                            ->rows(10)
+                            ->maxLength(20000)
+                            ->placeholder(fn (Get $get): string => ResellerTeamLeaderService::suggestedRules((float) $get('reseller_team_rate')))
+                            ->infoTip(__('Shown before applying, and each application keeps the text and version that was accepted. Leave it empty to use the built-in text shown in grey.'))
+                            ->columnSpanFull(),
+                        $this->termsRepeater('reseller_team_member_rules')
+                            ->label(__('Team terms a new member accepts'))
+                            ->infoTip(__('Shown to someone who applies through a leader\'s link or code, together with the reseller terms. Leave it empty to show the standard team terms.')),
+                        $this->standardTermsActions('reseller_team_member_rules', fn (Company $company): array => ResellerTerms::standardTeam()),
+                    ])->columns(['default' => 1, 'md' => 2]),
+
                 Section::make(__('Storefront'))
                     ->icon('heroicon-o-shopping-bag')
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -300,32 +387,89 @@ class ResellerSettings extends Page
                             ->infoTip(__('The front page of the reseller portal address: it explains how the program works and lists your rules, with buttons to apply or sign in, and ends with the website\'s footer. The storefront\'s "Become a reseller" link opens it while it is on; off, the address goes straight to the sign-in page.')),
                         Toggle::make('reseller_guide_show_figures')
                             ->label(__('Show money figures on the guide'))
-                            ->infoTip(__('Shows the minimum withdrawal and the packaging charge per piece on the guide. Reseller costs are never shown.')),
+                            ->infoTip(__('Shows the minimum withdrawal, the packaging and return charges and the level amounts on the guide. Reseller costs are never shown.')),
+                        Toggle::make('reseller_guide_show_counts')
+                            ->label(__('Show reseller and delivery numbers'))
+                            ->infoTip(__('Shows how many resellers are approved now and how many reseller orders were delivered, counted from your own records.')),
+                        Toggle::make('reseller_guide_show_levels')
+                            ->label(__('Show reseller levels'))
+                            ->infoTip(__('Lists your reseller levels on the guide, with their return charge and smallest withdrawal while money figures are shown.')),
+                        TextInput::make('reseller_guide_video_url')
+                            ->label(__('Video link (YouTube)'))
+                            ->infoTip(__('A YouTube video that shows how your reseller program works. It plays on the guide. Leave blank to show none.'))
+                            ->url()
+                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                if (filled($value) && YouTubeLink::id((string) $value) === null) {
+                                    $fail(__('Enter a YouTube video link.'));
+                                }
+                            })
+                            ->maxLength(500),
+                        TextInput::make('reseller_guide_payout_time')
+                            ->label(__('How long a payout takes'))
+                            ->infoTip(__('Shown on the guide as you write it, for example the number of working days. Write only what you can keep. Leave blank to say nothing.'))
+                            ->maxLength(120),
                         Textarea::make('reseller_guide_intro')
                             ->label(__('Introduction'))
                             ->infoTip(__('The text under the guide\'s heading. Leave blank for the standard introduction.'))
                             ->rows(3)
                             ->maxLength(1000)
                             ->columnSpanFull(),
-                        Repeater::make('reseller_guide_rules')
+                        $this->termsRepeater('reseller_guide_rules')
                             ->label(__('Rules and regulations'))
-                            ->infoTip(__('Your own rules, shown in this order under "Rules and regulations". Applicants agree to them by applying.'))
-                            ->addActionLabel(__('Add rule'))
+                            ->infoTip(__('Your reseller terms and conditions, in this order. They show on the reseller guide under "Rules and regulations" and in the pop-up of the application form, where an applicant ticks that they agree. Leave it empty to show the standard terms.')),
+                        $this->standardTermsActions('reseller_guide_rules', fn (Company $company): array => ResellerTerms::standardReseller($company, $company->storefrontSetting)),
+                        Repeater::make('reseller_guide_reviews')
+                            ->label(__('What resellers say'))
+                            ->infoTip(__('Real words of your own resellers, shown on the guide with their name. Ask before you publish someone\'s name. With none, the part is left out.'))
+                            ->addActionLabel(__('Add review'))
                             ->reorderable()
                             ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                            ->defaultItems(0)
+                            ->maxItems(12)
+                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
                             ->schema([
-                                TextInput::make('title')
-                                    ->label(__('Rule'))
+                                TextInput::make('name')
+                                    ->label(__('Name'))
                                     ->required()
-                                    ->maxLength(200),
-                                Textarea::make('body')
-                                    ->label(__('Details (optional)'))
+                                    ->maxLength(100),
+                                TextInput::make('shop')
+                                    ->label(__('Shop or district (optional)'))
+                                    ->maxLength(100),
+                                Textarea::make('text')
+                                    ->label(__('Review'))
+                                    ->required()
                                     ->rows(3)
-                                    ->maxLength(2000),
+                                    ->maxLength(500),
                             ])
                             ->columnSpanFull(),
                     ])->columns(['default' => 1, 'md' => 2]),
+
+                Section::make(__('Training and tips'))
+                    ->icon('heroicon-o-academic-cap')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                    ->infoTip(__('Links every approved reseller sees on their dashboard, for example a selling video or a written guide. With none, the part is left out.'))
+                    ->schema([
+                        Repeater::make('reseller_training_links')
+                            ->hiddenLabel()
+                            ->addActionLabel(__('Add link'))
+                            ->reorderable()
+                            ->defaultItems(0)
+                            ->maxItems(12)
+                            ->schema([
+                                TextInput::make('title')
+                                    ->label(__('Title'))
+                                    ->required()
+                                    ->maxLength(150),
+                                TextInput::make('url')
+                                    ->label(__('Link'))
+                                    ->required()
+                                    ->url()
+                                    ->startsWith(['https://', 'http://'])
+                                    ->maxLength(500),
+                            ])
+                            ->columns(['default' => 1, 'md' => 2])
+                            ->columnSpanFull(),
+                    ]),
 
                 Section::make(__('Portal announcement'))
                     ->icon('heroicon-o-megaphone')
@@ -445,6 +589,60 @@ class ResellerSettings extends Page
         ];
     }
 
+    /**
+     * What the rate typed above would do, before it is saved (21_RESELLER_TEAM_REFERRAL_PLAN.md §9): the team price of
+     * some products, and the last days' orders with that rate on top. Nothing is written.
+     */
+    protected function teamEffectAction(): Action
+    {
+        $money = fn (mixed $state): string => MoneyFormatter::currency((float) $state, $this->company()?->currency ?: 'BDT');
+
+        return Action::make('teamEffect')
+            ->label(__('See what this rate does'))
+            ->icon(Heroicon::OutlinedEye)
+            ->color('gray')
+            ->visible(fn (): bool => $this->company() !== null)
+            ->modalHeading(fn (Get $get): string => __('Team rate :rate%', ['rate' => MoneyFormatter::number((float) $get('reseller_team_rate'))]))
+            ->schema(function (Get $get) use ($money): array {
+                $effect = app(ResellerTeamImpactService::class);
+                $percent = min(100.0, max(0.0, (float) $get('reseller_team_rate')));
+                $last = $effect->lastDays($this->company(), $percent);
+
+                return [
+                    Section::make(__('What a team member pays'))
+                        ->infoTip(__('The products resellers bought most in the last :days days. The company gets the same from every reseller; only the team member pays more, and the leader gets the difference.', ['days' => ResellerTeamImpactService::DAYS]))
+                        ->schema([
+                            RepeatableEntry::make('teamEffectProducts')
+                                ->hiddenLabel()
+                                ->state($effect->products($this->company(), $percent))
+                                ->placeholder(__('No product has a wholesale rate yet.'))
+                                ->table([
+                                    TableColumn::make(__('Product')),
+                                    TableColumn::make(__('Company gets')),
+                                    TableColumn::make(__('Member pays')),
+                                    TableColumn::make(__('Leader\'s share')),
+                                ])
+                                ->schema([
+                                    TextEntry::make('name')->label(__('Product')),
+                                    TextEntry::make('company')->label(__('Company gets'))->formatStateUsing($money),
+                                    TextEntry::make('team')->label(__('Member pays'))->formatStateUsing($money),
+                                    TextEntry::make('share')->label(__('Leader\'s share'))->formatStateUsing($money),
+                                ]),
+                        ]),
+                    Section::make(__('Resellers\' delivered orders of the last :days days', ['days' => ResellerTeamImpactService::DAYS]))
+                        ->infoTip(__('As if every one of these orders had come from a team member. Resellers you already have do not join a team, so this only shows the size of the effect.'))
+                        ->schema([
+                            TextEntry::make('teamEffectOrders')->label(__('Orders'))->state($last['orders'])->numeric(),
+                            TextEntry::make('teamEffectCost')->label(__('Company gets (no change)'))->state($money($last['cost'])),
+                            TextEntry::make('teamEffectAdded')->label(__('Members would have earned less'))->state($money($last['added'])),
+                            TextEntry::make('teamEffectBelow')->label(__('Sold below the team price'))->state(__(':count of :total products', ['count' => $last['below'], 'total' => $last['lines']])),
+                        ])->columns(2),
+                ];
+            })
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'));
+    }
+
     /** The staff who may pay a reseller's withdrawal: active, with access to this company and the right to verify and approve vouchers. */
     protected function payoutUserOptions(): array
     {
@@ -461,6 +659,8 @@ class ResellerSettings extends Page
     {
         return match ($event) {
             ResellerNotificationService::EVENT_APPROVED => __('When an application is approved'),
+            ResellerNotificationService::EVENT_APPLICATION_REJECTED => __('When an application is turned down'),
+            ResellerNotificationService::EVENT_PAYOUT_REJECTED => __('When a withdrawal is turned down'),
             ResellerNotificationService::EVENT_PROFIT_PAYABLE => __('When a profit becomes payable'),
             ResellerNotificationService::EVENT_BALANCE_TAKEN => __('When the cost of an order is taken from the balance'),
             ResellerNotificationService::EVENT_BALANCE_RETURNED => __('When the cost of an order is given back to the balance'),
@@ -631,7 +831,21 @@ class ResellerSettings extends Page
             $setting->reseller_subdomain_setup_minutes = (int) $data['reseller_subdomain_setup_minutes'];
         }
 
+        $teamRules = filled($data['reseller_team_rules'] ?? null) ? trim($data['reseller_team_rules']) : null;
+
+        // A new text is a new version, so an application always says which rules were accepted.
+        if ($teamRules !== $setting->reseller_team_rules) {
+            $setting->reseller_team_rules_version = (int) ($setting->reseller_team_rules_version ?? 1) + 1;
+        }
+
         $setting->forceFill([
+            'reseller_team_enabled' => (bool) $data['reseller_team_enabled'],
+            'reseller_team_rate' => round((float) $data['reseller_team_rate'], 2),
+            'reseller_team_min_delivered_orders' => (int) $data['reseller_team_min_delivered_orders'],
+            'reseller_team_reapply_days' => (int) $data['reseller_team_reapply_days'],
+            'reseller_team_cookie_days' => (int) $data['reseller_team_cookie_days'],
+            'reseller_team_leader_own_premium' => filled($data['reseller_team_leader_own_premium'] ?? null) ? round((float) $data['reseller_team_leader_own_premium'], 2) : null,
+            'reseller_team_rules' => $teamRules,
             'reseller_cost_per_unit' => round((float) $data['reseller_cost_per_unit'], 2),
             'reseller_packaging_cost_per_unit' => round((float) $data['reseller_packaging_cost_per_unit'], 2),
             'reseller_return_charge' => round((float) $data['reseller_return_charge'], 2),
@@ -644,21 +858,94 @@ class ResellerSettings extends Page
             'reseller_guide_enabled' => (bool) $data['reseller_guide_enabled'],
             'reseller_guide_intro' => filled($data['reseller_guide_intro'] ?? null) ? trim($data['reseller_guide_intro']) : null,
             'reseller_guide_show_figures' => (bool) $data['reseller_guide_show_figures'],
+            'reseller_guide_video_url' => filled($data['reseller_guide_video_url'] ?? null) ? trim($data['reseller_guide_video_url']) : null,
+            'reseller_guide_payout_time' => filled($data['reseller_guide_payout_time'] ?? null) ? trim($data['reseller_guide_payout_time']) : null,
+            'reseller_guide_show_counts' => (bool) ($data['reseller_guide_show_counts'] ?? false),
+            'reseller_guide_show_levels' => (bool) ($data['reseller_guide_show_levels'] ?? false),
+            'reseller_guide_reviews' => collect($data['reseller_guide_reviews'] ?? [])
+                ->map(fn (array $review): array => ['name' => trim((string) ($review['name'] ?? '')), 'shop' => filled($review['shop'] ?? null) ? trim($review['shop']) : null, 'text' => trim((string) ($review['text'] ?? ''))])
+                ->filter(fn (array $review): bool => $review['name'] !== '' && $review['text'] !== '')
+                ->values()
+                ->all(),
+            'reseller_training_links' => collect($data['reseller_training_links'] ?? [])
+                ->map(fn (array $link): array => ['title' => trim((string) ($link['title'] ?? '')), 'url' => trim((string) ($link['url'] ?? ''))])
+                ->filter(fn (array $link): bool => $link['title'] !== '' && $link['url'] !== '')
+                ->values()
+                ->all(),
             'reseller_announcement_enabled' => (bool) ($data['reseller_announcement_enabled'] ?? false),
             'reseller_announcement' => filled($data['reseller_announcement'] ?? null) ? trim($data['reseller_announcement']) : null,
             'reseller_banner_image' => filled($banner = Arr::first(Arr::wrap($data['reseller_banner_image'] ?? null))) ? $banner : null,
             ...collect(ResellerNotificationService::COLUMNS)
                 ->mapWithKeys(fn (string $column): array => [$column => filled($data[$column] ?? null) ? trim($data[$column]) : null])
                 ->all(),
-            'reseller_guide_rules' => collect($data['reseller_guide_rules'] ?? [])
-                ->map(fn (array $rule): array => ['title' => trim((string) ($rule['title'] ?? '')), 'body' => filled($rule['body'] ?? null) ? trim($rule['body']) : null])
-                ->filter(fn (array $rule): bool => $rule['title'] !== '')
-                ->values()
-                ->all(),
+            'reseller_guide_rules' => $this->cleanTerms($data['reseller_guide_rules'] ?? []),
+            'reseller_team_member_rules' => $this->cleanTerms($data['reseller_team_member_rules'] ?? []),
         ])->save();
 
         $this->savePaymentMethods($setting, $data);
 
         Notification::make()->title(__('Reseller settings saved'))->success()->send();
+    }
+
+    /** A list of terms: a heading each, with its details. */
+    protected function termsRepeater(string $name): Repeater
+    {
+        return Repeater::make($name)
+            ->addActionLabel(__('Add rule'))
+            ->reorderable()
+            ->collapsible()
+            ->defaultItems(0)
+            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+            ->schema([
+                TextInput::make('title')
+                    ->label(__('Rule'))
+                    ->required()
+                    ->maxLength(200),
+                Textarea::make('body')
+                    ->label(__('Details (optional)'))
+                    ->rows(3)
+                    ->maxLength(2000),
+            ])
+            ->columnSpanFull();
+    }
+
+    /**
+     * Puts the standard terms into an empty list, so they can be changed instead of typed again.
+     *
+     * @param  Closure(Company): list<array{title: string, body: string}>  $standard
+     */
+    protected function standardTermsActions(string $name, Closure $standard): Actions
+    {
+        return Actions::make([
+            Action::make($name.'_standard')
+                ->label(__('Edit the standard terms'))
+                ->icon('heroicon-o-document-duplicate')
+                ->color('gray')
+                ->action(function (Set $set) use ($name, $standard): void {
+                    if (! $company = $this->company()) {
+                        return;
+                    }
+
+                    $set($name, collect($standard($company))
+                        ->mapWithKeys(fn (array $rule): array => [(string) Str::uuid() => $rule])
+                        ->all());
+                }),
+        ])
+            ->key($name.'Standard')
+            ->visible(fn (Get $get): bool => blank($get($name)))
+            ->columnSpanFull();
+    }
+
+    /**
+     * @param  array<int|string, array<string, mixed>>  $rules
+     * @return list<array{title: string, body: ?string}>
+     */
+    protected function cleanTerms(array $rules): array
+    {
+        return collect($rules)
+            ->map(fn (array $rule): array => ['title' => trim((string) ($rule['title'] ?? '')), 'body' => filled($rule['body'] ?? null) ? trim($rule['body']) : null])
+            ->filter(fn (array $rule): bool => $rule['title'] !== '')
+            ->values()
+            ->all();
     }
 }

@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.zamzamint.ims.ui.desktop.isDesktop
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -145,9 +149,15 @@ internal fun FeedComposer(
 
     fun close() { if (!locked) onDismiss() }
 
+    // Desktop (DESKTOP-WEB-PLAN.md): the composer is a centred ~680 dp card over a soft shade, not the whole window.
+    val desk = isDesktop()
     Dialog(onDismissRequest = ::close, properties = com.zamzamint.ims.platform.fullScreenDialog()) {
         PlatformBackHandler(enabled = emojiOpen) { emojiOpen = false }
-        Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding().imePadding()) {
+        ComposerShade(desk) {
+        Column(
+            (if (desk) Modifier.widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight(0.9f).shadow(24.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)) else Modifier.fillMaxSize())
+                .background(Color.White).safeDrawingPadding().imePadding(),
+        ) {
             // Top bar: close · "Create post" · Post.
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundTool(CeoIcons.Close, stringResource(R.string.close), enabled = !locked, onClick = ::close)
@@ -296,6 +306,7 @@ internal fun FeedComposer(
             }
         }
 
+        }
         if (pickCompany) {
             ModalBottomSheet(onDismissRequest = { pickCompany = false }, containerColor = Color.White, shape = ImsSheetShape, dragHandle = { ImsSheetHandle() }) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -331,6 +342,13 @@ internal fun FeedComposer(
             }
         }
     }
+}
+
+/** On a desktop: a soft shade over the page with [content] centred on it; on the phone [content] as it is. */
+@Composable
+private fun ComposerShade(desktop: Boolean, content: @Composable () -> Unit) {
+    if (!desktop) return content()
+    Box(Modifier.fillMaxSize().background(Color(0x66101410)).padding(24.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 @Composable

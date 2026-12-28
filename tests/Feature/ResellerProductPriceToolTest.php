@@ -13,6 +13,7 @@ use App\Models\UserRole;
 use App\Services\CompanyContext;
 use App\Services\ResellerOrderPlacementService;
 use App\Services\ResellerPricing;
+use App\Support\ResellerBuyingRate;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -191,7 +192,7 @@ class ResellerProductPriceToolTest extends TestCase
             'reseller_wholesale_rate' => 275,
         ]);
 
-        $this->assertSame(285.0, ResellerPricing::basePrice($this->cap->fresh(), 10));
+        $this->assertSame(285.0, ResellerPricing::basePrice($this->cap->fresh(), new ResellerBuyingRate(10)));
     }
 
     public function test_only_staff_who_may_view_products_and_only_with_the_reseller_module_on_get_the_page(): void

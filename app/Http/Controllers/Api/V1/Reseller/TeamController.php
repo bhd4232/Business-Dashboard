@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Api\V1\Reseller;
 
 use App\Filament\Reseller\Pages\FraudChecker;
 use App\Models\ResellerStaff;
-use App\Services\CustomerAccountService;
-use App\Services\ResellerTeamService;
+use App\Services\ResellerStaffService;
 use App\Support\StorefrontApi\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +25,7 @@ class TeamController extends ResellerApiController
             ])->all()]);
     }
 
-    public function store(Request $request, ResellerTeamService $team): JsonResponse
+    public function store(Request $request, ResellerStaffService $team): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -52,12 +51,14 @@ class TeamController extends ResellerApiController
         return response()->json(['ok' => true]);
     }
 
-    public function password(Request $request, int $member, CustomerAccountService $accounts): JsonResponse
+    public function password(Request $request, int $member, ResellerStaffService $staff): JsonResponse
     {
         $data = $request->validate(['password' => ['required', 'string', 'min:8', 'max:200']]);
-        $accounts->setPasswordByStaff($this->member($request, $member)->staff()->firstOrFail(), $data['password']);
 
-        return response()->json(['ok' => true]);
+        // Someone who has become a reseller owns their account now.
+        return $staff->setPassword($this->member($request, $member), $data['password'])
+            ? response()->json(['ok' => true])
+            : response()->json(['ok' => false, 'error' => 'staff_is_reseller'], 409);
     }
 
     protected function member(Request $request, int $id): ResellerStaff

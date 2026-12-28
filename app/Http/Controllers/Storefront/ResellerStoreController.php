@@ -13,6 +13,7 @@ use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerPricing;
 use App\Support\MoneyFormatter;
+use App\Support\ResellerBuyingRate;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,7 +103,6 @@ class ResellerStoreController extends Controller
             ->where('customer_id', $reseller->getKey())
             ->pluck('price', 'product_id')
             ->all();
-        $costPerUnit = (float) ($company->storefrontSetting?->reseller_cost_per_unit ?? 0);
 
         return StorefrontThemeRegistry::page('account.reseller', [
             'company' => $company,
@@ -111,7 +111,7 @@ class ResellerStoreController extends Controller
             'products' => $products,
             'pickedProductIds' => $pickedProductIds,
             'pickedPrices' => $pickedPrices,
-            'costPerUnit' => $costPerUnit,
+            'buyingRate' => ResellerBuyingRate::for($reseller),
             'search' => $search,
             'storeUrl' => $this->storeUrl($company, $reseller),
             'previewSlug' => $this->previewSlug($request),
@@ -215,7 +215,7 @@ class ResellerStoreController extends Controller
             ->where('product_id', $product->getKey())
             ->firstOrFail();
 
-        $base = ResellerPricing::basePrice($product, (float) ($company->storefrontSetting?->reseller_cost_per_unit ?? 0));
+        $base = ResellerPricing::basePrice($product, ResellerBuyingRate::for($reseller));
 
         abort_if($base === null, 422, __('This product has no wholesale rate, so it sells at the normal price.'));
 

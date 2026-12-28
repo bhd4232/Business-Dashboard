@@ -2,14 +2,15 @@
 
 namespace App\Filament\Resources\Resellers\Pages;
 
-use App\Services\ResellerBalanceStatementService;
-use Filament\Actions\Action;
-use Illuminate\Contracts\View\View;
 use App\Filament\Resources\Resellers\Actions\ResellerPasswordActions;
 use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
+use App\Filament\Resources\Resellers\Actions\TeamLeaderActions;
 use App\Filament\Resources\Resellers\ResellerResource;
+use App\Services\ResellerBalanceStatementService;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Contracts\View\View;
 
 class ViewReseller extends ViewRecord
 {
@@ -33,6 +34,8 @@ class ViewReseller extends ViewRecord
             ResellerPortalOpenAction::make(),
             ResellerPasswordActions::setPassword()->color('gray'),
             ResellerPasswordActions::emailResetLink()->color('gray'),
+            TeamLeaderActions::block(),
+            TeamLeaderActions::unblock(),
             EditAction::make()->color('primary'),
         ];
     }

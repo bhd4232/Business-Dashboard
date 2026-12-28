@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Account;
 use App\Models\Shipment;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 class AccountBalanceService
@@ -28,6 +30,10 @@ class AccountBalanceService
             ->when($companyId !== null, fn ($query) => $query->where('company_id', $companyId))
             ->where('has_variants', false)
             ->whereNull('deleted_at') // a raw query does not see the Trash filter
+            // Every member of a stock pool carries the whole pool's stock, so across companies only one of them counts.
+            ->when($companyId === null, fn ($query) => $query->where(fn ($query) => $query
+                ->whereNull('stock_pool_id')
+                ->orWhereIn('id', $this->onePerStockPool())))
             ->sum(DB::raw('stock * cost_price'));
 
         $variantProducts = (float) DB::table('product_variants')
@@ -39,6 +45,20 @@ class AccountBalanceService
             ->sum(DB::raw('product_variants.stock * COALESCE(product_variants.cost_price, products.cost_price)'));
 
         return $baseProducts + $variantProducts;
+    }
+
+    /** The id that stands for each stock pool: its source product, else its first member. */
+    private function onePerStockPool(): Builder
+    {
+        return DB::table('products')
+            ->leftJoin('stock_pools', fn (JoinClause $join) => $join
+                ->on('stock_pools.id', '=', 'products.stock_pool_id')
+                ->whereNull('stock_pools.deleted_at'))
+            ->whereNotNull('products.stock_pool_id')
+            ->where('products.has_variants', false)
+            ->whereNull('products.deleted_at')
+            ->groupBy('products.stock_pool_id')
+            ->selectRaw('coalesce(max(case when products.id = stock_pools.source_product_id then products.id end), min(products.id))');
     }
 
     public function customerDue(?int $companyId): float

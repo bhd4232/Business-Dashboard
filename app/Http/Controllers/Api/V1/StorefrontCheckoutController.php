@@ -218,6 +218,8 @@ class StorefrontCheckoutController extends Controller
         }
 
         $contact = $this->checkout->normalizeContact(Arr::only($validated, ['name', 'phone', 'email', 'address', 'note', 'payment_method', 'sender_number', 'trx_id']));
+        // Only the person signed in may have their own record updated by this form (OrderBuyerService).
+        $contact['signed_in_customer_id'] = ($this->session->resolve($request)['customer'] ?? null)?->getKey();
         $clientIp = $validated['client_ip'] ?? null;
 
         $outcome = $this->checkout->process(
@@ -232,7 +234,7 @@ class StorefrontCheckoutController extends Controller
             metaContext: $this->metaTracking->contextFromClient($setting, $validated['meta'] ?? [], $clientIp, $validated['client_user_agent'] ?? null),
         );
 
-        if ($outcome->placed()) {
+        if ($outcome->placed() && ! $outcome->repeated) {
             $this->recordAccountActivity($request, $outcome->order);
         }
 
@@ -248,7 +250,8 @@ class StorefrontCheckoutController extends Controller
     protected function respond(CheckoutOutcome $outcome, Company $company, StorefrontSetting $setting): JsonResponse
     {
         if ($outcome->placed()) {
-            return response()->json(['data' => ['status' => 'placed', 'order' => OrderSummary::make($outcome->order, $company, $setting)]], 201);
+            // `repeated`: the buyer had already placed this same order today, so this is that one and nothing new was made.
+            return response()->json(['data' => ['status' => 'placed', 'repeated' => $outcome->repeated, 'order' => OrderSummary::make($outcome->order, $company, $setting)]], $outcome->repeated ? 200 : 201);
         }
 
         return response()->json(['data' => ['status' => 'payment_required', 'payment_url' => $outcome->paymentUrl] + $this->paymentData($outcome, $setting)]);

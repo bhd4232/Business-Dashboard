@@ -10,8 +10,10 @@ use App\Ims\Warehouse\ImportPapers;
 use App\Models\Purchase;
 use App\Models\PurchaseAttachment;
 use App\Services\PurchaseWorkflowService;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -91,6 +93,8 @@ class ViewPurchase extends ViewRecord
             ->icon('heroicon-o-arrow-up-tray')
             ->color('gray')
             ->visible(fn (): bool => $this->getRecord()->status !== Purchase::STATUS_CANCELLED && PurchaseResource::canEdit($this->getRecord()))
+            // The "Move to …" pop-up opens this on the bank's copy.
+            ->fillForm(fn (array $arguments): array => ['kind' => $arguments['kind'] ?? PurchaseAttachment::KIND_FACTORY_DOCUMENTS])
             ->schema([
                 Select::make('kind')
                     ->label(__('What is it?'))
@@ -152,22 +156,39 @@ class ViewPurchase extends ViewRecord
             ->icon('heroicon-o-arrow-right-circle')
             ->color(fn (): string => $this->getRecord()->nextStatus() === Purchase::STATUS_RECEIVED ? 'success' : 'primary')
             ->visible(fn (): bool => $this->getRecord()->nextStatus() !== null && PurchaseResource::canEdit($this->getRecord()))
-            // Owner 2026-12-14: at factory pickup the bank's LC or TT copy comes first, as in the app.
-            ->schema(fn (): array => $this->needsBankCopy() ? [] : [
+            // At factory pickup the bank's LC or TT copy is asked for (owner 2026-12-14); not every import
+            // has one, so the step may be taken without it (owner 2026-12-26), as in the app.
+            ->schema([
+                DatePicker::make('date')
+                    ->label(__('Date'))
+                    ->default(LocalTime::today())
+                    // End of the day: the picker's value carries a time, which a date-only limit would refuse.
+                    ->maxDate(LocalTime::now()->endOfDay())
+                    ->required(),
                 Textarea::make('note')
                     ->label(__('Note'))
                     ->rows(2)
                     ->maxLength(500),
             ])
-            ->modalSubmitAction(fn (Action $action) => $this->needsBankCopy() ? false : $action)
+            ->extraModalFooterActions(fn (): array => $this->needsBankCopy() ? [
+                Action::make('addBankCopy')
+                    ->label(__('Upload paper'))
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->action(fn () => $this->replaceMountedAction('uploadPaper', [
+                        'kind' => app(ImportJourneyActions::class)->paymentRoute($this->getRecord()) === 'tt'
+                            ? PurchaseAttachment::KIND_TT_COPY
+                            : PurchaseAttachment::KIND_LC_COPY,
+                    ])),
+            ] : [])
             ->modalHeading(function (): string {
                 $next = $this->getRecord()->nextStatus();
 
-                if ($this->needsBankCopy()) {
-                    return __('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.');
-                }
+                $question = $this->needsBankCopy()
+                    ? 'Move this purchase to :status without the LC or TT copy?'
+                    : 'Move this purchase to :status?';
 
-                return __('Move this purchase to :status?', [
+                return __($question, [
                     'status' => __(Lang::map(Purchase::STATUSES)[$next] ?? (string) $next),
                 ]);
             })
@@ -175,7 +196,7 @@ class ViewPurchase extends ViewRecord
                 $next = $this->getRecord()->nextStatus();
 
                 if ($this->needsBankCopy()) {
-                    return __('Use "Upload paper" and choose "LC copy from the bank" or "TT / swift copy".');
+                    return __('No LC or TT copy is saved for this purchase. Upload it first, or move on without it.');
                 }
 
                 if ($next === Purchase::STATUS_RECEIVED) {
@@ -192,7 +213,7 @@ class ViewPurchase extends ViewRecord
 
                 return __('This records the milestone and keeps the purchase on the import timeline. No stock moves yet.');
             })
-            ->modalSubmitActionLabel(fn (): string => __('Move to next step'))
+            ->modalSubmitActionLabel(fn (): string => $this->needsBankCopy() ? __('Move without LC / TT copy') : __('Move to next step'))
             ->action(function (array $data): void {
                 /** @var Purchase $purchase */
                 $purchase = $this->getRecord();
@@ -202,17 +223,10 @@ class ViewPurchase extends ViewRecord
                     return;
                 }
 
-                if ($this->needsBankCopy()) {
-                    Notification::make()
-                        ->title(__('Upload the bank\'s LC or TT copy first. The goods leave the factory only after it is saved.'))
-                        ->danger()
-                        ->send();
-
-                    return;
-                }
+                $withoutBankCopy = $this->needsBankCopy();
 
                 try {
-                    app(PurchaseWorkflowService::class)->transition($purchase, $next, $data['note'] ?? null);
+                    app(PurchaseWorkflowService::class)->transition($purchase, $next, $data['note'] ?? null, $data['date'] ?? null);
                 } catch (ValidationException $exception) {
                     Notification::make()
                         ->title(collect($exception->errors())->flatten()->first() ?? __('The purchase could not move to the next step.'))
@@ -220,6 +234,10 @@ class ViewPurchase extends ViewRecord
                         ->send();
 
                     return;
+                }
+
+                if ($withoutBankCopy) {
+                    app(ImportJourneyActions::class)->recordBankCopySkipped($purchase, $next);
                 }
 
                 Notification::make()
@@ -231,7 +249,54 @@ class ViewPurchase extends ViewRecord
             });
     }
 
-    /** At factory pickup with no LC or TT copy saved, the next step waits for it (shared with the app). */
+    /**
+     * Opened by pressing a finished step in "Import progress" (owner request 2026-12-26): the day it really
+     * happened and its note can be corrected.
+     */
+    public function editStepAction(): Action
+    {
+        $step = fn (array $arguments): string => (string) ($arguments['step'] ?? '');
+
+        return Action::make('editStep')
+            ->visible(fn (): bool => $this->getRecord()->status !== Purchase::STATUS_CANCELLED && PurchaseResource::canEdit($this->getRecord()))
+            ->modalHeading(fn (array $arguments): string => __('Edit the date: :step', [
+                'step' => __(Lang::map(Purchase::STATUSES)[$step($arguments)] ?? $step($arguments)),
+            ]))
+            ->fillForm(fn (array $arguments): array => [
+                'date' => $this->getRecord()->stepDate($step($arguments)),
+                'note' => ($this->getRecord()->latestStepTransitions()[$step($arguments)] ?? null)?->note,
+            ])
+            ->schema([
+                DatePicker::make('date')
+                    ->label(__('Date'))
+                    // End of the day: the picker's value carries a time, which a date-only limit would refuse.
+                    ->maxDate(LocalTime::now()->endOfDay())
+                    ->required(),
+                Textarea::make('note')
+                    ->label(__('Note'))
+                    ->rows(2)
+                    ->maxLength(500),
+            ])
+            ->modalSubmitActionLabel(__('Save'))
+            ->action(function (array $data, array $arguments) use ($step): void {
+                try {
+                    app(PurchaseWorkflowService::class)->correctStep($this->getRecord(), $step($arguments), (string) $data['date'], $data['note'] ?? null);
+                } catch (ValidationException $exception) {
+                    Notification::make()
+                        ->title(collect($exception->errors())->flatten()->first() ?? __('The date could not be saved.'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()->title(__('Date saved.'))->success()->send();
+                // The shipments table on the page may show the day too.
+                $this->reloadAfterStatusChange();
+            });
+    }
+
+    /** At factory pickup with no LC or TT copy saved, the pop-up says so before the step moves (shared with the app). */
     protected function needsBankCopy(): bool
     {
         return app(ImportJourneyActions::class)->needsBankCopy($this->getRecord());

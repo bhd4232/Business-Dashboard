@@ -232,6 +232,9 @@ class StorxStoreApiTest extends TestCase
         $body = $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520);
         $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertCreated();
 
+        // Another order, not the same one sent again (that one would simply be answered with the first order).
+        $items = [['slug' => $ring->slug, 'quantity' => 2]];
+        $body = $this->checkoutBody($items, (float) $this->store('POST', 'quote', ['items' => $items, 'address' => 'House 1, Mirpur, Dhaka'])->json('data.total'));
         $answer = $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertStatus(422)->assertJsonPath('error', 'order_refused');
         $this->assertStringNotContainsString('01999999999', $answer->getContent());
         $this->assertSame(1, Order::query()->count());

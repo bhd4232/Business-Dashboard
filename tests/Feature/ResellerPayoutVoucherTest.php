@@ -230,7 +230,7 @@ class ResellerPayoutVoucherTest extends TestCase
         // Pressing Approve without choosing an account is refused (the window's fields are required) ...
         $component->callMountedTableAction()->assertHasErrors(['mountedActions.0.data.fund_source_id', 'mountedActions.0.data.expense_category_id']);
         // ... and with the account and the category chosen it goes through.
-        $component->setTableActionData(['fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])->callMountedTableAction()->assertHasNoTableActionErrors();
+        $component->setTableActionData(['fund_source_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id])->callMountedTableAction()->assertHasNoTableActionErrors();
 
         $pay->refresh();
         $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $pay->status);
@@ -269,7 +269,7 @@ class ResellerPayoutVoucherTest extends TestCase
 
         // The Vouchers list's own Approve opens the same account window for a withdrawal voucher.
         Livewire::test(ListVouchers::class)
-            ->callTableAction('approve', $voucher, data: ['fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])
+            ->callTableAction('approve', $voucher, data: ['fund_source_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id])
             ->assertHasNoTableActionErrors();
 
         $request->refresh();
@@ -286,7 +286,7 @@ class ResellerPayoutVoucherTest extends TestCase
         $this->assertNull($old->voucher_id);
 
         Livewire::test(ListResellerPayoutRequests::class)
-            ->callTableAction('markPaid', $old, data: ['payment_reference' => 'OLD1', 'fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])
+            ->callTableAction('markPaid', $old, data: ['payment_reference' => 'OLD1', 'fund_source_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id])
             ->assertHasNoTableActionErrors();
 
         $old->refresh();
@@ -360,6 +360,145 @@ class ResellerPayoutVoucherTest extends TestCase
 
         $this->artisan('reseller:open-payout-vouchers', ['--apply' => true])->assertFailed()->expectsOutputToContain('nobody can pay them');
         $this->assertNull($request->fresh()->voucher_id);
+    }
+
+    /** Owner report 2026-12-26: the accounts were there (bKash, Nagad, bank) but the "Paid from" list was empty. */
+    public function test_the_approve_window_lists_the_companys_money_accounts_even_when_no_fund_source_exists(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        FundSource::query()->delete();
+        $bkash = Account::query()->create(['name' => 'bKash Personal', 'type' => 'mobile_banking', 'opening_balance' => 10000]);
+        $nagad = Account::query()->create(['name' => 'Nagad Personal', 'type' => 'mobile_banking', 'opening_balance' => 10000]);
+        $bank = Account::query()->create(['name' => 'City Bank', 'type' => 'bank', 'opening_balance' => 10000]);
+        $closed = Account::query()->create(['name' => 'Old Cash Box', 'type' => 'cash', 'opening_balance' => 0, 'is_active' => false]);
+
+        $pay = $this->request(1200);
+        $next = $this->request(800);
+        app(ResellerPayoutService::class)->verifyWithEvidence($pay->fresh(), 'TRX-9', null, $this->admin);
+
+        $options = null;
+        $window = Livewire::test(ListResellerPayoutRequests::class)
+            ->mountTableAction('approveVoucher', $pay->fresh())
+            ->assertFormFieldExists('fund_source_id', checkFieldUsing: function ($field) use (&$options): bool {
+                $options = $field->getOptions();
+
+                return true;
+            });
+
+        foreach ([$bkash, $nagad, $bank] as $account) {
+            $this->assertSame($account->name, $options[$account->id] ?? null);
+        }
+        $this->assertArrayNotHasKey($closed->id, $options);
+        // The system accounts (stock value, customer due...) are not money anyone pays from.
+        $this->assertSame([], array_values(array_intersect(array_keys($options), Account::query()->whereNotNull('system_key')->pluck('id')->all())));
+
+        $window->setTableActionData(['fund_source_id' => $nagad->id, 'expense_category_id' => $this->category->id])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $pay->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $pay->status);
+        $this->assertSame($nagad->id, $pay->voucher->account_id);
+        $this->assertSame($nagad->id, FundSource::query()->findOrFail($pay->voucher->fund_source_id)->account_id);
+
+        // The next withdrawal's window starts on the account that paid last time.
+        app(ResellerPayoutService::class)->verifyWithEvidence($next->fresh(), 'TRX-10', null, $this->admin);
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->mountTableAction('approveVoucher', $next->fresh())
+            ->assertTableActionDataSet(['fund_source_id' => $nagad->id, 'expense_category_id' => $this->category->id]);
+    }
+
+    /** Owner request 2026-12-27: the account is shown at every approval, on the one used last, and can be changed. */
+    public function test_the_account_is_shown_at_every_approval_and_can_be_changed(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        $nagad = Account::query()->create(['name' => 'Nagad Personal', 'type' => 'mobile_banking', 'opening_balance' => 10000]);
+        $details = ['fund_source_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id];
+
+        $first = $this->request(1000);
+        app(ResellerPayoutService::class)->verifyWithEvidence($first->fresh(), 'TRX-1', null, $this->admin);
+        app(ResellerPayoutService::class)->approveWithDetails($first->fresh(), ['fund_source_id' => $this->fundSource->id, 'expense_category_id' => $details['expense_category_id']], $this->admin);
+        $this->travel(5)->minutes();
+
+        // The next voucher already carries that account; the window still shows it, and another can be picked.
+        $second = $this->request(700);
+        $this->assertSame($this->fundSource->account_id, $second->voucher->account_id);
+        app(ResellerPayoutService::class)->verifyWithEvidence($second->fresh(), 'TRX-2', null, $this->admin);
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->mountTableAction('approveVoucher', $second->fresh())
+            ->assertMountedActionModalSee('account chosen below')
+            ->assertTableActionDataSet(['fund_source_id' => $this->fundSource->account_id])
+            ->setTableActionData(['fund_source_id' => $nagad->id])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+        $second->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $second->status);
+        $this->assertSame($nagad->id, $second->voucher->account_id);
+        $this->assertSame($nagad->id, FundSource::query()->findOrFail($second->voucher->fund_source_id)->account_id);
+        $this->assertSame($this->category->id, $second->voucher->expense_category_id);
+        $this->travel(5)->minutes();
+
+        // Left as it is shown, the voucher keeps its fund source, even when the account has an older one.
+        $third = $this->request(300);
+        $capital = FundSource::query()->create(['name' => 'Owner money', 'type' => 'owner_investment', 'account_id' => $nagad->id]);
+        $third->voucher->update(['fund_source_id' => $capital->id, 'account_id' => $nagad->id]);
+        app(ResellerPayoutService::class)->verifyWithEvidence($third->fresh(), 'TRX-3', null, $this->admin);
+        Livewire::test(ListVouchers::class)
+            ->mountTableAction('approve', $third->fresh()->voucher)
+            ->assertTableActionDataSet(['fund_source_id' => $nagad->id])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+        $third->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $third->status);
+        $this->assertSame($capital->id, $third->voucher->fund_source_id);
+        $this->assertSame($nagad->id, $third->voucher->account_id);
+    }
+
+    public function test_an_account_without_enough_money_is_refused_and_another_can_still_be_chosen(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        $empty = Account::query()->create(['name' => 'Empty Nagad', 'type' => 'mobile_banking', 'opening_balance' => 0]);
+        $pay = $this->request(1200);
+        app(ResellerPayoutService::class)->verifyWithEvidence($pay->fresh(), 'TRX-9', null, $this->admin);
+
+        // From the request list and from the Vouchers list alike.
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->callTableAction('approveVoucher', $pay->fresh(), data: ['fund_source_id' => $empty->id, 'expense_category_id' => $this->category->id]);
+        Livewire::test(ListVouchers::class)
+            ->callTableAction('approve', $pay->fresh()->voucher, data: ['fund_source_id' => $empty->id, 'expense_category_id' => $this->category->id]);
+
+        $voucher = $pay->fresh()->voucher;
+        $this->assertSame(Voucher::STATUS_VERIFIED, $voucher->status);
+        $this->assertNull($voucher->account_id);
+        $this->assertSame(ResellerPayoutRequest::STATUS_REQUESTED, $pay->fresh()->status);
+
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->callTableAction('approveVoucher', $pay->fresh(), data: ['fund_source_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id])
+            ->assertHasNoTableActionErrors();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $pay->fresh()->status);
+    }
+
+    public function test_the_money_of_another_company_is_neither_listed_nor_accepted(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin);
+        $pay = $this->request(1200);
+        app(ResellerPayoutService::class)->verifyWithEvidence($pay->fresh(), 'TRX-9', null, $this->admin);
+
+        $other = Company::query()->create(['name' => 'Other Co', 'slug' => 'other-co', 'domain' => 'other-co.example.test', 'domain_verified' => true, 'invoice_prefix' => 'OTH', 'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true])->fresh();
+        $theirs = app(CompanyContext::class)->within($other, fn (): Account => Account::query()->create(['name' => 'Their bKash', 'type' => 'mobile_banking', 'opening_balance' => 0]));
+
+        // A super admin looking at every company still sees only the accounts of the request's company.
+        app(CompanyContext::class)->all();
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->mountTableAction('approveVoucher', $pay->fresh())
+            ->assertFormFieldExists('fund_source_id', checkFieldUsing: fn ($field): bool => ! array_key_exists($theirs->id, $field->getOptions()) && array_key_exists($this->fundSource->account_id, $field->getOptions()));
+
+        $this->expectException(ValidationException::class);
+        app(ResellerPayoutService::class)->approveWithDetails($pay->fresh(), ['fund_source_id' => FundSource::forAccount($theirs->id)->id, 'expense_category_id' => $this->category->id], $this->admin);
     }
 
     protected function request(float $amount): ResellerPayoutRequest

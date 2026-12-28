@@ -1,5 +1,11 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.desktop.InvestorButtonWidth
+import com.zamzamint.ims.ui.desktop.InvestorGridRow
+import com.zamzamint.ims.ui.desktop.investorMaxWidth
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.isDesktop
+import androidx.compose.foundation.layout.widthIn
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -81,6 +87,7 @@ import com.zamzamint.ims.platform.nowMillis
 fun MyBusinessesScreen(session: Session, load: suspend () -> List<BusinessRow>, onSignedOut: () -> Unit, onBack: () -> Unit) {
     PageFrame(stringResource(R.string.my_businesses_title), session, onBack) {
         Loadable(load, onSignedOut) { rows ->
+            val cols = desktopColumns()
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     BentoSummary(
@@ -95,7 +102,9 @@ fun MyBusinessesScreen(session: Session, load: suspend () -> List<BusinessRow>, 
                     )
                 }
                 if (rows.isEmpty()) item { SoftEmpty() }
-                items(rows, key = { it.companyId }) { b -> BusinessCard(b) }
+                // Desktop: the businesses as a grid of cards (DESKTOP-WEB-PLAN.md §4).
+                if (cols > 1) items(rows.chunked(cols)) { row -> InvestorGridRow(row, cols, 12.dp) { b -> BusinessCard(b) } }
+                else items(rows, key = { it.companyId }) { b -> BusinessCard(b) }
                 item { Spacer(Modifier.height(pageBottom())) }
             }
         }
@@ -142,6 +151,7 @@ fun MyRequestsScreen(
 
     PageFrame(stringResource(R.string.my_requests_title), session, onBack, action = { NewPill(stringResource(R.string.request_new), onNew) }) {
         Loadable(load, onSignedOut, reloadKey = reload) { rows ->
+            val cols = desktopColumns()
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     BentoSummary(
@@ -157,8 +167,12 @@ fun MyRequestsScreen(
                     )
                 }
                 if (rows.isEmpty()) item { SoftEmpty() }
-                items(rows, key = { "${it.companyId}-${it.id}" }) { r ->
-                    RequestCard(r, busy = actions.busy) { cancelling = r }
+                if (cols > 1) {
+                    items(rows.chunked(cols)) { row -> InvestorGridRow(row, cols, 12.dp) { r -> RequestCard(r, busy = actions.busy) { cancelling = r } } }
+                } else {
+                    items(rows, key = { "${it.companyId}-${it.id}" }) { r ->
+                        RequestCard(r, busy = actions.busy) { cancelling = r }
+                    }
                 }
                 item { Spacer(Modifier.height(pageBottom())) }
             }
@@ -264,8 +278,9 @@ fun NewRequestScreen(
                 else -> message.isNotBlank()
             }
 
+            val desk = isDesktop()
             Column(
-                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).investorMaxWidth(desk).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (opts.types.isEmpty()) {
@@ -317,7 +332,7 @@ fun NewRequestScreen(
                             )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = if (desk) Modifier.align(Alignment.End).widthIn(max = InvestorButtonWidth).fillMaxWidth() else Modifier.fillMaxWidth(),
                     enabled = ready && !actions.busy,
                 )
                 Spacer(Modifier.height(pageBottom()))

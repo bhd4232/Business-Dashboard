@@ -79,7 +79,7 @@ class OrderSummaryCardService
         $customerRows = $this->filled([
             ['key' => 'customer', 'label' => __('Customer'), 'value' => (string) ($order->customer_name ?: $order->customer?->name)],
             ['key' => 'phone', 'label' => __('Phone'), 'value' => (string) $order->customer?->phone],
-            ['key' => 'address', 'label' => __('Address'), 'value' => (string) $order->customer?->address],
+            ['key' => 'address', 'label' => __('Address'), 'value' => (string) $order->deliveryAddress()],
         ]);
 
         // A variable product ordered in several variations is one header row (its name and picture) followed by a row

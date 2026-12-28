@@ -230,16 +230,39 @@ class Repository {
         if (session.sample) SampleData.investorHome else cached(session, "investorHome") { call { it.investorHome() } }
 
     // ---- ERP Orders & Customers ----
-    suspend fun orders(session: Session, status: String?, q: String): OrderList {
+    suspend fun orders(session: Session, status: String?, q: String, filter: OrderFilter? = null): OrderList {
         if (session.sample) return SampleData.orders(status, q)
         val normStatus = status?.takeIf { it.isNotBlank() && it != "all" }
         val normQ = q.trim().ifBlank { null }
         return if (normStatus == null && normQ == null) {
-            cached(session, "orders:all") { call { it.orders(null, null) } }
+            // A narrowed list (Warehouse → Selling) is kept apart from the full one.
+            val key = filter?.let { f -> "orders:${f.companyId}:${f.source}:${f.site}:${f.period}:${f.counted}" } ?: "orders:all"
+            cached(session, key) { call { it.orders(null, null, filter) } }
         } else {
-            call { it.orders(normStatus, normQ) }
+            call { it.orders(normStatus, normQ, filter) }
         }
     }
+
+    // ---- Warehouse → Selling (W7, owner 2026-12-24) ----
+    suspend fun warehouseSelling(session: Session, companyId: Long, period: String): SellingCenter =
+        if (session.sample) SampleData.warehouseSelling(companyId, period)
+        else cached(session, "warehouseSelling:$companyId:$period") { call { it.warehouseSelling(companyId, period) } }
+
+    suspend fun warehouseSellingProducts(session: Session, companyId: Long, period: String, q: String, sort: String = "quantity"): SellingProductList =
+        if (session.sample) SampleData.warehouseSellingProducts(companyId, period, q, sort)
+        else call { it.warehouseSellingProducts(companyId, period, q.trim().ifBlank { null }, sort) }
+
+    suspend fun warehouseSellingProduct(session: Session, companyId: Long, productId: Long, period: String): SellingProductDetail =
+        if (session.sample) SampleData.warehouseSellingProduct(companyId, productId, period)
+        else call { it.warehouseSellingProduct(companyId, productId, period) }
+
+    suspend fun warehouseSellingDues(session: Session, companyId: Long): SellingDues =
+        if (session.sample) SampleData.warehouseSellingDues(companyId)
+        else call { it.warehouseSellingDues(companyId) }
+
+    /** The ERP's sales / profit / customer dues report as PDF or Excel, for the days picked. */
+    suspend fun downloadSellingReport(session: Session, companyId: Long, type: String, period: String, format: String): DocFile =
+        savePdfResponse(session, "$type-report.$format") { it.warehouseSellingReport(companyId, type, period, format) }
 
     suspend fun orderCreateOptions(session: Session, companyId: Long?, q: String): OrderCreateOptions =
         if (session.sample) SampleData.orderCreateOptions(q)
@@ -249,6 +272,15 @@ class Repository {
         if (session.sample) throw AppException(AppError.NoServer)
         return call { it.createOrder(company, body) }
     }
+
+    // ---- Quick sale & quotation (Staff home "+", owner 2026-12-27) ----
+
+    suspend fun quoteCreateOptions(session: Session, companyId: Long?, q: String): QuoteCreateOptions =
+        if (session.sample) SampleData.quoteCreateOptions(q)
+        else call { it.quoteCreateOptions(companyId, q.trim().ifBlank { null }) }
+
+    suspend fun convertQuotation(session: Session, company: Long, id: Long): QuoteDetail =
+        if (session.sample) sampleRefused() else call { it.convertQuotation(company, id) }
 
     suspend fun order(session: Session, company: Long, id: Long): OrderDetail =
         if (session.sample) SampleData.orderDetail else call { it.order(company, id) }
@@ -288,9 +320,9 @@ class Repository {
         return call { it.handoverOrder(company, id, HandoverRequest(reference?.trim()?.ifBlank { null })) }
     }
 
-    suspend fun customers(session: Session, q: String): List<CustomerRow> =
+    suspend fun customers(session: Session, q: String, companyId: Long? = null): List<CustomerRow> =
         if (session.sample) SampleData.customers.filter { q.isBlank() || it.name.contains(q, true) || (it.phone?.contains(q, true) == true) }
-        else call { it.customers(q.trim().ifBlank { null }) }.items
+        else call { it.customers(q.trim().ifBlank { null }, companyId) }.items
 
     suspend fun customer(session: Session, company: Long, id: Long): CustomerDetail =
         if (session.sample) SampleData.customerDetail else call { it.customer(company, id) }
@@ -318,9 +350,15 @@ class Repository {
     suspend fun purchase(session: Session, company: Long, id: Long): PurchaseDetail =
         if (session.sample) SampleData.purchaseDetail else call { it.purchase(company, id) }
 
-    suspend fun advancePurchase(session: Session, company: Long, id: Long, status: String, note: String?): PurchaseDetail {
+    suspend fun advancePurchase(session: Session, company: Long, id: Long, status: String, note: String?, date: String? = null, withoutBankCopy: Boolean = false): PurchaseDetail {
         if (session.sample) throw AppException(AppError.NoServer)
-        return call { it.advancePurchase(company, id, AdvancePurchaseRequest(status, note?.trim()?.ifBlank { null })) }
+        return call { it.advancePurchase(company, id, AdvancePurchaseRequest(status, note?.trim()?.ifBlank { null }, date, true.takeIf { withoutBankCopy })) }
+    }
+
+    /** Corrects the day and note of a step already done (owner 2026-12-26). */
+    suspend fun correctPurchaseStep(session: Session, company: Long, id: Long, step: String, date: String, note: String?): PurchaseDetail {
+        if (session.sample) throw AppException(AppError.NoServer)
+        return call { it.correctPurchaseStep(company, id, AdvancePurchaseRequest(step, note?.trim()?.ifBlank { null }, date)) }
     }
 
     suspend fun suppliers(session: Session, q: String): List<SupplierRow> =
@@ -1065,6 +1103,36 @@ class Repository {
     suspend fun downloadOfficeDocument(session: Session, doc: DocumentRow): DocFile = downloadDocument(session, doc, office = true)
 
     // ---- Warehouse (W1–W6) ----
+    // ---- Quotations (Noor Solar, NOOR-SOLAR-PORTAL-PLAN.md). Sample mode reads sample rows and saves nothing.
+    suspend fun portalQuotations(session: Session, companyId: Long?, status: String, priceType: String, q: String): PortalQuoteList =
+        if (session.sample) SampleData.portalQuotations(status.takeIf { it != "all" }, priceType.takeIf { it != "all" }, q.trim())
+        else call { it.portalQuotations(companyId, status.takeIf { s -> s != "all" }, priceType.takeIf { p -> p != "all" }, q.trim().ifBlank { null }) }
+
+    suspend fun quotationOptions(session: Session, companyId: Long?, q: String = ""): QuoteOptions =
+        if (session.sample) SampleData.quoteOptions else call { it.quotationOptions(companyId, q.trim().ifBlank { null }) }
+
+    suspend fun quotationCustomers(session: Session, companyId: Long, q: String): List<QuoteCustomer> =
+        if (session.sample) listOf(QuoteCustomer(1, "Sample Customer", "01700000000", address = "Sample Road, Dhaka"))
+        else call { it.quotationCustomers(companyId, q.trim().ifBlank { null }) }.items
+
+    suspend fun quotationPrice(session: Session, companyId: Long, product: Long, variant: Long?, quantity: Int, priceType: String): String =
+        if (session.sample) (if (priceType == "wholesale" && quantity >= 10) "13000.00" else "14500.00")
+        else call { it.quotationPrice(companyId, product, variant, quantity, priceType) }.unitPrice
+
+    suspend fun saveQuotation(session: Session, companyId: Long, id: Long?, body: QuoteBody): PortalQuoteDetail =
+        if (session.sample) sampleRefused()
+        else if (id == null) call { it.quotationStore(companyId, body) }.quotation
+        else call { it.quotationUpdate(companyId, id, body) }.quotation
+
+    suspend fun portalQuotation(session: Session, companyId: Long, id: Long): PortalQuoteDetail =
+        if (session.sample) SampleData.sampleQuote else call { it.portalQuotation(companyId, id) }.quotation
+
+    suspend fun setQuotationStatus(session: Session, companyId: Long, id: Long, status: String): PortalQuoteDetail =
+        if (session.sample) sampleRefused() else call { it.quotationStatus(companyId, id, QuoteStatusBody(status)) }.quotation
+
+    suspend fun downloadPortalQuotationPdf(session: Session, companyId: Long, id: Long, number: String): DocFile =
+        savePdfResponse(session, "Quotation-${number.ifBlank { id.toString() }}.pdf") { it.portalQuotationPdf(companyId, id) }
+
     // ---- Manager portal (MANAGER-PORTAL-PLAN.md) ----
     suspend fun tradeHome(session: Session, companyId: Long? = null): TradeHome =
         if (session.sample) SampleData.tradeHome(companyId)
@@ -1154,9 +1222,13 @@ class Repository {
         if (session.sample) TradeImport(SampleData.warehouseImportDetail(id), TradeImportExtra())
         else tradeImportOf(call { it.tradeImport(companyId, id) })
 
-    suspend fun advanceTradeImport(session: Session, companyId: Long, id: Long, status: String, note: String?): TradeImport =
+    suspend fun advanceTradeImport(session: Session, companyId: Long, id: Long, status: String, note: String?, date: String? = null, withoutBankCopy: Boolean = false): TradeImport =
         if (session.sample) sampleRefused()
-        else tradeImportOf(call { it.tradeImportAdvance(companyId, id, AdvancePurchaseRequest(status, note?.trim()?.takeIf { n -> n.isNotBlank() })) })
+        else tradeImportOf(call { it.tradeImportAdvance(companyId, id, AdvancePurchaseRequest(status, note?.trim()?.takeIf { n -> n.isNotBlank() }, date, true.takeIf { withoutBankCopy })) })
+
+    suspend fun correctTradeImportStep(session: Session, companyId: Long, id: Long, step: String, date: String, note: String?): TradeImport =
+        if (session.sample) sampleRefused()
+        else tradeImportOf(call { it.tradeImportStepDate(companyId, id, AdvancePurchaseRequest(step, note?.trim()?.takeIf { n -> n.isNotBlank() }, date)) })
 
     suspend fun tradeImportArrived(session: Session, companyId: Long, id: Long): TradeImport =
         if (session.sample) sampleRefused() else tradeImportOf(call { it.tradeImportArrived(companyId, id) })
@@ -1315,6 +1387,55 @@ class Repository {
     suspend fun removeTradeLetterhead(session: Session, companyId: Long): TradeProfile =
         if (session.sample) sampleRefused() else call { it.tradeLetterheadRemove(companyId) }
 
+    // CEO Accounts Center (owner 2026-12-26). The sample shows the pages; nothing is saved.
+    suspend fun accountsImports(session: Session, companyId: Long?, filter: String): ImportMoneyList =
+        if (session.sample) ImportMoneySamples.list(companyId, filter) else call { it.accountsImports(companyId, filter) }
+
+    suspend fun accountsImport(session: Session, companyId: Long, purchaseId: Long): ImportMoneyDetail =
+        if (session.sample) ImportMoneySamples.detail(companyId, purchaseId) else call { it.accountsImport(companyId, purchaseId) }
+
+    suspend fun accountsCenter(session: Session, companyId: Long?, period: String): AccountsCenter =
+        if (session.sample) SampleData.accountsCenter(companyId) else call { it.accountsCenter(companyId, period) }
+
+    suspend fun accountPage(session: Session, companyId: Long, accountId: Long, period: String): AccountPage =
+        if (session.sample) SampleData.accountPage(companyId, accountId) else call { it.accountPage(companyId, accountId, period) }
+
+    // Accounts Center phase 3: the waiting vouchers (sample mode shows samples and saves nothing).
+    suspend fun accountsVouchers(session: Session, companyId: Long): WaitingVouchers =
+        if (session.sample) VoucherSamples.waiting(companyId) else call { it.accountsVouchers(companyId) }
+
+    /** action: verify / approve / reject (reject needs [reason]). */
+    suspend fun decideVoucher(session: Session, companyId: Long, id: Long, action: String, reason: String? = null): VoucherDone =
+        if (session.sample) sampleRefused()
+        else call {
+            when (action) {
+                "verify" -> it.accountsVoucherVerify(companyId, id)
+                "approve" -> it.accountsVoucherApprove(companyId, id)
+                else -> it.accountsVoucherReject(companyId, id, VoucherRejectBody(reason.orEmpty().trim()))
+            }
+        }
+
+    suspend fun accountsOptions(session: Session, companyId: Long): AccountsOptions =
+        if (session.sample) SampleData.accountsOptions(companyId) else call { it.accountsOptions(companyId) }
+
+    suspend fun accountsMove(session: Session, companyId: Long, body: TradeMoveMoneyBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.accountsMove(companyId, body) }
+
+    suspend fun accountsPaySupplier(session: Session, companyId: Long, body: TradePaySupplierBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.accountsPaySupplier(companyId, body) }
+
+    suspend fun accountsCost(session: Session, companyId: Long, body: TradeCostBody): TradeDone =
+        if (session.sample) sampleRefused() else call { it.accountsCost(companyId, body) }
+
+    suspend fun accountsReport(session: Session, companyId: Long, type: String, period: String, format: String): DocFile =
+        savePdfResponse(session, "$type.$format") { it.accountsReport(companyId, type, period, format) }
+
+    suspend fun ceoQuotations(session: Session, companyId: Long?, period: String, status: String, q: String): CeoQuotations =
+        if (session.sample) CeoQuotationSamples.page(companyId, period, status, q) else call { it.ceoQuotations(companyId, period, status, q) }
+
+    suspend fun ceoQuotation(session: Session, companyId: Long, id: Long): CeoQuotationDetail =
+        if (session.sample) CeoQuotationSamples.detail(companyId, id) else call { it.ceoQuotation(companyId, id) }
+
     suspend fun warehouseHome(session: Session, companyId: Long? = null): WarehouseHome =
         if (session.sample) SampleData.warehouseHome(companyId) else call { it.warehouseHome(companyId) }
 
@@ -1333,9 +1454,13 @@ class Repository {
     suspend fun warehouseImport(session: Session, company: Long, id: Long): WarehouseImportDetail =
         if (session.sample) SampleData.warehouseImportDetail(id) else call { it.warehouseImport(company, id) }
 
-    suspend fun advanceWarehouseImport(session: Session, company: Long, id: Long, status: String, note: String? = null): WarehouseImportDetail =
+    suspend fun advanceWarehouseImport(session: Session, company: Long, id: Long, status: String, note: String? = null, date: String? = null, withoutBankCopy: Boolean = false): WarehouseImportDetail =
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
-        else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() })) }
+        else call { it.advanceWarehouseImport(company, id, AdvancePurchaseRequest(status, note?.takeIf { s -> s.isNotBlank() }, date, true.takeIf { withoutBankCopy })) }
+
+    suspend fun correctWarehouseImportStep(session: Session, company: Long, id: Long, step: String, date: String, note: String?): WarehouseImportDetail =
+        if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
+        else call { it.correctWarehouseImportStep(company, id, AdvancePurchaseRequest(step, note?.takeIf { s -> s.isNotBlank() }, date)) }
 
     suspend fun updateWarehouseImportLogistics(session: Session, company: Long, id: Long, body: UpdateImportLogisticsRequest): WarehouseImportDetail =
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
@@ -1606,9 +1731,11 @@ object SampleData {
             "sales.view", "sales.create", "sales.update",
             "inventory.view", "inventory.create", "inventory.update",
             "purchasing.view", "purchasing.update",
-            "reports.view", "crm.view", "crm.update", "ims.office.access",
+            "reports.view", "crm.view", "crm.update", "crm.manage", "ims.office.access",
+            "quotations.access", "quotations.manage",
         ),
         companies = listOf(CompanyRef(1, "Sample Company")),
+        quotationCompanies = listOf(CompanyRef(1, "Sample Company")),
     )
     val investorUser = AppUser(0, "Investor", AppRole.Investor, hasImsAccess = false)
 
@@ -1626,6 +1753,51 @@ object SampleData {
         ),
         companies = listOf(CompanyRef(1, "Sample Trade Co"), CompanyRef(2, "Second Trade Co")),
         portal = "manager",
+    )
+
+    // ---- Quotations sample (clearly sample names and numbers; nothing is saved in sample mode).
+    private val sampleQuoteCompany = QuoteCompany(1, "Sample Company", "BDT")
+
+    val sampleQuote = PortalQuoteDetail(
+        id = 1, companyId = 1, companyName = "Sample Company", number = "QT-SAMPLE-0001",
+        status = "sent", statusLabel = "Sent", priceType = "wholesale", priceTypeLabel = "Wholesale",
+        customerId = 1, customerName = "Sample Customer", customerPhone = "01700000000", customerAddress = "Sample Road, Dhaka",
+        customerSource = "referral", customerSourceLabel = "Referral", referredBy = "Sample Installer",
+        validUntil = "2027-01-10", createdAt = "2026-12-26", requiredBy = "Within 1 week",
+        paymentTerms = "50% advance, balance on delivery", deliveryTerms = "Delivered to customer site",
+        notes = "Sample quotation for the app's sample mode.", preparedBy = "Office Manager", isEditable = true, canConvert = true,
+        items = listOf(
+            PortalQuoteLine(1, 1, null, "Sample solar panel 550W", "SP-550", "pcs", 20, "13000.00", "260000.00"),
+            PortalQuoteLine(2, null, null, "Sample mounting structure", null, "set", 2, "5000.00", "10000.00"),
+            PortalQuoteLine(3, 3, null, "Sample LiFePO4 battery 100Ah", null, "pcs", 1, "0.00", "0.00", listOf("SAMPLE-QR-0001")),
+        ),
+        subtotal = "270000.00", discount = "1000.00", total = "269000.00",
+        totalInWords = "Two Lakh Sixty Nine Thousand Taka Only",
+        letterhead = QuoteLetterhead("Sample Company", "Sample Road, Dhaka", "01700000001", null, "example.com"),
+    )
+
+    fun portalQuotations(status: String?, priceType: String?, q: String): PortalQuoteList {
+        val rows = listOf(
+            PortalQuoteRow(1, "QT-SAMPLE-0001", "sent", "Sent", "wholesale", "Wholesale", "Sample Customer", "01700000000", "Sample Installer", "269000.00", "2027-01-10", "2026-12-26", 2),
+            PortalQuoteRow(2, "QT-SAMPLE-0002", "draft", "Draft", "retail", "Retail", "Second Sample Customer", "01700000002", null, "85000.00", "2027-01-09", "2026-12-25", 1),
+        ).filter { (status == null || it.status == status) && (priceType == null || it.priceType == priceType) && (q.isBlank() || it.customerName.contains(q, true) || it.number.contains(q, true)) }
+        return PortalQuoteList(sampleQuoteCompany, listOf(CompanyRef(1, "Sample Company")), canManage = true, counts = mapOf("all" to 2, "draft" to 1, "sent" to 1), items = rows)
+    }
+
+    val quoteOptions = QuoteOptions(
+        company = sampleQuoteCompany,
+        statuses = listOf(QuoteChoice("draft", "Draft"), QuoteChoice("sent", "Sent"), QuoteChoice("accepted", "Accepted"), QuoteChoice("rejected", "Rejected"), QuoteChoice("expired", "Expired")),
+        formStatuses = listOf(QuoteChoice("draft", "Draft"), QuoteChoice("sent", "Sent")),
+        priceTypes = listOf(QuoteChoice("retail", "Retail"), QuoteChoice("wholesale", "Wholesale")),
+        customerSources = listOf(QuoteChoice("walk_in", "Walk-in"), QuoteChoice("facebook", "Facebook"), QuoteChoice("website", "Website"), QuoteChoice("referral", "Referral"), QuoteChoice("phone_call", "Phone Call"), QuoteChoice("other", "Other")),
+        units = listOf("pcs", "set", "kWp", "meter", "box", "container"),
+        paymentTerms = listOf(QuoteChoice("100% advance with order", "100% advance with order"), QuoteChoice("As agreed", "As agreed")),
+        deliveryTerms = listOf(QuoteChoice("Collection from our warehouse", "Collection from our warehouse"), QuoteChoice("As agreed", "As agreed")),
+        requiredBy = listOf(QuoteChoice("Immediately", "Immediately"), QuoteChoice("Within 1 week", "Within 1 week")),
+        products = listOf(
+            QuoteProduct(1, "Sample solar panel 550W", "SP-550", "pcs", "14500.00", listOf(QuoteTier(10, "13000.00"))),
+            QuoteProduct(3, "Sample LiFePO4 battery 100Ah", null, "pcs", "32000.00", needsSerial = true),
+        ),
     )
 
     /** Example Trade Home figures (clearly sample names); the second company is quieter. */
@@ -1779,12 +1951,14 @@ object SampleData {
     )
     val ceoHome = CeoHome(
         investmentPool = "3200000.00",
+        accounts = AccountsCard(companies = 3, total = "2843500.00", inToday = "186000.00", outToday = "74250.00"),
         officePending = todo.sumOf { it.count },
         todo = todo,
         todoByCompany = todoByCompany,
         warehouseInStock = true,
         warehouseInTransit = true,
         websiteOnline = true,
+        quotations = CeoQuotationSamples.home,
         // Same rules as the server (App\\Ims\\Warehouse\\ImportAlerts): PO-041 is 7 days at the port, PO-042 is 5 days past its ETA,
         // KYC (4 days) and payouts (3 days) waited past the 2-day target.
         health = BusinessHealth(
@@ -2302,7 +2476,7 @@ object SampleData {
                 (q.isBlank() || row.orderNumber.contains(q, true) || row.customerName.contains(q, true) || (row.customerPhone?.contains(q, true) == true))
         }
         return OrderList(
-            counts = OrderCounts(all = 3, confirmed = 1, processing = 0, shipping = 1, completed = 1),
+            counts = OrderCounts(all = 3, waiting = 0, confirmed = 1, processing = 0, shipping = 1, completed = 1, cancelled = 0, returned = 0),
             items = filtered,
         )
     }
@@ -2346,6 +2520,22 @@ object SampleData {
             CustomerOrderRef(98, "ORD-2026-0098", "2026-11-28", "completed", "Completed", "6000.00", "0.00"),
         ),
     )
+    // Quick sale & quotation sample (owner 2026-12-27): a Noor Solar letterhead, a lithium battery to scan.
+    fun quoteCreateOptions(q: String) = QuoteCreateOptions(
+        companyId = 1, companyName = "Noor Solar Energy", currency = "BDT",
+        brand = QuoteBrand("Noor Solar Energy", null, "+880 1700-000000", "info@example.com", "example.com", "Uttara, Dhaka"),
+        companies = listOf(OrderCompanyOption(1, "Noor Solar Energy", "BDT"), OrderCompanyOption(2, "Sample Company", "BDT")),
+        products = listOf(
+            QuoteProductOption(11, "LiFePO4 Lithium Battery 51.2V 100Ah", "NS-LB100", "Battery", "85000.00", 6, needsSerial = true),
+            QuoteProductOption(12, "Mono Solar Panel 550W", "NS-P550", "Solar panel", "15000.00", 40),
+            QuoteProductOption(13, "Hybrid Inverter 5kW", "NS-INV5", "Inverter", "95000.00", 4),
+        ).filter { q.isBlank() || it.name.contains(q, true) },
+        customers = listOf(OrderCustomerOption(1, "Karim Uddin", "01711000111", "Uttara, Dhaka")),
+        canQuote = true, canSell = true, defaultValidUntil = null,
+        deliveryMethods = listOf(Choice("pickup", "Pickup"), Choice("courier", "Courier")),
+        paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash")),
+    )
+
     fun orderCreateOptions(q: String) = OrderCreateOptions(
         companyId = 1, companyName = "Sample Company", currency = "BDT",
         companies = listOf(OrderCompanyOption(1, "Sample Company", "BDT")),
@@ -2553,6 +2743,193 @@ object SampleData {
         WarehouseImportRow(1, "Tasnim Net Industry", "BDT", 39, "PO-2026-039", "Xiamen Industrial Co.", "2026-11-05", "received", "Received", 8, 8, 100, false, false, "XIAMEN, CHINA", "CHATTOGRAM SEAPORT", null, null, null, null, 2, "3200000.00", "0.00"),
     )
 
+    // ---- CEO Accounts Center (sample) ----
+
+    private val sampleMoneyAccounts = listOf(
+        MoneyAccountRow(1, "DBBL — Current", "bank", "Bank", "1915000.00"),
+        MoneyAccountRow(2, "City Bank — LC", "bank", "Bank", "640000.00"),
+        MoneyAccountRow(3, "Cash box", "cash", "Cash", "85000.00"),
+        MoneyAccountRow(4, "bKash Merchant", "mobile_banking", "Mobile Banking", "203500.00"),
+    )
+
+    fun accountsCenter(companyId: Long?): AccountsCenter {
+        val company = sampleAccountsCompanies.firstOrNull { it.id == companyId } ?: sampleAccountsCompanies.first()
+        val today = com.zamzamint.ims.platform.time.LocalDate.now().toString()
+        return AccountsCenter(
+            companyId = company.id, companyName = company.name, period = "today", from = today, to = today,
+            money = AccountsMoney(total = "2843500.00", cash = "85000.00", bank = "2758500.00", moneyIn = "186000.00", moneyOut = "74250.00"),
+            position = AccountsPosition(receivable = "412000.00", payable = "300000.00", stock = "5260000.00", net = "8215500.00"),
+            profit = "38400.00",
+            kinds = listOf(
+                AccountsKind("sale", "Sales", "171000.00", "0.00"),
+                AccountsKind("old_due", "Old dues received", "15000.00", "0.00"),
+                AccountsKind("supplier", "Paid to suppliers", "0.00", "50000.00"),
+                AccountsKind("cost", "Costs", "0.00", "24250.00"),
+            ),
+            costs = listOf(
+                AccountsCost("Truck fare", "12000.00", 49.5),
+                AccountsCost("Office rent", "8000.00", 33.0),
+                AccountsCost("Bank charge", "4250.00", 17.5),
+            ),
+            accounts = sampleMoneyAccounts,
+            attention = AccountsAttention(
+                vouchers = AccountsVouchers(count = 2, amount = "45000.00", oldestDays = 3),
+                suppliers = AccountsCount(count = 1, amount = "300000.00"),
+                customers = AccountsCount(count = 6, amount = "412000.00"),
+            ),
+            can = AccountsCan(move = true, paySupplier = true, cost = true, export = true, costPrice = true),
+            companies = sampleAccountsCompanies,
+        )
+    }
+
+    private val sampleAccountsCompanies = listOf(
+        AccountsCompany(1, "Tasnim Net Industry"),
+        AccountsCompany(2, "Noor Solar"),
+        AccountsCompany(3, "ZamZam International"),
+    )
+
+    fun accountPage(companyId: Long, accountId: Long): AccountPage {
+        val account = sampleMoneyAccounts.firstOrNull { it.id == accountId } ?: sampleMoneyAccounts.first()
+        val today = com.zamzamint.ims.platform.time.LocalDate.now().toString()
+        return AccountPage(
+            companyId = companyId, period = "today", from = today, to = today, account = account,
+            opening = "1784000.00", closing = account.balance, moneyIn = "171000.00", moneyOut = "40000.00",
+            lines = listOf(
+                CashLine("sale", "Sale — challan CH-1042", "Rahman Traders", account.name, "in", "121000.00", today),
+                CashLine("supplier", "Paid to supplier", "Hengli", account.name, "out", "40000.00", today),
+                CashLine("move", "Moved from Cash box", "Deposit slip 12", account.name, "in", "50000.00", today),
+            ),
+        )
+    }
+
+    fun accountsOptions(companyId: Long): AccountsOptions = AccountsOptions(
+        companyId = companyId,
+        today = com.zamzamint.ims.platform.time.LocalDate.now().toString(),
+        accounts = sampleMoneyAccounts,
+        suppliers = listOf(TradeSupplierPick(1, "Hengli — owed ৳3,00,000")),
+        costCategories = listOf(TradeCostKind(1, "Truck fare"), TradeCostKind(2, "Office rent")),
+        can = AccountsCan(move = true, paySupplier = true, cost = true, export = true, costPrice = true),
+    )
+
+    /** Example figures for Warehouse → Selling, shown with the "SAMPLE DATA" badge only. */
+    fun warehouseSelling(companyId: Long, period: String): SellingCenter {
+        val company = sampleWarehouseCompanies.firstOrNull { it.id == companyId } ?: sampleWarehouseCompanies.first()
+        val days = when {
+            period == "week" -> 7
+            period == "month" -> com.zamzamint.ims.platform.time.LocalDate.now().dayOfMonth
+            period.startsWith("range:") -> 10
+            else -> 1
+        }
+        val scale = days.coerceAtLeast(1)
+        fun money(v: Double) = String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", v)
+        val sources = listOf(
+            SellingSource("storefront:1", "storefront", 1, "Storefront", "zamzamint.com", 9 * scale, money(84500.0 * scale), 46.0),
+            SellingSource("admin:0", "admin", null, "Admin", null, 6 * scale, money(52300.0 * scale), 28.5),
+            SellingSource("reseller_portal:0", "reseller_portal", null, "Reseller portal", null, 4 * scale, money(31200.0 * scale), 17.0),
+            SellingSource("trade_challan:0", "trade_challan", null, "Delivery Challan (Trade Portal)", null, 1 * scale, money(15600.0 * scale), 8.5),
+        )
+        val total = sources.sumOf { it.sales.toDouble() }
+        val orders = sources.sumOf { it.orders }
+        val today = com.zamzamint.ims.platform.time.LocalDate.now()
+        val points = (days - 1 downTo 0).map { back ->
+            val wave = 0.6 + ((back * 37) % 10) / 10.0
+            SellingPoint(today.minusDays(back.toLong()).toString(), money(total / days * wave), (orders / days.coerceAtLeast(1)).coerceAtLeast(1))
+        }
+        return SellingCenter(
+            companyId = company.id, companyName = company.name, currency = "BDT", period = if (period.startsWith("range:")) "range" else period,
+            from = today.minusDays((days - 1).toLong()).toString(), to = today.toString(),
+            totals = SellingTotals(money(total), orders, money(total * 0.62), money(total * 0.38), money(total / orders.coerceAtLeast(1))),
+            sources = sources,
+            trend = SellingTrend("day", points),
+            products = sampleSellingProducts(scale),
+            stages = SellingStages(waiting = 3, confirmed = 5, processing = 2, shipping = 4),
+            can = SellingCan(orders = true, customers = true, createOrder = true, export = true, resellers = true, costPrice = true),
+            previous = SellingPrevious(today.minusDays((2 * days - 1).toLong()).toString(), today.minusDays(days.toLong()).toString(), money(total * 0.88), 13.6),
+            cancelled = SellingLost(1, money(4200.0 * scale)),
+            returned = SellingLost(1, money(2600.0 * scale)),
+            customerDue = SellingDueTotal(money(186500.0), 4),
+            customers = listOf(
+                SellingCustomer(1, "Rahim Uddin", "01711000111", 3, money(28400.0 * scale), money(12000.0)),
+                SellingCustomer(2, "Karima Begum", "01722000222", 2, money(19800.0 * scale), "0.00"),
+                SellingCustomer(3, "Selim Reza", "01733000333", 1, money(15600.0 * scale), money(5600.0)),
+            ),
+            resellers = listOf(
+                SellingReseller(11, "Dhaka Solar House", 3 * scale, 0, 0, money(22800.0 * scale), money(2300.0 * scale), money(1500.0 * scale)),
+                SellingReseller(12, "Chattogram Electric", 1 * scale, 1, 0, money(8400.0 * scale), money(900.0 * scale), "0.00"),
+            ),
+            attention = SellingAttention(
+                loss = listOf(SellingAttentionRow(6, "Extension Board 4-way", "EB-4", null, 2 * scale, money(900.0 * scale), money(-180.0 * scale), 30, 5)),
+                lowStock = listOf(SellingAttentionRow(4, "Inverter 1000VA", "IV-1000", null, 3 * scale, money(54000.0 * scale), money(9000.0 * scale), 3, 5)),
+            ),
+        ).let { c -> c.copy(totals = c.totals.copy(profit = money(total * 0.21), marginPercent = 21.0, collected = money(total * 0.55))) }
+    }
+
+    private fun sampleSellingProducts(scale: Int): List<SellingProduct> {
+        fun money(v: Double) = String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", v)
+        return listOf(
+            SellingProduct(1, "Solar Panel 200W", "SP-200", null, 14 * scale, 9 * scale, money(70000.0 * scale), money(15400.0 * scale)),
+            SellingProduct(2, "Rechargeable Fan 16\"", "RF-16", null, 11 * scale, 8 * scale, money(38500.0 * scale), money(7700.0 * scale)),
+            SellingProduct(3, "LED Bulb 12W (pack of 4)", "LB-12", null, 9 * scale, 6 * scale, money(10800.0 * scale), money(3240.0 * scale)),
+            SellingProduct(4, "Inverter 1000VA", "IV-1000", null, 3 * scale, 3 * scale, money(54000.0 * scale), money(9000.0 * scale)),
+            SellingProduct(5, "Gift Box Premium", "GB-01", null, 2 * scale, 2 * scale, money(10300.0 * scale), money(2100.0 * scale)),
+            SellingProduct(6, "Extension Board 4-way", "EB-4", null, 1 * scale, 1 * scale, money(650.0 * scale), money(150.0 * scale)),
+        )
+    }
+
+    fun warehouseSellingProducts(companyId: Long, period: String, q: String, sort: String = "quantity"): SellingProductList {
+        val center = warehouseSelling(companyId, period)
+        val sold = center.products.filter { q.isBlank() || it.name.contains(q, true) || (it.sku?.contains(q, true) == true) }
+            .sortedByDescending {
+                when (sort) {
+                    "revenue" -> it.revenue.toDouble()
+                    "profit" -> it.profit?.toDouble() ?: 0.0
+                    else -> it.quantity.toDouble()
+                }
+            }
+        val unsold = listOf(SellingProduct(7, "Electric Kettle 1.8L", "EK-18", null, sold = false))
+            .filter { q.isNotBlank() && (it.name.contains(q, true) || (it.sku?.contains(q, true) == true)) }
+        return SellingProductList(center.companyId, center.currency, center.period, center.from, center.to, sort, sold + unsold, SellingCan(costPrice = true))
+    }
+
+    fun warehouseSellingProduct(companyId: Long, productId: Long, period: String): SellingProductDetail {
+        val center = warehouseSelling(companyId, period)
+        val p = center.products.firstOrNull { it.productId == productId } ?: center.products.first()
+        val qty = p.quantity.coerceAtLeast(1)
+        val revenue = p.revenue.toDouble()
+        fun money(v: Double) = String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", v)
+        val trend = center.trend.copy(points = center.trend.points.mapIndexed { i, pt ->
+            val share = if (i % 3 == 1) 0.0 else 1.0
+            pt.copy(sales = money(revenue / center.trend.points.size * share * 1.5), quantity = if (share > 0) (qty / center.trend.points.size).coerceAtLeast(1) else 0, orders = if (share > 0) 1 else 0)
+        })
+        return SellingProductDetail(
+            center.companyId, center.currency, center.period, center.from, center.to,
+            product = SellingProductInfo(p.productId ?: 0, p.name, p.sku, null, stock = if (p.productId == 4L) 3 else 42, reorderLevel = 5, lowStock = p.productId == 4L, lastSold = center.to),
+            previous = SellingProductPrevious(center.previous.from, center.previous.to, (qty * 0.8).toInt(), money(revenue * 0.8), if ((qty * 0.8).toInt() > 0) 25.0 else null),
+            totals = SellingProductTotals(p.quantity, p.orders, p.revenue, money(revenue - (p.profit?.toDouble() ?: 0.0)), p.profit, money(revenue / qty), money(revenue / qty * 0.9), money(revenue / qty * 1.1)),
+            sources = listOf(
+                SellingProductSource("storefront:1", "storefront", 1, "Storefront", "zamzamint.com", (qty * 0.6).toInt().coerceAtLeast(1), money(revenue * 0.6), 60.0),
+                SellingProductSource("admin:0", "admin", null, "Admin", null, (qty * 0.4).toInt(), money(revenue * 0.4), 40.0),
+            ),
+            trend = trend,
+            recent = listOf(
+                SellingRecentOrder(center.companyId, 101, "ORD-2026-0101", center.to, "Rahim Uddin", 2, money(revenue / qty), money(revenue / qty * 2)),
+                SellingRecentOrder(center.companyId, 102, "ORD-2026-0102", center.to, "Karima Begum", 1, money(revenue / qty * 1.1), money(revenue / qty * 1.1)),
+            ),
+            can = SellingCan(orders = true, costPrice = true),
+        )
+    }
+
+    fun warehouseSellingDues(companyId: Long): SellingDues = SellingDues(
+        companyId, "BDT", "186500.00", 4,
+        listOf(
+            SellingDueRow(companyId, 4, "Monir Traders", "01744000444", "120000.00"),
+            SellingDueRow(companyId, 5, "Nadia Enterprise", "01755000555", "48900.00"),
+            SellingDueRow(companyId, 1, "Rahim Uddin", "01711000111", "12000.00"),
+            SellingDueRow(companyId, 3, "Selim Reza", "01733000333", "5600.00"),
+        ),
+        SellingCan(customers = true, export = true),
+    )
+
     fun warehouseHome(companyId: Long? = null): WarehouseHome {
         val scoped = sampleWarehouseImports.filter { companyId == null || it.companyId == companyId }
         val scopedLcs = sampleLcFiles.filter { companyId == null || it.companyId == companyId }
@@ -2567,7 +2944,7 @@ object SampleData {
             activeShipmentsCount = warehouseShipments("", companyId).activeShipmentsCount,
             lateCount = scoped.count { it.inTransit && it.late },
             portOverdueCount = scoped.count { it.inTransit && it.portOverdue },
-            moneyInImports = listOf(MoneyAmount("BDT", "%.2f".format(com.zamzamint.ims.platform.time.Locale.US, scoped.filter { it.inTransit }.sumOf { it.totalAmount.toDouble() }))),
+            moneyInImports = listOf(MoneyAmount("BDT", String.format(com.zamzamint.ims.platform.time.Locale.US, "%.2f", scoped.filter { it.inTransit }.sumOf { it.totalAmount.toDouble() }))),
             canImports = true,
             canCreatePurchase = true,
             canLc = true,
@@ -2576,6 +2953,9 @@ object SampleData {
             canShipments = true,
             canStock = true,
             canSuppliers = true,
+            canSelling = true,
+            canOrders = true,
+            selling = companyId?.let { id -> warehouseSelling(id, "today").let { WarehouseSellingDoor(it.currency, it.totals.sales, it.totals.orders, it.stages?.waiting ?: 0) } },
             companies = sampleWarehouseCompanies,
             // Problems first, as on the server: stuck at the port, then late, then at the port.
             activeImports = scoped.filter { it.inTransit }.sortedWith(compareByDescending<WarehouseImportRow> { it.portOverdue }.thenByDescending { it.daysLate }.thenByDescending { it.atPort }),

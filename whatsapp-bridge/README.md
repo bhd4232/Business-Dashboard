@@ -14,10 +14,13 @@ The ERP keeps its own copy. Logging out, deleting the channel or the number
 being banned never deletes archived chats, messages or contacts, and a
 "delete for everyone" only marks the archived message as deleted.
 
-The bridge is **read-only**: it never sends WhatsApp messages. It is built on
-[Baileys](https://github.com/WhiskeySockets/Baileys), an unofficial WhatsApp
-Web client — not a Meta API — so WhatsApp can unlink or restrict a number that
-uses it. Use it only on your own number.
+It is built on [Baileys](https://github.com/WhiskeySockets/Baileys), an
+unofficial WhatsApp Web client — not a Meta API — so WhatsApp can unlink,
+restrict or ban a number that uses it. Use it only on your own number.
+
+**Sending.** The bridge sends only what the ERP hands to it, and the ERP sends
+nothing until a super admin turns replies on for a number and accepts the risk
+(see `docs/whatsapp-web-rules.md`). See [Sending](#sending) for how it paces.
 
 Groups, status updates and channels are skipped; only 1:1 chats are archived.
 
@@ -84,14 +87,44 @@ on the ERP must allow the largest media you want archived.
 4. The page shows the history sync progress and the number of chats,
    messages and contacts saved. Chats appear in the CRM Inbox.
 
+## Sending
+
+Messages wait in one queue per number (kept on disk in `DATA_DIR/<session>/send.json`)
+and leave one at a time:
+
+| Rule | Value |
+|---|---|
+| Pause between two messages | 8 s default (5–120 s); between different chats up to twice that |
+| Per hour / per day | 60 / 300 default (never above 120 / 1000) |
+| One chat | at most 30 an hour |
+| Same text to the same chat | once a minute |
+| Waiting longer than 30 minutes | failed, never sent late |
+
+The ERP may lower or raise the pause and the hourly and daily numbers inside the
+bounds above; it cannot switch them off.
+
+Sending **stops by itself** when WhatsApp warns that the account is messaging
+too much, restricts it (error 463, 429 or 403), refuses three messages in an
+hour, when three sends in a row fail, or when the number is logged out, banned
+or opened elsewhere. It stays stopped until a person resumes it on the ERP page.
+Nothing is retried by itself, and a message that was leaving when the bridge
+restarted is failed rather than sent twice.
+
+None of this makes an unofficial client allowed by WhatsApp. It keeps the
+number away from bursts and stops early.
+
 ## How it talks to the ERP
 
 - ERP → bridge (`Authorization: Bearer <BRIDGE_API_KEY>`):
   `PUT /sessions/{id}` (start, body `webhook_url` + `webhook_secret`),
   `GET /sessions/{id}` (status + QR as a data URL), `DELETE /sessions/{id}` (log out).
+  `POST /sessions/{id}/messages` (`id`, `to`, `type` text or image, `text`,
+  `media_url`, `limits`; answers 202 queued or 409 with a reason),
+  `POST /sessions/{id}/resume` (after sending stopped itself).
   `GET /health` needs no key and answers only `{"ok": true}`.
 - Bridge → ERP: `POST /webhooks/whatsapp-web/{channel}` JSON events
-  (`connection`, `messages`, `contacts`, `history`) and
+  (`connection`, `messages`, `contacts`, `history`, `send_status`,
+  `send_paused`) and
   `POST /webhooks/whatsapp-web/{channel}/media` raw bytes, all signed with
   `X-Bridge-Signature: sha256=<HMAC-SHA256>` using the channel's secret.
 - Every event is written to `DATA_DIR/<session>/outbox` before sending and

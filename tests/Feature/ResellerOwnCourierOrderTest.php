@@ -136,7 +136,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         // The store's own delivery never carries the charge.
         $storeOrder = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 400]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 400]], separate: true);
         $this->assertSame(0.0, (float) $storeOrder->packaging_fee);
 
         // Totals stay right when the order is recalculated (e.g. edited later).
@@ -254,7 +254,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
         $order = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], separate: true);
 
         // Prices stay as they are: the customer pays the reseller's price plus delivery.
         $this->assertFalse($order->showsResellerPricesToBuyer());
@@ -302,8 +302,8 @@ class ResellerOwnCourierOrderTest extends TestCase
 
         $zero = app(ResellerOrderPlacementService::class)->place($this->reseller, $buyer, $line, null, [
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX9',
-        ]);
-        $cod = app(ResellerOrderPlacementService::class)->place($this->reseller, $buyer, $line);
+        ], separate: true);
+        $cod = app(ResellerOrderPlacementService::class)->place($this->reseller, $buyer, $line, separate: true);
 
         $this->assertTrue($zero->reseller_zero_condition);
         $this->assertFalse($cod->isResellerPrepaid());
@@ -351,7 +351,7 @@ class ResellerOwnCourierOrderTest extends TestCase
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
         ], [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 777]], null, [
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX8',
-        ]);
+        ], separate: true);
 
         // An old line: the sale rate was never saved. It falls back to the suggested selling price (450), not the cost (310).
         $old = $zero->items()->sole();
@@ -380,7 +380,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         // A cash-on-delivery line is untouched: its own price is the sale rate.
         $cod = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $cap->getKey(), 'quantity' => 1, 'price' => 600]]);
+        ], [['product_id' => $cap->getKey(), 'quantity' => 1, 'price' => 600]], separate: true);
         $this->assertNull($cod->items()->sole()->reseller_retail_price);
         $this->assertSame(600.0, $cod->fresh()->lineUnitPrice($cod->items()->sole()));
     }
@@ -391,7 +391,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
         $order = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], separate: true);
         $order->forceFill(['reseller_customer_id' => null])->save();
 
         $this->assertFalse($order->fresh()->showsResellerBranding());
@@ -405,7 +405,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $ring = $this->pickProduct('Ring', tier: 300, stock: 2, price: 450);
         $order = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 500]], separate: true);
         // Stock sold elsewhere before staff confirm the portal draft.
         StockMovement::query()->create(['product_id' => $ring->getKey(), 'type' => 'adjustment', 'quantity' => -2, 'reason' => 'Sold in shop']);
         $this->asStaff();
@@ -462,7 +462,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $ring = $this->pickProduct('Ring', tier: 300, stock: 5, price: 450);
         $order = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], separate: true);
         $this->asStaff();
         app(OrderStatusWorkflowService::class)->transition($order, 'confirmed');
         $booking = app(CourierService::class)->createManualBooking($order->fresh(), []);
@@ -677,7 +677,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         // Store-delivered orders keep their editable items.
         $storeOrder = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], separate: true);
         Livewire::test(EditOrder::class, ['record' => $storeOrder->getKey()])->assertFormFieldIsEnabled('items');
     }
 
@@ -915,7 +915,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $this->assertSame(1000.0, $service->depositBalance($this->reseller));
         $third = app(ResellerOrderPlacementService::class)->place($this->reseller, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
-        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 650]], ['courier_name' => null, 'parcel_id' => 'PATHAO-789']);
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 650]], ['courier_name' => null, 'parcel_id' => 'PATHAO-789'], separate: true);
         $this->assertSame('verified', $service->paymentState($third));
         $this->assertSame(690.0, $service->depositBalance($this->reseller));
         $this->assertTrue($service->canMarkPacked($third));
@@ -1161,7 +1161,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         ], $lines, $ownCourier + [
             'courier_name' => 'Pathao', 'parcel_id' => 'PATHAO-123',
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX1',
-        ]);
+        ], separate: true);
     }
 
     /** @return array<string, array<int, string>> */

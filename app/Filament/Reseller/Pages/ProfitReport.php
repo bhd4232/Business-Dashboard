@@ -26,7 +26,7 @@ class ProfitReport extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
-    protected static ?int $navigationSort = 15;
+    protected static ?int $navigationSort = 17;
 
     protected string $view = 'filament.reseller.pages.profit-report';
 
@@ -41,7 +41,7 @@ class ProfitReport extends Page
     }
 
     /**
-     * @return list<array{label: string, orders: int, sales: string, profit: string, expenses: string, net_profit: string, delivered: int, returned: int, return_rate: string}>
+     * @return list<array{label: string, orders: int, sales: string, profit: string, expenses: string, return_cost: string, net_profit: string, delivered: int, returned: int, return_rate: string}>
      */
     public function periods(): array
     {
@@ -58,6 +58,7 @@ class ProfitReport extends Page
                 'sales' => MoneyFormatter::screenCurrency($figures['sales'], $currency),
                 'profit' => MoneyFormatter::screenCurrency($figures['profit'], $currency),
                 'expenses' => MoneyFormatter::screenCurrency($figures['expenses'], $currency),
+                'return_cost' => MoneyFormatter::screenCurrency($figures['return_cost'], $currency),
                 'net_profit' => MoneyFormatter::screenCurrency($figures['net_profit'], $currency),
                 'delivered' => $figures['delivered'],
                 'returned' => $figures['returned'],

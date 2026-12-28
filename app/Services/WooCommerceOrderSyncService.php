@@ -7,7 +7,6 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StorefrontSetting;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -111,7 +110,7 @@ class WooCommerceOrderSyncService
         abort_if($wooOrderId <= 0, 422, 'WooCommerce order payload is missing an order id.');
 
         return DB::transaction(function () use ($company, $payload, $wooOrderId): Order {
-            $customer = $this->resolveCustomer($company, $payload);
+            [$customer, $typed] = $this->resolveCustomer($company, $payload);
 
             $order = Order::query()
                 ->where('company_id', $company->getKey())
@@ -137,7 +136,7 @@ class WooCommerceOrderSyncService
             // customer's address actually matches a configured keyword.
             if (! $order->exists) {
                 $order->shipping_zone = app(ShippingFeeService::class)
-                    ->determineZone($customer->address, $company) ?? '';
+                    ->determineZone($typed['delivery_address'] ?? $customer->address, $company) ?? '';
             }
 
             // Without this, every WooCommerce → ERP status sync would
@@ -147,7 +146,7 @@ class WooCommerceOrderSyncService
 
             $order->fill([
                 'customer_id' => $customer->getKey(),
-                'customer_name' => $customer->name,
+                ...$typed,
                 'order_date' => $orderDate,
                 'discount' => (float) ($payload['discount_total'] ?? 0),
                 'vat' => (float) ($payload['total_tax'] ?? 0),
@@ -182,12 +181,12 @@ class WooCommerceOrderSyncService
         }
     }
 
-    protected function resolveCustomer(Company $company, array $payload): Customer
+    /** @return array{0: Customer, 1: array{customer_name: ?string, delivery_address: ?string}} the buyer, and what to write on the order */
+    protected function resolveCustomer(Company $company, array $payload): array
     {
         $billing = (array) ($payload['billing'] ?? []);
         $phone = trim((string) ($billing['phone'] ?? ''));
         $name = trim(collect([$billing['first_name'] ?? null, $billing['last_name'] ?? null])->filter()->implode(' '));
-        $email = trim((string) ($billing['email'] ?? '')) ?: null;
         $address = trim(collect([
             $billing['address_1'] ?? null,
             $billing['address_2'] ?? null,
@@ -195,27 +194,14 @@ class WooCommerceOrderSyncService
             $billing['state'] ?? null,
         ])->filter()->implode(', '));
 
-        // Find-or-create by phone, same convention as the storefront checkout
-        // (CheckoutController::createOrder()) — phone is the natural key
-        // customers are actually deduplicated on across this app.
-        $customer = $phone !== ''
-            ? Customer::matchOrRestore(fn (Builder $query) => $query->whereIn('phone', $this->checkoutPolicies->phoneVariants($phone)))
-            : null;
-
-        $customer ??= new Customer(['phone' => $phone !== '' ? $phone : null]);
-
-        $customer->fill([
-            'name' => $name !== '' ? $name : ($customer->name ?: 'WooCommerce Customer'),
-            'email' => $email ?? $customer->email,
-            'address' => $address !== '' ? $address : $customer->address,
-            'customer_type' => $customer->customer_type ?: 'regular',
-            'customer_source' => $customer->customer_source ?: 'woocommerce',
-            'opening_balance' => $customer->opening_balance ?? 0,
-            'is_active' => true,
-        ]);
-        $customer->save();
-
-        return $customer;
+        // Found by phone, the same rule as the storefront checkout: what somebody typed in the WooCommerce
+        // shop never changes the record of a person who signs in here (OrderBuyerService).
+        return app(OrderBuyerService::class)->resolve(
+            ['name' => $name, 'phone' => $phone, 'email' => $billing['email'] ?? null, 'address' => $address],
+            source: 'woocommerce',
+            restamp: false,
+            unnamed: 'WooCommerce Customer',
+        );
     }
 
     /**

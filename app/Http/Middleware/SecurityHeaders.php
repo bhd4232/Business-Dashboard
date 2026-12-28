@@ -26,7 +26,10 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+        // The ZamZam One web app (/zamzam-one/) scans battery QR codes and papers with the camera (QrScanner.wasm.kt,
+        // getUserMedia), so it may use the camera on this site itself; every other page still may not.
+        $camera = $request->is('zamzam-one', 'zamzam-one/*') ? 'camera=(self)' : 'camera=()';
+        $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), '.$camera);
 
         if (! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");

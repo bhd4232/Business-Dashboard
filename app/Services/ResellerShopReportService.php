@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ResellerCommission;
+use App\Models\ResellerDepositEntry;
 use App\Models\ResellerExpense;
 use App\Models\ResellerProduct;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,10 +32,10 @@ class ResellerShopReportService
     }
 
     /**
-     * Sales and profit (cancelled excluded) by the order's date, expenses by the date the reseller gave. The return
-     * rate is a percentage of the finished orders, null while there are none.
+     * Sales and profit (cancelled excluded) by the order's date, expenses by the date the reseller gave. Net profit =
+     * profit − return cost − expenses. The return rate is a percentage of the finished orders, null while there are none.
      *
-     * @return array{orders: int, sales: float, profit: float, expenses: float, net_profit: float, delivered: int, returned: int, return_rate: int|null}
+     * @return array{orders: int, sales: float, profit: float, expenses: float, return_cost: float, net_profit: float, delivered: int, returned: int, return_rate: int|null}
      */
     public function figures(Customer $reseller, Carbon $from, Carbon $to): array
     {
@@ -50,7 +51,19 @@ class ResellerShopReportService
             ->whereHas('order', fn (Builder $query): Builder => $between($query->where('reseller_customer_id', $id), 'order_date'))
             ->sum('amount');
         $expenses = (float) $between(ResellerExpense::query()->where('customer_id', $id), 'expense_date')->sum('amount');
-        $delivered = $orders()->where('status', Order::STATUS_COMPLETED)->count();
+        // What the reseller bore for these orders besides the products: the return charge, the delivery charge of an
+        // extra parcel, and the delivery charge a returned zero-condition order keeps (it is not credited back).
+        $returnCost = -(float) ResellerDepositEntry::query()
+            ->where('customer_id', $id)
+            ->whereIn('type', [ResellerDepositEntry::TYPE_RETURN_CHARGE, ResellerDepositEntry::TYPE_EXTRA_SHIPMENT])
+            ->whereIn('order_id', $orders()->select('id'))
+            ->sum('amount')
+            + (float) $orders()
+                ->where('status', Order::STATUS_RETURNED)
+                ->where('reseller_zero_condition', true)
+                ->whereIn('id', ResellerDepositEntry::query()->where('type', ResellerDepositEntry::TYPE_RETURN_CREDIT)->select('order_id'))
+                ->sum('shipping_fee');
+        $delivered = $orders()->delivered()->count();
         $returned = $orders()->where('status', Order::STATUS_RETURNED)->count();
 
         return [
@@ -58,7 +71,8 @@ class ResellerShopReportService
             'sales' => round((float) $accounted->sum(fn (Order $order): float => $order->buyerTotal()), 2),
             'profit' => round($profit, 2),
             'expenses' => round($expenses, 2),
-            'net_profit' => round($profit - $expenses, 2),
+            'return_cost' => round($returnCost, 2),
+            'net_profit' => round($profit - $returnCost - $expenses, 2),
             'delivered' => $delivered,
             'returned' => $returned,
             'return_rate' => $delivered + $returned > 0 ? (int) round($returned / ($delivered + $returned) * 100) : null,

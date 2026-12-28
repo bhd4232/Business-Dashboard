@@ -102,7 +102,7 @@ class ProductController extends ResellerApiController
     /** @return array<string, mixed> */
     protected function row(Request $request, Product $product, ?ResellerProduct $pick): array
     {
-        $perUnit = $this->catalog->costPerUnit($this->reseller($request));
+        $perUnit = $this->catalog->rate($this->reseller($request));
         $inStore = (bool) $pick?->is_active;
         $saved = $inStore && is_array($pick?->variant_prices) ? $pick->variant_prices : [];
         $suggested = round((float) $product->resellerSuggestedPrice(), 2);

@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -35,6 +38,19 @@ class ConversationChannel extends Model
         'web' => 'WhatsApp Web (QR login archive)',
     ];
 
+    /** Meta's one-time syncs for a Business App number, in the order Meta documents them. */
+    public const BUSINESS_APP_SYNC_STEPS = ['smb_app_state_sync', 'history'];
+
+    /** Meta allows this long after connecting to ask for them; after that the business starts again. */
+    public const BUSINESS_APP_SYNC_HOURS = 24;
+
+    /** Limits for replies on a QR-linked number: [lowest, highest, default]. The bridge holds them inside the same bounds. */
+    public const WEB_SEND_LIMITS = [
+        'gap_seconds' => [5, 120, 8],
+        'per_hour' => [1, 120, 60],
+        'per_day' => [1, 1000, 300],
+    ];
+
     // Lifecycle reported by the whatsapp-bridge service for 'web' channels.
     public const WEB_STATUSES = [
         'pending' => 'Waiting for QR scan',
@@ -48,8 +64,10 @@ class ConversationChannel extends Model
     ];
 
     protected $fillable = [
-        'company_id', 'provider', 'connection_type',
+        'company_id', 'provider', 'connection_type', 'business_app_sync',
         'web_status', 'web_phone', 'web_connected_at', 'web_disconnected_at', 'web_history_synced_at',
+        'web_send_enabled', 'web_ai_enabled', 'web_send_accepted_at', 'web_send_accepted_by',
+        'web_send_limits', 'web_send_paused_at', 'web_send_pause_reason',
         'external_id', 'waba_id', 'display_name',
         'access_token', 'app_secret', 'verify_token',
         'auto_create_leads', 'is_active',
@@ -79,6 +97,12 @@ class ConversationChannel extends Model
         'web_connected_at' => 'datetime',
         'web_disconnected_at' => 'datetime',
         'web_history_synced_at' => 'datetime',
+        'web_send_enabled' => 'boolean',
+        'web_ai_enabled' => 'boolean',
+        'web_send_accepted_at' => 'datetime',
+        'web_send_limits' => 'array',
+        'web_send_paused_at' => 'datetime',
+        'business_app_sync' => 'array',
     ];
 
     protected static function booted(): void
@@ -114,10 +138,73 @@ class ConversationChannel extends Model
         return $this->connection_type === 'coexistence';
     }
 
-    /** Linked by WhatsApp Web QR login: a read-only archive of the phone app's chats. */
+    /** @return array<string, mixed> */
+    public function businessAppSync(): array
+    {
+        return (array) ($this->business_app_sync ?? []);
+    }
+
+    /** @return array<int, string> Meta's one-time syncs that were never accepted for this number. */
+    public function pendingBusinessAppSyncSteps(): array
+    {
+        $state = $this->businessAppSync();
+
+        return array_values(array_filter(
+            self::BUSINESS_APP_SYNC_STEPS,
+            fn (string $step): bool => blank(data_get($state, $step.'.requested_at')),
+        ));
+    }
+
+    /** Meta's 24 hours after connecting are over and something was never asked for. */
+    public function businessAppSyncExpired(): bool
+    {
+        $connectedAt = $this->businessAppSync()['connected_at'] ?? null;
+
+        return filled($connectedAt)
+            && $this->pendingBusinessAppSyncSteps() !== []
+            && Carbon::parse($connectedAt)->addHours(self::BUSINESS_APP_SYNC_HOURS)->isPast();
+    }
+
+    /**
+     * Changes the sync state under a row lock: history chunks can be imported side by side.
+     *
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $change
+     */
+    public function updateBusinessAppSync(Closure $change): void
+    {
+        DB::transaction(function () use ($change): void {
+            $row = static::withoutGlobalScopes()->withoutTrashed()->lockForUpdate()->find($this->getKey());
+
+            if ($row === null) {
+                return;
+            }
+
+            $row->forceFill(['business_app_sync' => $change($row->businessAppSync())])->saveQuietly();
+            $this->setAttribute('business_app_sync', $row->business_app_sync);
+            $this->syncOriginalAttribute('business_app_sync');
+        });
+    }
+
+    /**
+     * Linked by WhatsApp Web QR login: an archive of the phone app's chats.
+     * Read-only unless replies were turned on for the number (web_send_enabled).
+     */
     public function isWeb(): bool
     {
         return $this->connection_type === 'web';
+    }
+
+    /** @return array{gap_seconds: int, per_hour: int, per_day: int} */
+    public function webSendLimits(): array
+    {
+        $saved = (array) $this->web_send_limits;
+
+        return collect(self::WEB_SEND_LIMITS)->map(function (array $bounds, string $key) use ($saved): int {
+            [$lowest, $highest, $default] = $bounds;
+            $value = (int) ($saved[$key] ?? 0);
+
+            return $value > 0 ? max($lowest, min($highest, $value)) : $default;
+        })->all();
     }
 
     public function verifySignature(string $payload, ?string $signatureHeader): bool

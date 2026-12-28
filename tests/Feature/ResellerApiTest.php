@@ -177,7 +177,15 @@ class ResellerApiTest extends TestCase
 
             $this->call_('POST', 'orders', $body, $token, (string) Str::uuid())->assertStatus(422)->assertJsonValidationErrors('payment_method_id');
 
-            $number = $this->call_('POST', 'orders', $body + ['payment_method_id' => $bkash->getKey(), 'sender' => '01722000001', 'transaction_id' => 'TRX'.$method], $token, (string) Str::uuid())
+            $paid = $body + ['payment_method_id' => $bkash->getKey(), 'sender' => '01722000001', 'transaction_id' => 'TRX'.$method];
+
+            if ($method === 'zero') {
+                // The same product for the same customer today: refused until the reseller says it is another order (ERP main, 2026-12-25).
+                $this->call_('POST', 'orders', $paid, $token, (string) Str::uuid())->assertStatus(422)->assertJsonValidationErrors('separate_order');
+                $paid['separate_order'] = true;
+            }
+
+            $number = $this->call_('POST', 'orders', $paid, $token, (string) Str::uuid())
                 ->assertCreated()->json('data.number');
             $order = $this->call_('GET', 'orders/'.$number, [], $token)->assertOk()
                 ->assertJsonPath('data.method', $method)->assertJsonPath('data.payment', 'waiting')->assertJsonPath('data.profit', null)

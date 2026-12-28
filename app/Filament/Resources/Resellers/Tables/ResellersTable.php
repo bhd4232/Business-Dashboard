@@ -6,6 +6,8 @@ use App\Filament\Resources\Resellers\Actions\ResellerPasswordActions;
 use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
 use App\Models\Customer;
 use App\Models\ResellerLevel;
+use App\Services\ResellerTeamService;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -23,7 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use App\Support\Lang;
+use Illuminate\Support\Facades\Auth;
 
 class ResellersTable
 {
@@ -33,7 +35,8 @@ class ResellersTable
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with('resellerLevel')
                 ->withSum('depositEntries as deposit_balance', 'amount')
-                ->withCount('resellerOrders'))
+                ->withCount('resellerOrders')
+                ->when(ResellerTeamService::usedHere(), fn (Builder $query): Builder => $query->with('referrer')->withCount('teamMembers')))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('Reseller'))
@@ -74,6 +77,25 @@ class ResellersTable
                     ->sortable()
                     ->description(fn (Customer $record): string => trans_choice(':count order|:count orders', (int) $record->reseller_orders_count, ['count' => (int) $record->reseller_orders_count])),
 
+                // Only on a wide screen, so the buttons stay in view on a laptop; the Team filter and the page itself work everywhere.
+                TextColumn::make('referrer.name')
+                    ->label(__('In the team of'))
+                    ->placeholder(__('Nobody'))
+                    ->visible(fn (): bool => ResellerTeamService::usedHere())
+                    ->visibleFrom('2xl')
+                    ->toggleable(),
+
+                TextColumn::make('team_members_count')
+                    ->label(__('Team size'))
+                    ->state(fn (Customer $record): ?int => $record->hasLeaderRate() ? (int) $record->team_members_count : null)
+                    ->numeric()
+                    ->placeholder('-')
+                    ->description(fn (Customer $record): ?string => $record->isBlockedLeader() ? __('Blocked leader') : null)
+                    ->sortable()
+                    ->visible(fn (): bool => ResellerTeamService::usedHere())
+                    ->visibleFrom('2xl')
+                    ->toggleable(),
+
                 ViewColumn::make('phone_card')
                     ->view('filament.resellers.list-card')
                     ->hiddenFrom('md')
@@ -87,6 +109,20 @@ class ResellersTable
                 SelectFilter::make('reseller_level_id')
                     ->label(__('Level'))
                     ->options(fn (): array => ResellerLevel::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),
+                SelectFilter::make('team')
+                    ->label(__('Team'))
+                    ->options(fn (): array => [
+                        'leaders' => __('Team leaders'),
+                        'blocked' => __('Blocked leaders'),
+                        'members' => __('Team members'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'leaders' => $query->where('team_leader_status', Customer::LEADER_APPROVED),
+                        'blocked' => $query->where('team_leader_status', Customer::LEADER_BLOCKED),
+                        'members' => $query->whereNotNull('referred_by_customer_id'),
+                        default => $query,
+                    })
+                    ->visible(fn (): bool => ResellerTeamService::usedHere()),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
@@ -95,7 +131,7 @@ class ResellersTable
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->button()
                     ->color('primary')
-                    ->visible(fn (Customer $record): bool => $record->reseller_status === 'pending')
+                    ->visible(fn (Customer $record): bool => $record->reseller_status === 'pending' && self::mayDecide())
                     ->action(function (Customer $record): void {
                         $record->ensureResellerSlug();
                         $record->reseller_status = 'approved';
@@ -108,17 +144,18 @@ class ResellersTable
                     ->iconButton()
                     ->color('danger')
                     ->tooltip(__('Reject'))
-                    ->visible(fn (Customer $record): bool => $record->reseller_status !== 'rejected')
+                    ->visible(fn (Customer $record): bool => $record->reseller_status !== 'rejected' && self::mayDecide())
                     ->requiresConfirmation()
                     ->schema([
-                        Textarea::make('reseller_note')
+                        Textarea::make('reseller_rejection_reason')
                             ->label(__('Reason'))
-                            ->rows(2),
+                            ->infoTip(__('The applicant reads this after signing in to the portal. Leave it empty to show no reason.'))
+                            ->rows(2)
+                            ->maxLength(500),
                     ])
-                    ->fillForm(fn (Customer $record): array => ['reseller_note' => $record->reseller_note])
                     ->action(fn (Customer $record, array $data) => $record->update([
                         'reseller_status' => 'rejected',
-                        'reseller_note' => $data['reseller_note'] ?? $record->reseller_note,
+                        'reseller_rejection_reason' => filled($data['reseller_rejection_reason'] ?? null) ? trim($data['reseller_rejection_reason']) : null,
                     ])),
 
                 ViewAction::make()
@@ -143,6 +180,7 @@ class ResellersTable
                         ->label(__('Approve selected'))
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')
+                        ->visible(fn (): bool => self::mayDecide())
                         ->action(function (Collection $records): void {
                             $records->each(function (Customer $record): void {
                                 $record->ensureResellerSlug();
@@ -156,6 +194,7 @@ class ResellersTable
                     BulkAction::make('setLevel')
                         ->label(__('Set level'))
                         ->icon(Heroicon::OutlinedTrophy)
+                        ->visible(fn (): bool => self::mayDecide())
                         ->schema([
                             Select::make('reseller_level_id')
                                 ->label(__('Reseller level'))
@@ -182,9 +221,11 @@ class ResellersTable
                         ->label(__('Reject selected'))
                         ->icon(Heroicon::OutlinedXCircle)
                         ->color('danger')
+                        ->visible(fn (): bool => self::mayDecide())
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
-                            $records->each->update(['reseller_status' => 'rejected']);
+                            // No reason is asked here, so an older one is not shown to them again.
+                            $records->each->update(['reseller_status' => 'rejected', 'reseller_rejection_reason' => null]);
 
                             Notification::make()->title(__('Resellers rejected'))->success()->send();
                         })
@@ -192,5 +233,11 @@ class ResellersTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** Approving, rejecting and giving a level change a reseller: staff who may only look at customers cannot (as in the staff app). */
+    private static function mayDecide(): bool
+    {
+        return Auth::user()?->canPerformModelAbility('update', Customer::class) ?? false;
     }
 }

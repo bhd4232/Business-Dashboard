@@ -5,7 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerStaff;
 use App\Services\CustomerAccountService;
-use App\Services\ResellerTeamService;
+use App\Services\ResellerStaffService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -34,7 +34,7 @@ class Team extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static ?int $navigationSort = 18;
+    protected static ?int $navigationSort = 21;
 
     protected string $view = 'filament.reseller.pages.team';
 
@@ -97,11 +97,11 @@ class Team extends Page implements HasTable
                         TextInput::make('password')
                             ->label(__('Password'))
                             ->password()
-                            ->minLength(8)
+                            ->rule(Password::default())
                             ->required(),
                     ])
                     ->action(function (array $data): void {
-                        app(ResellerTeamService::class)->add($this->reseller(), $data);
+                        app(ResellerStaffService::class)->add($this->reseller(), $data);
 
                         Notification::make()
                             ->success()
@@ -137,14 +137,19 @@ class Team extends Page implements HasTable
                         TextInput::make('password')
                             ->label(__('New password'))
                             ->password()
-                            ->minLength(8)
+                            ->rule(Password::default())
                             ->required(),
                     ])
                     ->action(function (ResellerStaff $record, array $data): void {
                         abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
 
-                        if ($record->staff) {
-                            app(CustomerAccountService::class)->setPasswordByStaff($record->staff, (string) $data['password']);
+                        // Somebody who has become a reseller owns their account now: their former employer cannot set its password.
+                        if (! app(ResellerStaffService::class)->setPassword($record, (string) $data['password'])) {
+                            Notification::make()->danger()
+                                ->title(__('This person now has a reseller account of their own, so you cannot change their password.'))
+                                ->send();
+
+                            return;
                         }
 
                         Notification::make()

@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerStorePage;
 use App\Models\StorefrontPage;
+use App\Support\TypeToConfirmDelete;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -12,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Component;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -34,7 +36,7 @@ class StorePages extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?int $navigationSort = 18;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.reseller.pages.store-pages';
 
@@ -138,7 +140,7 @@ class StorePages extends Page implements HasTable
 
                         $record->update(['is_published' => ! $record->is_published]);
                     }),
-                Action::make('deletePage')
+                TypeToConfirmDelete::apply(Action::make('deletePage')
                     ->label(__('Delete'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->button()
@@ -155,12 +157,12 @@ class StorePages extends Page implements HasTable
                             ->success()
                             ->title(__('Page deleted'))
                             ->send();
-                    }),
+                    })),
             ])
             ->searchPlaceholder(__('Search pages...'));
     }
 
-    /** @return list<\Filament\Schemas\Components\Component> */
+    /** @return list<Component> */
     protected function pageForm(?ResellerStorePage $record = null): array
     {
         return [
