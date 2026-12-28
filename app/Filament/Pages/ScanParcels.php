@@ -5,14 +5,16 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Courier;
 use App\Models\Order;
 use App\Services\OrderStatusWorkflowService;
+use App\Support\InfoTip;
+use App\Support\Lang;
+use App\Support\ScannedOrder;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
-use App\Support\Lang;
-use App\Support\ScannedOrder;
 
 /**
  * Scan parcels (16_AI_INBOX_CONTROL_PLANE_PLAN.md §4.8): scan or type invoice
@@ -50,6 +52,11 @@ class ScanParcels extends Page
     public function getTitle(): string
     {
         return __('Scan parcels');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(__('Scan parcels'), __('Scan or type, then press Enter'));
     }
 
     public static function canAccess(): bool

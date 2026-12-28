@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 24–26: parcel scan, return scan, handover sheet
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- New `filament/courier-scan/scanner.blade.php`: the scan box both scan pages use (Filament input, camera icon buttons).
+- `ScanParcels` + view: ⓘ on the title, scanned parcels as cards with a translated stage badge (a draft no longer shows as `draft`), Filament select and empty state.
+- `scan-returns.blade.php`: one order card (icon actions, money in the screen's language), item lines instead of a table, Filament inputs for counts and reason.
+- `CourierHandoverSheet` + view: courier and day are a Filament form (date picker with the local date style), Print sheet is a page action that sends the day alone, phone cards, Bangla digits.
+- `lang/bn.json`: the return page's "Returned" wording and the cannot-move line rewritten in Bangla.
+
+Verification: 601 scan, handover, courier, menu, Bangla, translation and info tip tests pass (two new); `npm run build`; screenshots at 1366px and 390px (demo data). The camera scan itself was not tried (no camera in the test browser).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 20–23: courier status logs, returns, webhook logs, payment history
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).
@@ -38,7 +52,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`).
 - Bug fixed: Delivered COD and Margin printed a column the report query never selects, so both were always 0.
 - The recent consignments table is one card per row on a phone; the remaining English texts on the page are translated.
 
-Verification: 674 courier, menu, home, translation, info tip and Bangla tests pass; `npm run build`; screenshots at 1366px and 390px (demo courier data).
+Verification: 674 courier, menu, home, translation, info tip and Bangla tests pass; `npm run build`; screenshots at 1366px and 390px (demo courier data). The full suite on this page's commit passed afterwards (6,630 passed, 2 skipped, 0 failed).
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

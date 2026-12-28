@@ -4,10 +4,15 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Courier;
 use App\Models\CourierProvider;
-use App\Services\CompanyContext;
 use App\Services\CourierHandoverSheetService;
+use App\Support\LocalTime;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 
@@ -49,8 +54,7 @@ class CourierHandoverSheet extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $company = app(CompanyContext::class)->company();
-        $this->date = \App\Support\LocalTime::today();
+        $this->date = LocalTime::today();
         $this->providerId = $this->providers()->first()?->getKey();
     }
 
@@ -68,10 +72,39 @@ class CourierHandoverSheet extends Page
         return $provider ? app(CourierHandoverSheetService::class)->build($provider, $this->date ?: null) : null;
     }
 
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Grid::make(['default' => 2, 'lg' => 4])->schema([
+                Select::make('providerId')
+                    ->label(__('Courier'))
+                    ->options(fn (): array => $this->providers()->pluck('name', 'id')->all())
+                    ->selectablePlaceholder(false)
+                    ->live(),
+                DatePicker::make('date')
+                    ->label(__('Day'))
+                    ->closeOnDateSelection()
+                    ->live(),
+            ]),
+        ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('print')
+                ->label(__('Print sheet'))
+                ->icon(Heroicon::OutlinedPrinter)
+                ->url(fn (): ?string => $this->printUrl(), shouldOpenInNewTab: true)
+                ->visible(fn (): bool => $this->printUrl() !== null),
+        ];
+    }
+
     public function printUrl(): ?string
     {
+        // The date picker keeps a time with the day; the print page takes the day alone.
         return $this->providerId
-            ? route('courier.handover-sheet', ['provider' => $this->providerId, 'date' => $this->date ?: null, 'print' => 1])
+            ? route('courier.handover-sheet', ['provider' => $this->providerId, 'date' => $this->date ? substr($this->date, 0, 10) : null, 'print' => 1])
             : null;
     }
 }
