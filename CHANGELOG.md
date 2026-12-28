@@ -2,6 +2,7 @@
 
 ### Added
 
+- **StorX panel: customers, unfinished orders, reviews, training links, many prices at once, product photos and CSV orders (owner request 2026-12-28).** The same rules as the reseller portal's pages: a reseller sees only their own customers' counts and their own unfinished orders, an unfinished order becomes one order however often it is tapped, and a CSV file makes all its orders or none.
 - **StorX panel: own account (owner request 2026-12-28).** A reseller can change their name, business name, e-mail and SMS choice and their password, keep their payout accounts, see and download their vouchers, and download their balance statement as CSV or PDF in the StorX panel, by the same rules as the reseller portal. Staff logins can change only their own password.
 - **StorX panel follows the newer reseller rules (owner request 2026-12-28).** Applying in the StorX panel needs the terms tick, shows the company's terms, and takes a team leader's code while the team program is on (off by default). A turned-down applicant who signs in sees the reason and can apply again. A team member's cost in the StorX panel is the team price.
 

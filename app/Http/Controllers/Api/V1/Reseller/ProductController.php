@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1\Reseller;
 
+use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
+use App\Services\CompanyContext;
 use App\Services\ResellerCatalogService;
 use App\Services\ResellerPricing;
 use App\Support\BanglishSearch;
@@ -12,7 +14,9 @@ use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * The company's products as this reseller sees them: what they pay, the
@@ -98,6 +102,40 @@ class ProductController extends ResellerApiController
         });
 
         return response()->json(['data' => $this->row($request, $record, $this->catalog->pick($reseller, $record))]);
+    }
+
+    /**
+     * Many products at once: the suggested price + `percent`, never below what the reseller pays, as the portal's
+     * "Set price = suggested + %". Products not in their store, or with nothing to price from, are skipped and counted.
+     */
+    public function prices(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'products' => ['required', 'array', 'min:1', 'max:200'],
+            'products.*' => ['integer'],
+            'percent' => ['required', 'numeric', 'min:-100', 'max:1000'],
+        ]);
+        $reseller = $this->reseller($request);
+        $records = $this->catalog->query()->with('variants')->whereIn('id', array_unique(array_map('intval', $data['products'])))->get();
+        $updated = $records->filter(fn (Product $product): bool => $this->catalog->setFromSuggested($reseller, $product, (float) $data['percent']))->count();
+
+        return response()->json(['data' => ['updated' => $updated, 'skipped' => count(array_unique($data['products'])) - $updated]]);
+    }
+
+    /** The product's own photos as a zip, for posting on Facebook or WhatsApp; only what the reseller's list offers. */
+    public function photos(Request $request, int $product, CompanyContext $context): Response
+    {
+        $record = $this->catalog->query()->findOrFail($product);
+        $zip = ResellerProductPhotosController::zip($record, $context->company());
+        abort_if($zip === null, 404);
+        $contents = (string) file_get_contents($zip);
+        @unlink($zip);
+
+        return response($contents, 200, [
+            'Content-Type' => 'application/zip',
+            'Content-Disposition' => 'attachment; filename="'.(Str::slug($record->name ?: $record->sku) ?: 'product').'-photos.zip"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /** @return array<string, mixed> */

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-28 — StorX panel API: customers, unfinished orders, reviews, help, products, CSV
+
+Reason: the owner asked (2026-12-28) for these portal features in the StorX panel.
+
+- New `Api\V1\Reseller\CustomerController` and `OrderImportController`; `ProductController::prices()` and `photos()`. 11 routes, see `docs/api/reseller-api.md`.
+- Moved out of pages so both use one rule: `ResellerCatalogService::setFromSuggested()` (was the Products page's "suggested + %"), `ResellerProductPhotosController::zip()`, `Dashboard::trainingLinksOf()` and `announcementOf()`.
+- Tests: new `StorxCustomersApiTest` (4), `StorxProductToolsApiTest` (2), `StorxOrderImportApiTest` (2): another reseller's records are refused, a double tap makes one order. All reseller and StorX tests: 849 passed.
+- Note: StorX stores do not record unfinished checkouts yet, so the list shows those from the present reseller stores only.
+- No migration. Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX panel API: own account
 
 Reason: the owner asked (2026-12-28) for profile, password, saved payout accounts, vouchers and statement download in the StorX panel.

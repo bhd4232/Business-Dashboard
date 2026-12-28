@@ -92,6 +92,26 @@ By the portal's own rules (`CustomerAccountService::applicationVerification()`).
 
 Limits: 3000 requests a minute per key, 240 per login, and the shared login limit.
 
+## Customers, unfinished orders, reviews, help
+
+| Call | What | Who |
+|---|---|---|
+| `GET customers` | `q`, `page`; 20 a page: `name`, `phone`, and counts of this reseller's own orders only (`orders`, `delivered`, `returned`, `cancelled`, `spent`, `last_order`) | any login |
+| `GET incomplete-orders` | the reseller's own abandoned checkouts still open: `name`, `phone`, `address`, `pieces`, `amount`, `items[]` (`name`, `quantity`), `status`, `contacted_at` | any login |
+| `POST incomplete-orders/{id}/contacted` | `contacted` (boolean) | any login |
+| `POST incomplete-orders/{id}/order` | Idempotency-Key; one order through `ResellerIncompleteOrderService` (prices and stock checked again) → `number`; once made, 422 on `incomplete_order` | any login |
+| `GET reviews` | pending and approved reviews of this reseller's orders | owner |
+| `GET help` | `training[]` (`title`, `url`; web addresses only) and `announcement`, from Reseller Settings | any login |
+
+## Products: many at once, photos, CSV orders
+
+| Call | What | Who |
+|---|---|---|
+| `POST products/prices` | `products[]` (ids, at most 200), `percent` (-100 to 1000) → `updated`, `skipped`: the suggested price + percent, never below cost (`ResellerCatalogService::setFromSuggested()`, also the portal's bulk action) | owner |
+| `GET products/{id}/photos` | the product's photos as a zip file (not JSON); 404 when none or not offered | owner |
+| `GET orders/import/template` | the empty CSV template | any login |
+| `POST orders/import` | multipart `file` (CSV, 256 KB), Idempotency-Key → `orders` (count). All or nothing: 422 `errors.file` lists the wrong rows (`ResellerOrderImportService`) | any login |
+
 ## Own account
 
 | Call | What | Who |
@@ -111,7 +131,7 @@ Online payment of an advance.
 
 ## Code
 
-`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerStaffService` (also the portal's pages). Own account: `SelfServiceController`. Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `StorxResellerRulesApiTest.php`, `StorxSelfServiceApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`, `StorxTeamPriceTest.php`.
+`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerStaffService` (also the portal's pages). Own account: `SelfServiceController`; customers and the rest: `CustomerController`; CSV: `OrderImportController`. Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `StorxResellerRulesApiTest.php`, `StorxSelfServiceApiTest.php`, `StorxCustomersApiTest.php`, `StorxProductToolsApiTest.php`, `StorxOrderImportApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`, `StorxTeamPriceTest.php`.
 
 ## Store setup (owner only)
 

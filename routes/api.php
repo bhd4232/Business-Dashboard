@@ -9,10 +9,12 @@ use App\Http\Controllers\Api\V1\Reseller\AccountController as ResellerAccountCon
 use App\Http\Controllers\Api\V1\Reseller\AlertController as ResellerAlertController;
 use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthController;
 use App\Http\Controllers\Api\V1\Reseller\CouponController as ResellerCouponController;
+use App\Http\Controllers\Api\V1\Reseller\CustomerController as ResellerCustomerController;
 use App\Http\Controllers\Api\V1\Reseller\FraudCheckController as ResellerFraudCheckController;
 use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
 use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
 use App\Http\Controllers\Api\V1\Reseller\OrderEditController as ResellerOrderEditController;
+use App\Http\Controllers\Api\V1\Reseller\OrderImportController as ResellerOrderImportController;
 use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
 use App\Http\Controllers\Api\V1\Reseller\ReportController as ResellerReportController;
 use App\Http\Controllers\Api\V1\Reseller\SelfServiceController as ResellerSelfServiceController;
@@ -771,6 +773,8 @@ Route::prefix('v1/reseller')
             Route::get('orders', [ResellerOrderController::class, 'index']);
             Route::post('orders', [ResellerOrderController::class, 'store']);
             Route::post('orders/quote', [ResellerOrderController::class, 'quote']);
+            Route::get('orders/import/template', [ResellerOrderImportController::class, 'template']);
+            Route::post('orders/import', [ResellerOrderImportController::class, 'import'])->middleware('throttle:10,1');
             Route::get('orders/{number}', [ResellerOrderController::class, 'show']);
             Route::get('orders/{number}/edit', [ResellerOrderEditController::class, 'edit']);
             Route::patch('orders/{number}', [ResellerOrderEditController::class, 'update']);
@@ -781,6 +785,11 @@ Route::prefix('v1/reseller')
             Route::get('alerts', [ResellerAlertController::class, 'index']);
             Route::post('alerts/read', [ResellerAlertController::class, 'read']);
             Route::post('password', [ResellerSelfServiceController::class, 'password'])->middleware('throttle:10,1');
+            Route::get('customers', [ResellerCustomerController::class, 'customers']);
+            Route::get('incomplete-orders', [ResellerCustomerController::class, 'incomplete']);
+            Route::post('incomplete-orders/{record}/contacted', [ResellerCustomerController::class, 'contacted'])->whereNumber('record');
+            Route::post('incomplete-orders/{record}/order', [ResellerCustomerController::class, 'order'])->whereNumber('record');
+            Route::get('help', [ResellerCustomerController::class, 'help']);
         });
 
         // Prices and money: the owner only.
@@ -790,6 +799,8 @@ Route::prefix('v1/reseller')
             Route::post('withdrawals', [ResellerMoneyController::class, 'withdraw']);
             Route::get('products', [ResellerProductController::class, 'index']);
             Route::patch('products/{product}', [ResellerProductController::class, 'update'])->whereNumber('product');
+            Route::post('products/prices', [ResellerProductController::class, 'prices']);
+            Route::get('products/{product}/photos', [ResellerProductController::class, 'photos'])->whereNumber('product');
             Route::get('store', [ResellerStoreSetupController::class, 'show']);
             Route::patch('store', [ResellerStoreSetupController::class, 'update']);
             Route::get('store/label', [ResellerStoreSetupController::class, 'checkLabel']);
@@ -819,6 +830,7 @@ Route::prefix('v1/reseller')
             Route::get('vouchers', [ResellerSelfServiceController::class, 'vouchers']);
             Route::get('vouchers/{voucher}/pdf', [ResellerSelfServiceController::class, 'voucherPdf'])->whereNumber('voucher');
             Route::get('statement/file', [ResellerSelfServiceController::class, 'statement']);
+            Route::get('reviews', [ResellerCustomerController::class, 'reviews']);
         });
     });
 
