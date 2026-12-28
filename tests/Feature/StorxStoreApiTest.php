@@ -308,6 +308,85 @@ class StorxStoreApiTest extends TestCase
         $this->assertEquals([310, 70], [(float) $order->items[0]->reseller_base_price, (float) $order->paid_amount]);
     }
 
+    public function test_a_banner_and_tracking_ids_are_set_but_never_code(): void
+    {
+        Storage::fake('public');
+        $token = $this->token();
+        $send = fn (UploadedFile $file): TestResponse => $this->post('/api/v1/reseller/store/banner', ['banner' => $file], ['Authorization' => 'Bearer '.$this->key, 'X-Customer-Token' => $token, 'Accept' => 'application/json']);
+        $send(UploadedFile::fake()->createWithContent('b.png', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))->assertStatus(422)->assertJsonValidationErrors('banner');
+        $this->assertStringStartsWith('http', $send(UploadedFile::fake()->image('banner.png', 1200, 400))->assertOk()->json('data.banner'));
+
+        foreach ([['ga' => '<script>alert(1)</script>'], ['ga' => 'UA-1234'], ['meta_pixel' => "1234567');alert(1);//"], ['meta_pixel' => 'abc']] as $bad) {
+            $this->panel('PATCH', 'store', $bad, $token)->assertStatus(422)->assertJsonValidationErrors(array_keys($bad));
+        }
+        $this->panel('PATCH', 'store', ['ga' => 'g-abc123xyz', 'meta_pixel' => '123456789012345'], $token)->assertOk()
+            ->assertJsonPath('data.ga', 'G-ABC123XYZ')->assertJsonPath('data.meta_pixel', '123456789012345');
+
+        $this->open();
+        $this->store('GET', '')->assertOk()->assertJsonPath('data.tracking', ['ga' => 'G-ABC123XYZ', 'meta' => '123456789012345', 'consent_required' => false])
+            ->assertJsonPath('data.banner', fn ($url): bool => str_starts_with((string) $url, 'http'));
+
+        // An id saved some other way that has not their shape is never handed to a store page.
+        $this->reseller->forceFill(['reseller_meta_pixel_id' => '1"><script>'])->save();
+        $this->store('GET', '')->assertJsonPath('data.tracking.meta', null);
+
+        $this->panel('DELETE', 'store/banner', [], $token)->assertOk()->assertJsonPath('data.banner', null);
+    }
+
+    public function test_own_pages_are_plain_text_and_only_the_resellers_own(): void
+    {
+        $this->open();
+        $token = $this->token();
+        $this->panel('POST', 'store/pages', ['title' => 'About', 'content' => 'x'], $token)->assertStatus(422)->assertJsonValidationErrors('title');
+        $id = $this->panel('POST', 'store/pages', ['title' => 'Delivery information', 'content' => "<b>Fast</b> delivery.\n\nInside Dhaka in 2 days.", 'published' => true], $token)
+            ->assertCreated()->assertJsonPath('data.slug', 'delivery-information')->json('data.id');
+        $this->panel('POST', 'store/pages', ['title' => 'Other', 'slug' => 'delivery-information', 'content' => 'x'], $token)->assertStatus(422)->assertJsonValidationErrors('slug');
+        $this->panel('POST', 'store/pages', ['title' => 'Draft', 'content' => 'Not yet'], $token)->assertCreated();
+
+        // The store lists only published pages and sends the text as typed, to be shown as text (never HTML).
+        $this->store('GET', '')->assertJsonPath('data.pages', [['title' => 'Delivery information', 'slug' => 'delivery-information']]);
+        $this->store('GET', 'pages/delivery-information')->assertOk()->assertJsonPath('data.paragraphs', ['<b>Fast</b> delivery.', 'Inside Dhaka in 2 days.'])->assertJsonPath('data.own', true);
+        $this->store('GET', 'pages/draft')->assertNotFound();
+
+        // Another reseller can neither see, change nor delete it, and their store does not show it.
+        $other = $this->makeReseller('01711000005');
+        $other->forceFill(['storx_label' => 'other'])->save();
+        $this->store('GET', 'pages/delivery-information', label: 'other')->assertNotFound();
+        $this->panel('GET', 'store/pages', [], $this->token($other))->assertOk()->assertJsonCount(0, 'data');
+        $this->panel('PATCH', 'store/pages/'.$id, ['title' => 'Mine', 'content' => 'x'], $this->token($other))->assertNotFound();
+        $this->panel('DELETE', 'store/pages/'.$id, [], $this->token($other))->assertNotFound();
+
+        $this->panel('PATCH', 'store/pages/'.$id, ['title' => 'Delivery', 'slug' => 'delivery-information', 'content' => 'Changed', 'published' => false], $token)->assertOk()->assertJsonPath('data.published', false);
+        $this->store('GET', 'pages/delivery-information')->assertNotFound();
+        $this->panel('DELETE', 'store/pages/'.$id, [], $token)->assertOk();
+        $this->panel('GET', 'store/pages', [], $token)->assertJsonCount(1, 'data');
+    }
+
+    public function test_a_corrected_address_leads_to_the_new_one_and_stays_taken(): void
+    {
+        $this->open('rahim-stor');
+        $this->reseller->update(['storx_label' => 'rahim-store']);
+        $this->assertSame('rahim-stor', $this->reseller->fresh()->storx_previous_label);
+
+        $this->store('GET', '', label: 'rahim-stor')->assertNotFound()->assertJsonPath('error', 'store_moved')->assertJsonPath('label', 'rahim-store');
+        $this->store('GET', 'products', label: 'rahim-stor')->assertNotFound()->assertJsonPath('label', 'rahim-store');
+        $this->store('GET', '', label: 'rahim-store')->assertOk();
+
+        // Nobody else can take the old address while it leads here.
+        $other = $this->makeReseller('01711000005');
+        $this->panel('POST', 'store/name', ['name' => 'Other', 'label' => 'rahim-stor'], $this->token($other))->assertStatus(422)->assertJsonValidationErrors('label');
+
+        // Back to the first one: nothing is left to lead anywhere.
+        $this->reseller->update(['storx_label' => 'rahim-stor']);
+        $this->assertNull($this->reseller->fresh()->storx_previous_label);
+        $this->store('GET', '', label: 'rahim-store')->assertNotFound()->assertJsonPath('error', 'store_not_found');
+
+        // A store that is switched off does not send anyone on.
+        $this->reseller->update(['storx_label' => 'rahim-shop']);
+        $this->reseller->update(['is_active' => false]);
+        $this->store('GET', '', label: 'rahim-stor')->assertNotFound()->assertJsonPath('error', 'store_not_found');
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** @return array<string, mixed> */

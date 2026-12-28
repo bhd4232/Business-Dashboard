@@ -128,7 +128,7 @@ The rules are the portal's own pages' (`ResellerProfileService`, `PayoutAccounts
 
 ## Not here yet
 
-Online payment of an advance.
+Online payment of an advance: the gateway's return page is still the old portal's, so the StorX panel offers send-money numbers and the balance only.
 
 ## Code
 
@@ -140,10 +140,14 @@ The public store itself is in [store-api.md](store-api.md). `me` and `dashboard`
 
 | Call | What |
 |---|---|
-| `GET store` | `label, suggested_label, name, logo, brand, tagline, about, phone, whatsapp, facebook, email, address, missing[]` (`name`, `about`, `contact`, `address`). Every call below answers the same |
-| `PATCH store` | Any of `brand` (`#rrggbb`), `tagline`, `about`, `phone`, `whatsapp`, `facebook`, `email`, `address`. What is not sent stays; null empties |
+| `GET store` | `label, suggested_label, name, logo, banner, brand, ga, meta_pixel, tagline, about, phone, whatsapp, facebook, email, address, missing[]` (`name`, `about`, `contact`, `address`). Every call below answers the same |
+| `PATCH store` | Any of `brand` (`#rrggbb`), `ga` (`G-…`, shape `ResellerPixels::GA4`), `meta_pixel` (digits, `ResellerPixels::META`), `tagline`, `about`, `phone`, `whatsapp`, `facebook`, `email`, `address`. What is not sent stays; null empties |
 | `GET store/label?label=` | `free`, and `message` when it is not |
 | `POST store/name` | `name`, `label`. Once only: later 409 `name_already_set` |
 | `POST store/logo` | Multipart `logo`: JPEG, PNG or WebP, 2 MB, 4000 px. `DELETE store/logo` removes it |
+| `POST store/banner` | Multipart `banner`, the same rules. `DELETE store/banner` removes it |
+| `GET store/pages` | The reseller's own pages: `id, title, slug, content, published, sort_order, updated_at` |
+| `POST store/pages`, `PATCH store/pages/{id}` | `title`, `slug` (empty: from the title), `content` (plain text, paragraphs split by an empty line; never shown as HTML), `published`, `sort_order`. 422 on `slug` (or `title`) for an address of About, Privacy or Contact or one already used (`ResellerStorePage::slugProblem()`, also the portal's Store pages). Another reseller's page is 404 |
+| `DELETE store/pages/{id}` | Removes it |
 
 A label is 3 to 40 of `a-z 0-9`, single dashes between, not a reserved word, and unique over all companies.

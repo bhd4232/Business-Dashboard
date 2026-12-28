@@ -807,6 +807,12 @@ Route::prefix('v1/reseller')
             Route::post('store/name', [ResellerStoreSetupController::class, 'name']);
             Route::post('store/logo', [ResellerStoreSetupController::class, 'logo']);
             Route::delete('store/logo', [ResellerStoreSetupController::class, 'removeLogo']);
+            Route::post('store/banner', [ResellerStoreSetupController::class, 'banner']);
+            Route::delete('store/banner', [ResellerStoreSetupController::class, 'removeBanner']);
+            Route::get('store/pages', [ResellerStoreSetupController::class, 'pages']);
+            Route::post('store/pages', [ResellerStoreSetupController::class, 'savePage'])->middleware('throttle:30,1');
+            Route::patch('store/pages/{page}', [ResellerStoreSetupController::class, 'savePage'])->whereNumber('page');
+            Route::delete('store/pages/{page}', [ResellerStoreSetupController::class, 'deletePage'])->whereNumber('page');
             Route::get('reports', [ResellerReportController::class, 'show']);
             Route::get('stock', [ResellerReportController::class, 'stock']);
             Route::get('expenses', [ResellerReportController::class, 'expenses']);

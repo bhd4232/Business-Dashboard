@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ResellerStorePage;
 use App\Models\StorefrontPaymentMethod;
 use App\Services\CompanyContext;
 use App\Services\ResellerStoreCatalog;
 use App\Services\StorefrontCheckoutService;
 use App\Support\BanglishSearch;
+use App\Support\ResellerPixels;
 use App\Support\ResellerStorePages;
 use App\Support\ResellerStoreSetup;
 use App\Support\StorefrontApi\Media;
@@ -52,6 +54,17 @@ class StoreController extends Controller
             'cash_on_delivery' => $this->checkout->activePaymentMethods($company->storefrontSetting)
                 ->contains(fn (StorefrontPaymentMethod $method): bool => $method->type === StorefrontPaymentMethod::TYPE_COD),
             'categories' => $this->catalog->categories($reseller, $company),
+            // Only the ids, each checked against its own shape: StorX writes the script, never the reseller.
+            'tracking' => [
+                'ga' => ResellerPixels::valid(strtoupper((string) $reseller->reseller_ga_measurement_id), ResellerPixels::GA4),
+                'meta' => ResellerPixels::valid($reseller->reseller_meta_pixel_id, ResellerPixels::META),
+                // The company asks visitors first (Settings > Meta tracking): StorX waits for a yes.
+                'consent_required' => (bool) $company->storefrontSetting?->meta_consent_required,
+            ],
+            // The reseller's own published pages, for the footer: plain text, shown at /pages/{slug}.
+            'pages' => ResellerStorePage::query()->forReseller($reseller)->where('is_published', true)
+                ->orderBy('sort_order')->orderBy('id')->limit(20)->get(['title', 'slug'])
+                ->map(fn (ResellerStorePage $page): array => ['title' => $page->title, 'slug' => $page->slug])->all(),
         ]]);
     }
 
@@ -97,7 +110,12 @@ class StoreController extends Controller
         $kind = ResellerStorePages::kindForSlug($page);
 
         if ($kind === null) {
-            return response()->json(['ok' => false, 'error' => 'page_not_found'], 404);
+            // One of the reseller's own pages: plain text paragraphs, no HTML is stored or sent.
+            $own = ResellerStorePage::publishedFor($reseller, $page);
+
+            return $own
+                ? response()->json(['data' => ['title' => $own->title, 'paragraphs' => $own->paragraphs(), 'own' => true]])
+                : response()->json(['ok' => false, 'error' => 'page_not_found'], 404);
         }
 
         return response()->json(['data' => [

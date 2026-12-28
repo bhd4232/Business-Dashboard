@@ -103,7 +103,7 @@ class ResellerForm
                                         ->label(__('StorX address'))
                                         ->visible(fn (?Customer $record): bool => filled($record?->storx_label))
                                         ->suffix('.'.StorxStoreAddress::domain())
-                                        ->infoTip(__('The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links already shared stop working.'))
+                                        ->infoTip(__('The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links to the address before lead to the new one (only the one before).'))
                                         ->required()
                                         ->rule(fn (?Customer $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                                             if ($problem = StorxStoreAddress::problem((string) $value, $record)) {

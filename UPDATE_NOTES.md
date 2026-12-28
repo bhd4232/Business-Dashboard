@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-28 — StorX store: banner, own pages, tracking ids, corrected address
+
+Reason: the owner asked (2026-12-28) for these on the StorX stores.
+
+- Panel API: `POST/DELETE store/banner`, `ga` and `meta_pixel` on `PATCH store`, `GET/POST store/pages`, `PATCH/DELETE store/pages/{id}`. Store API: `tracking` and `pages` on `GET /`, own pages on `GET pages/{slug}`, `store_moved` for an old address.
+- **Migration** `2026_12_28_100000_add_storx_previous_label_to_customers` (one nullable unique column; `down()` removes it). Filled by `Customer::booted()` when `storx_label` changes; the admin's reseller form says links to the address before now lead to the new one.
+- Shared rules: `ResellerStorePage::slugProblem()/slugMessage()` (moved from the Store pages page), `ResellerPixels::valid()` (now public).
+- Tests: 3 new in `StorxStoreApiTest` (script-like ids and SVG refused; another reseller's page 404; old address moves, stays taken, ends when switched back or switched off). StorX and store page tests: 30 passed.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX panel API: customers, unfinished orders, reviews, help, products, CSV
 
 Reason: the owner asked (2026-12-28) for these portal features in the StorX panel.
