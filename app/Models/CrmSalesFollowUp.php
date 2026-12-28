@@ -18,4 +18,9 @@ class CrmSalesFollowUp extends Model
     {
         return $this->belongsTo(Conversation::class);
     }
+
+    public function quotation(): BelongsTo
+    {
+        return $this->belongsTo(Quotation::class);
+    }
 }

@@ -11,6 +11,7 @@ use App\Models\CrmAiRun;
 use App\Models\CrmSalesFollowUp;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\Crm\SalesFollowUpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
@@ -135,10 +136,76 @@ class SalesOperationsPilotTest extends TestCase
             ->assertOk()
             ->assertSee(__('Sales follow-ups'))
             ->assertSee(__('Customer'))
-            ->assertSee(__('Due'))
-            ->assertSee(__('Status'));
+            ->assertSee(__('Reminder time'))
+            ->assertSee(__('Scheduled'))
+            ->assertSee('এখনো কোনো রিমাইন্ডার হয়নি');
 
         $this->app->setLocale('en');
+    }
+
+    public function test_sales_followup_tabs_split_the_reminders_and_translate_the_reason(): void
+    {
+        [$company, , $scheduled] = $this->setupData();
+        $cancelled = CrmSalesFollowUp::query()->create([
+            'company_id' => $company->getKey(),
+            'conversation_id' => $scheduled->conversation_id,
+            'event_key' => 'link:5',
+            'due_at' => now()->subDay(),
+            'status' => 'cancelled',
+            'reason' => 'Checkout completed.',
+            'step' => 2,
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $this->app->setLocale('bn');
+
+        Livewire::test(SalesFollowUps::class)
+            ->assertSeeHtml('fi-sc-tabs')
+            ->assertCanSeeTableRecords([$scheduled])
+            ->assertCanNotSeeTableRecords([$cancelled])
+            ->assertTableColumnHidden('status')
+            ->assertTableActionVisible('cancel', $scheduled)
+            ->set('activeTab', 'cancelled')
+            ->assertCanSeeTableRecords([$cancelled])
+            ->assertCanNotSeeTableRecords([$scheduled])
+            ->assertTableActionHidden('cancel', $cancelled)
+            ->assertSee('অর্ডার সম্পন্ন হয়েছে।')
+            ->assertSee('চেকআউট লিংক')
+            ->assertSee('২টি রিমাইন্ডার সম্পন্ন')
+            ->set('activeTab', 'all')
+            ->assertCanSeeTableRecords([$scheduled, $cancelled])
+            ->assertTableColumnVisible('status');
+
+        $this->app->setLocale('en');
+    }
+
+    public function test_cancelling_a_reminder_from_the_row_menu_stops_it(): void
+    {
+        [, , $followUp] = $this->setupData();
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+
+        Livewire::test(SalesFollowUps::class)->callTableAction('cancel', $followUp);
+
+        $this->assertSame('cancelled', $followUp->fresh()->status);
+        $this->assertSame('Cancelled by staff.', $followUp->fresh()->reason);
+    }
+
+    public function test_every_stored_follow_up_reason_has_a_bangla_sentence(): void
+    {
+        $bangla = json_decode(File::get(lang_path('bn.json')), true);
+        foreach (SalesFollowUpService::REASONS as $reason) {
+            $this->assertNotSame($reason, $bangla[$reason] ?? $reason, $reason);
+        }
+
+        // A sentence written into `reason` anywhere must be in the list above.
+        $source = File::get(app_path('Services/Crm/SalesFollowUpService.php')).File::get(app_path('Filament/Pages/SalesFollowUps.php'));
+        preg_match_all("/'reason' => '([^']+)'/", $source, $written);
+        $this->assertNotEmpty($written[1]);
+        foreach ($written[1] as $reason) {
+            if (str_starts_with($reason, 'Too old:')) {
+                continue;
+            }
+            $this->assertContains($reason, SalesFollowUpService::REASONS);
+        }
     }
 
     public function test_sales_ops_layout_is_scoped_to_the_pages(): void

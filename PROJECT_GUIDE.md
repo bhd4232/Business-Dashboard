@@ -2027,6 +2027,7 @@ Do not leave business-critical behavior only in code or conversation history.
 - CRM → Sales follow-ups: compact due rows/phone cards with trigger, step, status, reason, sent time, Open inbox and confirmed Cancel.
 - `SalesAutomation`/`SalesFollowUps` add page classes/headings; shared `sales-automation.blade.php` gets a list wrapper; scoped `zz-sales-*` CSS lives in `theme.css`. Metrics/formulas, queries, filters, actions and crm permissions are unchanged.
 - Tests: `SalesOperationsPilotTest`, `CrmSalesAutomationTest`, `SalesFollowUpScheduleTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/sales-automation-pilot/`, `docs/design/sales-followups-pilot/`.
+- **Redesign page 8 (2026-12-28) replaces the follow-ups lines above:** tabs Scheduled / Needs review / Sent / Cancelled / All (`HasTabs`, `?tab=`) in place of the status filter; Open inbox on the row, Cancel reminder under ⋯; the offer as Checkout link or Quotation; stored reasons shown in the admin's language (`SalesFollowUpService::reasonText()`); the default page view.
 
 ### Support chat pilot (2026-11-23)
 

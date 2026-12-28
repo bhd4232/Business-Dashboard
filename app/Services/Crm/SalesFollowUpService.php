@@ -11,6 +11,8 @@ use App\Models\Order;
 use App\Models\Quotation;
 use App\Services\CourierAlertService;
 use App\Services\Meta\MetaGraphService;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -35,6 +37,43 @@ class SalesFollowUpService
      * once (owner decision 2026-10-21).
      */
     public const STALE_AFTER_DAYS = 3;
+
+    /**
+     * Every fixed sentence this service and the page store in `reason`. They
+     * are saved in English and translated where they are shown, so a new one
+     * goes here and into both language files.
+     */
+    public const REASONS = [
+        'Replaced by a newer offer.',
+        'Customer wrote again; the reminders start over from that message.',
+        'A person already followed up with this customer.',
+        'Quiet hours.',
+        'Staff viewing this conversation.',
+        'Staff review mode enabled.',
+        'Provider result uncertain; review before resending.',
+        'Cancelled by staff.',
+        'Automation disabled or staff owns the conversation.',
+        'Contact opted out or has no deliverable phone.',
+        'Checkout completed.',
+        'Quotation is no longer awaiting a response.',
+        'Lead closed or customer placed an order.',
+        'An active company channel is required.',
+        'An approved WhatsApp template is required.',
+    ];
+
+    /** The stored reason in the reader's language; anything unknown is shown as it is. */
+    public static function reasonText(?string $reason): ?string
+    {
+        if (blank($reason)) {
+            return null;
+        }
+
+        if (str_starts_with($reason, 'Too old:')) {
+            return __('Too old: it was due more than :days days ago and was not sent then.', ['days' => BanglaDigits::localize((string) self::STALE_AFTER_DAYS)]);
+        }
+
+        return in_array($reason, self::REASONS, true) ? __($reason) : $reason;
+    }
 
     public function schedule(Conversation $conversation, ?ChatOrderLink $link = null, ?Quotation $quotation = null): ?CrmSalesFollowUp
     {
@@ -92,7 +131,7 @@ class SalesFollowUpService
 
                 return;
             }
-            $conversation =$followUp->conversation()->with(['company', 'channel', 'lead'])->first();
+            $conversation = $followUp->conversation()->with(['company', 'channel', 'lead'])->first();
             if (! $conversation) {
                 return;
             }
@@ -203,7 +242,7 @@ class SalesFollowUpService
             return $at;
         }
 
-        $local = $at->copy()->setTimezone(\App\Support\LocalTime::zone());
+        $local = $at->copy()->setTimezone(LocalTime::zone());
         $hour = $local->hour;
         $quiet = $start < $end ? ($hour >= $start && $hour < $end) : ($hour >= $start || $hour < $end);
         if (! $quiet) {

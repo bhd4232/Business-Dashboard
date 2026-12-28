@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 8: Sales follow-ups
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `app/Filament/Pages/SalesFollowUps.php`: tabs through Filament's `HasTabs`; one main button per row, Cancel reminder under ⋯; offer named in words; time and progress in the admin's language; default page view; an empty state.
+- `app/Services/Crm/SalesFollowUpService.php`: `REASONS` and `reasonText()`, so a stored English reason is shown in Bangla (the stored text does not change). A new fixed reason goes into `REASONS` and both language files; a test fails otherwise.
+- `CrmSalesFollowUp::quotation()`, `LocalTime::todayOrDateTime()` (also used by Needs attention), the phone card, `theme.css`, 22 language keys.
+
+Verification: 162 follow-up, queue, translation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway reminders; the ⋯ menu was opened in a browser at both widths. The full suite has not been run on this change.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 7: Needs attention
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.

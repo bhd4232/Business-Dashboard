@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **Sales follow-ups is split into tabs (page-by-page redesign, page 8):** Scheduled, Needs review, Sent, Cancelled and All replace the status filter, and the page opens on Scheduled with the soonest reminder first. **Cancel reminder** moved under ⋯ (it was a bare red ✕). "Trigger: link:11" now reads Checkout link or Quotation with its number. The Sent column became a line under the reminder time, and Status shows only where a tab holds more than one. The phone card drops the initials circle.
 - **Needs attention is split into tabs (page-by-page redesign, page 7):** Waiting, Late, Given to me, Done and All replace the "Show" filter and the "Late only" / "Given to me" switches (Late only stays in the filter for finished items). Each row has one button (Open inbox or Open lead); **Claim** and **Done** are under ⋯. The First reply column became a line under the waiting time, and Outcome shows only on Done and All. The phone card drops the initials circle and the empty "—" lines.
 - **The unfinished-forms list is quieter (page-by-page redesign, page 6):** a visitor with no name is not shown the same number twice, the note sits under the status instead of in a column of dashes, and the Lead column appears only where a converted form can be. On a phone each form is one card (name, form, time, note; Call and ⋯), without row checkboxes.
 - **Leads are quieter (page-by-page redesign, page 5):** the view page shows each fact once (head, four figures, Details), with **Log contact** as its one main button, Follow-up beside it and Edit / Convert to Customer under **⋯**; the Conversion card appears only after a conversion. On the edit page View and Delete are under **⋯**. The new-lead form has two open sections, with Sales qualification closed and empty system fields left out. In the list the source is plain text, the status filter (the tabs do that) is gone, and "Overdue" shows only for a lead still open.
@@ -29,6 +30,7 @@
 
 ### Fixed
 
+- Sales follow-ups in Bangla showed the reason in English ("Quiet hours."), English dates on phones and "বাকি" (money owed) as the heading of the time column.
 - Needs attention in Bangla showed "28 Dec, 19:23" and "95 মিনিট"; the time is now written in Bangla and the wait in hours and days ("১ ঘণ্টা ৩৫ মিনিট").
 - **On a phone an empty list could break into two columns** (the "Trash is empty" sign beside the search box); it now sits under it. Lead cards use the full width of the screen. The "Trash (n)" button counts in Bangla digits on a Bangla screen.
 - **Bangla screens said "PM" after a time in tables and record pages;** they now say the part of the day (সকাল, বিকাল …) like the rest of the app. Lead dates, money, temperature and score are shown in Bangla too.

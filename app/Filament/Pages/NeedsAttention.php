@@ -163,15 +163,7 @@ class NeedsAttention extends Page implements HasTable
     /** The time alone for today, date and time for an older item. */
     public static function openedText(AttentionItem $record): string
     {
-        $opened = $record->opened_at;
-
-        if ($opened === null) {
-            return '—';
-        }
-
-        return $opened->copy()->setTimezone(LocalTime::zone())->isSameDay(now(LocalTime::zone()))
-            ? LocalTime::time($opened)
-            : LocalTime::dateTime($opened);
+        return LocalTime::todayOrDateTime($record->opened_at, '—');
     }
 
     public static function handlerName(AttentionItem $record): ?string
