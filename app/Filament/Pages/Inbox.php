@@ -160,16 +160,13 @@ class Inbox extends Page
         }
 
         return [
+            // Offered only while a draft is waiting, so the header carries no button that would only say "nothing to use".
             Action::make('useAiSuggestion')->label(__('Use AI suggestion'))->icon(Heroicon::OutlinedSparkles)
-                ->visible(fn () => $this->canManageConversations && $this->selectedConversationId !== null)
+                ->visible(fn () => $this->canManageConversations && $this->waitingAiSuggestion() !== null)
                 ->action(function (): void {
                     abort_unless($this->canManageConversations, 403);
-                    $conversation = $this->selectedConversation;
-                    if (! $conversation) {
-                        return;
-                    }
-                    $run = CrmAiRun::query()->where('conversation_id', $conversation->getKey())->where('status', 'suggested')->latest('id')->first();
-                    if (! $run || $conversation->messages()->where('direction', 'incoming')->where('id', '>', $run->source_message_id)->exists()) {
+                    $run = $this->waitingAiSuggestion();
+                    if (! $run) {
                         Notification::make()->title(__('No current AI suggestion.'))->warning()->send();
 
                         return;
@@ -177,23 +174,6 @@ class Inbox extends Page
                     $this->replyBody = $run->suggested_reply;
                     $this->composerMode = 'reply';
                     $run->update(['status' => 'reviewed']);
-                }),
-            // Practice mode: the AI answers only chats marked as test chats until it goes live.
-            Action::make('markTestChat')
-                ->label(fn (): string => $this->selectedChatIsTest() ? __('Remove test mark') : __('Use as test chat'))
-                ->icon(Heroicon::OutlinedBeaker)
-                ->color('gray')
-                ->tooltip(__('Practice mode: the AI answers only test chats until you go live. Mark the chat you use to try the AI.'))
-                ->visible(fn () => $this->canManageConversations && $this->selectedConversationId !== null && ($this->selectedChatIsTest() || ! $this->aiIsLive()))
-                ->action(function (): void {
-                    $this->authorizeInboxManagement();
-                    $conversation = Conversation::query()->find($this->selectedConversationId);
-                    if (! $conversation) {
-                        return;
-                    }
-                    $conversation->forceFill(['is_staff_test' => ! $conversation->is_staff_test])->save();
-                    $this->forgetInboxComputedProperties();
-                    Notification::make()->title($conversation->is_staff_test ? __('This chat is a test chat. The AI will answer it.') : __('The test mark is removed.'))->success()->send();
                 }),
             ActionGroup::make($channelActions)
                 ->label(function () use ($channels): string {
@@ -221,7 +201,48 @@ class Inbox extends Page
                 ->extraAttributes([
                     'class' => 'zz-inbox-channel-selector',
                 ]),
+            ActionGroup::make([
+                // Practice mode: the AI answers only chats marked as test chats until it goes live.
+                Action::make('markTestChat')
+                    ->label(fn (): string => $this->selectedChatIsTest() ? __('Remove test mark') : __('Use as test chat'))
+                    ->icon(Heroicon::OutlinedBeaker)
+                    ->color('gray')
+                    ->tooltip(__('Practice mode: the AI answers only test chats until you go live. Mark the chat you use to try the AI.'))
+                    ->visible(fn () => $this->canManageConversations && $this->selectedConversationId !== null && ($this->selectedChatIsTest() || ! $this->aiIsLive()))
+                    ->action(function (): void {
+                        $this->authorizeInboxManagement();
+                        $conversation = Conversation::query()->find($this->selectedConversationId);
+                        if (! $conversation) {
+                            return;
+                        }
+                        $conversation->forceFill(['is_staff_test' => ! $conversation->is_staff_test])->save();
+                        $this->forgetInboxComputedProperties();
+                        Notification::make()->title($conversation->is_staff_test ? __('This chat is a test chat. The AI will answer it.') : __('The test mark is removed.'))->success()->send();
+                    }),
+            ])
+                ->label(__('More actions'))
+                ->icon(Heroicon::EllipsisVertical)
+                ->iconButton()
+                ->color('gray'),
         ];
+    }
+
+    /** The AI's draft for the open chat, unless the customer has written again since it was made. */
+    protected function waitingAiSuggestion(): ?CrmAiRun
+    {
+        $conversation = $this->selectedConversationId === null ? null : $this->selectedConversation;
+
+        if (! $conversation) {
+            return null;
+        }
+
+        $run = CrmAiRun::query()->where('conversation_id', $conversation->getKey())->where('status', 'suggested')->latest('id')->first();
+
+        if (! $run || $conversation->messages()->where('direction', 'incoming')->where('id', '>', $run->source_message_id)->exists()) {
+            return null;
+        }
+
+        return $run;
     }
 
     protected function selectedChatIsTest(): bool
@@ -584,6 +605,8 @@ class Inbox extends Page
 
             $parts[] = (string) (clone $thread)->max('id');
             $parts[] = (string) (clone $thread)->max('updated_at');
+            // A new AI draft brings the header button, so it counts as a change.
+            $parts[] = (string) CrmAiRun::query()->where('conversation_id', $this->selectedConversationId)->where('status', 'suggested')->max('id');
         }
 
         return implode('|', $parts);

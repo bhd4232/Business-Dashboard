@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 3: Inbox (chat)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/Inbox.php`: AI suggestion button only while a draft waits; test-chat mark under More.
+- `resources/views/filament/pages/inbox.blade.php`: filter funnel, fewer repeated labels, one contact card, local time style, keyboard hint behind an ⓘ.
+- `resources/css/filament/admin/theme.css`: phone height, full-width chat rows.
+- One saved Meta error sentence added to both language files so it shows in Bangla.
+
+Verification: 439 related tests pass plus a new test for the suggestion button; screenshots at 1366px and 390px with throwaway chats; `npm run build` passes. The full suite has not been run since the merge of `main`.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Every page numbered for the redesign; `main` merged
 
 Reason: the owner asked for a serial number for every page, then to go through them one after another.

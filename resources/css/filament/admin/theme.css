@@ -871,6 +871,32 @@
     padding-inline: 5px;
 }
 
+/* A conversation row uses the whole width, however short its name and preview are. */
+.zz-inbox .zz-inbox-conversation-card {
+    display: flex;
+}
+
+.zz-inbox .zz-inbox-conversation-card > span {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+/* Phones and tablets: the workspace ends above the bottom bar, and an open chat
+   gives the section tabs' room to the messages. */
+@media (max-width: 63.999rem) {
+    .fi-page:has(.zz-section-tabs) .zz-inbox .zz-inbox-grid {
+        height: calc(100dvh - 260px - env(safe-area-inset-bottom));
+    }
+
+    body:has(.zz-inbox-thread-panel) .fi-page .zz-section-tabs {
+        display: none;
+    }
+
+    body .fi-page:has(.zz-inbox-thread-panel) .zz-inbox .zz-inbox-grid {
+        height: calc(100dvh - 192px - env(safe-area-inset-bottom));
+    }
+}
+
 .zz-inbox-composer .fi-input-wrp-prefix > .fi-icon {
     width: 15px;
     height: 15px;

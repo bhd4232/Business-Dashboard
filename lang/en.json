@@ -12379,5 +12379,6 @@
     "Upload :attribute.": "Upload :attribute.",
     "Add :attribute.": "Add :attribute.",
     "Choose an option for this question.": "Choose an option for this question.",
-    "Please enter a valid email address like test@domain.com.": "Please enter a valid email address like test@domain.com."
+    "Please enter a valid email address like test@domain.com.": "Please enter a valid email address like test@domain.com.",
+    "The Meta access token is missing. Add a permanent system-user token in Chat Channels.": "The Meta access token is missing. Add a permanent system-user token in Chat Channels."
 }

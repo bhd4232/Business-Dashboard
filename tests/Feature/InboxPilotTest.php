@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Conversation;
 use App\Models\ConversationChannel;
 use App\Models\ConversationMessage;
+use App\Models\CrmAiRun;
 use App\Models\User;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,9 +85,34 @@ class InboxPilotTest extends TestCase
             ->assertSeeHtml('is-selected')
             ->assertSeeHtml('data-selected="true"')
             ->assertActionVisible('filterAllChannels')
-            ->assertActionVisible('useAiSuggestion');
+            ->assertActionHidden('useAiSuggestion');
 
         $this->app->setLocale('en');
+    }
+
+    public function test_the_ai_suggestion_button_shows_only_while_a_draft_is_waiting(): void
+    {
+        $company = Company::query()->create(['name' => 'Draft Co', 'slug' => 'draft-co', 'invoice_prefix' => 'DRC', 'is_active' => true]);
+        app(CompanyContext::class)->set($company);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+
+        $channel = ConversationChannel::query()->create(['provider' => 'whatsapp', 'external_id' => 'draft-1', 'display_name' => 'Draft WhatsApp', 'is_active' => true]);
+        $conversation = Conversation::query()->create(['channel_id' => $channel->getKey(), 'provider' => 'whatsapp', 'contact_name' => 'Draft Contact', 'status' => 'open', 'last_message_at' => now()]);
+        $say = fn (string $body): ConversationMessage => ConversationMessage::query()->create(['conversation_id' => $conversation->getKey(), 'direction' => 'incoming', 'type' => 'text', 'body' => $body, 'delivery_status' => 'delivered', 'sent_at' => now()]);
+        $question = $say('What is the price?');
+
+        $page = Livewire::test(Inbox::class)->call('selectConversation', $conversation->getKey())->assertActionHidden('useAiSuggestion');
+
+        CrmAiRun::query()->create(['company_id' => $company->getKey(), 'conversation_id' => $conversation->getKey(), 'source_message_id' => $question->getKey(), 'status' => 'suggested', 'suggested_reply' => 'It is 450 taka.']);
+
+        $page->call('checkForChanges')->assertActionVisible('useAiSuggestion')
+            ->callAction('useAiSuggestion')->assertSet('replyBody', 'It is 450 taka.')->assertActionHidden('useAiSuggestion');
+
+        CrmAiRun::query()->create(['company_id' => $company->getKey(), 'conversation_id' => $conversation->getKey(), 'source_message_id' => $question->getKey(), 'status' => 'suggested', 'suggested_reply' => 'Old answer.']);
+        $say('And for ten pieces?');
+
+        // the customer wrote again, so the draft no longer answers the chat
+        Livewire::test(Inbox::class)->call('selectConversation', $conversation->getKey())->assertActionHidden('useAiSuggestion');
     }
 
     public function test_inbox_thread_heading_has_a_phone_layout_rule_without_changing_the_chat_grid(): void

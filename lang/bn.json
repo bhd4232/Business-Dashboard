@@ -7852,7 +7852,7 @@
     "Knowledge documents trash": "নলেজ ডকুমেন্ট ট্র্যাশ",
     "No knowledge documents yet": "এখনো কোনো নলেজ ডকুমেন্ট নেই",
     "Add a document the AI can answer from.": "AI যে ডকুমেন্ট থেকে উত্তর দিতে পারবে তা যোগ করুন।",
-    ":count matching conversations": ":countটি মিলে যাওয়া কথোপকথন",
+    ":count matching conversations": ":countটি কথোপকথন",
     ":hours h reply window": "উত্তর দেওয়ার সময় বাকি :hours ঘণ্টা",
     ":price · A secure order link will be added to the thread.": ":price · থ্রেডে একটি নিরাপদ অর্ডার লিংক যোগ করা হবে।",
     ":status. Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe.": ":status। কলব্যাক যাচাই করুন, Meta-তে messages webhook ফিল্ড চালু করুন এবং Test & Subscribe চালান।",
@@ -9452,7 +9452,7 @@
     "Leave blank for the API format's default endpoint": "এপিআই ফরম্যাটের ডিফল্ট এন্ডপয়েন্টের জন্য ফাঁকা রাখুন",
     "Review roles": "যাচাইকারীর ভূমিকা",
     "Add image provider": "ছবির প্রোভাইডার যোগ করুন",
-    "0 matching conversations": "০টি মিলে যাওয়া কথোপকথন",
+    "0 matching conversations": "০টি কথোপকথন",
     "Enable AI auto-reply for this company": "এই কোম্পানির জন্য এআই স্বয়ংক্রিয় উত্তর চালু করুন",
     "Daily run limit": "দৈনিক চালানোর সীমা",
     "Token budget per run": "প্রতিবারে টোকেনের বাজেট",
@@ -12379,5 +12379,6 @@
     "Upload :attribute.": ":attribute আপলোড করতে হবে।",
     "Add :attribute.": ":attribute যোগ করতে হবে।",
     "Choose an option for this question.": "একটি অপশন সিলেক্ট করতে হবে।",
-    "Please enter a valid email address like test@domain.com.": "test@domain.com-এর মতো সঠিক ইমেইল ঠিকানা লিখুন।"
+    "Please enter a valid email address like test@domain.com.": "test@domain.com-এর মতো সঠিক ইমেইল ঠিকানা লিখুন।",
+    "The Meta access token is missing. Add a permanent system-user token in Chat Channels.": "Meta-র অ্যাক্সেস টোকেন নেই। Chat Channels-এ একটা স্থায়ী system-user টোকেন যোগ করতে হবে।"
 }
