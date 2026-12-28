@@ -261,6 +261,7 @@ Implemented behavior:
 - API calls use bounded timeouts and retry/backoff.
 - Signed incoming webhooks are deduplicated, logged, queued, retried, and processed inside the provider's explicit company context.
 - Courier Status Log and Webhook Log resources provide operational diagnostics. Status Logs, Returns, Webhook Logs and the Steadfast settlement list (`CourierPaymentHistory`) show a card per row on a phone (`resources/views/filament/courier-logs/`, `courier-payments/`); settlements list six fields and keep the others behind the column button and in View. Verify with `php artisan test tests/Feature/CourierLogListsTest.php`.
+- The parcel and return scan pages share one scan box (`resources/views/filament/courier-scan/scanner.blade.php`: typed number or camera); on a phone, scanned parcels and the courier handover sheet show one card per parcel, and Print sheet is a page action.
 - Booking actions support cancellation and configurable tracking/label URL templates.
 - `CourierReportService` exposes provider/company delivery, return, cancellation, success-rate, and COD aggregates.
 - Production monitoring: `couriers:sync-statuses` runs every 30 minutes (per company, cooldown/batch limit/thresholds admin-configurable on the provider's Monitoring & Alerts section). `CourierAlertService` sends persistent database notifications (admin panel bell) to super admins and the owning company's managers on repeated sync failures, stale bookings, and webhooks that fail after all retries — deduplicated once per subject per day. The courier dashboard shows the Courier Health figures only when one of them needs a look (stale bookings, failed webhooks, sync errors).
@@ -429,6 +430,7 @@ tests/Feature/MetaEventsManagerPageTest.php
 - Risk review, risk event, and rule settings screens live under the `Customer Success` cluster.
 - The risk profiles list shows the Customer Success & Risk figures above the table (the home page's to-do list counts waiting risk reviews).
 - Super Admin can tune risk thresholds and deduction weights without changing code.
+- On a phone the risk profile, review, event and blacklist lists show one card per row (`resources/views/filament/customer-risk/`); events are named in words with the score change signed, and the stored raw data is behind the column button. Verify with `php artisan test tests/Feature/CustomerRiskListsTest.php`.
 
 Important files:
 
@@ -446,6 +448,7 @@ app/Filament/Resources/CustomerRiskReviews/
 app/Filament/Resources/CustomerRiskEvents/
 app/Filament/Pages/CustomerRiskSettings.php
 tests/Feature/CustomerRiskTest.php
+tests/Feature/CustomerRiskListsTest.php
 ```
 
 ### Shipment and Container Tracking

@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (risk lists have phone cards in `filament/customer-risk/`; `CustomerRiskEvent` has `customer()`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (scan pages share `filament/courier-scan/scanner.blade.php`; handover sheet fields are a Filament form, print is a page action)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier status, return, webhook and settlement lists have phone cards in `views/filament/courier-logs/` and `courier-payments/`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier booking view has no facts row; extra actions under the header menu)

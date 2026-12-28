@@ -48,10 +48,6 @@
                     {{ __('Check Now') }}
                 </x-filament::button>
             </form>
-
-            @if ($storeData)
-                <div class="mx-auto mt-3 max-w-2xl text-center"><x-info-tip :text="__('Checks the delivery history of this number on your connected couriers (Pathao, Steadfast, RedX).')" /></div>
-            @endif
         </x-filament::section>
 
         <div wire:loading.flex wire:target="check,refreshCheck" class="items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400">
@@ -124,23 +120,39 @@
                     </div>
                 </div>
 
-                {{-- Summary tiles --}}
-                <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    @foreach ([
-                        ['label' => __('Total Parcels'), 'value' => MoneyFormatter::screenNumber($summary['total']), 'icon' => 'heroicon-o-cube', 'class' => 'text-gray-950 dark:text-white'],
-                        ['label' => __('Delivered'), 'value' => MoneyFormatter::screenNumber($summary['success']), 'icon' => 'heroicon-o-check-circle', 'class' => 'text-success-600 dark:text-success-400'],
-                        ['label' => __('Cancelled'), 'value' => MoneyFormatter::screenNumber($summary['cancel']), 'icon' => 'heroicon-o-x-circle', 'class' => 'text-danger-600 dark:text-danger-400'],
-                        ['label' => __('Success rate'), 'value' => $summary['ratio'] === null ? '—' : MoneyFormatter::screenNumber($summary['ratio'], 1).'%', 'icon' => 'heroicon-o-chart-bar', 'class' => $tone['text']],
-                    ] as $tile)
-                        <div class="flex flex-col gap-1 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2 ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                            <span class="flex min-w-0 items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                                <x-filament::icon :icon="$tile['icon']" class="h-5 w-5 shrink-0" />
-                                <span class="truncate">{{ $tile['label'] }}</span>
-                            </span>
-                            <span class="text-xl font-bold tabular-nums {{ $tile['class'] }}">{{ $tile['value'] }}</span>
-                        </div>
-                    @endforeach
-                </div>
+                {{-- Summary tiles. The reseller's page keeps its four (owner-approved boards, 2026-11-06);
+                     the admin's banner already says the success rate, so it has three. --}}
+                @if ($storeData)
+                    <div class="grid grid-cols-3 gap-3">
+                        @foreach ([
+                            ['label' => __('Total Parcels'), 'value' => $summary['total'], 'class' => 'text-gray-950 dark:text-white'],
+                            ['label' => __('Delivered'), 'value' => $summary['success'], 'class' => 'text-success-600 dark:text-success-400'],
+                            ['label' => __('Cancelled'), 'value' => $summary['cancel'], 'class' => 'text-danger-600 dark:text-danger-400'],
+                        ] as $tile)
+                            <div class="rounded-xl bg-white p-3 text-center shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                                <p class="text-xs text-gray-500 sm:text-sm dark:text-gray-400">{{ $tile['label'] }}</p>
+                                <p class="text-xl font-bold tabular-nums {{ $tile['class'] }}">{{ MoneyFormatter::screenNumber($tile['value']) }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        @foreach ([
+                            ['label' => __('Total Parcels'), 'value' => MoneyFormatter::screenNumber($summary['total']), 'icon' => 'heroicon-o-cube', 'class' => 'text-gray-950 dark:text-white'],
+                            ['label' => __('Delivered'), 'value' => MoneyFormatter::screenNumber($summary['success']), 'icon' => 'heroicon-o-check-circle', 'class' => 'text-success-600 dark:text-success-400'],
+                            ['label' => __('Cancelled'), 'value' => MoneyFormatter::screenNumber($summary['cancel']), 'icon' => 'heroicon-o-x-circle', 'class' => 'text-danger-600 dark:text-danger-400'],
+                            ['label' => __('Success rate'), 'value' => $summary['ratio'] === null ? '—' : MoneyFormatter::screenNumber($summary['ratio'], 1).'%', 'icon' => 'heroicon-o-chart-bar', 'class' => $tone['text']],
+                        ] as $tile)
+                            <div class="flex flex-col gap-1 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2 ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                                <span class="flex min-w-0 items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                                    <x-filament::icon :icon="$tile['icon']" class="h-5 w-5 shrink-0" />
+                                    <span class="truncate">{{ $tile['label'] }}</span>
+                                </span>
+                                <span class="text-xl font-bold tabular-nums {{ $tile['class'] }}">{{ $tile['value'] }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
 
                 <div class="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
                     <div class="h-full rounded-full {{ $tone['bar'] }}" style="width: {{ min(100, max(0, (float) ($summary['ratio'] ?? 0))) }}%"></div>

@@ -12431,5 +12431,7 @@
     "Ready at": "Ready at",
     "Unable to determine this payment's reference.": "Unable to determine this payment's reference.",
     "Steadfast returned no details for this payment.": "Steadfast returned no details for this payment.",
-    ":count consignments cleared under this settlement": ":count consignments cleared under this settlement"
+    ":count consignments cleared under this settlement": ":count consignments cleared under this settlement",
+    "Courier fraud check": "Courier fraud check",
+    ":total parcels, :success delivered": ":total parcels, :success delivered"
 }

@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 27–31: fraud checker and customer risk
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `FraudChecker`: ⓘ on the title; the admin result has three summary tiles (the success rate is already in the verdict banner), the reseller page is unchanged. The review threshold number follows the screen's language.
+- Risk profile, review, event and blacklist resources: card list pages with `resources/views/filament/customer-risk/` phone cards; profile rows open the customer, review and event rows open the order.
+- Risk events: event names in words, signed coloured score change, a readable details line; raw metadata hidden by default. `CustomerRiskEvent::customer()` added: the Customer column had no relation and was always empty.
+- Blacklist: the company field moved below the identifiers and reason (nothing removed), Edit is a button.
+- `PROJECT_GUIDE.md` also gained the line for pages 24–26.
+
+Verification: risk, fraud check, multi-company isolation, Bangla, translation, info tip and list column tests pass (four new in `tests/Feature/CustomerRiskListsTest.php`); `npm run build`; screenshots at 1366px and 390px (demo data); every redesigned list checked at 390px for broken cards.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 24–26: parcel scan, return scan, handover sheet
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

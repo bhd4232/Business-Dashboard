@@ -12431,5 +12431,7 @@
     "Ready at": "প্রস্তুত হওয়ার সময়",
     "Unable to determine this payment's reference.": "এই পেমেন্টের রেফারেন্স পাওয়া যাচ্ছে না।",
     "Steadfast returned no details for this payment.": "এই পেমেন্টের কোনো বিস্তারিত Steadfast থেকে আসেনি।",
-    ":count consignments cleared under this settlement": "এই নিষ্পত্তিতে :count টি কনসাইনমেন্ট পরিশোধ হয়েছে"
+    ":count consignments cleared under this settlement": "এই নিষ্পত্তিতে :count টি কনসাইনমেন্ট পরিশোধ হয়েছে",
+    "Courier fraud check": "কুরিয়ার ফ্রড চেক",
+    ":total parcels, :success delivered": ":total টি পার্সেল, :success টি ডেলিভারি"
 }
