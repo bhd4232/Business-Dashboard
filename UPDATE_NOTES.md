@@ -23,7 +23,7 @@ Reason: owner request ("সময় ঠিক করো") after "১০:০৬ 
 - Places that printed a time without the shared helper now use it: the order activity timeline, the reseller balance statement and order detail, the e-mail compose / snooze lists and their notices, and the date line of a quoted or forwarded e-mail.
 - Not changed: PDFs, printed reports, the backup file list and the storefront tracking page still print the English "10:06 PM"; the Android app prints AM / PM.
 
-Verification: 1,060 related tests pass (two older assertions expected the old order and were updated); a before / after screenshot with the throwaway reminders. The full suite result is recorded below when the run ends.
+Verification: 1,060 related tests pass (two older assertions expected the old order and were updated); a before / after screenshot with the throwaway reminders. Full suite at this commit (Sales follow-ups page 8 and this change): 6,612 passed, 2 skipped, none failed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
@@ -35,7 +35,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`).
 - `app/Services/Crm/SalesFollowUpService.php`: `REASONS` and `reasonText()`, so a stored English reason is shown in Bangla (the stored text does not change). A new fixed reason goes into `REASONS` and both language files; a test fails otherwise.
 - `CrmSalesFollowUp::quotation()`, `LocalTime::todayOrDateTime()` (also used by Needs attention), the phone card, `theme.css`, 22 language keys.
 
-Verification: 162 follow-up, queue, translation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway reminders; the ⋯ menu was opened in a browser at both widths. The full suite has not been run on this change.
+Verification: 162 follow-up, queue, translation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway reminders; the ⋯ menu was opened in a browser at both widths. The full suite ran with the Bangla time change above and passed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
