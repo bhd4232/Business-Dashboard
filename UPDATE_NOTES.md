@@ -11,7 +11,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction 
 - Language files: three new keys (the two filter chips and "Messages mention: :words"); "Last message" is now "শেষ মেসেজ".
 - Nothing on the page sends a message and the chat archive is only read (`docs/whatsapp-web-rules.md`).
 
-Verification: 181 related tests pass (page, tabs, counts after filters and actions, translation, info tips); `npm run build` passes; screenshots at 1366px and 390px with throwaway chats and orders; the ⋯ menu, the filters and the Old buyers and Contacted tabs were opened in a browser at both widths. Full suite with this change: running.
+Verification: 181 related tests pass (page, tabs, counts after filters and actions, translation, info tips); `npm run build` passes; screenshots at 1366px and 390px with throwaway chats and orders; the ⋯ menu, the filters and the Old buyers and Contacted tabs were opened in a browser at both widths. Full suite with this change: 6,621 passed, 2 skipped, none failed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
