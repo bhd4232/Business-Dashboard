@@ -4372,6 +4372,8 @@
     .zz-list-page .fi-tabs-item .fi-badge { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
     .zz-list-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
     .zz-list-page .fi-ta-content-ctn { order: 6; flex: 0 0 100%; min-width: 0; background: transparent; border: 0; box-shadow: none; }
+    /* an empty list takes the rows' place under the search field and tabs, not a column beside them */
+    .zz-list-page .fi-ta-empty-state { order: 6; flex: 0 0 100%; }
     .zz-list-page .fi-ta-table > tbody { padding: 0.25rem 0 0.75rem; }
     .zz-list-page .fi-pagination { order: 7; flex: 0 0 100%; border: 0; padding: 0.25rem 0 5rem; }
 }
@@ -9081,44 +9083,50 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     font-weight: 600;
 }
 
-/* Leads pilot: desktop table, phone lead cards. */
-.fi-resource-leads.zz-list-page .zz-lead-card-cell,
-.fi-resource-leads.zz-list-page .fi-ta-cell-phone-card,
-.fi-resource-leads.zz-list-page .fi-ta-header-cell-phone-card {
+/* Leads and unfinished website forms: desktop table, phone lead cards. */
+:is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .zz-lead-card-cell,
+:is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-cell-phone-card,
+:is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-header-cell-phone-card {
     display: none;
 }
 
 @media (max-width: 767px) {
-    .fi-resource-leads.zz-list-page .fi-ta-table thead {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-table thead {
         display: none;
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row {
         display: block;
         padding: 0.75rem;
         border-bottom: 1px solid var(--ol-line2);
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > td {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > td {
         display: none;
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > .zz-lead-card-cell,
-    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .zz-lead-card-cell,
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
         display: block;
         padding: 0;
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
         display: block;
         padding-top: 0.625rem;
         border-top: 1px solid var(--ol-line2);
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
         justify-content: flex-end;
         flex-wrap: wrap;
         gap: 0.375rem;
+    }
+
+    /* Filament lays a cell's content in a flex row: without this the card is only as wide as its longest line. */
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .zz-lead-card {
+        flex: 1;
+        min-width: 0;
     }
 }
 
@@ -24606,6 +24614,12 @@ a.zz-ai-tool-card:hover {
 }
 .zz-pf-more-sum { margin-inline-start: 0.5rem; font-weight: 400; color: var(--gray-500); }
 @media (max-width: 639px) { .zz-pf-more-sum { display: block; margin-inline-start: 0; } }
+
+/* A list with no tab strip above it (Trash pages) is a whole card: give it its top edge back. */
+.zz-list-page:not(:has(.fi-sc-tabs)) .fi-ta-ctn {
+    border-top: 1px solid var(--ol-line);
+    border-radius: 1rem;
+}
 
 /* A filter button with nothing filtered shows no "0" badge (page-by-page redesign). */
 [data-active-filters='0'] .fi-icon-btn-badge-ctn,

@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 6: Unfinished forms (list and Trash)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Resources/FormLeads/FormLeadResource.php`: no repeated phone or e-mail, note under the status, Lead column hidden on the Open, Contacted and Dismissed tabs; new phone card `resources/views/filament/form-leads/list-card.blade.php`.
+- `resources/css/filament/admin/theme.css`: the lead phone-card rules also cover unfinished forms and give the card the full width; a list without tabs keeps its top border; an empty list on a phone sits under the search box (app-wide).
+- `App\Filament\Resources\Pages\TrashedRecords::linkAction()`: the count in Bangla digits (app-wide).
+- `tests/Feature/FormLeadsTest.php`: two tests added (what the list shows, the Trash count).
+
+Verification: 510 form-lead, trash, navigation, header-menu, translation and guard tests pass (one new test first failed on its own data and passes after the fix); `npm run build` passes; screenshots at 1366px and 390px of the list, the empty Trash and a Trash with one throwaway row. The full suite has not been run on this change yet.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 5: Leads (list, create, view, edit)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

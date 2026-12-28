@@ -16,6 +16,7 @@ use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\Crm\FormLeadService;
+use App\Support\BanglaDigits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
@@ -386,6 +387,41 @@ class FormLeadsTest extends TestCase
         $page->set('activeTab', 'converted')->assertCanSeeTableRecords([$rows['converted']])->assertCanNotSeeTableRecords([$rows['abandoned']]);
         $page->set('activeTab', 'dismissed')->assertCanSeeTableRecords([$rows['dismissed']])->assertCanNotSeeTableRecords([$rows['spam']]);
         $page->set('activeTab', 'all')->assertCanSeeTableRecords([$rows['abandoned'], $rows['converted'], $rows['spam']])->assertCanNotSeeTableRecords([$rows['captured']]);
+    }
+
+    // ------------------------------------------------------------ what the list shows
+
+    public function test_a_visitor_without_a_name_is_not_shown_twice_and_the_note_sits_under_the_status(): void
+    {
+        $this->capture($this->payload(['name' => null]));
+        $row = FormLead::query()->sole();
+        $row->update(['status' => FormLead::STATUS_CONTACTED, 'note' => 'Call after lunch', 'email' => null]);
+
+        $this->assertSame($row->phone, $row->displayName());
+
+        Livewire::actingAs($this->admin)
+            ->test(ListFormLeads::class)
+            ->assertTableColumnHasDescription('visitor', null, $row)
+            ->assertTableColumnHasDescription('status', 'Call after lunch', $row)
+            // The Lead column would only hold dashes here; it shows where a converted row can be.
+            ->assertTableColumnHidden('lead.reference')
+            ->set('activeTab', 'converted')
+            ->assertTableColumnVisible('lead.reference')
+            ->set('activeTab', 'all')
+            ->assertTableColumnVisible('lead.reference');
+    }
+
+    public function test_the_trash_button_counts_in_the_admins_language(): void
+    {
+        $this->capture($this->payload());
+        $row = FormLead::query()->sole();
+        $row->update(['status' => FormLead::STATUS_ABANDONED]);
+        $row->delete();
+        app()->setLocale('bn');
+
+        Livewire::actingAs($this->admin)
+            ->test(ListFormLeads::class)
+            ->assertActionHasLabel('trash', __('Trash (:count)', ['count' => BanglaDigits::localize('1')]));
     }
 
     // ------------------------------------------------------------ who may do what

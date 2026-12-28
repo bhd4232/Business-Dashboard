@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **The unfinished-forms list is quieter (page-by-page redesign, page 6):** a visitor with no name is not shown the same number twice, the note sits under the status instead of in a column of dashes, and the Lead column appears only where a converted form can be. On a phone each form is one card (name, form, time, note; Call and ⋯), without row checkboxes.
 - **Leads are quieter (page-by-page redesign, page 5):** the view page shows each fact once (head, four figures, Details), with **Log contact** as its one main button, Follow-up beside it and Edit / Convert to Customer under **⋯**; the Conversion card appears only after a conversion. On the edit page View and Delete are under **⋯**. The new-lead form has two open sections, with Sales qualification closed and empty system fields left out. In the list the source is plain text, the status filter (the tabs do that) is gone, and "Overdue" shows only for a lead still open.
 - **Email inbox:** Snoozed, Scheduled, Spam, Trash and All mail now open under **More**; the daily folders stay listed.
 - **Inbox (chat) is quieter:** the header keeps the channel menu (the AI suggestion appears only while one is waiting, the test-chat mark is under ⋮), the three list filters open from a funnel, repeated company and status labels are hidden, contact, owner and state share one card, and channel health is closed while it is healthy. Times use the local 12-hour style.
@@ -27,6 +28,7 @@
 
 ### Fixed
 
+- **On a phone an empty list could break into two columns** (the "Trash is empty" sign beside the search box); it now sits under it. Lead cards use the full width of the screen. The "Trash (n)" button counts in Bangla digits on a Bangla screen.
 - **Bangla screens said "PM" after a time in tables and record pages;** they now say the part of the day (সকাল, বিকাল …) like the rest of the app. Lead dates, money, temperature and score are shown in Bangla too.
 - **A list's filter button showed a "0" badge** when no filter was on.
 - **On a phone the lead view page started with a large empty icon box;** it is left out there.
