@@ -11,7 +11,6 @@ class CustomerPaymentInfolist
     {
         return $schema->columns(1)->components([
             View::make('filament.customer-payments.view-head')->columnSpanFull(),
-            View::make('filament.customer-payments.view-facts')->columnSpanFull(),
             View::make('filament.customer-payments.view-details')->columnSpanFull(),
         ]);
     }

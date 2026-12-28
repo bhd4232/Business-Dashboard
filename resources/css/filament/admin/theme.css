@@ -10877,6 +10877,15 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     color: var(--pv-softink);
 }
 
+.zz-payment-head-amount {
+    flex: none;
+    color: var(--pv-heading);
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .zz-payment-note-heading {
     margin-top: 1rem;
 }

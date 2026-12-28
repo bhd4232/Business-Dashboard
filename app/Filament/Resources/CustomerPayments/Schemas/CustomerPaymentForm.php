@@ -23,17 +23,13 @@ class CustomerPaymentForm
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('payment_number')
-                        ->label(__('Payment Number'))
-                        ->default(fn (): string => CustomerPayment::nextPaymentNumber())
-                        ->required()
-                        ->unique(ignoreRecord: true)
-                        ->maxLength(255),
                     Select::make('customer_id')
                         ->label(__('Customer'))
                         ->relationship('customer', 'name', fn ($query) => $query->where('is_active', true))
                         ->searchable()
                         ->required(),
+                    TextInput::make('amount')->numeric()->prefix('৳')->minValue(0.01)->required(),
+
                     // The payment method is the account the money came into
                     // (Cash, bKash, bank… from the Accounts page); the generic
                     // method is filled in from that account's type.
@@ -46,17 +42,19 @@ class CustomerPaymentForm
                         ->afterStateUpdated(fn ($state, Set $set) => $set('method', self::methodForAccount($state)))
                         ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
                     DatePicker::make('payment_date')->default(now())->required(),
-                    TextInput::make('amount')->numeric()->prefix('৳')->minValue(0.01)->required(),
                     Hidden::make('method')->default('cash'),
                     TextInput::make('reference')->maxLength(255),
+
+                    Textarea::make('note')->rows(2)->columnSpanFull(),
+
+                    // Filled in by itself; here for the rare time it has to match a paper slip.
+                    TextInput::make('payment_number')
+                        ->label(__('Payment Number'))
+                        ->default(fn (): string => CustomerPayment::nextPaymentNumber())
+                        ->required()
+                        ->unique(ignoreRecord: true)
+                        ->maxLength(255),
                 ])->columns(['default' => 1, 'md' => 2]),
-            Section::make(__('Note'))
-                ->icon('heroicon-o-document-text')
-                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                ->columnSpanFull()
-                ->schema([
-                    Textarea::make('note')->rows(3)->columnSpanFull(),
-                ]),
         ]);
     }
 

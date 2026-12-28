@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer payment view no longer has a facts row)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (quotation form order, delete under the header menu)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer list row actions, form sections)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (order list Trash is a page action under ⋯; order page button row)

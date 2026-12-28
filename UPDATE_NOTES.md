@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 17: Customer payments
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `filament/customer-payments/view-head.blade.php`: no icon box; amount large on the right (`zz-payment-head-amount`). `view-facts.blade.php` removed (amount, account, date and reference are in the header and details). The payment date joined the details list.
+- `CustomerPayments/Schemas/CustomerPaymentForm.php`: one section; customer, amount, method, date, reference, note, payment number.
+- `CustomerPayments/Tables/CustomerPaymentsTable.php`: quiet View button; the method line under the account is gone (the filter stays).
+- `filament/customer-payments/list-card.blade.php`: one account chip; localised amount and date.
+
+Verification: 129 payment, translation, time and info tip tests pass; `npm run build`; screenshots at 1366px and 390px.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 16: Quotations
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

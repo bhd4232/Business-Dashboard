@@ -14,6 +14,7 @@
             <div><dt>{{ __('Customer') }}</dt><dd>{{ $payment->customer?->name ?: '—' }}</dd></div>
             <div><dt>{{ __('Account') }}</dt><dd>{{ $payment->account?->name ?: '—' }}</dd></div>
             <div><dt>{{ __('Method') }}</dt><dd>{{ __(CustomerPayment::METHODS[$payment->method] ?? $payment->method) }}</dd></div>
+            <div><dt>{{ __('Payment date') }}</dt><dd>{{ $payment->payment_date?->localFormat('d M Y') ?: '—' }}</dd></div>
             <div><dt>{{ __('Reference') }}</dt><dd>{{ $payment->reference ?: '—' }}</dd></div>
             <div><dt>{{ __('Payment number') }}</dt><dd>{{ $payment->payment_number }}</dd></div>
         </dl>
