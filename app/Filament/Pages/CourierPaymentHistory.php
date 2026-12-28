@@ -47,8 +47,6 @@ class CourierPaymentHistory extends Page implements HasTable
 
     protected static ?int $navigationSort = 5;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $title = 'Payment / Settlement History';
 
     protected string $view = 'filament.pages.courier-payment-history';

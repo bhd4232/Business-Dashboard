@@ -12416,5 +12416,10 @@
     "The AI asked for a person to answer this.": "AI একজন মানুষকে উত্তর দিতে বলেছে।",
     "The AI was only :percent% sure of its answer.": "AI তার উত্তরে মাত্র :percent% নিশ্চিত ছিল।",
     "Open action": "খুলুন",
-    "Terms and reference": "শর্ত ও রেফারেন্স"
+    "Terms and reference": "শর্ত ও রেফারেন্স",
+    "All Couriers": "সব কুরিয়ার",
+    "Balance unavailable.": "ব্যালেন্স পাওয়া যায়নি।",
+    "No bookings in this status yet.": "এই অবস্থায় এখনো কোনো বুকিং নেই।",
+    "Showing the latest :shown of :total — open Bookings for the full list.": ":total টির মধ্যে সর্বশেষ :shown টি দেখানো হচ্ছে — পুরো তালিকার জন্য বুকিং খুলুন।",
+    "Refresh :name balance": ":name ব্যালেন্স আবার দেখুন"
 }

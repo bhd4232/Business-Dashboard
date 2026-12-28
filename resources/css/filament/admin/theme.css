@@ -22594,6 +22594,10 @@ a.zz-ai-tool-card:hover {
     .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
 }
 
+/* A card list on a page that is not a list page has no list palette: give its cards a divider of their own. */
+.zz-card-list-page:not(.zz-list-page) { --ol-line2: rgb(0 0 0 / 0.08); }
+.dark .zz-card-list-page:not(.zz-list-page) { --ol-line2: rgb(255 255 255 / 0.09); }
+
 /* Staff sheet rows: the column name sits inside each box only where the header row is not drawn (a narrow screen),
    and a row takes less height there. */
 .zz-sheet-grid .fi-input-wrp-prefix { width: 6.5rem; flex: none; overflow: hidden; }

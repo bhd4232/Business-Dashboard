@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 18: Courier dashboard
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Support/Menu/AdminMenu.php` + the four courier log / booking resources and `CourierPaymentHistory`: listed in the menu, so they are tabs under Courier (Dashboard, Bookings, Returns, Payments, Status Logs, Webhook Logs). `Pages/CourierWidgets/CourierQuickLinksWidget.php` removed.
+- `Widgets/CourierHealthWidget.php`: `problemsOnly` shows only the figures above zero; the dashboard draws it only when `hasProblems()`.
+- `pages/courier-merchant-dashboard.blade.php`: state cards first; rare states only with a count; balance and recent returns only with something in them.
+- Bug fixed: Delivered COD and Margin printed a column the report query never selects, so both were always 0.
+- The recent consignments table is one card per row on a phone; the remaining English texts on the page are translated.
+
+Verification: 674 courier, menu, home, translation, info tip and Bangla tests pass; `npm run build`; screenshots at 1366px and 390px (demo courier data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 17: Customer payments
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).
@@ -47,7 +61,7 @@ Reason: page-by-page redesign (`docs/redesign-checklist.md`). The create and edi
 - `filament/orders/desktop-head.blade.php`: Book courier and Order summary card leave the button row for ⋯ (booking also stays on the courier card). The phone order page is unchanged.
 - `Support/OrderListData.php` and the item headings: Bangla digits.
 
-Verification: 1,169 order, courier, translation and info tip tests pass; `npm run build` passes; screenshots at 1366px and 390px. Full suite: runs in a second checkout; recorded when it ends.
+Verification: 1,169 order, courier, translation and info tip tests pass; `npm run build` passes; screenshots at 1366px and 390px. Full suite on `3e91651d`: 6,627 passed, 2 skipped, 0 failed.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 

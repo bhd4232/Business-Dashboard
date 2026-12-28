@@ -11,6 +11,8 @@ use App\Models\CourierReturn;
 use App\Services\CompanyContext;
 use App\Services\CourierManager;
 use App\Services\CourierReportService;
+use App\Support\BanglaDigits;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -22,6 +24,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -30,14 +33,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Url;
 use Throwable;
-use App\Support\Lang;
 
 /**
  * Single-screen "merchant dashboard" so staff never need to open any
- * courier's own website: live balance, recent consignments, delivery/return
- * performance, and recent return requests, with quick links out to the
- * full Providers/Bookings/Returns/Status Logs/Webhook Logs/Payments
- * resources for anything that needs deeper drill-down.
+ * courier's own website: booking states, live balance, delivery/return
+ * performance, recent returns and consignments. Bookings, Returns, Payments,
+ * Status Logs and Webhook Logs are the tabs above it (AdminMenu).
  *
  * Multi-courier aware: every section defaults to "All Couriers" (aggregated
  * across every provider the company has configured) and can be scoped to
@@ -77,9 +78,20 @@ class CourierMerchantDashboard extends Page implements HasTable
     #[Url(as: 'courier')]
     public string $providerFilter = 'all';
 
+    /** The consignments are one card each on a phone (their `phone_card` column). Not the whole list-page layer:
+     * that one hides the table's heading, which names this table among the other boxes.
+     *
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-card-list-page'];
+    }
+
+    /** Only when something needs a look (stuck bookings, failed webhooks, sync errors); the counts are below. */
     protected function getHeaderWidgets(): array
     {
-        return [CourierHealthWidget::class];
+        return CourierHealthWidget::hasProblems() ? [CourierHealthWidget::make(['problemsOnly' => true])] : [];
     }
 
     public static function canAccess(): bool
@@ -110,7 +122,7 @@ class CourierMerchantDashboard extends Page implements HasTable
     /** @return array<string|int, string> */
     protected function courierProviderOptions(): array
     {
-        return ['all' => 'All Couriers'] + $this->providers()
+        return ['all' => __('All Couriers')] + $this->providers()
             ->mapWithKeys(fn (CourierProvider $provider): array => [
                 $provider->getKey() => $provider->name.' ('.__(CourierProvider::DRIVERS[$provider->driver] ?? $provider->driver).')',
             ])
@@ -197,7 +209,7 @@ class CourierMerchantDashboard extends Page implements HasTable
         return [
             'provider' => $provider,
             'amount' => $amount,
-            'error' => $amount === null ? ($response['message'] ?? 'Balance unavailable.') : null,
+            'error' => $amount === null ? ($response['message'] ?? __('Balance unavailable.')) : null,
             'supported' => true,
         ];
     }
@@ -250,6 +262,10 @@ class CourierMerchantDashboard extends Page implements HasTable
                         default => 'gray',
                     }),
                 TextColumn::make('booked_at')->dateTime()->sortable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier-dashboard.consignment-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordUrl(fn (CourierBooking $record): string => CourierBookingResource::getUrl('view', ['record' => $record]))
             ->paginated([5, 10, 25])
@@ -325,10 +341,8 @@ class CourierMerchantDashboard extends Page implements HasTable
 
     /**
      * Semi-transparent, Filament-palette-based card background tint —
-     * [resting classes, hover classes] — shared by this page's hand-built
-     * Booking Status Summary cards and `CourierQuickLinksWidget`'s native
-     * Manage cards, so every card gets its own distinct color instead of
-     * a uniform white/gray surface. Only Filament's default-registered
+     * [resting classes, hover classes] — for this page's hand-built
+     * Booking Status Summary cards, so each state has its own color. Only Filament's default-registered
      * color names are safe to use here (`primary`, `info`, `success`,
      * `warning`, `danger`, `gray` — see `Filament\Support\Colors\
      * ColorManager::$defaultColors`); anything else silently renders with
@@ -378,7 +392,7 @@ class CourierMerchantDashboard extends Page implements HasTable
     public function bookingStatusAction(): Action
     {
         return Action::make('bookingStatus')
-            ->modalHeading(fn (array $arguments): string => $this->statusCardDefinitions()[$arguments['key'] ?? 'all']['label'] ?? 'Bookings')
+            ->modalHeading(fn (array $arguments): string => $this->statusCardDefinitions()[$arguments['key'] ?? 'all']['label'] ?? __('Bookings'))
             ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
@@ -401,7 +415,7 @@ class CourierMerchantDashboard extends Page implements HasTable
         $bookings = $query->latest('booked_at')->limit(50)->get();
 
         if ($bookings->isEmpty()) {
-            return [TextEntry::make('empty')->label('')->state('No bookings in this status yet.')];
+            return [TextEntry::make('empty')->label('')->state(__('No bookings in this status yet.'))];
         }
 
         $entries = [
@@ -443,7 +457,9 @@ class CourierMerchantDashboard extends Page implements HasTable
         if ($total > $bookings->count()) {
             array_unshift($entries, TextEntry::make('note')
                 ->label('')
-                ->state("Showing the latest {$bookings->count()} of {$total} — open Bookings for the full list.")
+                ->state(__('Showing the latest :shown of :total — open Bookings for the full list.', [
+                    'shown' => BanglaDigits::number($bookings->count()), 'total' => BanglaDigits::number($total),
+                ]))
                 ->color('gray'));
         }
 

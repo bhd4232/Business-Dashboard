@@ -16,6 +16,7 @@ use App\Filament\Widgets\HomeTodo;
 use App\Filament\Widgets\SalesPurchaseTrend;
 use App\Filament\Widgets\TopBusinessPerformers;
 use App\Models\Company;
+use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -72,7 +73,16 @@ class HomePageTest extends TestCase
     {
         $this->signIn('super_admin');
 
+        // The courier page shows the health cards only when something needs a look.
+        $this->get(CourierMerchantDashboard::getUrl())->assertOk()->assertDontSeeLivewire(CourierHealthWidget::class);
+
+        CourierProvider::query()->create(['name' => 'Failing Courier', 'driver' => 'steadfast', 'is_active' => true])
+            ->forceFill(['sync_failure_count' => 3])->save();
+
         $this->get(CourierMerchantDashboard::getUrl())->assertOk()->assertSeeLivewire(CourierHealthWidget::class);
+        Livewire::test(CourierHealthWidget::class, ['problemsOnly' => true])
+            ->assertSee('Providers With Sync Errors')
+            ->assertDontSee('Active Deliveries');
         Livewire::test(ListCustomerRiskProfiles::class)->assertSeeLivewire(CustomerRiskOverview::class);
     }
 

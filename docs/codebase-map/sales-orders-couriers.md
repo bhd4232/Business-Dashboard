@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier pages are menu tabs; courier dashboard simplified)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer payment view no longer has a facts row)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (quotation form order, delete under the header menu)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer list row actions, form sections)
@@ -161,10 +162,10 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | `app/Filament/Pages/ScanParcels.php` | Warehouse barcode scanning station for packing and dispatch verification; takes an invoice number, a courier parcel ID or a tracking code. |
 | `app/Support/ScannedOrder.php` | The order behind a scanned code (both scan stations): invoice number, else the booking's tracking code / parcel ID. Lot sticker barcodes hold `Order::parcelBarcodeValue()`; the invoice keeps the invoice number. |
 | `app/Filament/Pages/CourierHandoverSheet.php` | Generates and prints daily carrier parcel handover sheets. |
-| `app/Filament/Pages/CourierMerchantDashboard.php` | Performance dashboard analyzing courier delivery rates, delays, and costs. |
+| `app/Filament/Pages/CourierMerchantDashboard.php` | Courier dashboard: booking state cards, balances, delivery performance, recent returns, recent consignments (phone card `filament/courier-dashboard/consignment-card`). The other courier pages are its menu tabs. |
 | `app/Filament/Pages/CourierPaymentHistory.php` | Tracks COD payment disbursements and settlement reconciliations from couriers. |
 | `app/Filament/Pages/CustomerRiskSettings.php` | Settings page for configuring risk scoring deduction weights and thresholds. |
-| `app/Filament/Widgets/CourierHealthWidget.php` | Courier figures above the courier dashboard: active deliveries, stale bookings, failed webhooks, sync errors. |
+| `app/Filament/Widgets/CourierHealthWidget.php` | Courier figures: active deliveries, stale bookings, failed webhooks, sync errors. Above the courier dashboard only the ones that need a look (`problemsOnly`, `hasProblems()`). |
 | `app/Filament/Widgets/CustomerRiskOverview.php` | Risk figures above the risk profiles list (high risk, blacklisted, pending reviews). |
 | `app/Filament/Widgets/CustomerRiskAlerts.php` | Alerts staff to orders placed by high-risk or blacklisted customers. |
 | `app/Filament/Widgets/CustomerDueNotifications.php` | Highlights customers with overdue credit balances. |

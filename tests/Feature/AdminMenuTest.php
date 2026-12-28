@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AiInboxReport;
 use App\Filament\Pages\AllFigures;
+use App\Filament\Pages\CourierMerchantDashboard;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\EmailInbox;
 use App\Filament\Pages\Inbox;
@@ -135,6 +136,15 @@ class AdminMenuTest extends TestCase
         $this->assertSame(['Stock'], $this->tabs($html, 'section', active: true));
         $this->assertSame(['Stock desk', 'Stock by warehouse', 'Stock Movement', 'Transfer history'], $this->tabs($html, 'page'));
         $this->assertSame(['Stock desk'], $this->tabs($html, 'page', active: true));
+    }
+
+    public function test_the_courier_pages_are_tabs_under_courier(): void
+    {
+        $html = $this->open(CourierMerchantDashboard::getUrl());
+
+        $this->assertSame(['Courier'], $this->tabs($html, 'section', active: true));
+        $this->assertSame(['Dashboard', 'Bookings', 'Returns', 'Payments', 'Status Logs', 'Webhook Logs'], $this->tabs($html, 'page'));
+        $this->assertSame(['Dashboard'], $this->tabs($html, 'page', active: true));
     }
 
     public function test_the_home_page_has_a_tab_for_all_figures(): void

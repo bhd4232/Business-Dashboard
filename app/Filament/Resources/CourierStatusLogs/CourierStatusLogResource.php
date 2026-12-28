@@ -27,8 +27,6 @@ class CourierStatusLogResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     public static function getModelLabel(): string
     {
         return __('courier status log');

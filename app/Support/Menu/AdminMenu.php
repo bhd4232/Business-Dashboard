@@ -90,10 +90,10 @@ final class AdminMenu
                 new MenuTab('Courier', [
                     Pages\CourierMerchantDashboard::class,
                     Resources\CourierBookings\CourierBookingResource::class,
-                    Resources\CourierStatusLogs\CourierStatusLogResource::class,
                     Resources\CourierReturns\CourierReturnResource::class,
-                    Resources\CourierWebhookLogs\CourierWebhookLogResource::class,
                     Pages\CourierPaymentHistory::class,
+                    Resources\CourierStatusLogs\CourierStatusLogResource::class,
+                    Resources\CourierWebhookLogs\CourierWebhookLogResource::class,
                 ]),
                 new MenuTab('Scan', [Pages\ScanParcels::class, Pages\ScanReturns::class]),
                 new MenuTab('Handover', [Pages\CourierHandoverSheet::class]),

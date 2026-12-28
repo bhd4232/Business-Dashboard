@@ -12416,5 +12416,10 @@
     "The AI asked for a person to answer this.": "The AI asked for a person to answer this.",
     "The AI was only :percent% sure of its answer.": "The AI was only :percent% sure of its answer.",
     "Open action": "Open",
-    "Terms and reference": "Terms and reference"
+    "Terms and reference": "Terms and reference",
+    "All Couriers": "All Couriers",
+    "Balance unavailable.": "Balance unavailable.",
+    "No bookings in this status yet.": "No bookings in this status yet.",
+    "Showing the latest :shown of :total — open Bookings for the full list.": "Showing the latest :shown of :total — open Bookings for the full list.",
+    "Refresh :name balance": "Refresh :name balance"
 }
