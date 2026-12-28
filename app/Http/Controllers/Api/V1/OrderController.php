@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
-use App\Services\StorefrontCheckoutPolicyService;
+use App\Services\OrderBuyerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,27 +48,12 @@ class OrderController extends Controller
         }
 
         $order = DB::transaction(function () use ($data, $externalReference): Order {
-            $policies = app(StorefrontCheckoutPolicyService::class);
-            $phone = trim($data['customer']['phone']);
-
-            $customer = Customer::query()
-                ->whereIn('phone', $policies->phoneVariants($phone))
-                ->first() ?? new Customer(['phone' => $phone]);
-
-            $customer->fill([
-                'name' => $data['customer']['name'],
-                'email' => $data['customer']['email'] ?? $customer->email,
-                'address' => $data['customer']['address'],
-                'customer_type' => $customer->customer_type ?: 'regular',
-                'customer_source' => 'website',
-                'opening_balance' => $customer->opening_balance ?? 0,
-                'is_active' => true,
-            ]);
-            $customer->save();
+            // A record somebody signs in with is never changed by what an order form typed (OrderBuyerService).
+            [$customer, $typed] = app(OrderBuyerService::class)->resolve($data['customer']);
 
             $order = Order::query()->create([
                 'customer_id' => $customer->getKey(),
-                'customer_name' => $customer->name,
+                ...$typed,
                 'order_date' => now()->toDateString(),
                 'status' => Order::STATUS_DRAFT,
                 'source' => Order::SOURCE_API,

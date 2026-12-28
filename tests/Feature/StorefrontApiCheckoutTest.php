@@ -310,8 +310,15 @@ class StorefrontApiCheckoutTest extends TestCase
         $this->assertSame(1, Order::query()->count());
         $this->assertSame($first->json('data.order.order_number'), $second->json('data.order.order_number'));
 
-        // A different request id is a different order.
-        $this->place([['slug' => 'item', 'quantity' => 1]], ['client_request_id' => 'req-456'])->assertCreated();
+        // The very same order under another request id is still the order of today (owner request 2026-12-25).
+        $this->place([['slug' => 'item', 'quantity' => 1]], ['client_request_id' => 'req-456'])
+            ->assertOk()
+            ->assertJsonPath('data.repeated', true)
+            ->assertJsonPath('data.order.order_number', $first->json('data.order.order_number'));
+        $this->assertSame(1, Order::query()->count());
+
+        // Something else in it makes it a different order.
+        $this->place([['slug' => 'item', 'quantity' => 2]], ['client_request_id' => 'req-789'])->assertCreated()->assertJsonPath('data.repeated', false);
         $this->assertSame(2, Order::query()->count());
     }
 

@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerCommission;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -69,16 +70,17 @@ class ResellerOrderAssignmentService
             return;
         }
 
-        $costPerUnit = (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $rate = ResellerBuyingRate::for($reseller);
 
         $items = $order->items()->with(['product', 'productVariant'])->get();
 
         // $onlyMissing: an order that was already the reseller's keeps the base prices it froze; only lines added
         // since (no base price yet) are priced now.
-        $items->when($onlyMissing, fn ($items) => $items->whereNull('reseller_base_price'))->each(function (OrderItem $item) use ($costPerUnit): void {
-            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $costPerUnit) : null;
-
-            $item->forceFill(['reseller_base_price' => $base])->saveQuietly();
+        $items->when($onlyMissing, fn ($items) => $items->whereNull('reseller_base_price'))->each(function (OrderItem $item) use ($rate): void {
+            $item->forceFill([
+                'reseller_base_price' => $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $rate) : null,
+                'reseller_team_share' => $item->product ? ResellerPricing::teamShare($item->product, $item->productVariant, $rate) : null,
+            ])->saveQuietly();
         });
 
         app(ResellerCommissionService::class)->sync($order->refresh());
@@ -101,7 +103,7 @@ class ResellerOrderAssignmentService
             return null;
         }
 
-        $profit = collect($this->formLines($items))
+        $profit = collect($this->formLines($items, $resellerId))
             ->filter(fn (array $line): bool => $line['base'] !== null)
             ->sum(fn (array $line): float => ($line['unit_price'] - $line['base']) * $line['quantity']);
 
@@ -115,9 +117,9 @@ class ResellerOrderAssignmentService
      *
      * @param  array<int|string, array<string, mixed>>  $items
      */
-    public function projectedStoreCost(array $items, float $delivery): float
+    public function projectedStoreCost(array $items, float $delivery, ?int $resellerId): float
     {
-        $products = collect($this->formLines($items))
+        $products = collect($this->formLines($items, $resellerId))
             ->filter(fn (array $line): bool => $line['base'] !== null)
             ->sum(fn (array $line): float => $line['base'] * $line['quantity']);
 
@@ -131,9 +133,9 @@ class ResellerOrderAssignmentService
      * @param  array<int|string, array<string, mixed>>  $items
      * @return list<array{quantity: int, unit_price: float, base: ?float}>
      */
-    protected function formLines(array $items): array
+    protected function formLines(array $items, ?int $resellerId): array
     {
-        $costPerUnit = (float) (app(\App\Services\CompanyContext::class)->company()?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $rate = ResellerBuyingRate::for($resellerId ? Customer::query()->find($resellerId) : null);
         $lines = [];
 
         foreach ($items as $key => $row) {
@@ -148,7 +150,7 @@ class ResellerOrderAssignmentService
             if ($base === null && ! $sameProduct && filled($row['product_id'] ?? null)) {
                 $product = Product::withoutGlobalScopes()->find((int) $row['product_id']);
                 $variant = filled($row['product_variant_id'] ?? null) ? ProductVariant::withoutGlobalScopes()->find((int) $row['product_variant_id']) : null;
-                $base = $product ? ResellerPricing::storeRateFor($product, $variant, $costPerUnit) : null;
+                $base = $product ? ResellerPricing::storeRateFor($product, $variant, $rate) : null;
             }
 
             $lines[] = ['quantity' => (int) ($row['quantity'] ?? 0), 'unit_price' => (float) ($row['unit_price'] ?? 0), 'base' => $base];
@@ -169,11 +171,11 @@ class ResellerOrderAssignmentService
             return 0;
         }
 
-        $costPerUnit = (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $rate = ResellerBuyingRate::for($order->reseller);
         $fixed = 0;
 
         foreach ($order->items()->withoutGlobalScopes()->whereNull('reseller_base_price')->with(['product', 'productVariant'])->get() as $item) {
-            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $costPerUnit) : null;
+            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $rate) : null;
 
             if ($base === null) {
                 continue;
@@ -182,7 +184,10 @@ class ResellerOrderAssignmentService
             $fixed++;
 
             if (! $dryRun) {
-                $item->forceFill(['reseller_base_price' => $base])->saveQuietly();
+                $item->forceFill([
+                    'reseller_base_price' => $base,
+                    'reseller_team_share' => ResellerPricing::teamShare($item->product, $item->productVariant, $rate),
+                ])->saveQuietly();
             }
         }
 
@@ -221,7 +226,7 @@ class ResellerOrderAssignmentService
 
         if (! $order->reseller_customer_id) {
             // Taken back: the commission is dropped by the order save; clear the frozen prices so nothing is left behind.
-            $order->items()->withoutGlobalScopes()->update(['reseller_base_price' => null]);
+            $order->items()->withoutGlobalScopes()->update(['reseller_base_price' => null, 'reseller_team_share' => null]);
             app(ResellerCommissionService::class)->sync($order->refresh());
 
             return;

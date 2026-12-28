@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import com.zamzamint.ims.ui.components.CeoIcons
 import com.zamzamint.ims.ui.components.ceoIconSet
 import androidx.compose.foundation.layout.Arrangement
+import com.zamzamint.ims.ui.desktop.deskCentre
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -160,7 +161,8 @@ fun BusinessHealthScreen(session: Session, load: suspend () -> CeoHome, onSigned
             val health = home.health ?: com.zamzamint.ims.data.BusinessHealth()
             val ic = ceoIconSet // icons for the side on screen (lists below are not @Composable)
             LazyColumn(
-                Modifier.fillMaxSize(),
+                // Desktop: one readable column, centred (four areas and their alerts).
+                Modifier.fillMaxSize().deskCentre(com.zamzamint.ims.ui.desktop.CeoReadingWidth),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

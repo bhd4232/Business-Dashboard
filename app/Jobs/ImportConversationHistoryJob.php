@@ -41,8 +41,10 @@ class ImportConversationHistoryJob implements ShouldQueue
 
         try {
             foreach ((array) ($this->value['history'] ?? []) as $chunk) {
+                $this->noteProgress($channel, (array) $chunk);
+
                 foreach ((array) data_get($chunk, 'threads', []) as $thread) {
-                    $contactId = (string) ($thread['id'] ?? '');
+                    $contactId = (string) ($thread['id'] ?? data_get($thread, 'context.wa_id', ''));
 
                     if ($contactId === '') {
                         continue;
@@ -58,6 +60,29 @@ class ImportConversationHistoryJob implements ShouldQueue
         } finally {
             $context->clear();
         }
+    }
+
+    /** How far Meta is with the history (0-100), or that the business did not share it. */
+    protected function noteProgress(ConversationChannel $channel, array $chunk): void
+    {
+        $declined = collect((array) ($chunk['errors'] ?? []))->contains(fn ($error): bool => (int) data_get($error, 'code') === 2593109);
+        $progress = data_get($chunk, 'metadata.progress');
+
+        if (! $declined && ! is_numeric($progress)) {
+            return;
+        }
+
+        $channel->updateBusinessAppSync(function (array $state) use ($declined, $progress): array {
+            if ($declined) {
+                $state['history_declined_at'] = now()->toIso8601String();
+            }
+
+            if (is_numeric($progress)) {
+                $state['history_progress'] = min(100, max((int) $progress, (int) ($state['history_progress'] ?? 0)));
+            }
+
+            return $state;
+        });
     }
 
     protected function importMessage(ConversationChannel $channel, string $contactId, array $message): void

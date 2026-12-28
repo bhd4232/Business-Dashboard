@@ -43,7 +43,8 @@ class SalesFollowUpService
             throw new \LogicException('Sales follow-up sources must belong to this company and conversation.');
         }
         $settings = app(AiSettingsService::class)->all($conversation->company, AiSettingsService::TOOL_MESSAGING);
-        if (! $settings['sales_follow_ups_enabled'] || (! $link && ! $quotation)) {
+        // A QR-linked number never gets a reminder: it only answers (docs/whatsapp-web-rules.md).
+        if (! $settings['sales_follow_ups_enabled'] || (! $link && ! $quotation) || $conversation->channel?->isWeb()) {
             return null;
         }
 

@@ -84,7 +84,10 @@ class ChatOrderController extends Controller
                 $order = Order::query()->create([
                     'company_id' => $link->company_id,
                     'customer_id' => $customer->getKey(),
-                    'customer_name' => $customer->name,
+                    // The record keeps the address it had: the one typed now stays on the order, so the parcel goes there.
+                    ...(trim($data['address']) !== trim((string) $customer->address)
+                        ? ['customer_name' => $data['name'], 'delivery_address' => trim($data['address'])]
+                        : ['customer_name' => $customer->name]),
                     'order_date' => now()->toDateString(),
                     'discount' => 0,
                     'vat' => 0,
@@ -163,7 +166,7 @@ class ChatOrderController extends Controller
                 ]);
         }
 
-        if (blank($customer->address)) {
+        if (blank($customer->address) && ! $customer->hasSignIn()) {
             $customer->update(['address' => $data['address']]);
         }
 
@@ -179,12 +182,20 @@ class ChatOrderController extends Controller
         }
 
         try {
+            // On a QR-linked number this automatic confirmation goes out only while its AI auto-reply is on.
+            $web = (bool) $conversation->channel()->withoutGlobalScopes()->first()?->isWeb();
             $message = app(ConversationMessengerService::class)->send(
                 $conversation,
                 "আপনার অর্ডার কনফার্ম হয়েছে। অর্ডার নম্বর: {$order->order_number}। ধন্যবাদ!",
                 null,
                 'order_form',
+                null,
+                $web ? ['meta' => ['source' => 'order_confirmation', 'web_auto_reply' => true]] : [],
             );
+
+            if ($web) {
+                $message->forceFill(['generated_by' => 'automation'])->save();
+            }
 
             if ($message->delivery_status === 'failed') {
                 Log::warning('Chat order confirmation message failed.', [

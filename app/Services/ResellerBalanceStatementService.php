@@ -7,6 +7,8 @@ use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerPayoutRequest;
+use App\Models\ResellerTeamCommission;
+use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -44,6 +46,14 @@ class ResellerBalanceStatementService
             $rows->push($this->row($commission->payable_at ?? $commission->updated_at, self::PART_EARNINGS, __('Profit of a delivered order'), $commission->order?->order_number, (float) $commission->amount, (int) $commission->getKey()));
         }
 
+        // A team leader's share, as far as it is theirs now (what is on hold is not part of the balance).
+        foreach (app(ResellerTeamService::class)->rows($reseller)->where('status', ResellerCommission::STATUS_PAYABLE)->with(['order' => fn ($q) => $q->withoutGlobalScopes()])->get() as $share) {
+            /** @var ResellerTeamCommission $share */
+            if ($share->net() > 0) {
+                $rows->push($this->row($share->payable_at ?? $share->updated_at, self::PART_EARNINGS, __('Team share of a delivered member order'), $share->order?->order_number, $share->net(), (int) $share->getKey()));
+            }
+        }
+
         $payouts = $scope(ResellerPayoutRequest::withoutGlobalScopes())
             ->whereIn('status', [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED, ResellerPayoutRequest::STATUS_PAID])
             ->get();
@@ -79,6 +89,27 @@ class ResellerBalanceStatementService
         $earnings = round((float) $rows->where('part', self::PART_EARNINGS)->sum('amount'), 2);
 
         return ['rows' => $rows, 'deposit' => $deposit, 'earnings' => $earnings, 'balance' => round($deposit + $earnings, 2)];
+    }
+
+    /**
+     * Only the lines of a period and / or one part. The balance on each line stays the real balance at that moment,
+     * so a filtered list still agrees with the full one.
+     *
+     * @param  array{rows: Collection<int, array<string, mixed>>}  $statement  what build() returned
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function filtered(array $statement, ?string $from = null, ?string $until = null, ?string $part = null): Collection
+    {
+        $from = filled($from) ? substr($from, 0, 10) : null;
+        $until = filled($until) ? substr($until, 0, 10) : null;
+
+        return $statement['rows']->filter(function (array $row) use ($from, $until, $part): bool {
+            $day = $row['date']?->copy()->setTimezone(LocalTime::zone())->toDateString();
+
+            return (blank($part) || $row['part'] === $part)
+                && ($from === null || ($day !== null && $day >= $from))
+                && ($until === null || ($day !== null && $day <= $until));
+        })->values();
     }
 
     /** @return array{date: ?Carbon, part: string, description: string, order: ?string, amount: float, key: int} */

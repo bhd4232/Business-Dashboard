@@ -84,6 +84,7 @@ use App\Http\Controllers\ZiniPayWebhookController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
+use App\Http\Middleware\SetAdminLocale;
 use App\Models\Order;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
@@ -275,12 +276,14 @@ Route::prefix('/storefront/{company:slug}')->group(function (): void {
     Route::patch('/account/reseller/products/{product}/price', [ResellerStoreController::class, 'updatePricePreview'])
         ->name('storefront.preview.account.reseller.products.price');
     Route::post('/account/reseller/payouts', [ResellerStoreController::class, 'requestPayoutPreview'])
+        ->middleware('throttle:10,1,reseller-payout')
         ->name('storefront.preview.account.reseller.payouts.store');
 
     Route::get('/reseller', [ResellerController::class, 'showPreview'])
         ->name('storefront.preview.reseller.show');
 
     Route::post('/reseller', [ResellerController::class, 'storePreview'])
+        ->middleware('throttle:10,1,reseller-apply')
         ->name('storefront.preview.reseller.store');
 
     Route::get('/pages/{slug}', [StorefrontPageController::class, 'showPreview'])
@@ -436,13 +439,17 @@ Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
         ->name('storefront.account.reseller.products.toggle');
     Route::patch('/account/reseller/products/{product}/price', [ResellerStoreController::class, 'updatePrice'])
         ->name('storefront.account.reseller.products.price');
+    // Counted on their own (the name at the end): without it an open support chat uses up the same count.
     Route::post('/account/reseller/payouts', [ResellerStoreController::class, 'requestPayout'])
+        ->middleware('throttle:10,1,reseller-payout')
         ->name('storefront.account.reseller.payouts.store');
 
     Route::get('/reseller', [ResellerController::class, 'show'])
         ->name('storefront.reseller.show');
 
+    // An open form that makes a record of its own each time: a few tries are enough for a person.
     Route::post('/reseller', [ResellerController::class, 'store'])
+        ->middleware('throttle:10,1,reseller-apply')
         ->name('storefront.reseller.store');
 
     Route::get('/contact', [StorefrontContactController::class, 'show'])
@@ -769,21 +776,13 @@ Route::middleware('auth')
     ->whereNumber('attachment')
     ->name('purchases.papers');
 
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}', ReportExportController::class)
-    ->name('reports.export');
-
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}/pdf', ReportPdfController::class)
-    ->name('reports.export.pdf');
-
-Route::middleware('auth')
-    ->get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)
-    ->name('reports.export.xlsx');
-
-Route::middleware('auth')
-    ->get('/admin/reports/print/{type}', ReportPrintController::class)
-    ->name('reports.print');
+// Report files speak the language the admin chose in the panel.
+Route::middleware(['auth', SetAdminLocale::class])->group(function (): void {
+    Route::get('/admin/reports/export/{type}', ReportExportController::class)->name('reports.export');
+    Route::get('/admin/reports/export/{type}/pdf', ReportPdfController::class)->name('reports.export.pdf');
+    Route::get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)->name('reports.export.xlsx');
+    Route::get('/admin/reports/print/{type}', ReportPrintController::class)->name('reports.print');
+});
 
 Route::middleware('auth')
     ->get('/admin/reports/supplier/{supplier}/pdf', SupplierReportPdfController::class)

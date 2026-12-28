@@ -170,6 +170,19 @@
     box-shadow: 0 0 0 var(--nb-ink);
 }
 
+.nb-input {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 0.9rem;
+    border: 3px solid var(--nb-ink);
+    border-radius: 12px;
+    background: var(--nb-card);
+    color: var(--nb-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
 .nb-btn--light { background: var(--nb-card); color: var(--nb-ink); }
 .nb-btn--yellow { background: var(--nb-yellow); color: #111111; }
 .nb-btn--small { min-height: 2.5rem; padding: 0 1rem; font-size: 0.9rem; box-shadow: 3px 3px 0 var(--nb-ink); }

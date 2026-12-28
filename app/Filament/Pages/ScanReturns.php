@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Courier;
 use App\Filament\Resources\Orders\OrderResource;
-use App\Models\CourierBooking;
 use App\Models\CourierReturn;
 use App\Models\Order;
 use App\Models\StockMovement;
@@ -12,6 +11,7 @@ use App\Services\OrderStatusWorkflowService;
 use App\Services\ReturnedGoodsService;
 use App\Support\InfoTip;
 use App\Support\Lang;
+use App\Support\ScannedOrder;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -87,15 +87,7 @@ class ScanReturns extends Page
             return;
         }
 
-        $order = Order::query()->whereRaw('LOWER(order_number) = ?', [mb_strtolower($code)])->first();
-
-        if (! $order) {
-            $booking = CourierBooking::query()
-                ->where(fn ($query) => $query->where('tracking_id', $code)->orWhere('provider_reference', $code))
-                ->latest('id')
-                ->first();
-            $order = $booking ? Order::query()->find($booking->order_id) : null;
-        }
+        $order = ScannedOrder::find($code);
 
         if (! $order) {
             $this->forget();

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\StorefrontCustomerToken;
+use Closure;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use SensitiveParameter;
@@ -21,11 +22,13 @@ class ResellerApplicationService
     /**
      * @param  array{name: string, phone: string, business_name: string, note?: ?string, password?: string, password_hash?: string}  $data
      *                                                                                                                                      phone as Phone::normalize() gives it
+     * @param  (Closure(Customer): void)|null  $beforeSave  what else belongs to this application (the portal: the team it joins)
      */
-    public function submit(#[SensitiveParameter] array $data): Customer
+    public function submit(#[SensitiveParameter] array $data, ?Closure $beforeSave = null): Customer
     {
         $customer = $this->accounts->findByPhone($data['phone']) ?? new Customer(['phone' => $data['phone']]);
         $existing = $customer->exists;
+        $switchedOff = $existing && $customer->isReseller() && ! $customer->is_active;
 
         $customer->fill([
             'name' => $data['name'],
@@ -35,9 +38,14 @@ class ResellerApplicationService
             'customer_type' => $customer->customer_type ?: 'reseller',
             'customer_source' => $customer->customer_source ?: 'website',
             'opening_balance' => $customer->opening_balance ?? 0,
-            'is_active' => true,
+            // A reseller staff switched off stays off: applying again does not switch them back on.
+            'is_active' => ! $switchedOff,
         ]);
         $customer->password = $data['password_hash'] ?? Hash::make($data['password']);
+
+        if ($beforeSave) {
+            $beforeSave($customer);
+        }
 
         if ($existing) {
             // A new password signs the other devices out (see CustomerAccountService::resetPassword()).

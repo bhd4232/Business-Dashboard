@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -76,6 +77,7 @@ import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.Choice
 import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.PurchaseDetail
+import com.zamzamint.ims.data.PurchaseFlowStep
 import com.zamzamint.ims.data.PurchaseRow
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.data.StockList
@@ -101,6 +103,11 @@ import com.zamzamint.ims.ui.components.SoftSurface
 import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.components.RoundIconAction
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.desktop.WhSplit
+import com.zamzamint.ims.ui.desktop.whGridItems
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.whRowColumns
 import kotlinx.coroutines.launch
 
 /*
@@ -172,6 +179,7 @@ fun InventoryScreen(
             ) { data ->
                 Column(Modifier.fillMaxSize()) {
                     run {
+                        val columns = desktopColumns(minCell = 360.dp)
                         LazyColumn(
                             Modifier.fillMaxSize().padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -203,7 +211,8 @@ fun InventoryScreen(
                                 )
                             }
                             if (data.items.isEmpty()) item { SoftEmpty() }
-                            items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
+                            // Desktop: the stock cards in a grid (DESKTOP-WEB-PLAN.md §4).
+                            whGridItems(data.items, columns, key = { "${it.companyId}-${it.id}" }) { row ->
                                 val companyWarehouses = data.warehouses.filter { it.companyId == row.companyId }
                                 StockCard(
                                     row = row,
@@ -427,6 +436,7 @@ fun PurchasesScreen(
 
             Loadable(load = { load(inTransitOnly, query) }, onSignedOut = onSignedOut, reloadKey = "$inTransitOnly|$query") { items ->
                 run {
+                    val columns = whRowColumns()
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -444,7 +454,7 @@ fun PurchasesScreen(
                             )
                         }
                         if (items.isEmpty()) item { SoftEmpty() }
-                        items(items, key = { "${it.companyId}-${it.id}" }) { row ->
+                        whGridItems(items, columns, key = { "${it.companyId}-${it.id}" }) { row ->
                             SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenPurchase(row) }) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -483,88 +493,140 @@ fun PurchasesScreen(
 fun PurchaseDetailScreen(
     session: Session,
     load: suspend () -> PurchaseDetail,
-    onAdvance: suspend (status: String, note: String?) -> PurchaseDetail,
+    onAdvance: suspend (status: String, note: String?, date: String?, withoutBankCopy: Boolean) -> PurchaseDetail,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    // The day and note of a step already done (owner 2026-12-26).
+    onCorrectStep: suspend (step: String, date: String, note: String?) -> PurchaseDetail,
 ) {
     var reload by remember { mutableIntStateOf(0) }
+    var editingStep by remember { mutableStateOf<PurchaseFlowStep?>(null) }
     var live by remember { mutableStateOf<PurchaseDetail?>(null) }
     var showAdvance by remember { mutableStateOf(false) }
 
     PageFrame(live?.purchaseNumber ?: stringResource(R.string.purchases_title), session, onBack) {
         Loadable(load = { load().also { live = it } }, onSignedOut = onSignedOut, reloadKey = reload) { fetched ->
             val p = live ?: fetched
+            // The cards of the page, shared by the phone column and the desktop columns.
+            val headCard: @Composable () -> Unit = {
+            InvCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.purchaseNumber, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                        Text(listOfNotNull(p.supplierName, p.purchaseDate, p.warehouseName).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                    }
+                    StatusPill(p.statusLabel, if (p.status == "received") PillTone.Lime else PillTone.Amber)
+                }
+                HorizontalDivider(color = Ims.Outline)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.order_total_label), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                    Text(Money.full(p.totalAmount, p.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.order_due_label), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+                    Text(Money.full(p.dueAmount, p.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                }
+            }
+            }
+            val flowCard: @Composable () -> Unit = {
+            InvCard {
+                Text(stringResource(R.string.purchase_flow_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+                p.flow.forEach { step ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .then(if (step.canEdit) Modifier.clip(RoundedCornerShape(12.dp)).clickable { editingStep = step } else Modifier)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            if (step.done) CeoIcons.CheckCircle else CeoIcons.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (step.done) Ims.Ink else Ims.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            step.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (step.key == p.status) FontWeight.Bold else FontWeight.Normal,
+                            color = if (step.done) Ims.Ink else Ims.TextMuted,
+                            modifier = Modifier.weight(1f),
+                        )
+                        step.date?.let { day ->
+                            val shown = runCatching { com.zamzamint.ims.platform.dayText(com.zamzamint.ims.platform.time.LocalDate.parse(day)) }.getOrDefault(day)
+                            Text(shown, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                        }
+                        if (step.canEdit) {
+                            Icon(CeoIcons.Edit, contentDescription = stringResource(R.string.wh_edit_date_btn), tint = Ims.TextMuted, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+            }
+            val itemsCard: @Composable () -> Unit = {
+            if (p.items.isNotEmpty()) {
+                InvCard {
+                    Text(stringResource(R.string.order_items_section), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+                    p.items.forEachIndexed { idx, item ->
+                        if (idx > 0) HorizontalDivider(color = Ims.Outline)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(item.name, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, modifier = Modifier.weight(1f))
+                            Text("${item.quantity} × ${Money.full(item.unitCost, p.currency)}", style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                        }
+                    }
+                }
+            }
+            }
+            val shipmentsCard: @Composable () -> Unit = {
+            if (p.shipments.isNotEmpty()) {
+                InvCard {
+                    Text(stringResource(R.string.purchase_shipments_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+                    p.shipments.forEach { s ->
+                        Text(
+                            listOfNotNull(s.trackingNumber, s.carrier, s.status, s.estimatedArrival).joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ims.Ink,
+                        )
+                    }
+                }
+            }
+            }
+            if (isDesktop()) {
+                // Desktop (DESKTOP-WEB-PLAN.md §4): the steps, items and shipments on the left; the
+                // totals and the next-step button in a side column.
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    WhSplit(
+                        main = {
+                            flowCard()
+                            itemsCard()
+                            shipmentsCard()
+                        },
+                        side = {
+                            headCard()
+                        if (p.canUpdate && p.allowedTransitions.isNotEmpty()) {
+                            LimeActionButton(stringResource(R.string.purchase_advance_btn), { showAdvance = true }, Modifier.fillMaxWidth())
+                        }
+                        },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            } else
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                InvCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.purchaseNumber, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink)
-                            Text(listOfNotNull(p.supplierName, p.purchaseDate, p.warehouseName).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
-                        }
-                        StatusPill(p.statusLabel, if (p.status == "received") PillTone.Lime else PillTone.Amber)
-                    }
-                    HorizontalDivider(color = Ims.Outline)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.order_total_label), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                        Text(Money.full(p.totalAmount, p.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ims.Ink)
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.order_due_label), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
-                        Text(Money.full(p.dueAmount, p.currency), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
-                    }
-                }
+                headCard()
 
                 // 8-step import flow
-                InvCard {
-                    Text(stringResource(R.string.purchase_flow_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
-                    p.flow.forEach { step ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(
-                                if (step.done) CeoIcons.CheckCircle else CeoIcons.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (step.done) Ims.Ink else Ims.TextMuted,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                step.label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (step.key == p.status) FontWeight.Bold else FontWeight.Normal,
-                                color = if (step.done) Ims.Ink else Ims.TextMuted,
-                            )
-                        }
-                    }
-                }
+                flowCard()
 
                 // Items
-                if (p.items.isNotEmpty()) {
-                    InvCard {
-                        Text(stringResource(R.string.order_items_section), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
-                        p.items.forEachIndexed { idx, item ->
-                            if (idx > 0) HorizontalDivider(color = Ims.Outline)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(item.name, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink, modifier = Modifier.weight(1f))
-                                Text("${item.quantity} × ${Money.full(item.unitCost, p.currency)}", style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
-                            }
-                        }
-                    }
-                }
+                itemsCard()
 
                 // Shipments
-                if (p.shipments.isNotEmpty()) {
-                    InvCard {
-                        Text(stringResource(R.string.purchase_shipments_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
-                        p.shipments.forEach { s ->
-                            Text(
-                                listOfNotNull(s.trackingNumber, s.carrier, s.status, s.estimatedArrival).joinToString(" · "),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Ims.Ink,
-                            )
-                        }
-                    }
-                }
+                shipmentsCard()
 
                 if (p.canUpdate && p.allowedTransitions.isNotEmpty()) {
                     LimeActionButton(stringResource(R.string.purchase_advance_btn), { showAdvance = true }, Modifier.fillMaxWidth())
@@ -572,12 +634,27 @@ fun PurchaseDetailScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
+            editingStep?.let { step ->
+                StepDateDialog(
+                    stepLabel = step.label,
+                    initialDate = step.date,
+                    initialNote = step.note,
+                    onDismiss = { editingStep = null },
+                    onSignedOut = onSignedOut,
+                    onSave = { date, note ->
+                        live = onCorrectStep(step.key, date, note)
+                        editingStep = null
+                        reload++
+                    },
+                )
+            }
             if (showAdvance) {
                 AdvancePurchaseDialog(
                     options = p.allowedTransitions,
+                    needsBankCopy = p.needsBankCopy,
                     onDismiss = { showAdvance = false },
-                    onConfirm = { status, note ->
-                        live = onAdvance(status, note)
+                    onConfirm = { status, note, date ->
+                        live = onAdvance(status, note, date, p.needsBankCopy && status != "cancelled")
                         showAdvance = false
                         reload++
                     },
@@ -603,6 +680,7 @@ fun SuppliersScreen(
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { items ->
                 run {
+                    val columns = whRowColumns()
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -620,7 +698,7 @@ fun SuppliersScreen(
                             )
                         }
                         if (items.isEmpty()) item { SoftEmpty() }
-                        items(items, key = { "${it.companyId}-${it.id}" }) { row ->
+                        whGridItems(items, columns, key = { "${it.companyId}-${it.id}" }) { row ->
                             SoftSurface(modifier = Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
@@ -786,12 +864,15 @@ private fun TransferStockDialog(
 @Composable
 private fun AdvancePurchaseDialog(
     options: List<Choice>,
+    needsBankCopy: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: suspend (status: String, note: String?) -> Unit,
+    onConfirm: suspend (status: String, note: String?, date: String?) -> Unit,
     onSignedOut: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(options.firstOrNull()) }
     var note by remember { mutableStateOf("") }
+    val today = remember { com.zamzamint.ims.platform.time.LocalDate.now().toString() }
+    var date by remember { mutableStateOf(today) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
@@ -807,6 +888,17 @@ private fun AdvancePurchaseDialog(
                         Text(opt.label, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
                     }
                 }
+                if (needsBankCopy && selected?.key != "cancelled") {
+                    Text(stringResource(R.string.wh_moving_without_bank_copy), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Ims.Ink)
+                }
+                if (selected?.key != "cancelled") {
+                    com.zamzamint.ims.ui.components.PickDateField(
+                        value = date,
+                        onChange = { date = it },
+                        label = stringResource(R.string.mgr_date),
+                        max = com.zamzamint.ims.platform.time.LocalDate.now(),
+                    )
+                }
                 OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.order_payment_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 ErrorLine(error?.let { errorText(it) })
             }
@@ -816,7 +908,7 @@ private fun AdvancePurchaseDialog(
                 val chosen = selected ?: return@TextButton
                 busy = true; error = null
                 scope.launch {
-                    runCatching { onConfirm(chosen.key, note) }
+                    runCatching { onConfirm(chosen.key, note, date.takeIf { it != today && chosen.key != "cancelled" }) }
                         .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
                     busy = false
                 }

@@ -21,6 +21,8 @@ class ReportXlsxController extends Controller
             $request->query('date_from'),
             $request->query('date_to'),
             $request->integer('supplier_id') ?: null,
+            $request->integer('product_id') ?: null,
+            $request->query('view'),
         );
     }
 }

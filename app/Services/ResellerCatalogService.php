@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ResellerProduct;
 use App\Support\MoneyFormatter;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
@@ -53,7 +54,7 @@ class ResellerCatalogService
     public function setPrice(Customer $reseller, Product $product, ?float $price): void
     {
         $pick = $this->requirePick($reseller, $product);
-        $base = ResellerPricing::basePrice($product, $this->costPerUnit($reseller));
+        $base = ResellerPricing::basePrice($product, ResellerBuyingRate::for($reseller));
 
         if ($base !== null && $price !== null && $price < $base) {
             throw ValidationException::withMessages(['price' => __('Your price must be at least :amount.', ['amount' => MoneyFormatter::screenNumber($base)])]);
@@ -71,10 +72,11 @@ class ResellerCatalogService
     public function setVariantPrices(Customer $reseller, Product $product, array $prices): void
     {
         $pick = $this->requirePick($reseller, $product);
+        $rate = ResellerBuyingRate::for($reseller);
         $save = [];
 
         foreach ($product->variants->where('is_active', true) as $variant) {
-            $cost = $variant->resellerCost($this->costPerUnit($reseller));
+            $cost = $variant->resellerCost($rate);
             $raw = $prices[$variant->getKey()] ?? null;
 
             if ($cost === null || $raw === null || $raw === '') {
@@ -94,12 +96,6 @@ class ResellerCatalogService
         }
 
         $pick->update(['variant_prices' => $save === [] ? null : $save]);
-    }
-
-    /** What the company adds to every wholesale rate for its resellers. */
-    public function costPerUnit(Customer $reseller): float
-    {
-        return (float) ($reseller->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
     }
 
     protected function requirePick(Customer $reseller, Product $product): ResellerProduct

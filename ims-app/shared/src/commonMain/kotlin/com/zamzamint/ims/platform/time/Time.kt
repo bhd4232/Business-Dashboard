@@ -106,7 +106,7 @@ class LocalDate internal constructor(internal val d: kotlinx.datetime.LocalDate)
 
     fun isBefore(other: LocalDate): Boolean = d < other.d
     /** Days since 1970-01-01 (java.time's toEpochDay). */
-    fun toEpochDay(): Long = d.toEpochDays().toLong()
+    fun toEpochDay(): Long = d.toEpochDays()
     fun isAfter(other: LocalDate): Boolean = d > other.d
     override fun compareTo(other: LocalDate): Int = d.compareTo(other.d)
     override fun equals(other: Any?): Boolean = other is LocalDate && other.d == d

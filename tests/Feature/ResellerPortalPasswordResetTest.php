@@ -83,10 +83,9 @@ class ResellerPortalPasswordResetTest extends TestCase
     public function test_no_code_is_sent_to_a_phone_that_is_not_a_reseller_but_the_reply_is_the_same(): void
     {
         $shopper = $this->makeReseller('01733333333', 'none');
-        $rejected = $this->makeReseller('01744444444', 'rejected');
         $this->onPortal();
 
-        foreach (['01733333333', '01744444444', '01799999999'] as $phone) {
+        foreach (['01733333333', '01799999999'] as $phone) {
             cache()->flush(); // the page allows two code requests a minute
             Livewire::test(ForgotPassword::class)
                 ->fillForm(['phone' => $phone])
@@ -96,8 +95,20 @@ class ResellerPortalPasswordResetTest extends TestCase
         }
 
         $this->assertNull($shopper->fresh()->password_reset_code);
-        $this->assertNull($rejected->fresh()->password_reset_code);
         Http::assertNothingSent();
+    }
+
+    /** A turned-down applicant may sign in (to read why and apply again), so may also get back in. */
+    public function test_a_rejected_applicant_can_reset_the_password_too(): void
+    {
+        $rejected = $this->makeReseller('01744444444', 'rejected');
+        $this->onPortal();
+
+        Livewire::test(ForgotPassword::class)
+            ->fillForm(['phone' => '01744444444'])
+            ->call('request');
+
+        $this->assertNotNull($rejected->fresh()->password_reset_code);
     }
 
     public function test_a_reseller_of_another_company_gets_no_code(): void

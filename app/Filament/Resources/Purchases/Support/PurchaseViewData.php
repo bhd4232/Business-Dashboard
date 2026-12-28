@@ -33,7 +33,7 @@ class PurchaseViewData
         $isDraft = $status === 'draft';
         $flowIndex = array_search($status, $purchase->flow(), true);
         $nextStatus = $purchase->nextStatus();
-        $flow = collect($purchase->flow())->map(function (string $step, int $index) use ($status, $flowIndex): array {
+        $flow = collect($purchase->flow())->map(function (string $step, int $index) use ($purchase, $status, $flowIndex): array {
             $state = match (true) {
                 $status === $step => 'current',
                 $flowIndex !== false && $index < $flowIndex => 'done',
@@ -44,6 +44,7 @@ class PurchaseViewData
                 'status' => $step,
                 'label' => __(Lang::map(Purchase::STATUSES)[$step] ?? str($step)->headline()->toString()),
                 'state' => $state,
+                'date' => ($day = $purchase->stepDate($step)) !== null ? \App\Support\LocalTime::date(\Illuminate\Support\Carbon::parse($day)) : null,
             ];
         })->values()->all();
 
@@ -151,11 +152,14 @@ class PurchaseViewData
             'canAdvance' => $nextStatus !== null,
             'warehouse' => $purchase->warehouse?->name,
             'history' => $purchase->statusTransitions
-                ->sortBy('created_at')
+                // By the day each step happened, so a corrected or later-added day sits where it belongs.
+                ->sortBy(fn ($transition): array => [$transition->happenedAt()?->getTimestamp() ?? 0, $transition->getKey()])
                 ->map(fn ($transition): array => [
                     'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
                     'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
-                    'when' => \App\Support\LocalTime::dateTime($transition->created_at),
+                    'when' => $transition->isBackDated()
+                        ? \App\Support\LocalTime::date($transition->happenedAt())
+                        : \App\Support\LocalTime::dateTime($transition->created_at),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

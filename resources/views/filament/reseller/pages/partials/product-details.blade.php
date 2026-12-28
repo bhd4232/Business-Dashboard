@@ -70,6 +70,34 @@
         </div>
     </div>
 
+    @if (($teamRows ?? []) !== [])
+        <div data-team-prices>
+            <h3 class="mb-2 flex items-center gap-1 text-sm font-semibold">
+                {{ __('For your team') }}
+                <x-info-tip :text="__('What a member of your team pays for one piece, and your share of it once the order is delivered.')" />
+            </h3>
+            <dl class="space-y-2 text-sm">
+                @foreach ($teamRows as $row)
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        @if ($row['label'] !== '')
+                            <span class="min-w-0 flex-1 font-medium">{{ $row['label'] }}</span>
+                        @endif
+                        <div class="flex gap-6">
+                            <div>
+                                <dt class="text-gray-500 dark:text-gray-400">{{ __('Team price') }}</dt>
+                                <dd class="font-medium tabular-nums">{{ $money($row['price']) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-gray-500 dark:text-gray-400">{{ __('My share') }}</dt>
+                                <dd class="font-medium tabular-nums text-success-700 dark:text-success-400">{{ $money($row['share']) }}</dd>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </dl>
+        </div>
+    @endif
+
     <div>
         <h3 class="mb-2 text-sm font-semibold">{{ __('Product details') }}</h3>
         <div class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

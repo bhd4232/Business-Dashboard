@@ -29,7 +29,8 @@ Checkout takes the same plus `name, phone, email, address, note, payment_method,
 
 | Status | Meaning |
 |---|---|
-| 201 `{status: placed, number, token}` | Made; the same key again answers 200 with the same order |
+| 201 `{status: placed, number, token, repeated: false}` | Made; the same key again answers 200 with the same order |
+| 200 `{status: placed, number, token, repeated: true}` | The customer already placed exactly this order in this store today (same phone, name, address, products and quantities): that order is answered and no second one is made. Say so on the page |
 | 200 `{status: payment_required, payment_url, amount}` | Send the customer there. The order is made by `finalize` (or the gateway's own notice) |
 | 409 `cart_changed`, `price_changed` | Nothing was made; `quote` has the new figures |
 | 422 | Field `errors`, `order_refused` (order limits or blocks, without the reason), `idempotency_key_required` |

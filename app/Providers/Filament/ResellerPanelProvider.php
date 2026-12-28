@@ -21,6 +21,7 @@ use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Expenses;
 use App\Filament\Reseller\Pages\ProfitReport;
 use App\Filament\Reseller\Pages\Profile;
+use App\Filament\Reseller\Pages\ReferralTeam;
 use App\Filament\Reseller\Pages\Reviews;
 use App\Filament\Reseller\Pages\Statement;
 use App\Filament\Reseller\Pages\StockInsights;
@@ -29,6 +30,7 @@ use App\Filament\Reseller\Pages\Team;
 use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Http\Controllers\Reseller\ResellerPortalGuideController;
+use App\Http\Controllers\Reseller\ResellerJoinController;
 use App\Http\Controllers\Reseller\ResellerPwaController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
@@ -104,6 +106,7 @@ class ResellerPanelProvider extends PanelProvider
                 PayoutAccounts::class,
                 Vouchers::class,
                 Statement::class,
+                ReferralTeam::class,
                 MyStore::class,
                 Profile::class,
                 Customers::class,
@@ -124,13 +127,15 @@ class ResellerPanelProvider extends PanelProvider
             // The portal as an installable app (owner request 2026-12-17): manifest, icons and service worker, asked for before sign-in.
             ->routes(function (): void {
                 ResellerPwaController::routes();
+                // A team leader's referral link: remembers who sent the visitor, then opens the application form.
+                ResellerJoinController::routes();
             })
             // Support chat for signed-in resellers (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
             ->authenticatedRoutes(function (): void {
                 SupportChatController::routes(SupportSurface::RESELLER);
                 ResellerPortalGuideController::routes();
             })
-            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::RESELLER))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->supportChat())
             // Installable as an app: the tags in every page's head and the script that registers the service worker and offers Install.
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View|string => $this->pwaHead())
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->pwaScript())
@@ -162,6 +167,8 @@ class ResellerPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('payout'), scopes: PayoutAccounts::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('profile'), scopes: Profile::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Earnings::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Statement::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Vouchers::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('withdrawals'), scopes: Withdrawals::class)
             // The tab bar at the bottom of a phone screen, for approved resellers only.
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): View|string => $this->bottomNav())
@@ -206,6 +213,16 @@ class ResellerPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /** Not for a turned-down applicant, who signs in only to read why and apply again (the status page has the store's contacts). */
+    protected function supportChat(): View|string
+    {
+        $reseller = Filament::auth()->user();
+
+        return $reseller instanceof Customer && $reseller->reseller_status === 'rejected'
+            ? ''
+            : SupportChatWidget::forPanel(SupportSurface::RESELLER);
     }
 
     protected function pwaHead(): View|string
@@ -288,7 +305,7 @@ class ResellerPanelProvider extends PanelProvider
             ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
             ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
             ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
-            ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl()]],
+            ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl(), Statement::getUrl(), Vouchers::getUrl()]],
         ];
     }
 

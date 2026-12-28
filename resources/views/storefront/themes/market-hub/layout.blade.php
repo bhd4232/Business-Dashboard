@@ -27,10 +27,13 @@
     $siteTitle = $titleReseller ? $titleReseller->resellerStoreName() : ($setting->meta_title ?: $company->name);
     $title = $seo->documentTitle($siteTitle);
     $description = $seo->description($titleReseller
-        ? __('Shop products from :name', ['name' => $titleReseller->resellerStoreName()])
+        ? ($titleReseller->reseller_share_text ?: __('Shop products from :name', ['name' => $titleReseller->resellerStoreName()]))
         : ($setting->meta_description ?: __('Shop products from :name', ['name' => $company->name])));
     $bannerImage = \App\Models\StorefrontSlide::forCompany($company->getKey())->first()?->image;
-    $shareImageUrl = $seo->image(\App\Support\CompanyMedia::publicUrl($bannerImage, $company) ?: ($logoUrl ?: null));
+    // A reseller's store is shared with the reseller's own picture, never the company's banner or logo.
+    $shareImageUrl = $seo->image($titleReseller
+        ? $titleReseller->resellerShareImageUrl()
+        : (\App\Support\CompanyMedia::publicUrl($bannerImage, $company) ?: ($logoUrl ?: null)));
     // Staff preview URLs must never compete with the live domain in search results.
     $robots = isset($previewSlug) ? 'noindex, nofollow' : $seo->robots();
     $previewSlug = $previewSlug ?? null; // isset() stays false when null
@@ -264,6 +267,7 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('storefront.partials.meta-pixel')
+    @include('storefront.partials.reseller-analytics')
     @stack('meta-events')
 </head>
 <body

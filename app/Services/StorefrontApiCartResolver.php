@@ -104,6 +104,8 @@ class StorefrontApiCartResolver
                 'unit_price' => $unitPrice,
                 'subtotal' => $unitPrice * $quantity,
                 'reseller_base_price' => $this->basePrice($product, $variant),
+                // Of it, the reseller's team leader's part (never shown).
+                'reseller_team_share' => $this->teamShare($product, $variant),
             ]);
         }
 
@@ -136,6 +138,11 @@ class StorefrontApiCartResolver
     }
 
     protected function basePrice(Product $product, ?ProductVariant $variant): ?float
+    {
+        return null;
+    }
+
+    protected function teamShare(Product $product, ?ProductVariant $variant): ?float
     {
         return null;
     }

@@ -74,12 +74,18 @@ class ProductTrashService
             $blockers[] = __('This product is the source of a shared stock pool. Delete the pool, or choose another source, first.');
         }
 
-        $orders = $this->ordersOf($product)->get(['id', 'order_number', 'status', 'paid_amount', 'delivery_status']);
+        $orders = $this->ordersOf($product)->get(['id', 'company_id', 'order_number', 'status', 'paid_amount', 'delivery_status', 'reseller_customer_id']);
 
         $returned = $orders->filter(fn (Order $order): bool => ! $order->canBeMovedToTrash());
 
         if ($returned->isNotEmpty()) {
             $blockers[] = __('It is in a returned or refunded order (:orders), which can never be moved to trash.', ['orders' => $returned->pluck('order_number')->implode(', ')]);
+        }
+
+        $resellerPaid = $orders->filter(fn (Order $order): bool => $order->holdsResellerBalance());
+
+        if ($resellerPaid->isNotEmpty()) {
+            $blockers[] = __('It is in orders paid from a reseller\'s balance (:orders). Cancel them first, so the money goes back to the reseller.', ['orders' => $resellerPaid->pluck('order_number')->implode(', ')]);
         }
 
         if (! $isTest) {

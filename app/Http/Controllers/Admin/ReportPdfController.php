@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\CompanySettingsService;
 use App\Services\ReportExportService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\BanglaPdf;
+use App\Support\MemoryLimit;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * The report as a PDF for management: figures, profit and loss, grouped tables and the list. mPDF draws it,
+ * so Bangla and the taka sign print correctly.
+ */
 class ReportPdfController extends Controller
 {
     public function __invoke(
@@ -22,19 +27,24 @@ class ReportPdfController extends Controller
         $exports->definition($type);
         $exports->audit($request, 'pdf', $type);
 
-        $export = $exports->export(
+        // mPDF draws a few hundred rows in about 200 MB on top of the app, too close to the web server's limit.
+        MemoryLimit::atLeast();
+
+        $data = $exports->pdfData(
             $type,
             $request->query('date_from'),
             $request->query('date_to'),
             $request->integer('supplier_id') ?: null,
+            $request->integer('product_id') ?: null,
+            $request->query('view'),
         );
 
-        $filename = str($export['filename'])->replaceEnd('.csv', '.pdf')->toString();
+        $html = view('reports.pdf', [...$data, 'company' => $settings->profile()])->render();
 
-        return Pdf::loadView('reports.pdf', [
-            'export' => $export,
-            'title' => $export['title'],
-            'company' => $settings->profile(),
-        ])->setPaper('a4', 'landscape')->download($filename);
+        // use_kwt keeps a heading with the table under it (keep-with-table in the view), not alone at a page's foot.
+        return response(BanglaPdf::render($html, $data['title'], 'A4-L', ['use_kwt' => true]), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$data['filename'].'"',
+        ]);
     }
 }

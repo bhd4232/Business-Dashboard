@@ -52,6 +52,7 @@ class ResellerViewData
             'storeUrl' => $reseller->resellerStoreUrl(),
             'customDomain' => $reseller->reseller_custom_domain,
             'note' => $reseller->reseller_note,
+            'rejectionReason' => $reseller->reseller_status === 'rejected' ? $reseller->reseller_rejection_reason : null,
             'deposit' => MoneyFormatter::symbol('BDT').' '.number_format($deposit, 2, '.', ','),
             'commissionDue' => MoneyFormatter::currency($commissionDue, 'BDT'),
             'salesMonth' => MoneyFormatter::currency($sales, 'BDT'),

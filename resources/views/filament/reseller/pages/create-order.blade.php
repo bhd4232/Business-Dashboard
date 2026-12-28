@@ -65,10 +65,12 @@
                                 <dt>{{ __('Customer pays (cash on delivery)') }}</dt>
                                 <dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['total'], $currency) }}</dd>
                             </div>
-                            <div class="flex justify-between gap-3 font-semibold">
-                                <dt>{{ __('My profit') }}</dt>
-                                <dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</dd>
-                            </div>
+                            @unless ($this->isStaff())
+                                <div class="flex justify-between gap-3 font-semibold">
+                                    <dt>{{ __('My profit') }}</dt>
+                                    <dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</dd>
+                                </div>
+                            @endunless
                         @endif
                     </dl>
 
@@ -98,10 +100,12 @@
                             <div class="rp-bar-label">{{ __('Customer pays') }}</div>
                             <div class="rp-bar-value">{{ MoneyFormatter::screenCurrency($summary['total'], $currency) }}</div>
                         </div>
-                        <div class="text-right">
-                            <div class="rp-bar-label">{{ __('My profit') }}</div>
-                            <div class="rp-bar-value text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</div>
-                        </div>
+                        @unless ($this->isStaff())
+                            <div class="text-right">
+                                <div class="rp-bar-label">{{ __('My profit') }}</div>
+                                <div class="rp-bar-value text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</div>
+                            </div>
+                        @endunless
                     @endif
                 </div>
             @endif

@@ -8,6 +8,7 @@ use App\Models\ResellerProduct;
 use App\Services\ResellerCatalogService;
 use App\Services\ResellerPricing;
 use App\Support\BanglishSearch;
+use App\Support\ResellerBuyingRate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -102,11 +103,11 @@ class ProductController extends ResellerApiController
     /** @return array<string, mixed> */
     protected function row(Request $request, Product $product, ?ResellerProduct $pick): array
     {
-        $perUnit = $this->catalog->costPerUnit($this->reseller($request));
+        $rate = ResellerBuyingRate::for($this->reseller($request));
         $inStore = (bool) $pick?->is_active;
         $saved = $inStore && is_array($pick?->variant_prices) ? $pick->variant_prices : [];
         $suggested = round((float) $product->resellerSuggestedPrice(), 2);
-        $cost = $product->has_variants ? null : ResellerPricing::basePrice($product, $perUnit);
+        $cost = $product->has_variants ? null : ResellerPricing::basePrice($product, $rate);
 
         return [
             'id' => (int) $product->getKey(),
@@ -127,9 +128,9 @@ class ProductController extends ResellerApiController
                     'id' => (int) $variant->getKey(),
                     'name' => $variant->label() ?: ($variant->sku ?: '#'.$variant->getKey()),
                     'stock' => (int) $variant->stock,
-                    'cost' => $variant->resellerCost($perUnit),
+                    'cost' => $variant->resellerCost($rate),
                     'suggested' => $variant->resellerSuggestedPrice(),
-                    'price' => $inStore ? ResellerPricing::variantPrice($variant, isset($saved[$variant->getKey()]) ? (float) $saved[$variant->getKey()] : null, $perUnit) : null,
+                    'price' => $inStore ? ResellerPricing::variantPrice($variant, isset($saved[$variant->getKey()]) ? (float) $saved[$variant->getKey()] : null, $rate) : null,
                 ])->values()->all()
                 : [],
         ];

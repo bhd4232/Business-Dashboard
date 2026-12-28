@@ -43,6 +43,7 @@ class StorefrontCheckoutService
         protected StorefrontDeliveryAreaResolver $areas,
         protected StorefrontPaymentEligibilityService $eligibility,
         protected StorefrontMetaDispatchService $metaDispatch,
+        protected DuplicateOrderService $duplicates,
     ) {}
 
     /**
@@ -183,6 +184,12 @@ class StorefrontCheckoutService
     ): CheckoutOutcome {
         $resellerId ??= $cart?->orderResellerId($company, $items);
         $data['meta_tracking_context'] = $metaContext;
+
+        // The same order sent again today (owner request 2026-12-25): the buyer gets the one they already have.
+        if ($repeat = $this->repeatedOrder($company, $setting, $data, $items, $cart, $resellerId)) {
+            return $repeat;
+        }
+
         // Phase 2 reseller coupon: quoted against this store's reseller
         // and capped at their margin on the cart. An invalid code stops
         // the checkout here, before any payment or order exists.
@@ -247,10 +254,45 @@ class StorefrontCheckoutService
             return $this->startAdvancePayment($company, $setting, $data, $items, $quote, $decision, $paymentUrls, $attempt, $cart, $resellerId);
         }
 
-        $order = $this->createOrder($company, $data, $items, (float) $quote['fee'], $cart, $setting, $resellerId);
-        $this->policies->markAccepted($attempt, $order);
+        // One order at a time for a phone number, looked at again inside: two clicks at once never make two orders.
+        return $this->duplicates->onePerPhone((int) $company->getKey(), $data['phone'], function () use ($company, $data, $items, $quote, $cart, $setting, $attempt, $decision, $resellerId): CheckoutOutcome {
+            if ($repeat = $this->repeatedOrder($company, $setting, $data, $items, $cart, $resellerId)) {
+                return $repeat;
+            }
 
-        return new CheckoutOutcome(order: $order, decision: $decision, attempt: $attempt);
+            $order = $this->createOrder($company, $data, $items, (float) $quote['fee'], $cart, $setting, $resellerId);
+            $this->policies->markAccepted($attempt, $order);
+
+            return new CheckoutOutcome(order: $order, decision: $decision, attempt: $attempt);
+        });
+    }
+
+    /**
+     * The outcome for a checkout that repeats an order of today, or null for a new order. Paying online is never
+     * stopped here: that money is the buyer's own choice, and the order it makes is marked in the list instead.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function repeatedOrder(Company $company, StorefrontSetting $setting, array $data, Collection $items, ?StorefrontCart $cart, ?int $resellerId): ?CheckoutOutcome
+    {
+        if ($items->isEmpty() || $data['payment_method'] === StorefrontPaymentMethod::TYPE_ONLINE_GATEWAY) {
+            return null;
+        }
+
+        $order = $this->duplicates->repeatOf((int) $company->getKey(), Order::SOURCE_STOREFRONT, $data, $items->map(fn (array $item): array => [
+            'product_id' => (int) $item['product']->getKey(),
+            'variant_id' => ($item['variant'] ?? null)?->getKey(),
+            'quantity' => (int) $item['quantity'],
+        ]), $resellerId, $setting->recordedSiteId());
+
+        if ($order === null) {
+            return null;
+        }
+
+        $this->duplicates->keepNote($order, $data['note'] ?? null);
+        $cart?->clear($company, $order);
+
+        return new CheckoutOutcome(order: $order, repeated: true);
     }
 
     public function assertOnlinePaymentAvailable(StorefrontSetting $setting, string $message): void
@@ -331,6 +373,7 @@ class StorefrontCheckoutService
                     'unit_price' => (float) $item['unit_price'],
                     'unit_cost' => (float) (($item['variant'] ?? null)?->cost_price ?? $item['product']->cost_price ?? 0),
                     'reseller_base_price' => $item['reseller_base_price'] ?? null,
+                    'reseller_team_share' => $item['reseller_team_share'] ?? null,
                 ])->values()->all(),
             ],
         ]);
@@ -427,25 +470,14 @@ class StorefrontCheckoutService
 
             $this->assertStock($items);
 
-            $customer = Customer::matchOrRestore(fn (Builder $query) => $query->whereIn('phone', $this->policies->phoneVariants($data['phone'])))
-                ?? new Customer(['phone' => $data['phone']]);
-
-            $customer->fill([
-                'name' => $data['name'],
-                'email' => $data['email'] ?? $customer->email,
-                'address' => $data['address'],
-                'customer_type' => $customer->customer_type ?: 'regular',
-                'customer_source' => 'website',
-                'opening_balance' => $customer->opening_balance ?? 0,
-                'is_active' => true,
-            ]);
-            $customer->save();
+            // A record somebody signs in with is never changed by what an order form typed (OrderBuyerService).
+            [$customer, $typed] = app(OrderBuyerService::class)->resolve($data, signedInId: $data['signed_in_customer_id'] ?? null);
 
             $order = Order::query()->create([
                 'storefront_setting_id' => $setting?->recordedSiteId(),
                 'customer_id' => $customer->getKey(),
                 'reseller_customer_id' => $resellerId,
-                'customer_name' => $customer->name,
+                ...$typed,
                 'order_date' => now()->toDateString(),
                 // Set from the coupon redemption below, once the items
                 // (and with them the reseller's margin) exist.
@@ -473,6 +505,7 @@ class StorefrontCheckoutService
                     'unit_price' => $item['unit_price'],
                     'unit_cost' => ($variant?->cost_price ?? $item['product']->cost_price) ?? 0,
                     'reseller_base_price' => $item['reseller_base_price'] ?? null,
+                    'reseller_team_share' => $item['reseller_team_share'] ?? null,
                 ]);
             }
 

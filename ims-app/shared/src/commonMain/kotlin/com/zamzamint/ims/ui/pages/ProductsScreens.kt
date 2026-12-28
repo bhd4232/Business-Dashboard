@@ -85,6 +85,13 @@ import com.zamzamint.ims.ui.components.SoftSearchField
 import com.zamzamint.ims.ui.components.SoftSurface
 import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.desktop.WhNarrow
+import com.zamzamint.ims.ui.desktop.WhPair
+import com.zamzamint.ims.ui.desktop.WhSplit
+import com.zamzamint.ims.ui.desktop.whGridItems
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.whRowColumns
 import kotlinx.coroutines.launch
 
 /*
@@ -190,12 +197,14 @@ fun ProductsScreen(
                 reloadKey = "$query|$filter|${category?.companyId}-${category?.id}",
             ) { data ->
                 run {
+                    val columns = whRowColumns()
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (data.items.isEmpty()) item { SoftEmpty() }
-                        items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
+                        // Desktop: the product cards in a grid (DESKTOP-WEB-PLAN.md §4).
+                        whGridItems(data.items, columns, key = { "${it.companyId}-${it.id}" }) { row ->
                             SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenProduct(row) }) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -245,61 +254,93 @@ fun ProductDetailScreen(
     PageFrame(live?.name ?: stringResource(R.string.products_title), session, onBack) {
         Loadable(load = { load().also { live = it } }, onSignedOut = onSignedOut, reloadKey = reload) { fetched ->
             val p = live ?: fetched
+            // The cards of the page, shared by the phone column and the desktop columns.
+            val headCard: @Composable () -> Unit = {
+            ProdCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink)
+                        p.nameBn?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted) }
+                        Text(listOfNotNull(p.sku, p.categoryName, p.companyName.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+                    }
+                    StatusPill(
+                        if (p.isActive) p.statusLabel.ifBlank { p.status } else stringResource(R.string.product_inactive),
+                        if (p.isActive) PillTone.Lime else PillTone.Neutral,
+                    )
+                }
+                p.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                }
+            }
+            }
+            val pricesCard: @Composable () -> Unit = {
+            ProdCard {
+                ProdLine(stringResource(R.string.product_sale_price), Money.full(p.salePrice, p.currency), bold = true)
+                ProdLine(stringResource(R.string.product_cost_price), Money.full(p.costPrice, p.currency))
+                HorizontalDivider(color = Ims.Outline)
+                ProdLine(stringResource(R.string.order_stock_left, p.stock), "${p.stock} ${p.unit}", bold = true)
+                ProdLine(stringResource(R.string.product_reorder_level), "${p.reorderLevel}")
+            }
+            }
+            val variantsCard: @Composable () -> Unit = {
+            if (p.variants.isNotEmpty()) {
+                ProdCard {
+                    Text(stringResource(R.string.product_variants_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
+                    p.variants.forEachIndexed { idx, v ->
+                        if (idx > 0) HorizontalDivider(color = Ims.Outline)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(v.name, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
+                                v.sku?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted) }
+                            }
+                            Text("${Money.full(v.price, p.currency)} · ${stringResource(R.string.order_stock_left, v.stock)}", style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                        }
+                    }
+                }
+            }
+            }
+            val actionButtons: @Composable () -> Unit = {
+            if (p.canUpdate) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LimeActionButton(stringResource(R.string.product_edit_btn), { showEdit = true }, Modifier.weight(1f))
+                    LimeActionButton(stringResource(R.string.product_photo_btn), { showPhoto = true }, Modifier.weight(1f))
+                }
+            }
+            // The website part (specs, gallery, availability, show price, SEO) on its own page.
+            onOpenWebsite?.let { open ->
+                LimeActionButton(stringResource(R.string.webp_open), open, Modifier.fillMaxWidth())
+            }
+            }
+            if (isDesktop()) {
+                // Desktop (DESKTOP-WEB-PLAN.md §4): name, text and variants on the left; prices,
+                // stock and the buttons in a side column.
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    WhSplit(
+                        main = {
+                            headCard()
+                            variantsCard()
+                        },
+                        side = {
+                            pricesCard()
+                            actionButtons()
+                        },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            } else
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ProdCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ims.Ink)
-                            p.nameBn?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted) }
-                            Text(listOfNotNull(p.sku, p.categoryName, p.companyName.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
-                        }
-                        StatusPill(
-                            if (p.isActive) p.statusLabel.ifBlank { p.status } else stringResource(R.string.product_inactive),
-                            if (p.isActive) PillTone.Lime else PillTone.Neutral,
-                        )
-                    }
-                    p.description?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
-                    }
-                }
+                headCard()
 
-                ProdCard {
-                    ProdLine(stringResource(R.string.product_sale_price), Money.full(p.salePrice, p.currency), bold = true)
-                    ProdLine(stringResource(R.string.product_cost_price), Money.full(p.costPrice, p.currency))
-                    HorizontalDivider(color = Ims.Outline)
-                    ProdLine(stringResource(R.string.order_stock_left, p.stock), "${p.stock} ${p.unit}", bold = true)
-                    ProdLine(stringResource(R.string.product_reorder_level), "${p.reorderLevel}")
-                }
+                pricesCard()
 
-                if (p.variants.isNotEmpty()) {
-                    ProdCard {
-                        Text(stringResource(R.string.product_variants_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
-                        p.variants.forEachIndexed { idx, v ->
-                            if (idx > 0) HorizontalDivider(color = Ims.Outline)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(v.name, style = MaterialTheme.typography.bodyLarge, color = Ims.Ink)
-                                    v.sku?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted) }
-                                }
-                                Text("${Money.full(v.price, p.currency)} · ${stringResource(R.string.order_stock_left, v.stock)}", style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
-                            }
-                        }
-                    }
-                }
+                variantsCard()
 
-                if (p.canUpdate) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LimeActionButton(stringResource(R.string.product_edit_btn), { showEdit = true }, Modifier.weight(1f))
-                        LimeActionButton(stringResource(R.string.product_photo_btn), { showPhoto = true }, Modifier.weight(1f))
-                    }
-                }
-                // The website part (specs, gallery, availability, show price, SEO) on its own page.
-                onOpenWebsite?.let { open ->
-                    LimeActionButton(stringResource(R.string.webp_open), open, Modifier.fillMaxWidth())
-                }
+                actionButtons()
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -364,6 +405,8 @@ fun CreateProductScreen(
             val activeCompanyId = selectedCompanyId ?: opts.companies.firstOrNull()?.id ?: 0L
             val companyCats = opts.categories.filter { it.companyId == activeCompanyId }
 
+            // Desktop: the form keeps a comfortable width in the middle (DESKTOP-WEB-PLAN.md §4).
+            WhNarrow {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -381,8 +424,11 @@ fun CreateProductScreen(
                 }
 
                 ProdCard {
-                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.product_name_en)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(nameBn, { nameBn = it }, label = { Text(stringResource(R.string.product_name_bn)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    // Desktop: the English and বাংলা names side by side.
+                    WhPair(
+                        { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.product_name_en)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+                        { OutlinedTextField(nameBn, { nameBn = it }, label = { Text(stringResource(R.string.product_name_bn)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+                    )
                     OutlinedTextField(sku, { sku = it }, label = { Text(stringResource(R.string.product_sku)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     if (companyCats.isNotEmpty()) {
                         Text(stringResource(R.string.product_category), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
@@ -448,6 +494,7 @@ fun CreateProductScreen(
                 }, modifier = Modifier.fillMaxWidth())
 
                 Spacer(Modifier.height(20.dp))
+            }
             }
         }
     }

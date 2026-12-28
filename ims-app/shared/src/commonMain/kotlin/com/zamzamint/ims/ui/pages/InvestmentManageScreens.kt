@@ -6,6 +6,7 @@ import com.zamzamint.ims.*
 
 import com.zamzamint.ims.ui.components.CeoIcons
 import androidx.compose.foundation.layout.Arrangement
+import com.zamzamint.ims.ui.desktop.deskCentre
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -123,7 +124,8 @@ fun InvestorsHubScreen(
     ) {
         Loadable({ load(submitted) }, onSignedOut, reloadKey = submitted) { rows ->
             LazyColumn(
-                Modifier.fillMaxSize(),
+                // Desktop: a readable width, centred (the table and search do not stretch across the window).
+                Modifier.fillMaxSize().deskCentre(com.zamzamint.ims.ui.desktop.CeoReadingWidth),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -229,10 +231,7 @@ fun InvestorFullScreen(
     var papersOf by remember { mutableStateOf<InvestorDetail?>(null) }
     PageFrame(stringResource(R.string.investors_title), session, onBack, art = "ill_investors_people") {
         Loadable(load, onSignedOut) { d ->
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val deskSummary: @Composable () -> Unit = {
                 BentoSummary(
                     value = Money.short(d.lifetimeInvested, d.currency),
                     label = "${d.name} · ${stringResource(R.string.lifetime_invested)}",
@@ -249,7 +248,8 @@ fun InvestorFullScreen(
                     // The three small figures sit inside the lime card, smaller (owner 2026-12-17); taps work as before.
                     statsInside = true,
                 )
-
+            }
+            val deskInvited: @Composable () -> Unit = {
                 // Joined through an invite made for a group or project, and not in it yet (owner 2026-12-17).
                 if (d.canManage) d.invitedFor?.let { f ->
                     SoftListRow(
@@ -258,7 +258,8 @@ fun InvestorFullScreen(
                         onClick = { onPlace(d) },
                     )
                 }
-
+            }
+            val deskDetails: @Composable () -> Unit = {
                 SoftSection(stringResource(R.string.investor_section_details))
                 // Laid out like a neat office spreadsheet, with Call / SMS / WhatsApp by the phone and the
                 // investor's own WhatsApp number in a row of its own (owner 2026-12-17).
@@ -313,7 +314,8 @@ fun InvestorFullScreen(
                         if (d.company.isNotBlank()) add(DetailRow(stringResource(R.string.company_label), d.company))
                     },
                 )
-
+            }
+            val deskAccounts: @Composable () -> Unit = {
                 // The payout accounts themselves, number masked to the last 4 digits (CEO-023).
                 if (d.payoutAccounts.isNotEmpty()) {
                     SoftSection(stringResource(R.string.investor_bank_accounts))
@@ -332,7 +334,8 @@ fun InvestorFullScreen(
                         )
                     }
                 }
-
+            }
+            val deskKyc: @Composable () -> Unit = {
                 SoftSection(stringResource(R.string.my_kyc_title))
                 SoftListRow(
                     CeoIcons.VerifiedUser,
@@ -348,7 +351,8 @@ fun InvestorFullScreen(
                     subtitle = if (d.kycCanOpen) stringResource(R.string.investor_kyc_open) else stringResource(R.string.investor_kyc_how),
                     onClick = if (d.kycCanOpen) ({ onOpenKyc(d) }) else null,
                 )
-
+            }
+            val deskNominees: @Composable () -> Unit = {
                 // A company investor has no nominees (owner 2026-11-28).
                 if (!d.isCompany && (d.nominees.isNotEmpty() || d.canManage)) {
                     SoftSection(stringResource(R.string.investor_nominees))
@@ -371,13 +375,15 @@ fun InvestorFullScreen(
                         )
                     }
                 }
-
+            }
+            val deskPapers: @Composable () -> Unit = {
                 if (d.canManage) {
                     SoftSection(stringResource(R.string.tile_documents))
                     if (d.documents.isEmpty()) Muted(stringResource(R.string.empty_list))
                     d.documents.forEach { doc -> PaperCard(doc, open) }
                 }
-
+            }
+            val deskInvestments: @Composable () -> Unit = {
                 SoftSection(stringResource(R.string.investments_title))
                 if (d.canManage) {
                     SoftListRow(CeoIcons.Add, Pastel.Mint, stringResource(R.string.place_add), onClick = { onPlace(d) })
@@ -397,7 +403,42 @@ fun InvestorFullScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(pageBottom()))
+            }
+            // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
+            if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    com.zamzamint.ims.ui.desktop.DeskSplit(
+                        sideWidth = 400.dp,
+                        main = {
+                            deskDetails()
+                            deskInvestments()
+                            deskPapers()
+                        },
+                        side = {
+                            deskSummary()
+                            deskInvited()
+                            deskKyc()
+                            deskNominees()
+                            deskAccounts()
+                        },
+                    )
+                    Spacer(Modifier.height(pageBottom()))
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    deskSummary()
+                    deskInvited()
+                    deskDetails()
+                    deskAccounts()
+                    deskKyc()
+                    deskNominees()
+                    deskPapers()
+                    deskInvestments()
+                    Spacer(Modifier.height(pageBottom()))
+                }
             }
         }
     }
@@ -537,10 +578,7 @@ fun ProjectFullScreen(
     val runTrash = runner(actions) { trashing = null; onBack() }
     PageFrame(stringResource(R.string.projects_title), session, onBack, art = "ill_my_projects") {
         Loadable(load, onSignedOut) { p ->
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val deskPSummary: @Composable () -> Unit = {
                 BentoSummary(
                     value = Money.short(p.invested, p.currency),
                     label = listOf(p.code, p.name).filter { it.isNotBlank() }.joinToString(" — "),
@@ -550,6 +588,8 @@ fun ProjectFullScreen(
                         BentoStat(maxOf(p.investorCount, p.investors.size).toString(), stringResource(R.string.investors_title), CeoIcons.Groups, Pastel.Mint),
                     ),
                 )
+            }
+            val deskPRing: @Composable () -> Unit = {
                 // The money as a 3D ring: the investors' money and the company's top-up (owner, 2026-12-08).
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -565,12 +605,16 @@ fun ProjectFullScreen(
                         }
                     }
                 }
+            }
+            val deskPGroup: @Composable () -> Unit = {
                 if (p.groupId != null && onOpenGroup != null) {
                     SoftListRow(
                         CeoIcons.Workspaces, Pastel.Mint, p.group ?: stringResource(R.string.groups_title),
                         subtitle = p.sequence?.let { stringResource(R.string.group_project_now, it) }, onClick = { onOpenGroup(p.companyId, p.groupId) },
                     )
                 }
+            }
+            val deskPFacts: @Composable () -> Unit = {
                 BentoCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Pills { projectPill(p.status) }
@@ -580,8 +624,11 @@ fun ProjectFullScreen(
                         if (p.company.isNotBlank()) Line(stringResource(R.string.company_label), p.company)
                     }
                 }
+            }
+            val deskPUpdate: @Composable () -> Unit = {
                 SoftListRow(CeoIcons.Campaign, Pastel.Lime, stringResource(R.string.project_write_update), subtitle = stringResource(R.string.project_write_update_note), onClick = { onWriteUpdate(p.id) })
-
+            }
+            val deskPInvestors: @Composable () -> Unit = {
                 SoftSection(stringResource(R.string.investors_title))
                 if (p.investors.isEmpty()) Muted(stringResource(R.string.empty_list))
                 p.investors.forEach { inv ->
@@ -598,18 +645,56 @@ fun ProjectFullScreen(
                         }
                     }
                 }
-
+            }
+            val deskPPapers: @Composable () -> Unit = {
                 if (p.documents.isNotEmpty()) {
                     SoftSection(stringResource(R.string.tile_documents))
                     p.documents.forEach { doc -> DocumentLine(doc, open) }
                 }
+            }
+            val deskPTrash: @Composable () -> Unit = {
                 if (p.canTrash && onTrash != null) {
                     SoftListRow(
                         CeoIcons.DeleteOutline, Pastel.Rose, stringResource(R.string.project_trash),
                         subtitle = stringResource(R.string.project_trash_note), onClick = { trashing = p },
                     )
                 }
-                Spacer(Modifier.height(pageBottom()))
+            }
+            // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
+            if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    com.zamzamint.ims.ui.desktop.DeskSplit(
+                        sideWidth = 400.dp,
+                        main = {
+                            deskPInvestors()
+                            deskPPapers()
+                        },
+                        side = {
+                            deskPSummary()
+                            deskPRing()
+                            deskPGroup()
+                            deskPFacts()
+                            deskPUpdate()
+                            deskPTrash()
+                        },
+                    )
+                    Spacer(Modifier.height(pageBottom()))
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    deskPSummary()
+                    deskPRing()
+                    deskPGroup()
+                    deskPFacts()
+                    deskPUpdate()
+                    deskPInvestors()
+                    deskPPapers()
+                    deskPTrash()
+                    Spacer(Modifier.height(pageBottom()))
+                }
             }
         }
     }
@@ -658,11 +743,10 @@ fun ProfitHubScreen(
 ) {
     var group by rememberSaveable { mutableStateOf<Long?>(null) }
     PageFrame(stringResource(R.string.tile_profit_distribution), session, onBack, art = "ill_profit_coins") {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        val deskHNote: @Composable () -> Unit = {
             NoteBento(stringResource(R.string.profit_hub_note))
+        }
+        val deskHSteps: @Composable () -> Unit = {
             // The steps come first and never move (CEO-028): the group list below loads late,
             // and when it sat above the steps it pushed them down, so a tap on "1. Profit
             // proposals" landed on "3. Payout batches".
@@ -675,6 +759,8 @@ fun ProfitHubScreen(
             SoftListRow(CeoIcons.Payments, Pastel.Mint, "3. " + stringResource(R.string.profit_step_batches), subtitle = stringResource(R.string.profit_step_batches_note), onClick = onBatches)
             SoftListRow(CeoIcons.Savings, Pastel.Amber, stringResource(R.string.profit_step_capital), subtitle = stringResource(R.string.profit_step_capital_note), onClick = onCapital)
             SoftListRow(CeoIcons.AccountBalanceWallet, Pastel.Peach, stringResource(R.string.profit_step_money), subtitle = stringResource(R.string.profit_step_money_note), onClick = onMoney)
+        }
+        val deskHGroups: @Composable () -> Unit = {
             // Pick a group first, then its settlements (owner, 2026-12-08).
             if (loadGroups != null && loadSettlements != null) {
                 Loadable({ loadGroups() to loadSettlements() }, onSignedOut) { (groups, settlements) ->
@@ -712,7 +798,32 @@ fun ProfitHubScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(pageBottom()))
+        }
+        // Desktop (DESKTOP-WEB-PLAN.md): the record on the left, its figures and actions on the right.
+        if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                com.zamzamint.ims.ui.desktop.DeskSplit(
+                    sideWidth = 480.dp,
+                    main = {
+                        deskHNote()
+                        deskHSteps()
+                    },
+                    side = {
+                        deskHGroups()
+                    },
+                )
+                Spacer(Modifier.height(pageBottom()))
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                deskHNote()
+                deskHSteps()
+                deskHGroups()
+                Spacer(Modifier.height(pageBottom()))
+            }
         }
     }
 }

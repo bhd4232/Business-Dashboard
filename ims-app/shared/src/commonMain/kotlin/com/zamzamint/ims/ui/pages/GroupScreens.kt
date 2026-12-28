@@ -8,6 +8,7 @@ import com.zamzamint.ims.ui.components.CeoIcons
 import com.zamzamint.ims.ui.components.ceoSized
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import com.zamzamint.ims.ui.desktop.handCursor
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
@@ -160,36 +161,63 @@ fun GroupsScreen(session: Session, load: suspend () -> List<GroupRow>, onSignedO
             val everyGroup = all.sortedByDescending { pinKey(it.companyId, it.id) in pinned }
             val rows = everyGroup.filter { status == null || it.status == status }
             val currency = rows.firstOrNull()?.currency ?: "BDT"
+            val summary: @Composable () -> Unit = {
+                BentoSummary(
+                    value = Money.short(everyGroup.filter { it.status != "closed" }.fold(DecimalZero) { a, g -> a + amount(g.activeDeposits) }.toPlainString(), currency),
+                    label = stringResource(R.string.groups_money_label),
+                    icon = CeoIcons.Groups,
+                    stats = listOf(
+                        BentoStat(everyGroup.count { it.status == "running" }.toString(), stringResource(R.string.group_running), CeoIcons.PlayCircle, Pastel.Lime) { pick("running") },
+                        BentoStat(everyGroup.count { it.status == "open" }.toString(), stringResource(R.string.group_open), CeoIcons.Savings, Pastel.Amber) { pick("open") },
+                        BentoStat(everyGroup.count { it.status == "closed" }.toString(), stringResource(R.string.group_closed), CeoIcons.Lock, Pastel.Neutral) { pick("closed") },
+                    ),
+                )
+            }
+            val chips: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftChip(stringResource(R.string.groups_view_list), !timeline, onClick = { timeline = false })
+                    SoftChip(stringResource(R.string.groups_view_timeline), timeline, onClick = { timeline = true })
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftChip(stringResource(R.string.filter_all), status == null, onClick = { status = null })
+                    SoftChip(stringResource(R.string.group_running), status == "running", onClick = { pick("running") })
+                    SoftChip(stringResource(R.string.group_open), status == "open", onClick = { pick("open") })
+                    SoftChip(stringResource(R.string.group_closed), status == "closed", onClick = { pick("closed") })
+                }
+            }
+            // Desktop (DESKTOP-WEB-PLAN.md): the group cards in columns; the summary, chips and timeline span the row.
+            val columns = com.zamzamint.ims.ui.desktop.desktopColumns()
+            if (columns > 1) {
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
+                    Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> androidx.compose.foundation.lazy.grid.GridItemSpan = { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
+                    item(span = full) { summary() }
+                    item(span = full) { Column { chips() } }
+                    if (rows.isEmpty()) item(span = full) { SoftEmpty("ill_investors_people") }
+                    if (timeline && rows.isNotEmpty()) {
+                        item(span = full) { GroupTimeline(rows, onOpen) }
+                    } else {
+                        items(rows.size, key = { pinKey(rows[it].companyId, rows[it].id) }) { i ->
+                            val g = rows[i]
+                            Box(Modifier.handCursor()) { GroupCard(g, pinKey(g.companyId, g.id) in pinned, onPin = { pinned = pins.toggle(pinKey(g.companyId, g.id)) }, onOpen = { onOpen(g) }) }
+                        }
+                    }
+                }
+                return@Loadable
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = pageBottom()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
-                    BentoSummary(
-                        value = Money.short(everyGroup.filter { it.status != "closed" }.fold(DecimalZero) { a, g -> a + amount(g.activeDeposits) }.toPlainString(), currency),
-                        label = stringResource(R.string.groups_money_label),
-                        icon = CeoIcons.Groups,
-                        stats = listOf(
-                            BentoStat(everyGroup.count { it.status == "running" }.toString(), stringResource(R.string.group_running), CeoIcons.PlayCircle, Pastel.Lime) { pick("running") },
-                            BentoStat(everyGroup.count { it.status == "open" }.toString(), stringResource(R.string.group_open), CeoIcons.Savings, Pastel.Amber) { pick("open") },
-                            BentoStat(everyGroup.count { it.status == "closed" }.toString(), stringResource(R.string.group_closed), CeoIcons.Lock, Pastel.Neutral) { pick("closed") },
-                        ),
-                    )
-                }
-                item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftChip(stringResource(R.string.groups_view_list), !timeline, onClick = { timeline = false })
-                        SoftChip(stringResource(R.string.groups_view_timeline), timeline, onClick = { timeline = true })
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftChip(stringResource(R.string.filter_all), status == null, onClick = { status = null })
-                        SoftChip(stringResource(R.string.group_running), status == "running", onClick = { pick("running") })
-                        SoftChip(stringResource(R.string.group_open), status == "open", onClick = { pick("open") })
-                        SoftChip(stringResource(R.string.group_closed), status == "closed", onClick = { pick("closed") })
-                    }
-                }
+                item { summary() }
+                item { chips() }
                 if (rows.isEmpty()) item { SoftEmpty("ill_investors_people") }
                 if (timeline && rows.isNotEmpty()) {
                     item { GroupTimeline(rows, onOpen) }
@@ -347,62 +375,89 @@ fun GroupDetailScreen(
         Loadable(load, onSignedOut) { g ->
             title = g.code.ifBlank { g.name }
             val key = pinKey(g.companyId, g.id)
+            val summary: @Composable () -> Unit = {
+            BentoSummary(
+                value = Money.short(g.activeDeposits, g.currency),
+                label = listOf(g.name, stringResource(R.string.group_cycle_line, g.cycleMonths)).filter { it.isNotBlank() }.joinToString(" · "),
+                icon = CeoIcons.Groups,
+                action = {
+                    com.zamzamint.ims.ui.components.WhitePillButton(
+                        stringResource(if (key in pinned) R.string.group_unpin else R.string.group_pin),
+                        { pinned = pins.toggle(key) }, icon = CeoIcons.PushPin,
+                    )
+                },
+                stats = listOf(
+                    BentoStat(g.activeMembers.toString(), stringResource(R.string.group_members_label), CeoIcons.Groups, Pastel.Mint),
+                    BentoStat(Money.short(g.currentProject?.companyContribution ?: "0", g.currency), stringResource(R.string.group_company_gave), CeoIcons.Business, Pastel.Peach),
+                    BentoStat(daysLeft(g.currentProject?.endDate)?.toString() ?: "—", stringResource(R.string.days_left_label), CeoIcons.HourglassTop, Pastel.Sky),
+                ),
+            )
+            }
+            val facts: @Composable () -> Unit = {
+            BentoCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        groupPill(g.status)
+                        StatusPill(stringResource(if (g.autoCycle) R.string.group_auto_on else R.string.group_auto_off), PillTone.Neutral)
+                    }
+                    g.runningSince?.let { Line(stringResource(R.string.group_running_since), day(it)) }
+                    Line(stringResource(R.string.group_split), "${trimPercent(g.investorSharePercent)} / ${trimPercent(g.partnerSharePercent)} / ${trimPercent(g.companySharePercent)} %")
+                    if (g.company.isNotBlank()) Line(stringResource(R.string.company_label), g.company)
+                    g.closeReason?.takeIf { g.status == "closed" }?.let { Muted(it, maxLines = 3) }
+                }
+            }
+            }
+            val projectsAndMembers: @Composable () -> Unit = {
+            SoftSection(stringResource(R.string.projects_title))
+            if (g.projects.isEmpty()) Muted(stringResource(R.string.group_no_projects))
+            g.projects.forEach { p -> GroupProjectCard(p, g.currency, current = p.id == g.currentProject?.id) { onOpenProject(g.companyId, p.id) } }
+
+            SoftSection(stringResource(R.string.group_members_label))
+            MemberTable(
+                g.members.map { m -> MemberCells(m.investorId, m.name, g.code, m.amount, m.status, m.kycStatus, m.leavesAfterSequence) },
+                g.currency,
+            ) { onOpenInvestor(g.companyId, it) }
+            }
+            val officeNote: @Composable () -> Unit = {
+            BentoCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.Top) {
+                    PastelBadge(CeoIcons.Lock, Pastel.Amber, 36.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.group_office_note), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
+                        Text(stringResource(R.string.group_office_note_hidden), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
+                        Spacer(Modifier.height(4.dp))
+                        Text(g.notes?.takeIf { it.isNotBlank() } ?: stringResource(R.string.group_no_note), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
+                    }
+                }
+            }
+            }
+            // Desktop (DESKTOP-WEB-PLAN.md): projects and members on the left, the group's figures and notes on the right.
+            if (com.zamzamint.ims.ui.desktop.deskSplitFits()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    com.zamzamint.ims.ui.desktop.DeskSplit(
+                        sideWidth = 400.dp,
+                        main = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { projectsAndMembers() } },
+                        side = {
+                            summary()
+                            g.cycleNote?.let { NoteBento(it) }
+                            facts()
+                            officeNote()
+                        },
+                    )
+                    Spacer(Modifier.height(pageBottom()))
+                }
+                return@Loadable
+            }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                BentoSummary(
-                    value = Money.short(g.activeDeposits, g.currency),
-                    label = listOf(g.name, stringResource(R.string.group_cycle_line, g.cycleMonths)).filter { it.isNotBlank() }.joinToString(" · "),
-                    icon = CeoIcons.Groups,
-                    action = {
-                        com.zamzamint.ims.ui.components.WhitePillButton(
-                            stringResource(if (key in pinned) R.string.group_unpin else R.string.group_pin),
-                            { pinned = pins.toggle(key) }, icon = CeoIcons.PushPin,
-                        )
-                    },
-                    stats = listOf(
-                        BentoStat(g.activeMembers.toString(), stringResource(R.string.group_members_label), CeoIcons.Groups, Pastel.Mint),
-                        BentoStat(Money.short(g.currentProject?.companyContribution ?: "0", g.currency), stringResource(R.string.group_company_gave), CeoIcons.Business, Pastel.Peach),
-                        BentoStat(daysLeft(g.currentProject?.endDate)?.toString() ?: "—", stringResource(R.string.days_left_label), CeoIcons.HourglassTop, Pastel.Sky),
-                    ),
-                )
+                summary()
                 g.cycleNote?.let { NoteBento(it) }
-                BentoCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            groupPill(g.status)
-                            StatusPill(stringResource(if (g.autoCycle) R.string.group_auto_on else R.string.group_auto_off), PillTone.Neutral)
-                        }
-                        g.runningSince?.let { Line(stringResource(R.string.group_running_since), day(it)) }
-                        Line(stringResource(R.string.group_split), "${trimPercent(g.investorSharePercent)} / ${trimPercent(g.partnerSharePercent)} / ${trimPercent(g.companySharePercent)} %")
-                        if (g.company.isNotBlank()) Line(stringResource(R.string.company_label), g.company)
-                        g.closeReason?.takeIf { g.status == "closed" }?.let { Muted(it, maxLines = 3) }
-                    }
-                }
-
-                SoftSection(stringResource(R.string.projects_title))
-                if (g.projects.isEmpty()) Muted(stringResource(R.string.group_no_projects))
-                g.projects.forEach { p -> GroupProjectCard(p, g.currency, current = p.id == g.currentProject?.id) { onOpenProject(g.companyId, p.id) } }
-
-                SoftSection(stringResource(R.string.group_members_label))
-                MemberTable(
-                    g.members.map { m -> MemberCells(m.investorId, m.name, g.code, m.amount, m.status, m.kycStatus, m.leavesAfterSequence) },
-                    g.currency,
-                ) { onOpenInvestor(g.companyId, it) }
-
-                BentoCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        PastelBadge(CeoIcons.Lock, Pastel.Amber, 36.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.group_office_note), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
-                            Text(stringResource(R.string.group_office_note_hidden), style = MaterialTheme.typography.labelMedium, color = Ims.TextMuted)
-                            Spacer(Modifier.height(4.dp))
-                            Text(g.notes?.takeIf { it.isNotBlank() } ?: stringResource(R.string.group_no_note), style = MaterialTheme.typography.bodyMedium, color = Ims.Ink)
-                        }
-                    }
-                }
+                facts()
+                projectsAndMembers()
+                officeNote()
                 Spacer(Modifier.height(pageBottom()))
             }
         }

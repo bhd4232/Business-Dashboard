@@ -21,7 +21,7 @@ use Throwable;
  * Only through the official WhatsApp Cloud API (a Cloud API or Coexistence
  * channel) and an approved template with an image header, which is the only
  * way WhatsApp allows a business to message first. A QR-linked WhatsApp Web
- * channel never sends automatically (docs/whatsapp-web-rules.md, rule 4).
+ * channel never sends these (docs/whatsapp-web-rules.md, rule 4).
  * The template's body variables are, in this order: customer name, order
  * number, status, total, due.
  *

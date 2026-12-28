@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\V1\Reseller;
 
 use App\Filament\Reseller\Pages\FraudChecker;
 use App\Models\ResellerStaff;
-use App\Services\CustomerAccountService;
-use App\Services\ResellerTeamService;
+use App\Services\ResellerStaffService;
 use App\Support\StorefrontApi\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /** The reseller's staff logins, as on the portal's My team page. Owner only. */
 class TeamController extends ResellerApiController
@@ -26,7 +26,7 @@ class TeamController extends ResellerApiController
             ])->all()]);
     }
 
-    public function store(Request $request, ResellerTeamService $team): JsonResponse
+    public function store(Request $request, ResellerStaffService $team): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -52,10 +52,13 @@ class TeamController extends ResellerApiController
         return response()->json(['ok' => true]);
     }
 
-    public function password(Request $request, int $member, CustomerAccountService $accounts): JsonResponse
+    public function password(Request $request, int $member, ResellerStaffService $team): JsonResponse
     {
         $data = $request->validate(['password' => ['required', 'string', 'min:8', 'max:200']]);
-        $accounts->setPasswordByStaff($this->member($request, $member)->staff()->firstOrFail(), $data['password']);
+
+        if (! $team->setPassword($this->member($request, $member), $data['password'])) {
+            throw ValidationException::withMessages(['password' => __('This person now has a reseller account of their own, so you cannot change their password.')]);
+        }
 
         return response()->json(['ok' => true]);
     }

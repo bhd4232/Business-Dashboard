@@ -172,6 +172,16 @@ class MobileAppInventoryApiTest extends TestCase
 
         $this->assertSame(25, (int) $product->fresh()->stock);
 
+        // Owner 2026-12-26: the day of a step already done can be corrected.
+        $day = now()->subDays(6)->toDateString();
+        $this->postJson("/api/v1/app/office/purchases/{$company->id}/{$purchase->id}/step-date", [
+            'status' => Purchase::STATUS_FACTORY_PICKUP,
+            'date' => $day,
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('flow.1.date', $day)
+            ->assertJsonPath('flow.1.can_edit', true);
+
         $this->getJson('/api/v1/app/office/home', $this->bearer($token))
             ->assertOk()
             ->assertJsonPath('warehouse_in_stock', true)
@@ -191,6 +201,30 @@ class MobileAppInventoryApiTest extends TestCase
         ], $this->bearer($salesToken))->assertStatus(403);
         $this->getJson('/api/v1/app/office/purchases', $this->bearer($salesToken))->assertStatus(403);
         $this->getJson('/api/v1/app/office/suppliers', $this->bearer($salesToken))->assertStatus(403);
+    }
+
+    public function test_a_purchase_leaves_the_factory_without_a_bank_copy_only_when_asked_to(): void
+    {
+        $company = $this->company('Factory Co');
+        $company->forceFill(['ims_enabled' => true, 'ims_domain' => 'factory.example.test'])->save();
+        $token = $this->tokenFor($this->staffOf($company, 'super_admin'));
+        $purchase = app(CompanyContext::class)->within($company, function () use ($company): Purchase {
+            $supplier = Supplier::query()->create(['company_id' => $company->id, 'name' => 'Factory', 'phone' => '01700000000']);
+
+            return Purchase::query()->create([
+                'company_id' => $company->id, 'supplier_id' => $supplier->id,
+                'status' => Purchase::STATUS_FACTORY_PICKUP, 'transport_mode' => 'sea',
+            ]);
+        });
+        $base = "/api/v1/app/office/purchases/{$company->id}/{$purchase->id}";
+
+        // Owner 2026-12-26: the copy is asked for, but not every import has one.
+        $this->getJson($base, $this->bearer($token))->assertOk()->assertJsonPath('needs_bank_copy', true);
+        $this->postJson("{$base}/advance", ['status' => Purchase::STATUS_CHINA_PORT_SHIPPED], $this->bearer($token))
+            ->assertStatus(422)->assertJsonPath('message', 'No LC or TT copy is saved yet. Upload it, or choose to move without it.');
+        $this->postJson("{$base}/advance", ['status' => Purchase::STATUS_CHINA_PORT_SHIPPED, 'without_bank_copy' => true], $this->bearer($token))
+            ->assertOk()->assertJsonPath('status', Purchase::STATUS_CHINA_PORT_SHIPPED)->assertJsonPath('needs_bank_copy', false);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'purchase.bank_copy_skipped', 'auditable_id' => $purchase->id]);
     }
 
     public function test_stock_list_keeps_to_one_company_and_filters_by_category(): void

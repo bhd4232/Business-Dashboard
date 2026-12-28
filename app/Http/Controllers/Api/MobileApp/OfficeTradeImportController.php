@@ -212,6 +212,14 @@ class OfficeTradeImportController extends Controller
         ));
     }
 
+    /** Correct the day and note of a finished step (ImportJourneyActions::correctStep()). */
+    public function importStepDate(Request $request, int $company, int $purchase): JsonResponse
+    {
+        return $this->inTradeCompany($request, $company, 'trade.purchases', fn (Company $company, User $user): JsonResponse => $this->withGoodsIn(
+            $this->journey->correctStep($request, $company, $user, $purchase, ImportPermissions::trade()), $company, $user, $purchase,
+        ));
+    }
+
     public function importTransportMode(Request $request, int $company, int $purchase): JsonResponse
     {
         return $this->inTradeCompany($request, $company, 'trade.purchases', fn (Company $company, User $user): JsonResponse => $this->withGoodsIn(

@@ -113,10 +113,12 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         // The reseller of another company sees nothing of either.
         $this->assertSame(0, $this->dashboard($otherCompany, $stranger)->kpis()['orders']['value']);
 
+        // The store-wide list may name a product others sold; their orders, figures and own lists never show.
+        $this->assertNotContains('Their Secret Gadget', array_column($page->bestSellers(), 'name'));
         $html = $this->dashboard($company, $reseller, html: true);
         $this->assertStringContainsString('My Gadget', $html);
-        $this->assertStringNotContainsString('Their Secret Gadget', $html);
         $this->assertStringNotContainsString('THEIRS-1', $html);
+        $this->assertStringNotContainsString('Other Reseller', $html);
     }
 
     public function test_the_pipeline_counts_each_stage_the_way_the_orders_list_shows_it(): void

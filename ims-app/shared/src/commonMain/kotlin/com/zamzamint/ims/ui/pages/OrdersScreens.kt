@@ -1,10 +1,21 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.desktop.MainAndSide
+import com.zamzamint.ims.ui.desktop.handCursor
+import com.zamzamint.ims.ui.desktop.isDesktop
+import com.zamzamint.ims.ui.desktop.desktopColumns
+import com.zamzamint.ims.ui.desktop.gridItems
+import com.zamzamint.ims.ui.desktop.DesktopFormWidth
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
 
 import com.zamzamint.ims.ui.components.CeoIcons
+import com.zamzamint.ims.ui.components.ceoSized
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -119,8 +130,12 @@ fun OrdersScreen(
     onCustomers: () -> Unit,
     onNewOrder: () -> Unit,
     onOpenOrder: (OrderRow) -> Unit,
+    /** Opened from Warehouse → Selling: the stage to start on ("waiting", "confirmed", …). */
+    initialStatus: String = "all",
+    /** Opened narrowed (one source, some days): the ✕ on the filter pill shows every order again. */
+    onClearFilter: (() -> Unit)? = null,
 ) {
-    var status by remember { mutableStateOf("all") }
+    var status by remember { mutableStateOf(initialStatus) }
     var query by remember { mutableStateOf("") }
     var appliedQuery by remember { mutableStateOf("") }
 
@@ -148,7 +163,11 @@ fun OrdersScreen(
                 onSignedOut = onSignedOut,
                 reloadKey = "$status|$appliedQuery",
             ) { data ->
+                // Desktop: the order cards in a grid (DESKTOP-WEB-PLAN.md).
+                val columns = desktopColumns(minCell = 380.dp, max = 3)
                 Column(Modifier.fillMaxSize()) {
+                    // What Warehouse → Selling narrowed the list to, with a ✕ to see every order.
+                    data.narrowed?.let { n -> NarrowedPill(n, onClearFilter) }
                     // Status filter chips
                     Row(
                         Modifier
@@ -158,10 +177,21 @@ fun OrdersScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChipPill(stringResource(R.string.order_status_all, data.counts.all), status == "all") { status = "all" }
+                        // Draft orders waiting to be confirmed (2026-12-24): shown when there are some.
+                        if (data.counts.waiting > 0 || status == "waiting") {
+                            FilterChipPill(stringResource(R.string.order_status_waiting, data.counts.waiting), status == "waiting") { status = "waiting" }
+                        }
                         FilterChipPill(stringResource(R.string.order_status_confirmed, data.counts.confirmed), status == "confirmed") { status = "confirmed" }
                         FilterChipPill(stringResource(R.string.order_status_processing, data.counts.processing), status == "processing") { status = "processing" }
                         FilterChipPill(stringResource(R.string.order_status_shipping, data.counts.shipping), status == "shipping") { status = "shipping" }
                         FilterChipPill(stringResource(R.string.order_status_completed, data.counts.completed), status == "completed") { status = "completed" }
+                        // Cancelled and returned (2026-12-24): shown when there are some, or when picked.
+                        if (data.counts.cancelled > 0 || status == "cancelled") {
+                            FilterChipPill(stringResource(R.string.order_status_cancelled, data.counts.cancelled), status == "cancelled") { status = "cancelled" }
+                        }
+                        if (data.counts.returned > 0 || status == "returned") {
+                            FilterChipPill(stringResource(R.string.order_status_returned, data.counts.returned), status == "returned") { status = "returned" }
+                        }
                     }
 
                     LazyColumn(
@@ -184,7 +214,11 @@ fun OrdersScreen(
                         if (data.items.isEmpty()) {
                             item { SoftEmpty() }
                         } else {
-                            items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
+                            if (columns > 1) {
+                                gridItems(data.items, columns, key = { "${it.companyId}-${it.id}" }, horizontalPadding = 0.dp) { row ->
+                                    Box(Modifier.handCursor()) { OrderListCard(row) { onOpenOrder(row) } }
+                                }
+                            } else items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
                                 OrderListCard(row) { onOpenOrder(row) }
                             }
                         }
@@ -274,13 +308,8 @@ fun OrderDetailScreen(
             val order = liveDetail ?: fetched
             val due = order.dueAmount.toDoubleOrNull() ?: 0.0
 
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            // The cards of the page: the phone stacks them; a desktop window puts the money and the actions in a side column.
+            val headerCard: @Composable () -> Unit = {
                 // Header card
                 FlatCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,7 +327,8 @@ fun OrderDetailScreen(
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
                     }
                 }
-
+            }
+            val customerCard: @Composable () -> Unit = {
                 // Customer card
                 FlatCard {
                     Text(stringResource(R.string.order_customer_section), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
@@ -317,7 +347,8 @@ fun OrderDetailScreen(
                         }
                     }
                 }
-
+            }
+            val courierCard: @Composable () -> Unit = {
                 // Courier card (if booked)
                 order.courier?.let { c ->
                     FlatCard {
@@ -332,7 +363,8 @@ fun OrderDetailScreen(
                         )
                     }
                 }
-
+            }
+            val itemsCard: @Composable () -> Unit = {
                 // Items card
                 FlatCard {
                     Text(stringResource(R.string.order_items_section), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
@@ -351,7 +383,8 @@ fun OrderDetailScreen(
                         }
                     }
                 }
-
+            }
+            val totalsCard: @Composable () -> Unit = {
                 // Totals card
                 FlatCard {
                     Text(stringResource(R.string.order_totals_section), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted)
@@ -367,7 +400,8 @@ fun OrderDetailScreen(
                     MoneyLine(stringResource(R.string.order_paid_label), Money.full(order.paidAmount, order.currency))
                     MoneyLine(stringResource(R.string.order_due_label), Money.full(order.dueAmount, order.currency), bold = due > 0.0, alert = due > 0.0)
                 }
-
+            }
+            val paymentsCard: @Composable () -> Unit = {
                 // Payments history
                 if (order.payments.isNotEmpty()) {
                     FlatCard {
@@ -384,7 +418,8 @@ fun OrderDetailScreen(
                         }
                     }
                 }
-
+            }
+            val actionsPart: @Composable () -> Unit = {
                 // Actions
                 if (order.canUpdate) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -402,7 +437,8 @@ fun OrderDetailScreen(
                         LimeActionButton(stringResource(R.string.order_handover), { showHandoverDialog = true }, Modifier.fillMaxWidth())
                     }
                 }
-
+            }
+            val pdfPart: @Composable () -> Unit = {
                 // Share summary PDF button
                 SoftSurface(modifier = Modifier.fillMaxWidth().pressable {
                         if (pdfBusy) return@pressable
@@ -427,7 +463,42 @@ fun OrderDetailScreen(
                     }
                 }
                 ErrorLine(pdfError?.let { errorText(it) })
-
+            }
+            if (isDesktop()) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    MainAndSide(
+                        main = {
+                            headerCard()
+                            customerCard()
+                            courierCard()
+                            itemsCard()
+                            paymentsCard()
+                        },
+                        side = {
+                            totalsCard()
+                            actionsPart()
+                            pdfPart()
+                        },
+                    )
+                    Spacer(Modifier.height(24.dp))
+                }
+            } else Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                headerCard()
+                customerCard()
+                courierCard()
+                itemsCard()
+                totalsCard()
+                paymentsCard()
+                actionsPart()
+                pdfPart()
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -503,6 +574,7 @@ fun CustomersScreen(
             SoftSearchField(query, { query = it }, stringResource(R.string.search_hint))
 
             Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { items ->
+                val columns = desktopColumns(minCell = 360.dp, max = 3)
                 run {
                     LazyColumn(
                         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -521,7 +593,7 @@ fun CustomersScreen(
                             )
                         }
                         if (items.isEmpty()) item { SoftEmpty() }
-                        items(items, key = { "${it.companyId}-${it.id}" }) { row ->
+                        val customerCard: @Composable (CustomerRow) -> Unit = { row ->
                             SoftSurface(modifier = Modifier.fillMaxWidth().pressable { onOpenCustomer(row) }) {
                                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
@@ -539,6 +611,11 @@ fun CustomersScreen(
                                 }
                             }
                         }
+                        if (columns > 1) {
+                            gridItems(items, columns, key = { "${it.companyId}-${it.id}" }, horizontalPadding = 0.dp) { row ->
+                                Box(Modifier.handCursor()) { customerCard(row) }
+                            }
+                        } else items(items, key = { "${it.companyId}-${it.id}" }) { row -> customerCard(row) }
                         item { Spacer(Modifier.height(pageBottom())) }
                     }
                 }
@@ -564,13 +641,7 @@ fun CustomerDetailScreen(
         Loadable(load = { load().also { liveCustomer = it } }, onSignedOut = onSignedOut, reloadKey = reload) { fetched ->
             val c = liveCustomer ?: fetched
             val due = c.dueAmount.toDoubleOrNull() ?: 0.0
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val nameCard: @Composable () -> Unit = {
                 FlatCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -585,17 +656,20 @@ fun CustomerDetailScreen(
                         }
                     }
                 }
-
+            }
+            val moneyCard: @Composable () -> Unit = {
                 FlatCard {
                     MoneyLine(stringResource(R.string.customer_purchased), Money.full(c.totalPurchased, c.currency))
                     MoneyLine(stringResource(R.string.order_paid_label), Money.full(c.totalPaid, c.currency))
                     MoneyLine(stringResource(R.string.order_due_label), Money.full(c.dueAmount, c.currency), bold = due > 0.0, alert = due > 0.0)
                 }
-
+            }
+            val payButton: @Composable () -> Unit = {
                 if (c.canRecordPayment && due > 0.0) {
                     LimeActionButton(stringResource(R.string.customer_receive_payment), { showPaymentDialog = true }, Modifier.fillMaxWidth())
                 }
-
+            }
+            val recentOrders: @Composable () -> Unit = {
                 if (c.recentOrders.isNotEmpty()) {
                     Text(stringResource(R.string.customer_recent_orders), style = MaterialTheme.typography.titleMedium, color = Ims.Ink)
                     c.recentOrders.forEach { o ->
@@ -613,6 +687,35 @@ fun CustomerDetailScreen(
                         }
                     }
                 }
+            }
+            if (isDesktop()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    MainAndSide(
+                        main = {
+                            nameCard()
+                            recentOrders()
+                        },
+                        side = {
+                            moneyCard()
+                            payButton()
+                        },
+                    )
+                    Spacer(Modifier.height(24.dp))
+                }
+            } else Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                nameCard()
+
+                moneyCard()
+
+                payButton()
+
+                recentOrders()
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -686,6 +789,8 @@ fun CreateOrderScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    // Desktop: the form is no wider than a comfortable form (plan §4.2), under the title.
+                    .then(if (isDesktop()) Modifier.wrapContentWidth(Alignment.Start).widthIn(max = DesktopFormWidth + 40.dp) else Modifier)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1147,4 +1252,33 @@ private fun OrderPaymentDialog(
             TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action)) }
         },
     )
+}
+
+/** "Storefront · shop.com · 1 Dec – 24 Dec" over a list Warehouse → Selling opened narrowed. */
+@Composable
+private fun NarrowedPill(n: com.zamzamint.ims.data.OrderNarrowed, onClear: (() -> Unit)?) {
+    val from = n.from?.let { runCatching { com.zamzamint.ims.platform.time.LocalDate.parse(it) }.getOrNull() }
+    val to = n.to?.let { runCatching { com.zamzamint.ims.platform.time.LocalDate.parse(it) }.getOrNull() }
+    val days = if (from != null && to != null) com.zamzamint.ims.platform.rangeText(from, to) else null
+    val text = listOfNotNull(n.sourceLabel, n.site, days).joinToString(" · ")
+    if (text.isBlank()) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(Pastel.Lime.bg)
+                .then(if (onClear != null) Modifier.pressable(onClear) else Modifier)
+                .padding(start = 14.dp, end = if (onClear != null) 8.dp else 14.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, color = Pastel.Lime.fg, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (onClear != null) {
+                Spacer(Modifier.width(6.dp))
+                Icon(CeoIcons.Close.ceoSized(16.dp), contentDescription = stringResource(R.string.orders_filter_clear), tint = Pastel.Lime.fg, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
 }

@@ -1,9 +1,24 @@
 # Update Notes
 
+## 2026-12-28 — StorX API brought up to date with `main` (ready to test, not released)
+
+Reason: the owner asked for the StorX branch to be merged with `main` (v2.193.1), tested on Linux and reported, without releasing it.
+- Branch `feature/storx-reseller-api-release`, made from `feature/storx-reseller-api`; `origin/main` merged into it with a normal merge. Eleven files conflicted; both sides' behaviour is kept.
+- Two classes had the name `ResellerTeamService`. The team leaders' money keeps it; the staff logins are now `app/Services/ResellerStaffService.php`.
+- Broken by the merge without a conflict, and fixed: the StorX panel and stores used the old cost rule, so a team member's price and the leader's share were missing (`ResellerBuyingRate`, `ResellerStoreCartResolver::teamShare()`); the typed name and address were not shown for a buyer with an account; staff logins saw the profit in a quote; applying gave a switched-off reseller a login again; a staff password could be set for somebody who had become a reseller.
+- New in the API: `separate_order`, `credit_earnings`, `return_cost`, `repeated`. See `docs/api/reseller-api.md` and `docs/api/store-api.md`.
+- For the StorX app before go-live: ask "is this another order?" on a 422 for `separate_order`, and do not show staff logins the cost (`cost`, `least_store`, `least_advance`).
+- Migration: only `2026_12_24_200000_add_storx_label_to_customers` (nullable unique column) is new for production. On MySQL 8.4: all migrations from empty; `main` first and then this one with 900 customers in the table; a second run finds nothing; rollback works.
+- `STORX_DOMAIN` (default `storx.cc`) added to the two example env files.
+- Tests: new `tests/Feature/StorxTeamPriceTest.php`; more cases in `StorxStoreApiTest`, `ResellerApiTest`, `ResellerAccountApiTest`, `ResellerOrderEditApiTest`, `ResellerPanelToolsApiTest`.
+- Verification: full suite on Linux (PHP 8.4, in-memory SQLite, no network) in four parts: 6615 passed, 0 failed, 3 skipped (two tests for a server without Imagick; `NoCommittedSecretsTest` needs a git checkout and passes there). `LocalTimeGuardTest`, `OrderSummaryCardPdfTest`, `OrderVariationsTest` and `ResellerPortalProductsTest` pass, so their failures were the Windows PC's. `npm run build` passes. Not tested here: the StorX app itself, and production's own data.
+- Seen, not changed: four tests of `CourierIntegrationTest` (already on `main`) ask Steadfast's real server for a balance, with made-up keys, because the call is not faked. The network was closed for these runs.
+- Commit status: `feature/storx-reseller-api-release` pushed; not merged to `main`, waiting for the owner.
+
 ## 2026-12-24 — Reports, notifications, staff and coupons for the StorX panel
 
 Owner: reports, notifications, staff, coupons and a help page next, on the local PC only.
-- New: `Api\V1\Reseller\{ReportController,TeamController,CouponController,AlertController}`, `ResellerShopReportService`, `ResellerTeamService`, `tests/Feature/ResellerPanelToolsApiTest.php`; routes in `routes/api.php`.
+- New: `Api\V1\Reseller\{ReportController,TeamController,CouponController,AlertController}`, `ResellerShopReportService`, `ResellerTeamService` (now `ResellerStaffService`), `tests/Feature/ResellerPanelToolsApiTest.php`; routes in `routes/api.php`.
 - Changed: the portal's Profit report, Stock insight and My team pages use the two services; `StoreCheckoutController` takes a coupon; `me` sends `unread`; Bangla for eight messages.
 - No migration. The approval notification still names the old portal's address; it moves at the switch-over.
 - Verification: `ResellerPanelToolsApiTest` 6 passed. Reseller, storefront, coupon, order, customer, API, language and guard groups pass, except on the Windows PC used: `LocalTimeGuardTest`, `OrderSummaryCardPdfTest` and `OrderVariationsTest` as before. One photo download test failed once while three groups ran side by side, and passed in four runs after that. The full suite still has to run on Linux before merging. Checked in a browser: expenses, stock, staff (add, new password, off while signed in), coupons, a coupon order at the store checkout with a double tap, a coupon turned off during checkout, notifications, staff access, phone width, English.
@@ -47,6 +62,866 @@ Owner: connect the new reseller panel (separate Next.js app, `storx.cc`) to the 
 - Verification: `ResellerApiTest` 13 passed; full suite run in ten parts: 18 failures, all of which fail the same way on `main` without this change on the Windows PC used (no MySQL client, Imagick or working OpenSSL config; symlinks; Windows path in `LocalTimeGuardTest`), so run the suite on Linux before merging. Checked in a browser with the new panel on a throwaway database: sign-in (owner, staff, pending, wrong password), prices, all three order types, withdrawal, sign-out.
 - Commit status: on `feature/storx-reseller-api`, not merged.
 
+## 2026-12-28 — ZamZam One web: no more silent white screen
+
+Reason: the owner said on 2026-12-28 that the web app showed "a blank white screen".
+
+- Not reproduced here in Chromium. These all start normally: a fresh visit, an update from the previous release, a real CEO and Staff sign-in and reopen against a local test server, Bangla, and a phone-sized screen.
+- Found why a white screen could show no message at all. Compose draws the app in a shadow root on `<body>`, so once it runs nothing else in `<body>` is shown, including the start screen and its "Still opening…" / "could not start" messages. Also, after the first page every error was ignored.
+- `ims-app/shared/src/wasmJsMain/resources/index.html`: a problem message is now placed next to `<body>`, on top. A failure of the app's own code after the first page (a WebAssembly trap or an uncaught Kotlin exception) shows **The app stopped** with **Try again**. Try again clears the saved copy (`zamzam-one-*`, `compose_web_resources_cache`) and keeps the sign-in. Harmless errors are ignored.
+- `main.kt`: the first page waits at most 6 seconds for the Bangla fallback font. Before, a font load that never finished meant a white screen for ever.
+- বাংলায়: অ্যাপ চালু হওয়ার পরে কোনো সমস্যা হলে আর সাদা পাতা থাকবে না। কারণসহ একটা বার্তা আর "আবার চেষ্টা করুন" বাটন আসবে, লগ ইন থাকবে। বাংলা font লোড হতে দেরি হলেও অ্যাপ ৬ সেকেন্ডের মধ্যে খুলবে।
+
+Verification: in Chromium, a simulated app failure shows the message, a harmless error does not, Try again starts the app again, and the start message shows while Compose holds `<body>`. Normal start, sign-in, reopen and Bangla checked against a local server with a throwaway database outside the repo. `php artisan test --filter='ImsWebApp|SecurityHardening'` 25 passed. App `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-28 — One "new quotation" form
+
+Reason: the owner asked on 2026-12-28 to "Merge the forms". There were two forms for a new quotation: the Quotations list's form (full customer details, terms, editing) and the Staff home "+" form (battery QR scan).
+
+- One form now: `StaffQuotations.kt` `QuoteForm`, used by the Quotations list, the "+" → New quotation and the CEO Command Center. It gains the battery QR scan. A lithium product (`needs_serial`) gets one code slot per unit, with a Scan button and typing allowed. A code can't be on the form twice. Scanning is offered, never forced.
+- Server: `OfficeQuotationPortalController` options say `needs_serial` per product (`UnitSerials::needsScan`), and the save accepts `items.*.serial_numbers`. `QuotationService::lines` keeps the codes only on catalogue lines, at most one per unit, never twice in a quotation (`UnitSerials::clean` / `assertUniqueAcross`, the same rules as the sale).
+- The "+" page (`QuickSaleScreen`) is now **New sale** only. Its quotation mode, the `quick/quote` route, `repo.createQuotation`, `QuoteRequest` / `QuoteItemRequest` and 26 strings nothing used are deleted. "+" → New quotation opens the one form and shows only to people who may write quotations. The server's `office/quotations*` endpoints stay for older Android APKs.
+- বাংলায়: নতুন কোটেশন বানানোর এখন একটাই ফর্ম। হোমের "+" থেকে, কোটেশনের তালিকা থেকে বা CEO পাতা থেকে, সব জায়গায় এই একই ফর্ম খোলে। এই ফর্মেই এখন লিথিয়াম ব্যাটারির প্রতিটা ইউনিটের QR scan করা যায়। "+" পাতায় এখন শুধু নতুন বিক্রি বানানো যায়।
+
+Verification: `php artisan test --filter='Crm|Lead|Quotation|Order'` 1152 passed, 5 skipped, 1 failed (`OrderVariationsTest`, fails only in this container, passes in CI), including the new `test_the_one_form_keeps_battery_qr_codes`. App `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass. Desktop screenshots in sample mode: "+" → New quotation opens the one form; picking the sample battery shows "Battery QR codes · 0 of 1 scanned" with Scan.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-28 — One quotation list, rule-based access
+
+Reason: the owner said on 2026-12-27: "শুধুমাত্র rule-based access করা… যেই যেই ইউজারদের একাধিক কোম্পানির access থাকবে… ওই quotation-এর তালিকা থেকে… কোম্পানি select করা". Main's "+" quotation list/page and the Noor Solar quotation portal were two lists of the same quotations.
+
+- `app/Services/QuotationPortalCompanies.php`: the quotation companies are now the person's own office companies (`MobileAppStaffAccess::companiesFor`, Noor Solar first). The **Quotation portal** switch (`companies.quotation_portal_enabled`) is no longer used. Its toggle is gone from Companies → edit. The column stays, so nothing is lost. Permission is `quotations.access` **or** the web CRM's `crm.view` to open; `quotations.manage` **or** `crm.manage` to write.
+- `OfficeQuotationPortalController`: the detail gives each line's `serial_numbers`, the sale (`order_id`) and `can_convert` (not converted, draft/sent/accepted, write permission and `sales.create`). `OfficeQuotationsController::convert` now takes `quotations.manage` as well as `crm.manage`. `OfficeCeoQuotationsController` lets you make a quotation in any of the person's companies.
+- App: one Quotations list (Staff home tile and side menu) with company chips when the person has more than one company. The quotation page gains **Customer said yes: make it a sale**, **Open the sale** and the battery QR codes. The "+" keeps **New quotation** / **New sale** and opens the saved quotation on that same page. Main's separate `QuotesScreen` / `QuoteDetailScreen`, the `quotes` routes and their unused api/repository calls are deleted. The server's `office/quotations*` endpoints stay for older Android APKs.
+- বাংলায়: এখন কোটেশনের একটাই তালিকা। যার যে কোম্পানির access আছে, সে শুধু সেই কোম্পানির কোটেশন দেখে। একাধিক কোম্পানির access থাকলে তালিকার উপরে কোম্পানি বেছে নেওয়া যায়। কোম্পানির আলাদা "Quotation portal" সুইচ আর লাগে না। কোটেশনের পাতা থেকেই "কাস্টমার রাজি: বিক্রি বানাও" করা যায় এবং ব্যাটারির QR কোড দেখা যায়।
+
+Verification: `php artisan test --filter='Quotation|MobileAppAuth|Company'` 633 passed (including a new test, `test_one_list_for_crm_and_quotation_people_and_make_it_a_sale`); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass; desktop screenshots of the "+" sheet, the list and a quotation with QR code and the sale button.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-27 — ZamZam One app: small code clean-up
+
+Reason: owner (2026-12-27): remove useless code, make it lighter.
+
+- Deleted `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/ImsApp.kt.orig`, a 2,300-line copy of `ImsApp.kt` left by an old merge (on `main` since `39712131`, never built).
+- Removed the needless `!!` / `?.` the compiler warned about (EmailInbox, StaffModules, StaffPages, Warehouse, WebsiteWork, ManagerMoney, MoneyOut, Scanner.android) and a redundant `toLong()` in `Time.kt`. No behaviour change. The `else` fallbacks to "coming soon" stay on purpose; old icon names (AutoMirrored) left as they are.
+- বাংলায়: পুরনো merge-এর ফেলে যাওয়া অপ্রয়োজনীয় ফাইল মুছে ফেলা হলো আর কম্পাইলারের দেখানো অপ্রয়োজনীয় কোড পরিষ্কার করা হলো; কাজের কোনো পরিবর্তন নেই।
+
+Verification: `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-27 — ZamZam One web: lighter updates, camera for QR scan, section jumps on a computer
+
+Reason: owner (2026-12-27): the web app still loads heavily at times; fix the small bugs, keep the computer version easy to work in; merge to `main` without asking.
+
+- `ims-app/shared/build.gradle.kts` + `src/wasmJsMain/web/sw.js`: a fingerprint per file (`HASHES`); install copies unchanged files from the previous version's cache (kept under `__zamzam_one_hashes__`) and fetches the rest. `skikod8.mjs` is left out of the saved list. Test: two builds served one after the other in Chromium, one changed file → only that file (and the page / `sw.js`) fetched; 48 entries in the new cache.
+- `app/Http/Middleware/SecurityHeaders.php`: `camera=(self)` for `/zamzam-one/*` (the web QR scanner uses `getUserMedia`); `camera=()` stays everywhere else. Test in `ImsWebAppReleaseTest`.
+- `ImsApp.kt`: `goTab` works as `goSection` while the desktop layout shows (`DesktopNav.on`, set by `ImsApp`), so a card or link that jumps to a tab opens its first page; the phone bottom bar keeps each tab's inner page.
+- বাংলায়: ওয়েব অ্যাপ এখন নতুন সংস্করণে শুধু বদলানো ফাইল নামায়; QR স্ক্যানে ক্যামেরা চলে; কম্পিউটারে কার্ড/লিংক থেকে অংশের প্রথম পাতা খোলে।
+
+Verification: `php artisan test --filter='ImsWebAppReleaseTest|SecurityHardeningTest'` 25 passed; full `php artisan test` on the merge: 6553 passed, 7 skipped, 1 failed (`OrderVariationsTest`, fails only in this container, passes in CI); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass; desktop click-through of every CEO, Staff and Investor side-menu item checked by screenshot.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
+## 2026-12-27 — main merged into `feature/ims-app-owner-test`: two Staff quotation builds side by side
+
+Reason: owner (2026-12-27) asked to bring the Accounts work live and to merge to `main` without asking. `main` had a second Staff quotation build (Staff "+" quick quotation / sale, letterhead PDF, battery QR) at the same addresses and with the same class names as this branch's Noor Solar quotation portal; git merged `routes/api.php` without a conflict, which would have let the portal answer the "+" addresses.
+
+- Server: the "+" build keeps `office/quotations*` (`OfficeQuotationsController`, unchanged). The Noor Solar portal moved to `office/quotation-portal*` (`OfficeQuotationPortalController`, same code). `Quotation` / `QuotationItem` take both sides' fields (`note` from the "+" build and `notes` from the portal both stay: both are in use).
+- PDF: one template, main's letterhead (`BanglaPdf`, logo, theme colour, scanned codes) plus the portal's fields when filled (typed customer and company, Retail / Wholesale, required by, reference, payment / delivery terms, model and unit, a line without a product).
+- App: the portal's data classes and calls are `PortalQuote*` / `portalQuotation*` / `downloadPortalQuotationPdf`; main's names are unchanged. Strings, `lang/*.json`, Staff home (the Quotations tile and the "+" both stay) and routes keep both sides.
+- বাংলায়: main-এর "+" কোটেশন/বিক্রি আর আমাদের Noor Solar কোটেশন পোর্টাল এখন একসাথে চলে; দুটো আলাদা ঠিকানায়, একই PDF ছাঁচে।
+- Follow-up for the owner: two quotation lists on the Staff side (the tile and "+" → Quotations); they can become one once the owner picks the rules (Noor portal: `quotations.*`; "+": `crm.*`).
+
+Verification: `php artisan test --filter=Quotation` 60 passed (477 assertions); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass.
+
+Commit status: merge commit on `feature/ims-app-owner-test`; goes to `main` with the owner's standing approval of 2026-12-27.
+
+## 2026-12-27 — ZamZam One app: Accounts → Import money (phase 2)
+
+Owner (2026-12-24/26, ACCOUNTS-PLAN.md "ধাপ ২"): the money side of each import — invoice, advance paid, balance due, all landed costs, cost per piece against the selling price. Branch `feature/ims-app-owner-test-imports`, from `feature/ims-app-owner-test`.
+
+- Server: `app/Http/Controllers/Api/MobileApp/OfficeAccountsImportsController.php` (new, read only; reads `Purchase` totals and China-to-BD cost fields, `PurchaseItem` landed unit cost, `LandedCostService::worksheet()` for the LC file, `Product::baseSellingPrice()`; changes no import logic). Access: Accounts view and purchasing view; cost figures (buying price, cost per piece, LC per piece) only with `inventory.view_cost_price`. Routes are hook lines for the lead (`routes/api.php` is shared); `tests/Feature/Api/MobileAppAccountsImportsTest.php` registers the same two routes until they are added.
+- App: `ui/pages/AccountsImportScreens.kt` (list + one import, phone and desktop), `data/AccountsImports.kt` (classes + sample pages), `Api.kt` / `Repository.kt` calls, strings in their own `composeResources/values{,-bn}/strings_accounts_imports.xml` (the app's text loader `platform/Strings.kt` reads only `strings.xml`, so the lead either moves them there or adds the file to the loader — hook lines), `androidHostTest/.../ApiJsonAccountsImportsTest.kt` (payloads from the server test).
+- Gaps (not filled, ACCOUNTS-PLAN.md §6): advance is not linked to a supplier payment; two different cost-per-piece figures in the ERP; no margin computed anywhere; the web purchase page shows cost figures without the cost-price permission.
+- বাংলায়: Accounts-এ নতুন "ইমপোর্টের টাকা" পাতা: প্রতিটা ইমপোর্টের ইনভয়েস, কত দেওয়া হয়েছে, কত বাকি, চীন থেকে দেশে আনার খরচ, LC-র খরচের হিসাব, আর প্রতি পিসের কেনা দাম, খরচ ও বিক্রির দাম। শুধু দেখা যায়। খরচের সংখ্যা শুধু cost-price অনুমতি থাকলে দেখা যায়। ERP-তে যা নেই তা বানানো হয়নি, তালিকা করা হয়েছে।
+
+Verification: `php artisan test --filter=MobileAppAccountsImportsTest` 3 passed (52 assertions); full `php artisan test`: 6546 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing before this work). App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes (new `ApiJsonAccountsImportsTest`). Pages looked at in the web build with sample data at 1440×900, 900×1000 and 390×844 in English and Bangla, through a temporary local route and text-loader line (not committed).
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`). The lead added the routes (`routes/api.php`, office group), app navigation, the *Import money* row on the Accounts page (with `purchasing.view`) and moved the `aim_*` strings into the main `strings.xml` files; the test now uses the real routes (its companies are IMS companies, as every office route needs).
+
+## 2026-12-27 — ZamZam One desktop: CEO Quotations pages
+
+Owner (2026-12-27): everything must work on the web/desktop as well as the phone. Branch `feature/ims-app-owner-test-ceo-quotes`, from `feature/ims-app-owner-test`.
+
+- `ui/pages/CeoQuotationsDesktop.kt` (new): `QuotationsDesktopBody` (summary row, quotation grid, side column with retail / wholesale and makers; on a window under ~1000 dp of page width the side figures sit two to a row above the list) and `QuotationDetailDesktop` (`DeskSplit`: customer table and products left, total, money table and order right; one centred column when narrow).
+- `CeoQuotationsScreens.kt`: one `if (isDesktop()) return …` line at the top of each body; the phone code below is unchanged. `QuotationRow` / `quotePercent` made `internal` to share them.
+- `CeoQuotationForm.kt`: on a desktop the form is centred at `CeoFormWidth` (720 dp) and each section pairs short one-line fields two to a row (`PairedFields`); fields inside an item box stay full width. Phone path unchanged. Staff quotation files, shared files and strings not touched.
+- বাংলায়: ডেস্কটপ/ওয়েবে CEO-র কোটেশন পাতা এখন চওড়া জায়গা কাজে লাগায়: উপরে এক সারিতে মোট হিসাব, কোটেশনগুলো দুই কলামে, পাশে খুচরা/পাইকারি আর কে বানাচ্ছেন; একটা কোটেশনে বাঁয়ে গ্রাহক ও পণ্য, ডানে মোট টাকা ও অর্ডার; নতুন কোটেশনের ফর্ম মাঝখানে, ছোট ঘরগুলো পাশাপাশি। ফোনে কিছু বদলায়নি।
+
+Verification: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` passes. Web build checked with sample data at 1440×900 and 900×1000 (list, detail, form) and 390×844 (phone home card and list unchanged), in English and Bangla. No server change.
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`).
+
+## 2026-12-27 — ZamZam One: desktop/web layout of the Staff Quotations pages
+
+Parent-session task (owner instruction 2026-12-27: everything working on the web/desktop version and on the phone). Branch `feature/ims-app-owner-test-staff-quotes` from `feature/ims-app-owner-test` (c0d6cf0b).
+
+- `ui/staff/StaffQuotations.kt`: list → `adaptiveItems` grid (`desktopColumns(380 dp, max 3)`), search box max 560 dp; one quotation → `MainAndSide` on a wide window (items, Bill to + Quotation details side by side | total card, buttons, status, totals), Bill to + details side by side on a medium window; form → staff look only, centred at `DesktopFormWidth` (720 dp) with pairs of short fields. The page's parts are drawn once and placed per layout, so the phone keeps the same blocks in the same order.
+- `ui/staff/QuoteFormLook.kt` (`StaffQuoteLook`): hand cursor on picker rows and the remove-item icon on a desktop. The CEO look and `CeoQuotationForm.kt` are untouched; the form's two-column layout is only used when `look.simple` is false.
+- Every change is behind `isDesktop()`; no shared file, string file or business rule changed.
+- Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build checked with `?agent=sample` (Open as Staff → Quotations) at 1440×900 and 900×1000 (list, quotation, change form, new form; 1440 also in Bangla). At 390×844 the list, quotation, change form and new form are **pixel-identical** to the base build c0d6cf0b (screenshot diff).
+- For the lead (shared files): the desktop side menu has no Quotations entry yet (Staff home tile only).
+
+বাংলায়: কম্পিউটারে (ওয়েব) Staff পোর্টালের কোটেশন পাতাগুলো এখন চওড়া জায়গা কাজে লাগায়: তালিকা কার্ডের গ্রিডে; একটা কোটেশনে বাঁ দিকে পণ্য, কাস্টমার ও তথ্য, ডান দিকে মোট টাকা, বোতাম, অবস্থা আর হিসাব; ফর্ম মাঝখানে ৭২০ dp চওড়া, ছোট ঘরগুলো পাশাপাশি। ফোনের চেহারা একদম আগের মতোই (স্ক্রিনশট মিলিয়ে দেখা)।
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`); the lead added Quotations to the Staff desktop side menu (`canOpenQuotations`).
+
+## 2026-12-27 — ZamZam One: waiting vouchers in the CEO Accounts Center (Accounts phase 3)
+
+Parent-session task (owner instruction 2026-12-27). Branch `feature/ims-app-owner-test-vouchers` from `feature/ims-app-owner-test` (c0d6cf0b). New files only, plus four calls in `Api.kt` / `Repository.kt`.
+
+- Server: `app/Http/Controllers/Api/MobileApp/OfficeAccountsVouchersController.php`, routes in the new `routes/app/accounts-vouchers.php`. List = pending and verified vouchers (the rows "Needs a look" counts), oldest first, 100 at most; each row has `can` {verify, approve, reject} by the web's own conditions: Verify = pending + `canVerifyVoucher()`, Approve = pending/verified + `canApproveVoucher()` (a credit voucher only once verified, as `VoucherService::approve()` demands), Reject = pending/verified + `canRejectVoucher()` with a required reason. The actions call `VoucherService::verify()/approve()/reject()`; refusals come back as 422 with the service's words. A reseller's withdrawal voucher (`VoucherLinkedPayoutsService::waitingRequest()`) is not approved here: the web asks for its paying account, and the app already approves it under Resellers → withdrawal requests. Payment method shown as the web voucher page shows it (`ucfirst`). No cost-price figure is on this page.
+- App: `ui/pages/AccountsVoucherScreens.kt` (`AccountsVouchersScreen`: summary, a card per voucher with its facts and buttons, confirmation windows, Reject with reason; CEO look; desktop = 2-column grid, summary at reading width), `data/AccountsVouchers.kt` (JSON classes + `VoucherSamples` matching the sample Accounts page: 2 vouchers, ৳45,000), `Api.kt` (`accountsVouchers`, `accountsVoucherVerify/Approve/Reject`), `Repository.kt` (`accountsVouchers`, `decideVoucher`; sample mode saves nothing). Strings in the new `composeResources/values(-bn)/strings_accounts_vouchers.xml` — they must move into `strings.xml`, because `Strings.load()` reads only `strings.commonMain.cvr`; until then the screen shows string names.
+- For the lead (shared files, not touched here): the `require` line for the routes in `routes/api.php`, the route + `openVouchers` hook in `ImsApp.kt` / `AccountsScreens.kt`, and the strings.
+- Verification: `MobileAppAccountsVouchersTest` 2 passed; full `php artisan test` 6545 passed, 7 skipped, 1 failed (`OrderVariationsTest`, the order picture, already failing on `main`); `:shared:compileAndroidMain`, `:shared:testAndroidHostTest` (`ApiJsonAccountsVouchersTest` 2 passed), `:shared:webAppDevelopment` pass. With the hook lines added locally (not committed) the page was checked in the web build with sample data at 390×844 (EN and BN, and the Reject window), 900×1000 and 1440×900.
+
+বাংলায়: CEO-র Accounts পাতার "অনুমোদনের অপেক্ষায় ভাউচার" সারি চাপলে এখন অপেক্ষার ভাউচারগুলোর তালিকা খুলবে। প্রতিটায় কী, কত টাকা, কোন অ্যাকাউন্ট, কে লিখেছেন দেখা যাবে; ওয়েবের মতোই "যাচাই", "অনুমোদন" আর "বাতিল" (কারণ লিখে) করা যাবে, যার যে অনুমতি আছে শুধু সেই বোতাম দেখাবে। টাকা আসার ভাউচার আগে যাচাই, তারপর অনুমোদন। রিসেলারের টাকা তোলার ভাউচার Resellers পাতায় অনুমোদন হয়, ওয়েবের মতো। ফোনে ও কম্পিউটারে দুটোতেই চলে। নতুন কোনো নিয়ম বানানো হয়নি।
+
+Commit status: merged into `feature/ims-app-owner-test` (not on `main`). The lead loads `routes/app/accounts-vouchers.php` in the office group of `routes/api.php` (so `EnsureMobileImsOfficeAccess` applies; the test now uses IMS companies and gives its roles `ims.office.access`), wired `Routes.AccountsVouchers` (`accounts-vouchers/{company}`) and the tap on *Vouchers waiting for approval* (for Super Admin or any `voucher.*`), and moved the `accv_*` strings into the main `strings.xml` files.
+
+## 2026-12-27 — ZamZam One app: owner test branch, and the web's cost-price rule in Selling and Accounts
+
+Owner request (Bangla): fix what the check found, keep the app in step with the web version, then carry on with the rest.
+
+What changed:
+- `feature/ims-app-owner-test` holds Selling, Accounts, CEO quotations and Noor Solar staff quotations together on today's `main`, with every merge conflict fixed (both sides kept).
+- The web hides cost figures from people without *Inventory: See product cost price*; the app's Selling and Accounts now do the same: profit, margin, "Sold at a loss", product cost, sort by profit, stock value, net worth and the Profit report.
+- The Selling report PDF is made the web's way (mPDF, Bangla and ৳), since `main` changed the PDF template.
+
+কী বদলাল (বাংলা):
+- `feature/ims-app-owner-test` ব্রাঞ্চে Selling, Accounts, CEO-র কোটেশন আর Noor Solar স্টাফ কোটেশন আজকের `main`-এর ওপর একসাথে আছে; সব merge conflict ঠিক করা হয়েছে।
+- ওয়েবের মতো অ্যাপেও এখন লাভ, মার্জিন, "লোকসানে বিক্রি", পণ্যের কেনা দাম, লাভ দিয়ে সাজানো, স্টকের দাম, নিট সম্পদ আর Profit রিপোর্ট শুধু তাঁরাই দেখবেন যাঁদের *Inventory: See product cost price* অনুমতি আছে (বা Super Admin)।
+- Selling রিপোর্টের PDF এখন ওয়েবের মতো (বাংলা লেখা আর ৳ চিহ্নসহ)।
+
+- Web version (desktop): the CEO home shows the Accounts and Quotations cards; the side menu has Accounts; the Accounts Center has two columns; Selling pages are centred with rows two to a line. The phone is unchanged.
+- ওয়েব ভার্সন (কম্পিউটার): CEO হোমে হিসাব আর কোটেশন কার্ড, পাশের মেনুতে হিসাব, হিসাব পেজ দুই কলামে, বিক্রি পেজ মাঝখানে আর এক লাইনে দুটি করে। মোবাইল আগের মতোই।
+
+Important files: `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `ims-app/.../ui/pages/WarehouseSellingScreens.kt`, `ims-app/.../ui/pages/AccountsScreens.kt`, `ims-app/.../data/Api.kt`
+
+Commit status: on branch `feature/ims-app-owner-test`, not on `main` (needs the owner's approval).
+
+## 2026-12-26 — ZamZam One app: Accounts Center for the CEO (phase 1)
+
+Owner request (Bangla): the app has no accounts at all; they must be complete and much easier, in the CEO Executive Command Center, with the places where money is lost watched. No bank integration: when money comes or goes, the bank / cash / bKash account is chosen from a dropdown. Plan: `docs/mobile-app/ACCOUNTS-PLAN.md` (phase 1 built; phase 2 import money and phase 3 vouchers later).
+
+What changed:
+- CEO home: a wide Accounts card under the four tiles (the 2×2 tiles and the hub are unchanged), above More work. It shows money in every account now and today's in and out, adding up the companies with the home's currency.
+- Accounts Center (one company at a time, remembered on the phone): the money, Needs a look, each account and its lines, has and owes today, profit, in and out by kind, costs by head, five report files.
+- Move money / Pay a supplier / Record a cost with dropdowns, through `TradeCashBookService` (the web Cash Book's actions and rules).
+- `TradeCashBookService::between()` (any days, for all accounts or one).
+
+Important files: `app/Ims/Accounts/AccountsFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeAccountsController.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php` (`accountsCard()`), `app/Services/TradeCashBookService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppAccountsTest.php`; app: `ui/pages/AccountsScreens.kt`, `ui/home/HomeScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt` (sample data), EN + BN strings, `ApiJsonAccountsTest.kt`. No migration.
+
+Verification: full `php artisan test` 6456 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); `MobileAppAccountsTest` 5 passed; `--filter='MobileApp|TranslationParity|LocalTimeGuard|TradeCashBook|CashBook'` 262 passed; `ImsAppStringsParityTest` passed; app `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed. The JSON test reads payloads taken from the server's real answers.
+
+Commit status: on branch `feature/ims-app-accounts`, not on `main` (needs the owner's approval).
+
+## 2026-12-27 — ZamZam One web: side menu opens the clicked section
+
+Reason: owner report (live web app): "Home" in the side menu did not leave Warehouse (CEO) or Orders (Staff), and some tabs did not open in the Staff and Investment sides.
+
+- Cause: the desktop side menu used the phone tab rule `goTab` (`popUpTo(home) { saveState = true }` + `restoreState = true`). A non-inclusive pop to Home with `saveState` stores the popped pages under Home, so Home restored them; a tab with an inner page open restored that inner page.
+- Fix: `ImsApp.kt` `goSection(route, home)`, used only by `DesktopMenu.onSelect`: Home pops back to the home page, any other item replaces what is above Home; nothing is saved or restored. The phone bottom bar keeps `goTab`.
+- বাংলায়: কম্পিউটারে পাশের মেনুর প্রতিটা বোতাম এখন নিজের পাতার শুরুতে নেয়; ফোনের নিচের বার আগের মতোই।
+
+Verification: `:shared:compileAndroidMain`, `:shared:testAndroidHostTest`, `:shared:webAppDevelopment` pass. Web build at 1440×900 with `?agent=sample`: Staff Orders → Home, Staff Approvals inner page → Notifications → Approvals, CEO Warehouse → Home all open the right page.
+
+Commit status: owner approved merging fixes to `main` on their own (2026-12-27, "main-এ merge করে দিও নিজ দায়িত্বে"); branch `feature/ims-web-menu-fix`.
+
+## 2026-12-27 — ZamZam One Staff: "+" for quotation / sale, Noor Solar quotation PDF, battery QR scan
+
+Reason: owner request (Bangla, with two photos of a LiFePO4 cell's QR code). Branch `claude/inspiring-cannon-e8db84`.
+
+- Server: `Api/MobileApp/OfficeQuotationsController.php` (new), routes in `routes/api.php`, `Support/UnitSerials.php` (new), migration `2026_12_27_100000_add_unit_serials_to_quotation_and_order_items.php`, `QuotationItem` / `OrderItem` (`serial_numbers`), `Quotation` (`note`), `OfficeOrdersController` (codes on a sale, `needs_serial`), `LeadConversionService` (codes copied to the order), `QuotationPdfService` + `resources/views/quotations/pdf.blade.php` (letterhead PDF through mPDF), `lang/en.json` + `lang/bn.json` (8 messages).
+- App: `ui/staff/QuickSaleScreens.kt` (new), `ui/home/StaffHomeScreen.kt` ("+" on phone and desktop), `ImsApp.kt` (routes `quick/quote`, `quick/sale`, `quotes`, `quotes/{company}/{id}`), `data/Api.kt` + `data/Repository.kt` (calls, sample data), `platform/QrScanner*.kt` (new; Android code scanner, web camera + jsQR in `wasmJsMain/resources/vendor/`), `gradle/libs.versions.toml` + `shared/build.gradle.kts`, strings (en + bn).
+- Verification: `php artisan test --filter=MobileAppQuotationsApiTest` (5 tests: lithium detection, quotation → PDF → sale → resale refused, sale keeps codes, permissions and company isolation, letterhead), translation parity, `ImsAppStringsParityTest`, InfoTip and multi-company isolation tests pass; the full `php artisan test` suite: 6,526 pass, 2 fail, both order-card picture tests and both from the test container: one needed the Imagick extension (passes once it is installed), the other fails the same way on the unchanged base code; a sample PDF was rendered and checked by eye; `./gradlew :shared:compileKotlinWasmJs`, `:shared:webAppDevelopment` and `:app:compileDebugKotlin` pass. The sample Staff user now has `crm.manage`, so sample mode shows New quotation.
+- Seen in the web app (sample mode, 390×844, Chromium with a fake camera showing a QR code): the "+" at the far right of Staff home, the three-choice sheet, the new quotation form, the battery line with one code field per unit, the scanner layer, a scanned code written into Unit 1, the same code refused on Unit 2, the Quotations list and a quotation page. Fixed while checking: the scanner layer is put on `<html>`, because the app draws in a shadow root on `<body>` that hides `<body>`'s own children. `:shared:testAndroidHostTest` passes.
+- Not seen on a device: the Android code scanner and a real phone camera, and the share / print / save buttons with a real PDF; please try them on a phone with a real battery.
+- Needs Bangla review: the new app strings (`qs_*`, `qr_scan_*`) and the 8 server messages.
+
+Commit status: committed and pushed to `claude/inspiring-cannon-e8db84`; goes to `main` on 2026-12-27 with the owner's approval (CI green: Android build and tests, MySQL migrations).
+
+## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
+
+Reason: the owner pressed Approve on a verified withdrawal and "Paid from (fund source)" offered nothing, although the accounts are there.
+
+- Cause: that picker listed rows of `fund_sources`. The Fund Sources page is retired; every other picker already uses `FundSourceSelect`, which lists the money accounts and makes the account's fund source on first use. This one was missed.
+- `ResellerPayoutRequestResource` uses `FundSourceSelect`, narrowed to the request's company (new optional company argument there and on `FundSource::moneyAccountOptions()`). The service refuses another company's fund source.
+- Second fault found while testing: a refused approval ("This expense would make the account balance negative.") left the chosen account on the voucher. `ResellerPayoutService::completeAndApprove()` does both in one transaction; the request list and the Vouchers list use it.
+- Unchanged: the category picker (as the owner asked).
+- Then, owner request 2026-12-27 ("show the account field every time, then push to main"): the account picker is in both approve windows even when the voucher already has an account, pre-selected and changeable. Left as shown, the voucher keeps the fund source it has. `needsApprovalDetails()` removed; one modal text reworded (en + bn).
+- Tests: `ResellerPayoutVoucherTest` (four new), `ResellerCommissionTest`, translation parity. No migration.
+
+Commit status: goes to `main` on 2026-12-27 with the owner's approval.
+
+## 2026-12-27 — ZamZam One desktop layout (one address, desktop on wide screens)
+
+Owner: the same `/zamzam-one/` address must show a proper desktop layout on a desktop browser and the phone app on a phone. Plan: `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
+
+- Shell (lead): `ui/desktop/Desktop.kt` (new: window classes, side menu, `DesktopBody`, `desktopColumns`), `ImsApp.kt` (side menu on desktop, bottom bars hidden there), `PageFrame` / `StaffLookFrame` / `FinFrame` centred on desktop, `CardList` as a grid on desktop.
+- Verification so far: `./gradlew :shared:webAppDevelopment` passes; sample CEO / Staff / Investor / Manager checked at 1440 × 900 in a browser.
+
+<!-- desktop-notes:ceo -->
+### 2026-12-27 — ZamZam One desktop: CEO area (branch `feature/zamzam-one-desktop-ceo`)
+- Reason: owner wants a real desktop layout on wide browser windows (`docs/mobile-app/DESKTOP-WEB-PLAN.md`).
+- Files: `ui/desktop/CeoDesktop.kt` (new: `deskCentre`, `DeskSplit`, `DeskGrid`, `DeskFields`, `DeskKpiCard`, `DeskDialogFrame`), `ui/home/HomeScreens.kt` (CEO home + Investment Center desktop bodies; the tile block moved into `CeoTiles` unchanged), `GroupScreens.kt`, `InvestmentManageScreens.kt`, `InvestmentFormScreens.kt`, `PlaceMoneyForm.kt`, `SettleScreens.kt`, `SettleConfirmScreen.kt`, `BusinessHealth.kt`, `ReviewScreens.kt`, `ProjectUpdateScreens.kt`. Long pages keep their phone order: each part became a local composable that the phone draws in the old order and the desktop puts in a main or side column.
+- Verification: `:shared:webAppDevelopment` builds; screenshots at 1440×900 and 900×1000; at 390×844 the CEO home, Investment Center, Groups, a group, Investors, an investor, a project, Profit distribution, Add by the office, Business health, the profit report and Share profit are pixel-identical to the base branch. Two-column pages fall back to one column below ~1000 dp of page width (`deskSplitFits()`); checked at 1180×820 and 1280×800, and in বাংলা. `:shared:testAndroidHostTest` and `:app:assembleDebug` pass.
+- Status: committed and pushed to `feature/zamzam-one-desktop-ceo`.
+
+<!-- desktop-notes:warehouse -->
+### 2026-12-27 — Desktop layout, warehouse area (branch `feature/zamzam-one-desktop-warehouse`)
+- Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`), warehouse area of the work split.
+- Files: `ui/pages/WarehouseScreens.kt`, `InventoryScreens.kt`, `ProductsScreens.kt`, `WebsiteProductScreen.kt`, new `ui/desktop/WarehouseDesktop.kt` (`whGridItems`, `WhGrid`, `WhSplit`, `WhNarrow`).
+- Every change sits behind `isDesktop()` / `desktopColumns() > 1`; with one column the helpers emit exactly what the phone had.
+- Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` pass. Desktop screenshots (1440×900, English and বাংলা; 900×1000 tablet) of Warehouse Center, Purchasing, Imports, import journey (all three tabs), LC files, LC file, Landed cost, Shipments, Stock, Products, product detail, new product, new purchase. Phone (390×844) screenshots of Warehouse Center, Stock, Purchasing, Imports, import journey, LC files, Shipments, Suppliers and New purchase are pixel-identical to the base branch `feature/zamzam-one-desktop`.
+- Not seen on screen: the website product page (`WebProductScreen`) is not reachable with sample data (its button is hidden in the sample); its desktop form (920 dp wide, English/বাংলা fields side by side) is checked by the build only.
+- Commit status: committed and pushed to `feature/zamzam-one-desktop-warehouse`.
+
+<!-- desktop-notes:staff -->
+### 2026-12-27 — ZamZam One desktop: Staff side + office modules (branch `feature/zamzam-one-desktop-staff`)
+- Reason: owner decision 2026-12-27 (`docs/mobile-app/DESKTOP-WEB-PLAN.md`): a real desktop layout on wide browser windows; the phone app stays exactly as it is.
+- Files: `ui/desktop/StaffDesktop.kt` (new: `gridItems`, `GridRow`, `SimpleGrid`, `MainAndSide`, `DesktopFormWidth`), `ui/home/StaffHomeScreen.kt`, `ui/staff/StaffPages.kt`, `ui/staff/StaffModules.kt`, `ui/staff/StaffAccount.kt`, `ui/pages/OrdersScreens.kt`.
+- Every desktop change sits behind `isDesktop()`; the phone branches keep the same pieces in the same order.
+- `EmailInboxScreen` and `StaffEmailSmsScreen` have a new optional `threadPane` parameter (reading pane on a wide window, lead wires it in `ImsApp.kt`).
+- Also changed: `ui/pages/EmailInboxScreens.kt`, `ui/pages/OperationsScreens.kt` (new helper `adaptiveItems` in `StaffDesktop.kt`).
+- `StaffOrdersScreen` has a new optional `orderPane` parameter: when `ImsApp.kt` passes it (lead), a wide window shows the order next to the list instead of opening a new page.
+- Verification: `./gradlew :shared:webAppDevelopment` passes; screenshots at 1440×900 (Staff Home, Orders, Sales report, Approvals, Notifications, More, Courier, Resellers, Email & SMS, Executive e-mail inbox, Feed) and 390×844 (Staff Home, Orders, Courier, Email & SMS — unchanged).
+- Final checks: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` all pass; screenshots also at 900×1000 (Staff Home, narrow rail) and of Order detail, Customers, New order and Profile at 1440×900.
+- For the lead: no new strings were needed. To turn on the reading panes, pass `orderPane` to `StaffOrdersScreen` and `threadPane` to `EmailInboxScreen` / `StaffEmailSmsScreen` in `ImsApp.kt` (the pane can be the existing detail screen with `onBack = onClose`).
+- Status: committed and pushed to `feature/zamzam-one-desktop-staff`.
+
+<!-- desktop-notes:manager -->
+- Manager (branch `feature/zamzam-one-desktop-manager`): `ui/desktop/ManagerDesktop.kt` (new: `ManagerFrame` centres the Staff page frame on a desktop, `mgrGridItems` / `MgrGrid`, `MgrPair`, `MgrSplit`, `MgrBentoRow`, `MgrSearchBar`, `MgrButtonRow`, `LedgerHead` / `LedgerLine`); `ui/manager/*` use them behind `isDesktop()`. Pages done: Home, Menu, Sales, New challan, Challan, Dues, Stock, Cash and bank accounts, Cash book (day and month), Balance sheet, Imports, Import, Goods in, LC files, LC file, LC form, Landed cost, Serial numbers, Reports, Report, Bring in old data, Business profile (every Manager page). Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` passes; sample Manager checked page by page at 1440 × 900, Home / Challan at 900 × 1000 (columns stack), and Home, Sales, Stock, Dues, Menu, New challan, Challan, Cash book at 390 × 844 (phone unchanged).
+
+<!-- desktop-notes:investor -->
+- Investor area (desktop): `ui/investor/InvestorScreens.kt` (Home, Analytics, Projects, Project detail, Activity, Profit history, Documents, Notifications, More, Profile), `ui/pages/InvestorFeedScreens.kt`, `InvestorKycScreens.kt` (KYC, Agreements), `InvestorRequestScreens.kt` (My businesses, Requests, New request), `InvestorAccountScreens.kt` (Support, New question, My details, Add payment account); new `ui/desktop/InvestorDesktop.kt` (`InvestorCentered`, `InvestorGrid`, `InvestorGridRow`, `InvestorSplit`, `InvestorLazyColumn`, `Modifier.investorMaxWidth`). Every desktop layout sits behind `isDesktop()` / `desktopColumns()`; the phone branches are unchanged (shared pieces were only moved into their own functions). Verification: `./gradlew :shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` passes; every investor page checked with the sample investor at 1440 × 900 (English and Bangla) and 900 × 1000; at 390 × 844, 17 investor screens are pixel-identical to the base branch build.
+
+<!-- desktop-notes:website -->
+- Website area (branch `feature/zamzam-one-desktop-website`): `WebsiteScreens.kt`, `WebsiteWorkScreens.kt`, `FeedPostScreen.kt`, `FeedComposer.kt`, `AccountScreens.kt`, new `ui/desktop/WebsiteDesktop.kt` (`DesktopNarrow`, `DesktopSplit`, `DesktopGrid`). Every change is behind `isDesktop()`; the phone path draws the same pieces in the same order.
+- Verification: `:shared:webAppDevelopment` passes; sample CEO Website page, more tools, leads, blog list checked at 1440 × 900 (lead, editor, stock and settings checked with local-only sample data, not committed).
+- Also checked: More, Profile, Feed post and composer at 1440 × 900; Website page at 900 × 1000; Website, leads, lead, More at 390 × 844 (same as before). `:shared:webAppDevelopment :shared:testAndroidHostTest :app:assembleDebug` pass.
+
+<!-- desktop-notes:lead -->
+- Lead: desktop sign-in (`ui/auth/AuthLook.kt` `AuthDesktopFrame`, used by `AuthFrame`), side-menu module links (`ImsApp.kt` `desktopModules`, same permission checks as `StaffHomeScreen`). Checked at 1440 × 900 (sign-in, Staff home with modules) and 390 × 844 (sign-in unchanged).
+- Lead: desktop page header (`PageFrame`: title on the left with the sample tag beside it), Approvals as two columns (waiting lines | More work), Notifications at a reading width (`Modifier.desktopReading`).
+- Lead: Enter key logs in on the desktop sign-in page (`AuthFrame(onEnter)`); hand cursor over everything pressable on the web (`Modifier.pressable`, web only). Checked: Enter on an empty form shows "Please fill in every field".
+- Lead: wired the Staff side panes on a wide desktop: an order opens beside the Orders list, an e-mail beside the Email & SMS list and the executive inbox. `MainAndSide` keeps one column inside a pane (`LocalContentWidth` under 900 dp).
+- Lead: new string `mgr_lc_no_label` ("LC no." / "এলসি নম্বর") for the Manager LC number field labels; `mgr_lc_number` stays for the "LC <number>" lines.
+- Lead, final check after merging all six areas (2026-12-27): `:shared:webAppDevelopment`, `:app:assembleDebug` and `:shared:testAndroidHostTest` pass; screenshots at 1440×900 (CEO, Staff, Investor, Manager, Warehouse), 900×1000 (narrow rail) and 390×844 (phone bars and layout as before).
+
+Commit status: merged to `main` 2026-12-27 with the owner's approval. The first `main` build ran out of memory in the web build step (Wasm link, 3 GB); the workflow now gives the Kotlin compiler 6 GB (development) and 7 GB (production). Both builds passed with those settings on a 16 GB / 4-core machine before the push (production in 14 min 36 s).
+
+## 2026-12-26 — The invoice keeps its own barcode
+
+Owner: the invoice stays as it was; only the sticker barcodes were to change.
+
+- `orders/partials/invoice.blade.php` and `invoice-styles.blade.php`: the cut slip's barcode is the invoice number again. `orders/lot-stickers` still encodes `Order::parcelBarcodeValue()`; both scan stations read either.
+- Consequence: a one-carton parcel has no barcode with the parcel ID, because it has no sticker.
+- Verification: full `php artisan test` (plain, no `--env`): 6443 tests, 2 skipped, 0 failed; `npm run build` OK.
+- After merging `main` (v2.190.0): full suite 6525 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
+- Commit status: on `main` (2026-12-26, with the owner's approval).
+
+## 2026-12-26 — Stock check: units sold against current stock
+
+Reason: the owner saw a product whose units sold plus current stock are far more than the pieces it ever had.
+
+- Cause in the code: units sold are read from the orders, current stock from the stock movements. Orders imported from Nuport count as sold but only leave stock through "Stock for imported orders". A sale that came in from two places has two different references, so nothing recognises it as one. The report itself reads each order line once. Which of these applies to the owner's product must be read from the new tables on the live data.
+- `app/Reports/Figures/ProductStockCheck.php` (new): four tables of all time, added to `ProductReport::breakdowns()` (screen, PDF, Excel) and shown by `ProductReportPanel` under the summary. Read only.
+- "Units sold" has an info text that says what it counts.
+- Verification: full suite run in four parts at the same time (6445 passed, 2 skipped, 13 failed); the 13 were file-storage tests in 9 test files disturbed by the parts sharing one test folder, and all of those files pass when run alone (243 passed with `ProductPageReportTest` and the translation test). Page, PDF and Excel checked in Bangla on a throwaway database with sample data, not on the live data.
+
+Merged with `main` at v2.189.1, both sides' entries kept. On the merged tree: `npm run build` passes; full suite in four parts, each with its own storage folder: 6518 passed, 2 skipped, 5 failed. The 5 (trade report PDFs, one backup test) failed only because of that separate folder (no `storage/fonts`, fixture outside the project); their files pass with the normal storage (66 passed, with the product page, translation and release tests).
+
+Commit status: on branch `feature/product-stock-check`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — The "Docker image" GitHub check fixed
+
+Owner: the workflow failed on every branch, `main` included. Keep the nginx rule, fix the smoke test.
+
+**Cause:** the test wrote `/app/public/probe.php` and asked for it over HTTP; `docker/nginx.conf` runs only `index.php`, so it answered 404.
+
+**What changed**
+- The probe is now `/tmp/probe.php`, asked from PHP-FPM over FastCGI (`cgi-fcgi` in a helper `alpine` container on the web container's network). It still proves `APP_ENV`, `session.upload_progress.enabled` off and PHP 8.4.
+- New checks: a `.php` file in the web root and in `public/storage` is answered with 404, neither run nor sent as text.
+
+**Important files:** `.github/workflows/docker-image.yml`, `CHANGELOG.md`. No app code, no change to the image or nginx.
+
+Verification: the web and worker smoke steps, taken from the workflow file, pass against a locally built image (sandbox only: built without `imagick` and without the IPv6 `listen` line, which this sandbox cannot provide). The web step fails, as it should, on four broken images: nginx running any `.php`, nginx sending it as text, `upload_progress` on, wrong `APP_ENV`. Full `php artisan test` (no `--env`) on the fix: 6481 passed, 2 skipped, 0 failed. The GitHub workflow "Docker image" is green on the branch (commit `020846f0`, run 51911606618), with the real image.
+After merging `main` (v2.189.0): full suite 6522 passed, 2 skipped, 0 failed; `npm run build` OK; on GitHub "Docker image", "MySQL migrations" and "Android (IMS App)" green on `e46c7773`. Android passed on its third run: the first was cancelled after more than 50 minutes on the debug APK build, the second failed at `:app:packageDebug`, an error two unrelated branches also had that day. It is not fixed by this change.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — The bank's LC / TT copy can be skipped at factory pickup
+
+Owner: the LC or TT copy is not always needed, so there must be a way past it; it can still be entered.
+
+**What changed**
+- Web purchase page: the "Move to …" pop-up keeps the date and note, says that no copy is saved, and has two buttons: **Move without LC / TT copy** and **Upload paper** (opens on the LC copy, or the TT copy for a TT purchase).
+- App (Warehouse import, Inventory purchase, Manager import): the same choice. Phones get it with the next app release; an older app still asks for the copy.
+- The audit log keeps who moved a purchase without the copy. This replaces the hard stop of 2026-12-13/14.
+
+**Important files:** `ViewPurchase`, `ImportJourneyActions`, `OfficeInventoryController`, both lang files, and in `ims-app/shared` the `Api`, `Repository`, `ImsApp`, `WarehouseScreens`, `InventoryScreens`, `ManagerImportScreens` files and both `strings.xml`.
+
+Verification: the purchase page, the three app APIs, translation and ⓘ tests (150 passed); the web pop-up tried in a browser in Bangla with sample data. The GitHub app build passed (b6ce0571); not tried on a phone. The full suite is run on the tree with `main` v2.188.0 merged before it goes there.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — The app button to correct a step's date
+
+Owner: give the button in the app as well.
+
+**What changed**
+- Warehouse import journey (CEO / staff): an "Edit date" button on the card of a finished step. Manager imports: the same on each finished step. Inventory purchase: a finished step shows its date and opens the pop-up when pressed.
+- The pop-up takes the date (today or earlier, from the calendar) and the note. Phones get it with the next app release.
+
+**Important files:** `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/Api.kt,data/Repository.kt,ImsApp.kt,ui/pages/WarehouseScreens.kt,ui/pages/InventoryScreens.kt,ui/manager/ManagerImportScreens.kt}`, both `strings.xml`.
+
+Verification: the server side is covered by the app API tests; the app code is compiled and tested by the GitHub build "Android (IMS App)" (there is no Android SDK in this session). Not tried on a phone.
+Commit status: goes to `main` on 2026-12-26 with the owner's approval. The GitHub app build passed (cbeb384); the full suite passed with `main` v2.187.0 merged in (6520, 2 skipped).
+
+## 2026-12-26 — `main` merged into the WhatsApp QR reply branch, and the branch put on `main`
+
+Owner approved putting this branch on `main`. `main` had gained v2.185.0 and v2.186.0 (the product page's report, CRM → WhatsApp sales list) the duplicate-order work and the purchase step dates since the branch last merged it, and cut v2.187.0 while it was being verified.
+
+- After that release commit was merged, this branch's notes were moved back under `[Unreleased]`, so the deploy gives them the next version.
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,902 keys in each language file).
+- Verification on the merged tree: the whole test suite (6520 passed, 2 skipped; run as four parallel `php artisan test` parts, with `BackupRestoreTest`, which puts the app into maintenance mode, on its own), `npm run build`. The **Docker image** check is red on this branch as it is on `main`: its smoke test asks for a `probe.php` that `docker/nginx.conf` refuses by design. Not changed here.
+- After the deploy: redeploy `whatsapp-bridge`, then follow the owner's steps under 2026-12-23 below.
+- Commit status: merged on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-25 — Connect WhatsApp App: retry for the one-time syncs, and Meta's error on screen
+
+Owner (Bangla): "fix this" — the Connect WhatsApp App page did not catch Meta's success message. `main` already had that fix from 2026-12-23 (below), done in another session; this adds what it did not cover and keeps its behaviour and tests.
+
+- **Added:** what Meta accepted is saved per number (`conversation_channels.business_app_sync`, migration `2026_12_25_100000_add_business_app_sync_to_conversation_channels`); **Connected numbers** with **Request sync** (only the missing request, within 24 hours); Meta's cancel / error message shown and logged; a number not yet connected is picked on an account with several; history progress and "sharing is off" shown; the SDK is initialised when already loaded and the popup listener leaves with the page.
+- **Files:** `ConnectWhatsAppBusinessApp` and its view, `EmbeddedSignupService`, `MetaGraphService::businessAppPhoneNumber()`, `ImportConversationHistoryJob`, `ConversationChannel`, both lang files.
+- **The owner sets in the Meta app:** webhook callback `/webhooks/meta`; the webhook fields named in the page's ⓘ; this site under Facebook Login for Business → Settings.
+- **Not handled:** `account_update` (number disconnected from the phone) is accepted and ignored; photos and files in imported history arrive as empty placeholders.
+- **A greyed-out number in Meta's window** is not explained by this for certain. It may already be connected from an earlier attempt (on the phone: Settings → Account → Business Platform), or the Meta app may not yet be approved as a Tech Provider or Solution Partner.
+Verification: full suite 6470 passed, 2 skipped on the merged tree (`main` at 78fd5d4c); `npm run build`; the page driven in a browser with a stand-in for Meta's SDK; looked at in Bangla at 1366 px and 360 px. Not tried against Meta's live service.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-23 — Replies and AI auto-reply on the QR-linked WhatsApp number, paced by the bridge
+
+Owner (Bangla): Coexistence does not work (Business-app numbers are greyed out in Meta's screen), keep the number on QR, make the bridge space out and filter messages so a mistake or a burst does not reach WhatsApp at once, keep to WhatsApp's rules, and need no manual entry work.
+
+- **Bridge (`whatsapp-bridge/`, must be redeployed):** new `src/sender.js` queue (pauses, hourly / daily / per-chat caps, duplicate guard, 30-minute expiry, no resend after a restart, stops on warning / restriction / rejection / ban / repeated failures; a photo link that does not open fails only that photo), `POST /sessions/{id}/messages` and `/resume`, events `send_status` and `send_paused`.
+- **ERP:** migration `2026_12_23_100000_add_whatsapp_web_sending`; `WhatsAppWebSendPolicy`, `WhatsAppWebSender`; `ConversationMessengerService`, webhook controller, archive service (phone takeover, "stop", AI dispatch), `AiReplyService`, `SalesFollowUpService`, `ChatOrderController`; the WhatsApp Web Login page and the Inbox (the chat's AI panel says **AI auto-reply off** on a number whose switch is off); setting `min_order_quantity`.
+- **Rules changed by the owner's request:** `docs/whatsapp-web-rules.md` (rules 2, 4, 6, 7, new 10) and `CLAUDE.md`: the AI may now answer the customer's own message, behind its own switch.
+- **Nothing can remove the ban risk.** The number is used through an unofficial client; pacing and stopping only lower the chance. Said to the owner; replies stay off until a super admin ticks the risk box.
+- **The owner does:** redeploy bridge and ERP; turn replies on per number; turn on the AI auto-reply; set the chat minimum order quantity (12) on the wholesale company; turn on proactive questions and WhatsApp photos; test with a staff test chat first (review mode is a safe start).
+- **Not built:** follow-up to silent customers and greetings to past buyers on the QR number (business-initiated, the highest ban risk), learning the writing style from past chats.
+- **Seen, not fixed:** the Connect WhatsApp App (Coexistence) page handles only Meta's `FINISH` events, not `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`, and needs a phone number id that event does not send. (Fixed on `main` the same day by another session.)
+- **`main` was merged into this branch on 2026-12-25** (see the entry above).
+Verification: bridge `npm test` 39 passed; `--filter='WhatsApp|InboxPage|InfoTip|TranslationParity|AiWholesale'` 246 passed; Pint passes on the new and changed files that had no earlier warnings; screens looked at in Bangla at 1366 px and 360 px against a stand-in bridge (no real number was used). The full suite, started before the last small edits (covered by the filtered run above), ended with 5556 passed, 2 skipped, 1 failed: `UserTrashTest`, because `conversation_channels.web_send_accepted_by` was not listed. Fixed by adding it to `UserTrashService::RECORD_COLUMNS` (`--filter=Trash` passes). The full suite has not been run again since.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-23 — Inbox AI: wholesale flow (MOQ, which-and-how-many, WhatsApp product photos)
+
+Owner (Bangla) asked for an auto-reply agent on the connected WhatsApp number that talks briefly like the team does, sends a few product photos when a price is asked, asks which product and how many pieces, states the minimum order of 12 pieces, follows customers up, greets earlier buyers, and learns the team's way of writing from past chats.
+- **Already in the ERP:** the AI agent (Agent Desk instructions, grounded prices and stock, hand-over to the team, review and practice modes) and follow-ups after an order link or quotation.
+- **Added now:** product MOQ reaches the agent (`lookup_product` returns it, new `moq:<id>` reply key, `create_order_link` refuses a quantity below it); prompt key `product_quantity`; switch `whatsapp_product_photos_enabled`. Files: `AiReplyService`, `SalesReplyRenderer`, `AiSettingsService`, `Integrations`, `lang/*.json`, `AiWholesaleFlowTest`.
+- **The owner sets:** MOQ 12 on each wholesale product (Products → MOQ), Proactive follow-up questions on, the new photo switch on.
+- **Not built:** learning the writing style from past chats (the agent's sentences are fixed server phrases today; editable phrases with suggestions from the team's chats is the next step), a follow-up for a customer who goes silent after "which and how many", the greeting to earlier buyers, and anything on a QR-linked number (`docs/whatsapp-web-rules.md` rule 4 forbids AI replies and follow-ups there; changing it is the owner's decision).
+Verification: `AiWholesaleFlowTest` (4 passed); full suite 5542 passed, 2 skipped.
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-05 — Inbox: no Cloud API webhook warning on a QR-linked WhatsApp channel
+
+Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not complete — Connected. Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe" on a WhatsApp number that is connected from the WhatsApp Business **app**, not the Business API; an app number should not get an API error.
+- **Cause.** `inbox.blade.php` shows the warning for any WhatsApp channel whose `diagnosticStatus()` is not "Inbound confirmed". For a QR (web) channel `diagnosticStatus()` returns the bridge state ("Connected", …) and returns before it ever reaches "Inbound confirmed", so the warning could never go away, and its text (webhook callback, Meta `messages` field, Test & Subscribe) is Cloud API setup that a QR channel does not have. The screenshot's status word "Connected" and the "Phone app" labels on the messages match a QR channel.
+- **Fix.** The warning now also requires `! $selectedChannel->isWeb()`. Cloud API and Coexistence channels still get it. No new text, no migration, nothing to deploy beyond the code.
+- Not changed: the red "This channel needs attention" callout (shows a channel's `last_error`) is unchanged for every channel type.
+- Check on the owner's data: the channel's **Connection type** on the Conversation Channels page. "WhatsApp Web (QR login archive)" means this fix is the whole answer. "WhatsApp Business App (Coexistence)" means it really goes through Meta (Embedded Signup): then the banner is correct and the Meta app needs the `messages`, `smb_message_echoes`, `smb_app_state_sync` and `history` webhook fields subscribed and **Test & Subscribe** pressed on the channel.
+Verification: `WhatsAppWebArchiveTest` 37 passed (2 new: QR channel gets no banner, fails without the fix; Coexistence channel without inbound still gets it).
+Commit status: committed on `ccr-0ee48860-ck52qv`; goes to `main` on 2026-12-26 with the owner's approval.
+
+## 2026-12-26 — Correct the date of a purchase step already done
+
+Owner: steps entered late all carry the day they were typed in (bought and picked up can be 5 to 7 days apart), and there was no way to change it.
+
+**What changed**
+- Purchase page: each finished step shows its date and opens a pop-up (date, note). Today or earlier.
+- The shipment / container day filled in by that step moves with it; a different day typed by hand on the shipment stays.
+- The app's server side is ready (`…/step-date`, `date` / `can_edit` on each step); the app screens do not have the button yet.
+
+**Not in this change:** the purchase's own date (top of the page) is still changed from Edit; the stock ledger keeps the time the goods were entered; the order of the step dates is not checked.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/Purchase.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `resources/views/filament/purchases/main.blade.php`, `routes/api.php`.
+
+Verification: only this work was tested, at the owner's request — 159 tests (purchase pages, step dates, the three app purchase / import APIs, translation, info-tip and time guards) passed; a date changed and saved in a real browser in Bangla on a throwaway database. The full suite had not finished when it went to `main`: the owner asked to merge at once.
+Commit status: on `main` (2026-12-26, with the owner's approval).
+
+## 2026-12-26 — A date field in the purchase step pop-ups
+
+Owner: the steps after the factory purchase need a place to set the date; today's date was being put in by itself.
+
+**What changed**
+- The "Move to …" pop-up has a Date field (today to start with, earlier allowed, later refused): web purchase page and the three app pop-ups.
+- The picked day is used by the status history, shipment shipped / received, container arrival, days at the port and the received day in reports.
+
+**Not in this change:** the stock ledger keeps the time the goods were entered; a step already done cannot have its date changed; the app's "Goods arrived" button still uses today.
+
+**Important files:** `app/Services/PurchaseWorkflowService.php`, `app/Models/{Purchase,PurchaseStatusTransition}.php`, `app/Ims/Warehouse/{ImportJourneyActions,ImportTrackerSync,ImportAlerts}.php`, `app/Filament/Resources/Purchases/{Pages/ViewPurchase,Support/PurchaseViewData}.php`, `app/Reports/Figures/PurchaseFigures.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/…`, migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table`.
+
+Verification: full `php artisan test` (6486 passed, 2 skipped, 0 failed), `npm run build`, and the GitHub builds "Android (IMS App)" and "MySQL migrations" green on the branch. 6 new tests in `PurchaseStepDateTest` incl. the pop-up left at today (the date limit first refused it, fixed), more in `MobileAppWarehouseJourneyTest`. The pop-up and its calendar looked at in Bangla on a throwaway database.
+Commit status: on `main` (2026-12-26, with the owner's approval). The app gets the field with its next release.
+
+## 2026-12-25 — Surplus back to the earnings, transaction ID warning, duplicate orders
+
+Owner: give the surplus back to the earnings, warn about the same transaction ID, stop duplicate orders (same name, same day, the same order several times) and highlight in the order list the ones that still come in.
+
+**What changed**
+- A lowered prepaid order: what was paid from the earnings goes back to the earnings, the rest to the deposit as before.
+- One transaction ID on more than one payment: a red warning in Storefront Payments, both verify windows and the order's page; the reseller is told while typing. Capitals and spaces do not matter, rejected payments do not count, another company is never named.
+- The same order again on the same day is not made a second time (website, reseller store, offer page, website API); the reseller portal asks first. A double click is held by a lock per phone number.
+- What only looks like a duplicate (same customer or name, same day, one same product) is marked red in the Orders list, on the order's page and in the reseller's Orders page, with a tab / chip and "Not a duplicate".
+
+**Rules used (the owner can change them):** a new transaction ID or an online payment always makes its own order; a different address, quantity, name or coupon is a new order, only marked; the marks look back 60 days.
+
+**Important files:** `app/Services/{DuplicateOrderService,PaymentTransactionCheckService,StorefrontCheckoutService,ResellerOrderPlacementService,ResellerOwnCourierService}.php`, `app/Support/TableRowFacts.php`, `app/Http/Controllers/Storefront/{CheckoutController,OfferCheckoutController}.php`, `app/Http/Controllers/Api/V1/StorefrontCheckoutController.php`, `app/Filament/Resources/Orders/{Pages/ListOrders,Pages/ViewOrder,Tables/OrdersTable}.php`, `app/Filament/Resources/StorefrontPayments/StorefrontPaymentResource.php`, `app/Filament/Reseller/Pages/{CreateOrder,EditOrder,Orders}.php`, `app/Filament/Reseller/Support/TransactionIdHint.php`, `resources/views/filament/orders/warnings.blade.php`, `resources/views/storefront/partials/order-repeated.blade.php`, migration `2026_12_25_100000_add_duplicate_check_to_orders_table`.
+
+**Not in this change:** the IMS mobile app's order list does not show the mark yet; orders typed by staff, from chat and from WooCommerce are marked but not stopped.
+
+Verification: the full suite in four parts: 6466 passed, 2 skipped, 1 failed (`UserTrashTest`: the new column `orders.duplicate_checked_by` was not in `UserTrashService::RECORD_COLUMNS`); added, and the Trash tests (322) and the new tests pass. 22 new tests in `DuplicateOrderTest` and `PaymentTransactionCheckTest`, more in `ResellerAuditFixesTest`; the 22 and all migrations also pass on a throwaway MySQL 8.0. `npm run build`. Order list, order page, payments and the portal looked at on desktop and phone.
+After merging `main` (v2.184.2 and the product page report): full suite 6474 passed, 2 skipped, 0 failed; build OK; the GitHub check "MySQL migrations" green.
+After merging `main` (v2.186.0, the WhatsApp sales list): full suite 6484 passed, 2 skipped, 0 failed; `npm run build` OK.
+Commit status: on `main` (2026-12-26, with the owner's approval).
+
+## 2026-12-26 — ZamZam One app: CEO Quotations (Executive Command Center)
+
+Owner request (2026-12-26): the CEO is not the one who makes quotations, but must see from the Executive Command Center which quotations went where and to whom (name, phone), how much, which became a sale, and may make one if they want. The staff side (Noor Solar staff portal, quotation model and create endpoints) is built in another session on `feature/noor-solar-staff-quotations`; this branch is the CEO side only.
+
+What changed:
+- Server: `OfficeCeoQuotationsController` (`ceo-quotations` list + summary, `ceo-quotations/{company}/{quotation}` detail) and `App\Ims\Quotations\CeoQuotationFigures` (read only: waiting = draft/sent, became a sale = `converted_order_id`, lost = rejected/expired, sold = linked orders not cancelled). `office/home` adds the `quotations` card block.
+- Merged `feature/noor-solar-staff-quotations` (normal merge, no rebase; conflicts only where both sides added entries — `CHANGELOG.md`, `UPDATE_NOTES.md`, `CONTEXT.md`, `lang/*.json`, app strings, `ImsApp.kt`, `routes/api.php` — both kept). The CEO view now reads its model: `recipientName()` / `recipientPhone()`, `price_type` (retail / wholesale split `by_price_type`), `referred_by`, terms and notes. Permission: `crm.view` (every company) or `quotations.access` (Quotation portal companies only); `can.create` = `quotations.manage` + Quotation portal on, and "New quotation" opens the staff form (`quotations/new`).
+- Owner decision (2026-12-26): "New quotation" from the CEO side uses the CEO look, one form. The form is now `QuoteFormBody` + `QuoteFormLook` (`ui/staff/QuoteFormLook.kt`): `StaffQuoteLook` keeps the staff portal exactly as before, `CeoQuoteLook` (`ui/pages/CeoQuotationForm.kt`) draws it with CEO parts and folds the less-used fields under "More details". Route `ceo/quotation-new/{company}`. (বাংলায়: CEO পাতা থেকে "নতুন কোটেশন" এখন CEO-র নকশায় খোলে; ফর্ম একটাই, staff portal-এর চেহারা আগের মতো। CEO-র ফর্মে শুধু দরকারি ঘর দেখা যায়, বাকিগুলো "আরও তথ্য"-এর নিচে।)
+- App: Quotations card under the CEO home's four tiles, `CeoQuotationsScreen` and `CeoQuotationScreen` (`ui/pages/CeoQuotationsScreens.kt`), data classes and sample pages in `data/CeoQuotations.kt`, EN + BN strings (`cq_*`).
+- Plan and open questions: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
+
+Important files: `app/Http/Controllers/Api/MobileApp/OfficeCeoQuotationsController.php`, `app/Ims/Quotations/CeoQuotationFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeController.php`, `routes/api.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/Api/MobileAppCeoQuotationsTest.php`, `ims-app/shared/src/commonMain/kotlin/com/zamzamint/ims/{data/CeoQuotations.kt,data/Api.kt,data/Repository.kt,ui/pages/CeoQuotationsScreens.kt,ui/home/HomeScreens.kt,ImsApp.kt}`, `ims-app/shared/src/androidHostTest/kotlin/com/zamzamint/ims/data/ApiJsonCeoQuotationsTest.kt`, strings in `composeResources/values{,-bn}/strings.xml`. No migration.
+
+Verification: `php artisan test --filter=MobileAppCeoQuotationsTest` 3 passed (66 assertions); full `php artisan test` (plain, no `--env`): 6454 passed, 7 skipped, 1 failed — `OrderVariationsTest` (PDF/picture), already failing on `main` before this work. App: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes (new `ApiJsonCeoQuotationsTest`, payloads from the server test's real answers). Not checked on a phone yet.
+
+After merging `feature/noor-solar-staff-quotations`: `MobileAppCeoQuotationsTest` 4 passed and `MobileAppQuotationsTest` 6 passed (160 assertions together); full `php artisan test`: 6461 passed, 7 skipped, 1 failed (`OrderVariationsTest`, already failing on `main`); app compile + host tests pass.
+
+CEO-look form: `./gradlew :shared:compileAndroidMain :shared:testAndroidHostTest` passes. No server change in this step. Not checked on a phone yet.
+
+Commit status: committed and pushed to `feature/ims-app-ceo-quotations` (merge commit with `feature/noor-solar-staff-quotations`, then the CEO-look form; not on `main`).
+
+## 2026-12-26 — Noor Solar quotations in the app (server part)
+
+Owner request (Bangla): inside the Staff portal, a part only for Noor Solar, with Noor-Solar-only credentials, for quotations: customer by name and number, reference, what they buy, details, retail or wholesale, in the Noor Solar website's format.
+
+What changed:
+- Company switch **Quotation portal** (Companies → edit, Super Admin) and permissions `quotations.access` / `quotations.manage` (bilingual labels). Nothing is switched on by code: turn it on for Noor Solar and give the staff a role with these permissions.
+- `QuotationService` writes every app quotation: customer by phone (reused, also from Trash; a new one gets the price type as customer type), reference, source, retail / wholesale, lines (catalogue product or typed item, model, unit), terms, details; status changes; the suggested price rule is also used by the web form.
+- API `api/v1/app/office/quotations*` (list, options, customers, price, create, show, edit, status, PDF), company from `QuotationPortalCompanies`, another company → 404. The sign-in payload has `quotation_companies`.
+- PDF in the Noor Solar layout (taken from the old Noor Solar staff app in the website repository: `mobile/android/.../quote/QuotePdf.kt`).
+- A quotation with a typed line cannot become an order until each line has a catalogue product.
+
+Important files: `database/migrations/2026_12_26_100000_add_noor_quotation_fields.php`, `app/Services/Crm/QuotationService.php`, `app/Services/QuotationPortalCompanies.php`, `app/Http/Controllers/Api/MobileApp/OfficeQuotationsController.php`, `resources/views/quotations/pdf.blade.php`, `app/Filament/Resources/Quotations/Schemas/QuotationForm.php`, `tests/Feature/Api/MobileAppQuotationsTest.php`, `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+
+Verification: `MobileAppQuotationsTest` 6 passed; related tests (translation, ⓘ, quotation, quote request, company, CRM Trash, resource access, Manager setup, time, migration names) 802 passed.
+
+Needs Bangla review: none known.
+
+App (same day): `ui/staff/StaffQuotations.kt` (list, one quotation, form), routes `quotations`, `quotations/new`, `quotations/{company}/{id}`, `.../edit` in `ImsApp.kt`, Staff home tile `StaffArea.Quotations` (first, shown with `AppUser.canOpenQuotations`), `Quote*` data classes and calls in `Api.kt`, `Repository.kt` (+ sample data), 70 new strings in English and Bangla, test `ApiJsonQuotationsTest`. Verification: `:shared:compileAndroidMain` and `:shared:testAndroidHostTest` pass. Not yet tried on a phone.
+
+Full `php artisan test` (plain, no `--env`) on the branch: 6457 passed, 7 skipped, 1 failed — `OrderVariationsTest` (order picture rendering), which already fails on `main` before this work. `npm run build` passes.
+
+Commit status: on branch `feature/noor-solar-staff-quotations` (server part pushed first, then the app).
+
+## 2026-12-25 — `main` (v2.185.0) merged into the WhatsApp sales list branch, and the branch put on `main`
+
+Owner approved putting the sales list on `main`. `main` had gained the reseller work, releases v2.183.1 to v2.185.0, the reseller audit fixes, the parcel ID barcode and the product page report.
+
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` were resolved by hand with both sides kept (11,766 keys in each language, no duplicates). No code file conflicted.
+- Verification on the merged tree: full `php artisan test` (6457 passed, 2 skipped), `npm run build`.
+- Commit status: merged on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — The product's report on the product page
+
+Owner request: opening a product should show its whole report there (not only behind a button), with the latest 10 orders and everything about that product's stock and sales, and PDF / Excel / CSV.
+
+What changed:
+- New widget `ProductReportPanel` on the product view page, built from the Product report's own cards, charts and tables, so the page, the report and the files cannot disagree. Default period: all time (from the first order or purchase of the product), with the report's quick date buttons.
+- Latest 10 orders (any status, with a link to the order) for people who may see orders.
+- Purchases of the product (stage, ordered, received, coming; buy price, cost per piece and amount only with "See cost price") for people who may see purchases. The same table and a "Pieces coming" card are now in the Product report and its files.
+- "Who bought it" shows 15 customers on the page and adds up the rest in one line; the report and files list them all.
+- Only the orders that hold the product are read, not every order of the period.
+- The product page's own cards already show current stock and stock value, so those two are not repeated in the summary.
+
+Important files: `app/Filament/Resources/Products/Widgets/ProductReportPanel.php`, `app/Reports/Figures/ProductHistory.php`, `app/Reports/ReportSections.php` (cards and grouped tables, moved out of `Reports.php` so both pages use them), `app/Reports/Definitions/ProductReport.php`, `app/Reports/Figures/{ProductFigures,SalesFigures}.php`, `app/Filament/Resources/Products/{ProductResource.php,Schemas/ProductInfolist.php}`, `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`, `tests/Feature/ProductPageReportTest.php`. No migration.
+
+Verification: report, product, translation, tooltip, timezone, module-guard, company-isolation and cost-price tests 360 passed, 1 skipped; `npm run build` passes; screens checked in a browser at 1440 and 390 pixels in Bangla on a throwaway database with sample data, and the PDF, Excel and CSV buttons downloaded. Full `php artisan test` (no `--env`) on the committed code: 6311 passed, 2 skipped, 0 failed.
+
+Merged with `main` up to v2.184.2 (reseller module, parcel barcode), both sides' entries kept. Full `php artisan test` with v2.184.1 and the parcel barcode merged: 6447 passed, 2 skipped, 0 failed; `npm run build` passes. The v2.184.2 commit changes version numbers and the changelog only; after it the release, translation, report and product tests were run again.
+
+Commit status: on branch `feature/product-page-report`; goes to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-25 — Parcel ID in the slip and sticker barcode
+
+Owner: the courier should be able to scan the sticker and print their own from it. Put the consignment ID in the sticker barcode. (No label or sticker call was found in the Steadfast API documentation that could be read; which value their scanner expects is not confirmed by Steadfast.)
+
+- `Order::parcelBarcodeValue()`: the live booking's `provider_reference`, else the invoice number. Used by the invoice cut slip and `orders/lot-stickers`.
+- `App\Support\ScannedOrder` (invoice number, else tracking code / parcel ID) is used by Scan parcels and Scan returns.
+- Verification: courier, scan, invoice, ⓘ, translation and time tests 475 passed. Full `php artisan test` (plain, no `--env`): 6419 tests, 2 skipped, 0 failed; `npm run build` OK. The downloaded invoice PDF prints no barcode at all (older limit of the PDF library, not changed here).
+- After merging the reseller audit fixes from `main`: full suite 6443 tests, 2 skipped, 0 failed; build OK; MySQL 8.4 check green.
+- Commit status: on `main` (2026-12-25, with the owner's approval).
+
+## 2026-12-24 — WhatsApp sales list: button icons and phone layout
+
+Owner saw the screen: fix the phone layout, add an icon to each button and fit the four of them.
+
+- `app/Filament/Pages/WhatsAppSalesList.php`: an icon on each row button.
+- `resources/css/filament/admin/theme.css` (`.zz-sales-list-page`): the buttons sit two by two, in one row only when the table is at least 80rem wide; the reply status wraps instead of being cut on a narrow phone.
+- Cause of the cut button: the shared list style keeps a row's buttons on one line, and on a phone the fourth ran past the card. The earlier phone check only measured page overflow and missed it.
+- Verification: buttons measured in Bangla and English at 320, 360, 390, 768, 1024, 1280, 1366 and 1920 px (none cut; at 768 and 1024 the table scrolls sideways to reach them); `npm run build`; full `php artisan test`.
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — CRM → WhatsApp sales list
+
+Owner: put the large WhatsApp (QR) chat archive to use; chose a sales list with CSV download.
+
+- New page `app/Filament/Pages/WhatsAppSalesList.php` (`/admin/crm/whatsapp-sales-list`), service `app/Services/Crm/ChatSalesListService.php`, view `resources/views/filament/pages/whats-app-sales-list.blade.php`; strings in `lang/en.json` / `lang/bn.json`; no migration. `crm.view` opens it, `crm.manage` marks people and downloads.
+- Nothing is sent and the archive is only read (`docs/whatsapp-web-rules.md`).
+- Rules used: one row per number (last 10 digits) over all of the company's WhatsApp chats; "waiting" = the last message (notes aside) is the customer's; an order counts unless cancelled, returned or refunded (the To chase rule), matched by phone or by the chat's linked customer; opted-out people (also in Trash) and chats with no number are left out; old buyers default to 90 days; a contacted person comes back when they write again. Messenger chats are not included.
+- Not done: suppliers' and staff members' numbers are listed too if they chat on these channels; no automatic count of which product is asked about most (there is a word search instead).
+- Verification: `WhatsAppSalesListTest` (10) on SQLite and on MySQL 8.4; timed on MySQL with 30,000 chats and 300,000 messages (about 0.3 to 1 s a query); screen looked at in Bangla and English at 1366 and 360 px; full `php artisan test` (plain, no `--env`): 6313 passed, 2 skipped, 0 failed, and the translation, ⓘ, release-note and sales-list tests again on the final tree (after the v2.183.0 release commit). No frontend asset changed, so no `npm run build`.
+- Commit status: committed on `claude/inspiring-volta-pi4kz4` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — Reseller audit: money, the company's books and security (fixes)
+
+Owner: audit the reseller module again in every detail: the company's own calculations, the reseller's, that both agree, and security.
+
+**What was wrong and is fixed**
+- Security: an order form could change the name, e-mail and address of an existing account by its phone number. Now it never does (`OrderBuyerService`; the typed name and address stay on the order). `register()` does not adopt an old e-mail; phone matching is on the last 10 digits.
+- Money: too much came back when an order paid from the earnings was lowered and then cancelled; a paid withdrawal was a second cost in the company's profit; Trash kept a reseller's profit and lost a balance payment; a negative withdrawal; a price lowered below the order's discount.
+- Access: a switched-off reseller's store and files, approving / rejecting without the permission, a reseller's staff logins, limits on two open forms.
+- Smaller: the CSV file imported twice, delivered orders and return cost in the reseller's Profit report, "Waiting for delivery", an old rejection reason, a new address typed on a chat order link.
+
+**Important files:** `app/Services/OrderBuyerService.php`, `app/Support/ResellerPayoutExpenses.php`, `app/Models/{Order,Customer}.php`, `app/Services/{ResellerOwnCourierService,ResellerCommissionService,ResellerOrderPlacementService,CustomerAccountService,ResellerOrderImportService,ProductTrashService}.php`, `app/Reports/Figures/{SalesFigures,ProfitStatement}.php`, `app/Reports/Definitions/ExpensesReport.php`, `app/Filament/Resources/Resellers/Tables/ResellersTable.php`, `app/Filament/Reseller/Pages/{Team,ProfitReport,Dashboard}.php`, `routes/web.php`. Migration: `orders.delivery_address` (nullable text).
+
+**To know after the deploy**
+- Net profit of earlier periods with paid reseller withdrawals is shown higher than before (the withdrawal is no longer taken off twice). No stored amount changes.
+- Resellers with "Active" off lose their public store from now on (before, only their portal was closed).
+
+**Waiting for the owner:** refunding a completed order paid in advance (nothing goes back and no charge is taken today); two orders of one plain customer share the address of the customer record; money from the withdrawable earnings that comes back when an order is lowered goes to the deposit, which cannot be withdrawn; a warning when the same transaction ID is used on two orders.
+
+Verification: the full suite in four parts: 6442 passed, 2 skipped, 0 failed (24 new tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`, one in `ChatOrderLinkTest`). `npm run build`.
+Commit status: committed on `claude/reseller-module-status-v9tobe` and pushed to `main` on 2026-12-25 with the owner's approval.
+
+## 2026-12-24 — `main` (v2.183.1) merged into the reseller branch, and the branch put on `main`
+
+Owner: put the branch on `main`, then audit the reseller module again (money, company accounts, security).
+
+- Only the release notes and the two language files conflicted; every line and every translation of both sides is kept. `main` brought no migration; the branch adds ten.
+- The team leader program goes out switched off (Reseller Settings → Team).
+- Once on the server after the deploy: `php artisan reseller:check-addresses` (lists open orders to check, changes nothing).
+
+Verification: the full suite in four parts on the merged code: 6418 passed, 2 skipped, 0 failed. `npm run build`. The GitHub check "MySQL migrations" was green for the branch before this merge, and the merge adds no migration.
+Commit status: committed on `claude/reseller-module-status-v9tobe` and pushed to `main` on 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — `main` (v2.182.0) merged into the reseller branch
+
+Owner: merge `main` into the branch, do not push to `main` yet. Where both sides had built the same thing, `main`'s version is kept and the branch's extras sit on top (owner's answer).
+
+- Invoice print: `main`'s (**Print invoice** on the order row, `/portal/orders/{order}/print`, staff may use it; a cancelled order can be printed). The branch's second button, controller and route are gone.
+- Tracking: `main`'s Google Analytics and Meta Pixel fields; the TikTok Pixel, completed-order events, consent wait and link preview from the branch added to them. One partial (`storefront/partials/reseller-analytics`), so no pixel starts twice; it now runs on the Market Hub theme too. The branch's migration `2026_12_23_130000` adds only the TikTok and link preview columns.
+- The team leader's page is **Referral team** (`Pages/ReferralTeam.php`); `main`'s **My team** (staff logins) is unchanged.
+- Menu numbers made unique again across both sides' portal pages.
+- Found while merging: staff logins saw cost and profit on the order sheet, the phone order card, Create order and Edit order although only the desktop column hid them. Hidden now.
+- The repo's rules applied to what `main` brought (step 4 of the merge rule): 80 missing translations added to both language files; the coupon, expense and store page deletes ask for the name first.
+- Seen on screenshots of the merged pages and fixed: ISO dates and a Latin count on two dashboard cards; row buttons covering the profit column on Orders.
+- Open: those three still delete for good (no Trash). Giving them Trash needs three migrations and Trash views; not done without the owner's word.
+
+Verification: the full suite in four parts on the merged code: 6379 passed, 2 skipped, 0 failed; after the last two dashboard card fixes the translation, ⓘ, time and module guards and the dashboard tests ran again (55 passed). `npm run build`. Migrations on a throwaway MySQL 8.0, first `main`'s set and then the branch's ten on top: none failed, none pending (CI uses 8.4). Dashboard, Products, Orders, Create order and My Store looked at in Bangla in a browser.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Two sets of terms: reseller and reseller team
+
+Reason: the owner wants the team terms to appear only for someone registering through a team leader's link or code, and asked for both sets of terms to be written.
+
+- Reseller terms (everyone) and reseller team terms (team applicants only). One tick; for a team applicant its words name both, each opening its own pop-up.
+- Standard text for both in `App\Support\ResellerTerms`, used while Reseller Settings holds none. The return charge and the advance-paid orders are named only while the company uses them. The reseller guide shows the same reseller terms.
+- New column `storefront_settings.reseller_team_member_rules` (migration `2026_12_24_090000`), edited in Reseller Settings → Team; "Edit the standard terms" fills an empty list, for both sets.
+- Lines in the standard text that the system does not enforce by itself, for the owner to keep or drop: honest selling, use of customers' information, password care, that the store may change the terms.
+
+Verification: full suite in four parts: 6345 passed, 2 skipped, 0 failed. The form and both pop-ups were opened in a real browser in Bangla (360 px) and English (900 px). `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Application form: no notice box, one tick for the terms
+
+Reason: the owner does not want the message box under the reseller application form; only a tick for the terms and conditions, with the terms readable in a pop-up.
+
+- The box "You are joining the team of <store>" is gone. A link or a code still puts the applicant in that leader's team.
+- New tick "I agree to the terms and conditions", required. The words open a pop-up with the rules written in Reseller Settings (the list the reseller guide shows). While none are written, four lines that describe what the system enforces stand in (two of them only when a return charge is set). An applicant joining a team also reads that the team's price may be higher and the leader cannot be changed.
+- Not changed: the older short application form on a company storefront (`/reseller`) has no tick.
+
+Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `resources/views/filament/reseller/pages/partials/reseller-terms.blade.php`, `app/Models/StorefrontSetting.php` (`resellerRules()`), `lang/en.json`, `lang/bn.json`.
+
+Verification: full suite in four parts: 6339 passed, 2 skipped, 2 failed; both were older tests that looked for the old setting text or sent the form without the tick, and both pass after the update. The form and the pop-up were opened in a real browser in Bangla (360 px) and English (900 px): the words open the pop-up without ticking the box, Close closes it, the box ticks. `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — A leader's link or code joins the team without a question
+
+Reason: the owner does not want two choices ("join this team" / "apply on my own") on the reseller application form. Who opens a leader's link, or types a leader's code, belongs to that leader.
+
+- The question is gone. The form shows one line, "You are joining the team of <store>", with the notice that the team's price may be higher and the leader cannot be changed later; no percentage.
+- Emptying the code box after a link puts the link's code back. Another leader's code may still replace it, and the last link opened counts (30 days, a setting).
+- Without a link or a code nothing about a team is shown and the applicant has no leader.
+
+Important files: `app/Filament/Reseller/Pages/Auth/Apply.php`, `app/Services/ResellerReferralService.php`, `tests/Feature/ResellerTeamReferralTest.php`.
+
+Verification: the full suite: 6340 passed, 2 skipped, 0 failed. The form was looked at in Bangla and English at 360 and 900 px, with and without a link.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Reseller work checked together with v2.181.2 from `main`
+
+`origin/main` (nine commits: Steadfast carton count, courier rates per parcel, backup memory limit) was merged into the branch. Only `CHANGELOG.md` and `UPDATE_NOTES.md` conflicted; both sides' notes are kept.
+
+Verification: the full suite on the merged code: 6338 passed, 2 skipped, 1 failed by chance (`ResellerCommissionTest` looked for "550" anywhere on a page and found it in the random form token; 120 more loads showed it nowhere else, and the test now leaves the token out). `npm run build`.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Free row space on `storefront_settings` (MySQL check green again)
+
+Reason: the GitHub check "MySQL migrations" failed on this branch, and on `main` since 2026-12-19 (SQLSTATE 1118, row size too large). The forward migrations worked; the check's step that takes `2026_12_11_200350` back needs about 13 KB of free row space and 9.4 KB were left.
+
+- New migration `2026_12_23_080000_free_more_row_space_on_storefront_settings`: `logo`, `logo_dark`, `favicon`, `og_image`, `banner_image_mobile` and `reseller_banner_image` become `text`. No index or default is involved.
+- This branch's own `reseller_guide_video_url` and `reseller_guide_payout_time` are `text` from the start (that migration has never been on `main`).
+- A new text column on this table should be `text`, not `string`.
+
+Verification: on a throwaway MySQL 8.0 the check's steps pass, and a database at `main`'s state with saved pictures gets the branch's nine migrations, back and forth, with the same values. `StorefrontMigrationsRerun|MigrationIdentifier|ResellerGuide|ResellerSettings` pass. GitHub runs the check on MySQL 8.4 after the push.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Team leader program, step 4: staff control, ledger page, nightly check
+
+Reason: the last step of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; its menu items, columns and tabs stay hidden until it is turned on or somebody has applied.
+
+- Blocking needs a reason, which the reseller page shows. A block puts the leader's own share on hold and nothing else: members' prices and the leader's own profit stay as they are. Held shares wait until staff decide; there is no automatic decision.
+- The program follows the plan with three differences: the nightly check does not recalculate a line from the percentage (the percentage is not stored, only the share per piece); a delivered share that does not match is reported and never rewritten; the preview uses all resellers' delivered orders, because no team exists before the program is on.
+- "Worth a look" marks only show staff a coincidence (same withdrawal account, address or internet address). Internet addresses are kept as a keyed hash only and never shown.
+- A leader with members or shares cannot be deleted for good.
+- Resellers list on a phone: a long store address now wraps instead of pushing the card out of the screen.
+- The phone app's code is unchanged: the staff API sends `team_leader_name`, `team_leader_status` and `team_size`, which the app ignores until it draws them.
+
+Important files: `app/Services/ResellerTeam{Review,Reconcile,Impact}Service.php`, `app/Console/Commands/ReconcileResellerTeams.php`, `app/Filament/Resources/ResellerTeamCommissions/`, `app/Filament/Resources/Resellers/{Actions/TeamLeaderActions,RelationManagers/TeamMembersRelationManager,RelationManagers/TeamSharesRelationManager,Support/ResellerTeamViewData}.php`, `app/Filament/Pages/ResellerSettings.php`, `bootstrap/app.php` (03:10 every night), the migration `2026_12_24_110000_*`.
+
+Verification: the full suite, run in four parallel parts: 6316 passed, 2 skipped, 15 failed only because the parts shared one fake storage folder; the nine files concerned pass in full with a separate folder per part (`TEST_TOKEN=<n> php artisan test --filter=...`). New: `ResellerTeamAdminTest`, `ResellerTeamReconcileTest`. `npm run build`; staff pages looked at in screenshots at 360 and 1280 px. Not tried on a real server or phone.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Team leader program, steps 2 and 3: applying, referral links, "My team"
+
+Reason: the next steps of `21_RESELLER_TEAM_REFERRAL_PLAN.md`. The program is still off for every company; while it is off the application form, the portal and the prices are as before.
+
+- A leader's link is `https://reseller.<domain>/portal/join/<code>`. It stores the code in a cookie (30 days by default, the last link wins) and opens the application form. A wrong, blocked or other company's code opens the same form and says nothing.
+- The applicant reads whose team they join and that the team's price may be higher; no percentage is shown (the question asked here at first was removed the same day, see above). Only a new applicant can join a team, and the leader cannot be changed later.
+- Clicks are counted once per visitor and day. The visitor's address is kept only as a keyed hash; link previews and robots are not counted.
+- A member of a team who wants to lead cannot be approved until "What a leader pays on their own purchases" is filled in, because the owner has not confirmed that number yet (plan §14).
+- Staff who open the portal as a reseller cannot accept the leader rules for them.
+- `Order::scopeDelivered()` is the one meaning of "delivered and not returned" for this program.
+
+Important files: `app/Services/{ResellerReferralService,ResellerTeamLeaderService,ResellerTeamOverviewService}.php`, `app/Http/Controllers/Reseller/ResellerJoinController.php`, `app/Filament/Reseller/Pages/{Team,Auth/Apply}.php`, `app/Filament/Resources/ResellerTeamApplications/`, `app/Filament/Pages/ResellerSettings.php`.
+
+Verification: `ResellerTeamReferralTest`, `ResellerTeamLeaderApplicationTest`, `ResellerTeamPortalTest` (the last one reads every portal page, both CSV files, product and order details and the bell of a member and finds no company price); the reseller portal, store, settings, report and guard tests; `npm run build`; screenshots at 360 and 1280 px. The full suite runs at the end of the last step.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Team leader program, step 1: the team price and the leader's share
+
+Reason: owner's design of 2026-12-18 (`21_RESELLER_TEAM_REFERRAL_PLAN.md`). The program is off for every company (`storefront_settings.reseller_team_enabled`), so no price or balance changes until it is turned on.
+
+- A team member's cost = (wholesale rate + cost per unit) + team rate, rounded half up once per piece. The difference is the leader's, kept per piece in `order_items.reseller_team_share` and booked per order in `reseller_team_commissions` (waiting, payable on delivery, cancelled on return).
+- The leader's share can be withdrawn together with their own profit; Balance statement has a line for it. A block holds only what is still in the balance, newest orders first.
+- Two differences from the plan text, both simpler and written back into the plan: the share is stored per order line and per ledger row (no rate or leader columns on `orders`), and a product added to an old order uses today's team rate, as it uses today's wholesale price.
+- The ERP's own order profit and profit report are unchanged: as before they do not subtract what a reseller earns (it is booked when it is withdrawn), and the leader's share is treated the same way.
+
+Important files: `app/Support/ResellerBuyingRate.php`, `app/Services/{ResellerTeamService,ResellerPricing,ResellerCommissionService,ResellerOrderPlacementService,ResellerOrderAssignmentService}.php`, `app/Models/{Customer,OrderItem,ResellerTeamCommission}.php`, the migration.
+
+Verification: affected reseller, storefront, trash and translation tests pass (about 1700); the full suite runs at the end of the last step.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit leftovers: pixel events, price notice, old addresses
+
+- Reseller pixels were checked against Google's GA4 event reference and TikTok's help pages: GA4's purchase now carries `items` and a products-only value, TikTok's event is `Purchase`. Meta's page was not checked, and nothing was sent to the real platforms from here.
+- "A product in your store changed price" now follows what the reseller really pays (rate field, lowest wholesale tier, or a variation's own price).
+- `php artisan reseller:check-addresses` lists the open reseller orders to correct after the wrong-address bug. Run it once on the server after the release, before booking those parcels.
+
+Important files: `app/Support/ResellerPixels.php`, `checkout/partials/success-meta-events.blade.php`, `app/Models/{Product,ProductVariant}.php`, `app/Console/Commands/ListStaleResellerAddresses.php`.
+
+Verification: the changed tests plus `LocalTime|InfoTip|ProductVariant|ResellerPortalProducts` pass (32 + 16 + 159).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit work checked together with v2.181.1 from `main`
+
+`origin/main` (v2.181.1, "Pay from reseller balance" on every reseller order) was merged into the branch so both sets of reseller changes are tested together. Conflicts were only in the notes, the codebase map and the two translation files; both sides are kept.
+
+Verification: `npm run build` passes; full `php artisan test` on the merged code: 6259 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: bulk order upload, low stock mark, training links
+
+The last three items of the audit report (team leader / referral stays unbuilt until the owner confirms the plan).
+
+- Orders from a CSV are drafts like any portal order; stock is checked row by row as on Create order, not summed across the file.
+- The same file sent again within ten minutes is refused, so a double tap does not double the orders.
+- Training links: only web addresses are saved and shown. The section is empty until the store adds links.
+
+Important files: `app/Services/ResellerOrderImportService.php`, `app/Filament/Reseller/Pages/{Orders,Products,Dashboard}.php`, `app/Filament/Pages/ResellerSettings.php`, the migration, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `ResellerOrderImport|ResellerPortal|ResellerOrder|TranslationParity|InfoTip|LocalTime|MultiCompany` 346 passed; `ResellerPortal|ResellerSettings|ResellerGuide|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany|CompanyClone|SiteType|NextjsSetting` 333 passed. The full suite runs next.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: reseller store pixels and link preview
+
+My Store has two new (closed) sections. Pixel ids are checked against the platform's shape before they are written into the store page. Company tracking is unchanged; events it already sends reach the reseller's Meta pixel too. Without company tracking the reseller's pixels get page views and purchases only.
+
+The Meta / Google / TikTok snippets were written from knowledge; the vendors' current documentation was not checked (the docs service refused), and nothing was sent to the real platforms from here. After release, check once with each platform's test tool.
+
+Important files: `app/Support/ResellerPixels.php`, `resources/views/storefront/partials/{meta-pixel,reseller-pixels}.blade.php`, `checkout/partials/success-meta-events.blade.php`, both storefront layouts, `app/Filament/Reseller/Pages/MyStore.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerStore|ResellerPortalAccount|MarketHub|Storefront|TranslationParity|InfoTip|LocalTime|MigrationIdentifier|MultiCompany'` 911 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: reseller self-service, and a wrong-address bug
+
+Added: invoice in the reseller's store name, buyer autofill from the reseller's own earlier orders, business name / amounts / SMS choice on Profile.
+
+**Bug found while testing (already on `main`):** on a reseller portal order for a phone number that already had a customer record, the typed name and address were not saved to that record (only to the order note), and courier booking reads the record. Fixed in `ResellerOrderPlacementService::buyer()`; a buyer in Trash is now restored instead of duplicated. **Action for the owner:** for reseller orders that are still open, check the "Delivery address" line of the order note against the customer's address before booking.
+
+Important files: `app/Services/ResellerOrderPlacementService.php`, `app/Http/Controllers/Reseller/ResellerOrderInvoiceController.php`, `app/Filament/Reseller/Pages/{CreateOrder,Profile}.php`, `app/Services/{OrderStatusSmsService,ResellerNotificationService}.php`, the migration.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|OrderStatusSms|MultiCompany|MigrationIdentifier|SupportChat|Trash'` 1166 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: statement filters and downloads
+
+Balance statement: From / Until / Type filters, "Download CSV" and "Download PDF" (Bangla font). The balance on each line stays the real balance, so a filtered list agrees with the full one. Earnings: "Download CSV" of the filtered list.
+
+Important files: `app/Filament/Reseller/Pages/Statement.php`, `Earnings.php`, `app/Services/ResellerBalanceStatementService.php`, `resources/views/reseller/statement-pdf.blade.php`.
+
+Verification: `php artisan test --filter='ResellerBalanceVoucherTest|ResellerPortalPagesRedesign|ResellerPortalAccount|TranslationParity|InfoTip|LocalTime'` 187 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: reseller notifications and out-of-stock notice
+
+Owner request (Bangla): "do the audit tasks". The notification items of the audit.
+
+- Turned-down application or withdrawal: SMS (if the company's gateway works) and bell, with the reason staff wrote; "not stated" when they wrote none. Only a pending application counts; switching off an approved reseller sends nothing new.
+- Returned / cancelled order: bell only, after the money has moved, with the return charge or the credit and the deposit left. Orders staff cancel and orders the reseller's own buyer refuses read the same.
+- Changed wholesale rate: bell only to resellers who have the product in their store. Only the wholesale rate field (product or variation) triggers it, not wholesale tier prices.
+- Out of stock: a notice on the dashboard, not a message.
+
+Important files: `app/Services/ResellerNotificationService.php`, `app/Models/{Customer,Order,Product,ProductVariant,ResellerPayoutRequest}.php`, `app/Filament/Reseller/Pages/Dashboard.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerNotificationsTest|ResellerPortalDashboard|ResellerAppAlerts|ResellerReturnCharge|TranslationParity|InfoTip|LocalTime|MultiCompany'` 195 passed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Audit: trust and marketing parts of the landing page
+
+Owner request (Bangla): "do the audit tasks". This is the landing page part of the audit.
+
+Nothing shows until the owner adds it (Resellers → Reseller Settings → Reseller guide page): video link, "How long a payout takes", "What resellers say", and the switches "Show reseller and delivery numbers" and "Show reseller levels" (both off). No figure, review or time was made up. WhatsApp / Call appear wherever the company already has those numbers. The audit's "no hidden charge" badge was not added: it is a claim for the owner to write (the introduction or a rule).
+
+Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `app/Filament/Pages/ResellerSettings.php`, `app/Models/StorefrontSetting.php`, the migration.
+
+Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|ResellerPortalDashboard|ResellerSettings|MultiCompany|MigrationIdentifier'` (one test had matched random digits on the page and was fixed; dashboard tests 35 passed, the rest passed); `npm run build`; phone width checked in Chromium.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Landing page: the return cost is the reseller's
+
+Owner request (Bangla): when a parcel comes back the reseller bears the return cost, as the system already does; show it properly on the landing page.
+
+What changed: a dedicated block and question on the landing page, matching `ResellerOwnCourierService::chargeReturn()` / `creditReturn()` and `Customer::resellerReturnCharge()`; the calculator takes returned orders and the charge (pre-filled only while "Show money figures on the guide" is on). With the charge set to 0 nothing about a charge is claimed.
+
+For the owner to check: the amount appears only with "Show money figures on the guide" switched on (Resellers → Reseller Settings). On a returned **own-courier** order the system takes the return charge and gives back nothing of what was paid in advance; the landing page does not state this either way, pending the owner's confirmation that it is intended.
+
+Important files: `resources/views/reseller/guide.blade.php`, `app/Http/Controllers/Reseller/ResellerGuideController.php`, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `php artisan test --filter='ResellerLandingPage|ResellerGuidePage|TranslationParity|InfoTip|LocalTime|SupportChat'` (172 passed); `npm run build`; block and calculator checked in Chromium at 1366 and 360.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — Reseller step 2: landing calculator, Zero condition, captions, sorting, popular products
+
+Owner request (Bangla, 2026-12-23): "start step 2".
+
+What changed:
+- Landing page: a profit calculator (plain subtraction of what the visitor types; no assumed figures) and a "Zero condition" card, shown only when the company offers reseller own courier.
+- Portal Products: "Copy caption" (name, short description cut at 300 characters, the reseller's price or price range, store link) for products in their store; sort by name / most profit / newest. "Most profit" is profit per piece at the reseller's price (the suggested one while they have set none; a variable product counts its best variation). It is worked out in PHP over the filtered list, 200 products at a time.
+- Portal Dashboard: "Popular in the store". Counts every accounted order of the company (other resellers' included) from the last 30 days; shows names, pictures and order only. Cached 30 minutes per company.
+- `Products::$search` is now kept in the address (`?search=`), so the dashboard can open one product.
+
+Important files: `resources/views/reseller/guide.blade.php`, `resources/css/reseller-landing.css`, `app/Filament/Reseller/Pages/Products.php`, `.../Dashboard.php` and their views, `resources/support-chat/reseller-portal.txt`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime|SupportChat|MultiCompany'` (845 passed, 2 failed: a test fixture that oversold its stock and one assertion that the new popular list changes on purpose; both fixed), then `--filter='ResellerPortalDashboard|TranslationParity|InfoTip'` (146 passed); `npm run build`; the landing calculator and the Products row checked in Chromium at phone width. The full suite was still running when this was committed; its result is added when it finishes.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-23 — A rejected reseller can sign in, see the reason and apply again
+
+Owner decision (Bangla, 2026-12-23): "yes, let a rejected reseller sign in".
+
+What changed:
+- `Customer::canAccessPanel()` admits `rejected` (still needs an active account, the right company and the reseller module). The Dashboard shows only the status page; "Apply again" is a page action there, because the public application form sends a signed-in person back to the portal.
+- The reason now has its own column, `customers.reseller_rejection_reason`. Before, the status page printed `reseller_note`, which also holds the applicant's own note and staff notes. Nothing was copied from it, so **resellers rejected before this release show no reason** unless staff add one (Resellers → Edit → Rejection reason).
+- Kept closed for a rejected applicant: every other portal page, the overview widgets, voucher PDFs, the guide, the bottom bar and the support chat (the status page has WhatsApp and Call).
+- Password reset by SMS now works for them (it follows who may sign in). Staff's "set password" / "send reset link" actions are unchanged (pending and approved only).
+
+Important files: `app/Models/Customer.php`, `app/Filament/Reseller/Pages/Dashboard.php`, `resources/views/filament/reseller/pages/dashboard.blade.php`, `app/Filament/Reseller/Concerns/GuardsApprovedResellerWidget.php`, `app/Filament/Resources/Resellers/*`, `app/Http/Controllers/Api/MobileApp/OfficeResellersController.php`, the migration `2026_12_23_090000_...`.
+
+Verification: `php artisan test --filter='ResellerPortalTest|ResellerResourceTest|ResellerPortalPasswordResetTest|MobileAppEmailResellersApiTest|TranslationParity|InfoTip|ResellerAppAlerts|ResellerPortalDashboard|ResellerSelfService|ResellerBalanceVoucher|LocalTime'` passed; the full suite is run after Step 2 (below).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; on `main` since 2026-12-24 with the owner's approval.
+
+## 2026-12-24 — Inventory Value counted pooled stock more than once
+
+Reason: with all companies shown, the "Inventory Value" account added a stock pool's goods once for every member, because each member's `stock` column holds the pool-wide total.
+
+- `app/Services/AccountBalanceService.php`: in the all-companies view only, one simple product per pool is counted: the pool's source product, else its first member. Per-company figures are unchanged.
+- `tests/Feature/StockPoolTest.php`: two tests (two pools across two companies; source not there).
+- `PROJECT_GUIDE.md`: the Inventory Value formula.
+- Not changed: the Products page "Stock value" card (`ProductListData`) and the Stock Desk stock value (`StockDeskService::stockValue()`) have no pool handling either.
+- Verification: full `php artisan test` (no `--env`): 6268 passed, 2 skipped, 0 failed; `StockPoolTest`, `ReleaseNotesTest` and `ReleaseCutterTest` re-run on the pushed commit, 28 passed; `inventoryValue()` also checked on MariaDB 10.11 with `ONLY_FULL_GROUP_BY` (not MySQL 8.4). No frontend assets changed. After merging `origin/main` (reports redesign and v2.183.0): full `php artisan test` 6305 passed, 2 skipped, 0 failed; `npm run build` passes.
+- This closes the known limit listed under the Reports module redesign below.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
+
+## 2026-12-24 — Reports module redesign
+
+Owner request: reports are hard to use and profit, cost and expenses hide in small text. Every report should show sales, cost, profit, loss, returns, pending and delivered; quick date filters; sales by division; purchases by status with cost and sales value; no single-product report and no one-click PDF for management.
+
+What changed:
+- One `ReportDefinition` per report still drives the screen and every file, now with cards (one lead figure), charts, grouped tables and tabs. New reports: Business summary, Product report, Product-wise sales. Sales and Purchase reports rebuilt; stock, dues, expenses, ledger and supplier reports brought to the same layout.
+- Quick date buttons, one-click PDF (mPDF, Bangla and ৳), Excel with a second sheet of grouped tables, print page, files in the panel's language.
+- Cost and profit hidden without "See cost price"; purchasing reports need Purchasing view; account balances in the summary need Accounts view.
+- Review findings fixed: money columns for drafts, cancelled and returned orders, the cost price showing through "damaged goods" in the loss, sorting by a hidden column, inactive variations in the product stock value, and a mistyped year building thousands of days.
+
+Important files: `app/Filament/Pages/Reports.php`, `app/Reports/`, `app/Livewire/Reports/`, `app/Services/ReportExportService.php`, `app/Http/Controllers/Admin/Report*Controller.php`, `app/Support/{DivisionResolver,BanglaPdf}.php`, `resources/views/filament/pages/reports.blade.php`, `resources/views/reports/{pdf,print}.blade.php`, `resources/css/filament/admin/theme.css`, `routes/web.php`, `lang/en.json`, `lang/bn.json`, tests `ReportsTest`, `BusinessSummaryReportTest`, `ProductReportTest`, `PurchaseReportTest`, `StockMoneyReportsTest`, `ReportLabelsTest`. No migration.
+
+To decide (not invented as rules, please confirm):
+- Customer dues ageing puts a payment that names no order against the oldest due first.
+- The single-product profit is its sales minus its cost: delivery charge, discount, courier cost and reseller commission belong to a whole order and are not split over products.
+
+Known limits:
+- A supplier-account payment does not mark its purchase paid, so the Purchase report's paid and due follow the purchase's own payments.
+- The accounts' Inventory Value counts a shared stock pool once per company, so it is larger than the Stock report when all companies are shown.
+- The PDF lists at most 500 rows; the Excel file has all of them.
+
+Verification:
+- Full `php artisan test` (plain, no `--env`): 6302 passed, 2 skipped, 1 failed. The failure was `ReportsPilotTest` expecting the filter box on the low stock report, which has nothing to choose; the test now checks it on the sales report and passes. After merging `origin/main` (release v2.182.0 cut) the release tests passed (89); `npm run build` OK.
+- Looked at the real pages with a throwaway database (desktop 1440 and 1280 px, phone 390 px, Bangla), and at the PDF, Excel and print files. A sales PDF for 1000 orders took about 3 s and used about 215 MB, so the PDF request raises PHP's memory limit to 512M.
+- Commit status: on `main` (2026-12-24, with the owner's approval).
+
 ## 2026-12-24 — Reseller portal merge: MySQL migration and five failing tests
 
 Found by the full test run before asking to push the lot work: `main` (`0b63d83a`, reseller portal Phase 1+2+3) was red in both the `tests` and `migrate` checks. On MySQL `2026_12_22_190000_create_reseller_store_pages_table` fails with error 1059 (index name of 71 characters), which also blocks every later migration on the live server.
@@ -73,6 +948,101 @@ Owner asked to fix the red check. `.github/workflows/mysql-migrations.yml`, step
 - Verified on MariaDB 10.11 locally: old step reproduces the same error, new step passes, and with 200400's `hasColumn` guard removed the new step fails (it still catches the original bug).
 - Not covered any more: the `down()` of those four migrations (production never rolls back; 200350's `down()` cannot run on today's schema).
 - Commit status: on `main` (2026-12-24, with the owner's approval).
+
+## 2026-12-24 (evening) — ZamZam One app: Selling "Needs a look", sorting, product comparison
+
+Owner request: "think yourself how it can be upgraded further, and do those". The question asked: where should a busy CEO look first? Where money is being lost, and where selling may stop. Plan: `docs/mobile-app/SELLING-PLAN.md` §8 (logged in CONTEXT).
+
+What changed:
+- **Needs a look** (only when there is something): products sold at a loss in these days, and products that sold while their stock is at or below their low-stock level. Tap → that product.
+- **Products list** sorts by most pieces / most money / most profit.
+- **One product** shows ↑ / ↓ % in pieces against the days just before, and "Stock low" by the product's own `reorder_level` (was: red only at 0).
+
+Rules: no new rule. A loss uses the Profit report's item rule (sales − pieces × cost). Low stock uses the Low Stock report's rule (`stock <= reorder_level`, `LowStockAlertService`). The days before use the same rule as the Selling Center. A new limit like "no sale in 30 days" was left out because the ERP has no such rule.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php` (`attention()`, `productPrevious()`, `products(..., $sort)`, product `reorder_level` / `low_stock`), `OfficeWarehouseController.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`; app `WarehouseSellingScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`; docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, CHANGELOG, codebase-map `catalog-inventory.md`.
+
+Needs Bangla review: the 11 new app strings (`sell_attention*`, `sell_loss_*`, `sell_low_*`, `sell_sort_*`, `sell_product_low`, `sell_product_vs_before_info`).
+
+Verification:
+- `php artisan test --filter="MobileApp|TranslationParity|LocalTimeGuard"`: 253 passed. It includes the new test: a loss of −300.00, low stock at `reorder_level`, the three sorts, and a product's change against the day before (+100%).
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (82 tests) passed.
+- Not run again: the full suite (the last full run, a few hours earlier on this branch, had only the 6 failures that main also has; this change only touches the Selling files).
+- Not verified: a look on a phone with real data (the server part is not deployed until `main`).
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+## 2026-12-24 (later) — ZamZam One app: Selling, second part (profit, products, reports)
+
+Owner request: "add all of them, but nothing unnecessary". The CEO wants to see, in a few taps, which product sold where, how much, when, at what price and whether it made a profit, plus the reports. Plan: `docs/mobile-app/SELLING-PLAN.md` §7 (logged in `docs/mobile-app/CONTEXT.md`).
+
+What the Selling Center adds:
+- A pill showing ↑ / ↓ % against the same number of days just before.
+- Four money tiles:
+  - Profit and margin.
+  - Collected.
+  - Customers owe → dues page → customer.
+  - Cancelled / returned → those orders, with new chips in the orders list.
+- The top 5 products with their profit, and "All products, or find one". The search also finds a product that did not sell.
+- One product's page: pieces, money, profit, average / lowest / highest price, last sold, stock now, sources, a chart in pieces, and the latest orders → order.
+- The top 5 customers.
+- Resellers (their sales and their own profit).
+- Reports: Sales, Profit and Customer dues, as PDF or Excel, through the phone's share sheet.
+
+Rules: no new business rule.
+- Profit is the ERP Profit report's own sum (`ReportService::profitForExport()`). The test checks it against that report.
+- Collected is the `customer_payment` ledger, as on the dashboard.
+- Dues come from `CustomerDueAlertService`, resellers from `ResellerSalesReportService`.
+- Cancelled / returned follows the reseller report (returned + refunded).
+- The report files are the web Reports page's own files, with the same `reports.export` check and audit line. The `customer-dues` key is the ERP's.
+
+Access:
+- Figures: as before.
+- The reseller part needs the reseller report and the company's reseller module.
+- Opening a customer or an order needs `sales.view`.
+- Files need `reports.export`.
+
+Left out on purpose (no ERP report behind them, so they would need new rules): sales per staff member, per category, and targets.
+
+Important files:
+- Server: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `OfficeOrdersController.php`, `app/Services/ReportService.php` (`collectedBetween()`), `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingReportsTest.php`.
+- App: `ui/pages/WarehouseSellingScreens.kt` (Selling Center, products, one product, dues), `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, `ApiJsonWarehouseSellingTest.kt`.
+- Docs: the plan, CONTEXT, ARCHITECTURE, TRD, PROJECT_GUIDE, codebase-map `catalog-inventory.md` + `sales-orders-couriers.md`.
+
+Needs Bangla review: the 47 new app strings (`sell_*` second part, `order_status_cancelled`, `order_status_returned`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSelling|MobileAppOrdersApiTest|MobileAppWarehouseTest"`: 16 passed. They include the profit check against the ERP Profit report (2470.00), the PDF and Excel files, and a check that another company's orders are never in the file.
+- Full `php artisan test` (plain, no `--env`): 6258 passed, 7 skipped, 6 failed. The 6 are the same ones that fail on `main` (0b63d83) without this work: `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (80 tests) passed.
+- Not verified here: the Wasm web build, `assembleDebug`, and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
+## 2026-12-24 — ZamZam One app: Warehouse → Selling (third door)
+
+Owner request: on the CEO Warehouse Center, beside Stock and Purchasing, add a Selling door built the same way, showing what was sold and where from, with the ERP's data. Sales, products and orders come first, in detail; the owner will redesign each part afterwards. Plan: `docs/mobile-app/SELLING-PLAN.md` (owner said "make the plan and start", logged in `docs/mobile-app/CONTEXT.md`).
+
+What it shows: one company at a time (the one chosen on the Warehouse Center). The days are Today, 7 days, This month, or the calendar. It shows the total sold with orders / received / still to get, then "Where it sold" by order source with each website order under its own website. Then come a day-by-day chart (month by month over 62 days), the products sold most (5, up to 30 with "See all"), the orders in hand and the links (Orders, Customers, New order). Tapping a source, the orders count or a stage opens the app's orders list narrowed to it, with a pill and a ✕.
+
+Rules: no new business rule. A sale is what `ReportService` already counts (confirmed / processing / completed by order date); the sources and their labels are `Order::SOURCES`. Access: `sales.view`, or `reports.view` / `finance.dashboard` for the figures only (no stages, no order links). Another company returns 404.
+
+Important files: `app/Ims/Warehouse/SellingFigures.php`, `app/Http/Controllers/Api/MobileApp/OfficeWarehouseController.php`, `app/Http/Controllers/Api/MobileApp/OfficeOrdersController.php`, `app/Services/ReportService.php`, `routes/api.php`, `tests/Feature/Api/MobileAppWarehouseSellingTest.php`. App files: `ims-app/shared/.../ui/pages/WarehouseSellingScreens.kt`, `WarehouseScreens.kt`, `OrdersScreens.kt`, `ImsApp.kt`, `data/Api.kt`, `data/Repository.kt`, the EN + BN `strings.xml`, and `androidHostTest/.../ApiJsonWarehouseSellingTest.kt`. Docs: `docs/mobile-app/SELLING-PLAN.md`, `CONTEXT.md`, `ARCHITECTURE.md`, `TRD.md`, `docs/codebase-map/catalog-inventory.md`, `sales-orders-couriers.md`.
+
+Also fixed: the Sample-data mode wrote "en" instead of a number for the Warehouse "money in imports" figure (`"%.2f".format(Locale, …)` took the locale as the number).
+
+Open for the owner: simpler grouped source names (e.g. Website = storefront + API + WooCommerce), and sales per reseller. Both are listed in the plan.
+
+Needs Bangla review: the 30 new app strings (`wh_door_selling*`, `sell_*`, `order_status_waiting`, `orders_filter_clear`). No new server strings.
+
+Verification:
+- `php artisan test --filter="MobileAppWarehouseSellingTest|MobileAppOrdersApiTest"` passed (5 tests). The related app API suites passed: 21 tests, including `MobileAppWarehouseTest`, `TranslationParityTest` and `LocalTimeGuardTest`.
+- Full `php artisan test` (plain, no `--env`) in a fresh container: 5734 passed. 526 failed, and 515 of those only because `public/build` was not built yet. After `npm run build`, the failed classes were rerun: 1802 passed, 6 failed. The same 6 fail on `main` (0b63d83) without this work: `InfoTipGuardTest` (reseller Coupons / StorePages), `MigrationIdentifierLengthTest`, `OrderVariationsTest`, `ResellerPhase1DashboardTest`, `ResellerPhase2StockInsightsTest`, `MarketHubCheckoutTest`. No frontend assets changed.
+- App: `./gradlew :shared:compileAndroidMain` and `:shared:testAndroidHostTest` (77 tests) passed.
+- Not verified here: the Wasm web build and `assembleDebug` (this session's network could not download some packages), and a look on a phone.
+
+Commit status: committed and pushed on `feature/ims-app-warehouse-selling`; not on `main` (needs the owner's approval).
+
 
 ## 2026-12-23 — Connect WhatsApp App: the WhatsApp Business App (Coexistence) flow can finish
 
@@ -137,6 +1107,47 @@ Important files: `app/Services/ResellerOwnCourierService.php`, `app/Filament/Res
 
 Verification: `ResellerBalanceVoucherTest` passes (27). `npm run build` passes. Full `php artisan test` after merging `origin/main`: 6220 passed, 6 skipped, 2 failed -- `OrderSummaryCardPdfTest` and `OrderVariationsTest` need the Imagick PHP extension, which this container does not have; neither touches this change.
 Commit status: committed on `feature/reseller-balance-pay`, `origin/main` (v2.181.0) merged into it, pushed to `main` on 2026-12-23 with the owner's approval.
+
+## 2026-12-23 — Reseller dashboard crash in the Step 1 quick fixes, fixed before release
+
+Owner request (Bangla): check Antigravity's work on `feature/reseller-portal-quick-fixes` and say whether the next tasks can be continued here. Its note said the tests could not be run there; running them showed 18 failing reseller tests and a server error on the dashboard (`Undefined variable $announcement`).
+
+Cause: two inline `@php($support = $this->supportLinks())` lines in `resources/views/filament/reseller/pages/dashboard.blade.php` were paired by Blade with the next `@endphp`, swallowing the markup and code between them. Fixed by writing both as `@php ... @endphp` blocks.
+
+Found in the same Step 1: a **rejected** reseller could not sign in, so its rejected screen was never reached; the owner decided on it the same day (entry above).
+
+Important files: `resources/views/filament/reseller/pages/dashboard.blade.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`.
+
+Verification: `php artisan test --filter='Reseller|TranslationParity|InfoTip|LocalTime'` 807 passed (18 failed before the fix). Full `php artisan test`: 6204 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe` (Antigravity's commit plus this fix); on `main` since 2026-12-24.
+
+## 2026-12-22 — Reseller portal Step 1 quick fixes
+
+Owner request (Bangla, 2026-12-22): fix Step 1 from the reseller portal audit and push to a feature branch.
+
+What changed:
+- `app/Filament/Reseller/Pages/Products.php`: fixed `withoutWholesaleRate()` to check explicit `reseller_wholesale_rate` (> 0) alongside `tier_prices` on simple products, and to verify active variants on variable products have a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback).
+- `app/Filament/Reseller/Pages/Dashboard.php` & `resources/views/filament/reseller/pages/dashboard.blade.php`: added `company-address` to `firstSteps()` (matching `ResellerStoreSetup::mandatory()`), added `supportLinks()` using `PhoneLinks` + configured company phone/WhatsApp + guide URL for pending/rejected status views (plus `Apply again` on rejected), made recent order rows link to `Orders?search=<order_number>`, and switched `greeting()`, `kpis()`, and `bestSellers()` to `LocalTime::now()`.
+- `app/Filament/Reseller/Pages/Orders.php` & `resources/views/filament/reseller/pages/orders.blade.php`: added `#[Url] ?string $search` filter on `order_number` (escaped LIKE) with `clearSearch()` and a removable chip above the table.
+- `app/Filament/Reseller/Widgets/CommissionTrend.php` & `app/Filament/Reseller/Pages/Vouchers.php`: switched `CommissionTrend` to `LocalTime::now()` and `Vouchers` created-at column to `LocalTime::dateTimeFormat()`.
+- Unique `$navigationSort` across all 12 portal pages: `Dashboard` (1), `CreateOrder` (2), `Orders` (3), `FraudChecker` (4), `Products` (5), `Earnings` (6), `Withdrawals` (7), `PayoutAccounts` (8), `Statement` (9), `Vouchers` (10), `MyStore` (11), `Profile` (12).
+- `app/Providers/Filament/ResellerPanelProvider.php`: added `guideButton('earnings')` hooks on `Statement` and `Vouchers`, and included both URLs in the `Earnings` mobile bottom nav `also` list.
+- `app/Models/Customer.php`: updated stale `ApplicationStatus` comment in `canAccessPanel()` (kept `rejected` blocked as enforced by `ResellerPortalTest`).
+- `resources/support-chat/reseller-portal.txt`: updated to document `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods, notifications bell, Guide button, PWA app install, and `My Store` look/company details.
+- `lang/en.json` & `lang/bn.json`: added 4 new bilingual keys (`Add your company address`, `Shown on your store's About us and Privacy policy pages.`, `Apply again`, `Showing order :order`).
+- Tests updated/added: `tests/Feature/ResellerPortalDashboardExtrasTest.php`, `tests/Feature/ResellerPortalGuideTest.php`, `tests/Feature/ResellerPortalBottomNavTest.php`, `tests/Feature/ResellerPortalProductsTest.php`.
+
+Needs Bangla review: the 4 newly added keys in `lang/bn.json`.
+
+Verification:
+- `php -l` passed on all 17 touched PHP/Blade/test files.
+- Translation parity script: 11,017 keys matched, 0 placeholder mismatches.
+- `php scripts/info-tip-audit.php` on both edited Blade views: 0 items.
+- LocalTime guard regex check on touched files: 0 issues.
+- Reseller `$navigationSort` uniqueness check: 1–12, 0 duplicates.
+- Note: `php artisan test` could not be executed in this VM because `vendor/` is not installed and the VM runs PHP 8.3.6 without `ext-imagick` while `composer.json` requires PHP `^8.4` and `ext-imagick`. Verify full test suite in CI on the pushed branch.
+
+Commit status: ready to commit and push on `feature/reseller-portal-quick-fixes` (do not merge to `main` without owner approval).
 
 ## 2026-12-20 - Disk clean-up: expired cache, compiled views, leftover uploads, old sessions and logs; low-disk alert
 

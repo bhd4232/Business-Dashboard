@@ -1,5 +1,9 @@
 package com.zamzamint.ims.ui.pages
 
+import com.zamzamint.ims.ui.desktop.isWideDesktop
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -113,53 +117,59 @@ fun MyFeedScreen(
     PageFrame(stringResource(R.string.feed_title), session, onBack) {
         Loadable(load, onSignedOut, reloadKey = reload) { data ->
             val rows = data.items
+            val postCard: @Composable (InvestorFeedPost) -> Unit = { post ->
+                val key = "${post.companyId}-${post.id}"
+                val draft = drafts[key].orEmpty()
+                FeedPostCard(
+                    post = post,
+                    sample = session.sample,
+                    draft = draft,
+                    busy = actions.busy,
+                    loadImage = loadImage,
+                    onPreviewImage = { previewImage = it },
+                    onDraftChange = { drafts[key] = it.take(1000) },
+                    onLike = { run { onLike(post) } },
+                    onSendComment = {
+                        val text = draft.trim()
+                        if (text.isNotEmpty()) {
+                            run {
+                                val msg = onComment(post, text)
+                                drafts[key] = ""
+                                msg
+                            }
+                        }
+                    },
+                    onRequestDelete = { comment -> deleting = post.companyId to comment },
+                )
+            }
+            if (isWideDesktop()) {
+                // Desktop: the posts as one reading column, the feed's figures in a side column (plan §4.2).
+                Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight().imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item { Spacer(Modifier.height(4.dp)) }
+                        if (rows.isEmpty()) item { if (data.imsLive) EmptyBento(stringResource(R.string.feed_empty)) else SoftEmpty() }
+                        items(rows, key = { "${it.companyId}-${it.id}" }) { post -> postCard(post) }
+                        item { Spacer(Modifier.height(24.dp)) }
+                    }
+                    Column(Modifier.width(360.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FeedSummary(rows)
+                        if (!data.imsLive) NoteBento(stringResource(R.string.feed_not_open))
+                    }
+                }
+                return@Loadable
+            }
             LazyColumn(
                 Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
-                    BentoSummary(
-                        value = rows.size.toString(),
-                        label = stringResource(R.string.feed_title),
-                        icon = CeoIcons.DynamicFeed,
-                        modifier = Modifier.padding(top = 4.dp),
-                        stats = listOf(
-                            BentoStat(rows.count { it.isPinned }.toString(), stringResource(R.string.feed_pinned), CeoIcons.PushPin, Pastel.Amber),
-                            BentoStat(rows.sumOf { it.likesCount }.toString(), stringResource(R.string.feed_likes), CeoIcons.Favorite, Pastel.Rose),
-                        ),
-                    )
-                }
+                item { FeedSummary(rows) }
                 if (!data.imsLive) item { NoteBento(stringResource(R.string.feed_not_open)) }
                 if (rows.isEmpty()) {
                     item {
                         if (data.imsLive) EmptyBento(stringResource(R.string.feed_empty)) else SoftEmpty()
                     }
                 }
-                items(rows, key = { "${it.companyId}-${it.id}" }) { post ->
-                    val key = "${post.companyId}-${post.id}"
-                    val draft = drafts[key].orEmpty()
-                    FeedPostCard(
-                        post = post,
-                        sample = session.sample,
-                        draft = draft,
-                        busy = actions.busy,
-                        loadImage = loadImage,
-                        onPreviewImage = { previewImage = it },
-                        onDraftChange = { drafts[key] = it.take(1000) },
-                        onLike = { run { onLike(post) } },
-                        onSendComment = {
-                            val text = draft.trim()
-                            if (text.isNotEmpty()) {
-                                run {
-                                    val msg = onComment(post, text)
-                                    drafts[key] = ""
-                                    msg
-                                }
-                            }
-                        },
-                        onRequestDelete = { comment -> deleting = post.companyId to comment },
-                    )
-                }
+                items(rows, key = { "${it.companyId}-${it.id}" }) { post -> postCard(post) }
                 item { Spacer(Modifier.height(pageBottom())) }
             }
         }
@@ -193,6 +203,21 @@ fun MyFeedScreen(
     }
 
     ActionErrorDialog(actions)
+}
+
+/** How many posts, how many pinned, how many likes. */
+@Composable
+private fun FeedSummary(rows: List<InvestorFeedPost>) {
+    BentoSummary(
+        value = rows.size.toString(),
+        label = stringResource(R.string.feed_title),
+        icon = CeoIcons.DynamicFeed,
+        modifier = Modifier.padding(top = 4.dp),
+        stats = listOf(
+            BentoStat(rows.count { it.isPinned }.toString(), stringResource(R.string.feed_pinned), CeoIcons.PushPin, Pastel.Amber),
+            BentoStat(rows.sumOf { it.likesCount }.toString(), stringResource(R.string.feed_likes), CeoIcons.Favorite, Pastel.Rose),
+        ),
+    )
 }
 
 @Composable

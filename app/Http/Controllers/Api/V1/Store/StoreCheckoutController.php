@@ -199,12 +199,13 @@ class StoreCheckoutController extends Controller
             }
 
             $answer = $outcome->placed()
-                ? ['status' => 'placed'] + $this->reference($outcome->order)
+                // `repeated`: the customer had already placed this same order today, so this is that one and nothing new was made.
+                ? ['status' => 'placed', 'repeated' => $outcome->repeated] + $this->reference($outcome->order)
                 : ['status' => 'payment_required', 'payment_url' => $outcome->paymentUrl, 'amount' => (float) $outcome->payment->amount];
             // A payment page does not stay open for long; a placed order stays placed.
             Cache::put($name, $answer, $outcome->placed() ? now()->addDay() : now()->addMinutes(10));
 
-            return response()->json(['data' => $answer], $outcome->placed() ? 201 : 200);
+            return response()->json(['data' => $answer], $outcome->placed() && ! $outcome->repeated ? 201 : 200);
         });
     }
 

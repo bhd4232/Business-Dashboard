@@ -1,5 +1,6 @@
 package com.zamzamint.ims.ui.manager
 
+import com.zamzamint.ims.ui.desktop.*
 import com.zamzamint.ims.platform.*
 
 import com.zamzamint.ims.*
@@ -85,7 +86,6 @@ import com.zamzamint.ims.ui.staff.Staff
 import com.zamzamint.ims.ui.staff.StaffActionPill
 import com.zamzamint.ims.ui.staff.StaffCard
 import com.zamzamint.ims.ui.staff.StaffChip
-import com.zamzamint.ims.ui.staff.StaffPageFrame
 import com.zamzamint.ims.ui.staff.StaffPill
 import com.zamzamint.ims.ui.staff.StaffRow
 import com.zamzamint.ims.ui.staff.StaffSearch
@@ -123,7 +123,8 @@ fun ManagerLcFilesScreen(session: Session, repo: Repository, onBack: () -> Unit,
         onSignedOut = onSignedOut,
     )
     val head = list.head
-    StaffPageFrame(session, stringResource(R.string.mgr_lc_files_a), stringResource(R.string.mgr_lc_files_b), onBack) {
+    val cols = desktopColumns(minCell = 380.dp, max = 3)
+    ManagerFrame(session, stringResource(R.string.mgr_lc_files_a), stringResource(R.string.mgr_lc_files_b), onBack) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -142,14 +143,15 @@ fun ManagerLcFilesScreen(session: Session, repo: Repository, onBack: () -> Unit,
                                 ),
                             )
                         }
-                        StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_lc))
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            StaffChip(stringResource(R.string.mgr_all), stage.isBlank()) { stage = "" }
-                            head?.stages?.forEach { s -> StaffChip(s.label, s.key == stage) { stage = s.key } }
+                        MgrSearchBar(search = { StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_lc)) }) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StaffChip(stringResource(R.string.mgr_all), stage.isBlank()) { stage = "" }
+                                head?.stages?.forEach { s -> StaffChip(s.label, s.key == stage) { stage = s.key } }
+                            }
                         }
                     }
                 }
-                items(list.rows, key = { it.id }) { row -> LcCard(row) { onOpen(row.companyId, row.id) } }
+                mgrGridItems(list.rows, cols, key = { it.id }) { row -> LcCard(row) { onOpen(row.companyId, row.id) } }
                 if (!list.loading && list.error == null && head != null && list.rows.isEmpty()) {
                     item {
                         StaffRow(Icons.Outlined.Description, Tint.Plain, stringResource(R.string.mgr_no_lc_yet), onClick = onNew, titleMaxLines = 2) {
@@ -226,7 +228,7 @@ private val LC_SECTIONS = listOf(
     LcSection(
         R.string.mgr_lc_sec_bank, null,
         listOf(
-            LcField("lc_number", R.string.mgr_lc_number), LcField("lc_date", R.string.mgr_lc_date, LcBox.Date),
+            LcField("lc_number", R.string.mgr_lc_no_label), LcField("lc_date", R.string.mgr_lc_date, LcBox.Date),
             LcField("lc_bank", R.string.mgr_lc_bank, LcBox.Long),
             LcField("lc_account_name", R.string.mgr_lc_account_name), LcField("lc_account_number", R.string.mgr_lc_account_number),
             LcField("margin_percent", R.string.mgr_lc_margin_percent, LcBox.Number), LcField("margin_amount_bdt", R.string.mgr_lc_margin_paid, LcBox.Number),
@@ -282,10 +284,10 @@ fun ManagerLcFormScreen(
     onSignedOut: () -> Unit,
     onSaved: (companyId: Long, id: Long) -> Unit,
 ) {
-    StaffPageFrame(
+    ManagerFrame(
         session,
         stringResource(if (lcId == null) R.string.mgr_new_lc_a else R.string.mgr_edit_lc_a),
-        stringResource(R.string.mgr_lc_form_b), onBack,
+        stringResource(R.string.mgr_lc_form_b), onBack, maxWidth = MgrWidth.Form + 80.dp,
     ) {
         if (lcId == null || companyId == null) {
             Loadable(load = { repo.tradeLcForm(session, companyId ?: ManagerCompany.selected) }, onSignedOut = onSignedOut, reloadKey = ManagerCompany.selected ?: 0L) { form ->
@@ -359,6 +361,9 @@ private fun LcForm(
                     section.tip?.let { MgrTip(stringResource(it)) }
                 }
                 Spacer(Modifier.height(8.dp))
+                if (isDesktop()) {
+                    LcFieldsDesktop(section.fields, fields, goodsUsed, { goodsUsed = it }, showFill = banks.isNotEmpty()) { pickBank = true }
+                } else
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     section.fields.forEach { f ->
                         val label = stringResource(f.label)
@@ -424,6 +429,62 @@ private fun LcForm(
     }
 }
 
+/**
+ * Desktop: a section's fields two to a line (a long box, a yes / no and the LC bank take a
+ * whole line), the same boxes and the same "fill the account" button as the phone layout.
+ */
+@Composable
+private fun LcFieldsDesktop(
+    sectionFields: List<LcField>,
+    fields: MutableMap<String, String>,
+    goodsUsed: Boolean,
+    onGoodsUsed: (Boolean) -> Unit,
+    showFill: Boolean,
+    onFill: () -> Unit,
+) {
+    val whole = { f: LcField -> f.box == LcBox.Long || f.box == LcBox.YesNo || f.key == "lc_bank" }
+    val lines = mutableListOf<List<LcField>>()
+    var i = 0
+    while (i < sectionFields.size) {
+        val f = sectionFields[i]
+        val next = sectionFields.getOrNull(i + 1)
+        if (!whole(f) && next != null && !whole(next)) {
+            lines.add(listOf(f, next)); i += 2
+        } else {
+            lines.add(listOf(f)); i += 1
+        }
+    }
+    @Composable
+    fun box(f: LcField, modifier: Modifier) {
+        val label = stringResource(f.label)
+        val tip = f.tip?.let { stringResource(it) }
+        when (f.box) {
+            LcBox.YesNo -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { MgrLabel(label, tip) }
+                Switch(checked = goodsUsed, onCheckedChange = onGoodsUsed, colors = SwitchDefaults.colors(checkedTrackColor = Staff.Ink, checkedThumbColor = Staff.Lime))
+            }
+            LcBox.Date, LcBox.FutureDate -> MgrDateField(fields[f.key].orEmpty(), { fields[f.key] = it }, label, optional = true, allowFuture = f.box == LcBox.FutureDate, modifier = modifier)
+            LcBox.Number -> MgrField(fields[f.key].orEmpty(), { fields[f.key] = it }, label, keyboard = KeyboardType.Decimal, tip = tip, modifier = modifier)
+            LcBox.Long -> MgrField(fields[f.key].orEmpty(), { fields[f.key] = it }, label, minLines = 2, tip = tip, modifier = modifier)
+            LcBox.Text -> MgrField(fields[f.key].orEmpty(), { fields[f.key] = it }, label, tip = tip, modifier = modifier)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        lines.forEach { line ->
+            if (line.size == 2) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    line.forEach { f -> box(f, Modifier.weight(1f)) }
+                }
+            } else {
+                box(line[0], Modifier.fillMaxWidth())
+            }
+            if (line.any { it.key == "lc_bank" } && showFill) {
+                StaffActionPill(stringResource(R.string.mgr_lc_fill_account), Tint.Sky, onClick = onFill)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChoiceList(options: List<Choice>, selected: String, onPick: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -450,7 +511,7 @@ fun ManagerLcScreen(
     onLandedCost: () -> Unit,
 ) {
     var shown by remember { mutableStateOf<TradeLc?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_lc_a), shown?.extra?.title ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_lc_a), shown?.extra?.title ?: "", onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeLc(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             LcBody(session, repo, shown ?: loaded, onSignedOut, onChanged = { shown = it }, onEdit = onEdit, onLandedCost = onLandedCost)
@@ -470,10 +531,7 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
     val changed: (TradeLc) -> Unit = { n -> onChanged(n); toast(n.extra.message) }
     val stepIndex = d.stages.indexOfFirst { it.current }.let { if (it < 0) d.stages.count { s -> s.done } else it + 1 }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val part0: @Composable () -> Unit = {
         LimeHeroCard(
             icon = Icons.Outlined.Description,
             title = d.stageLabel,
@@ -485,7 +543,9 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
             ),
         )
 
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    }
+    val part1: @Composable () -> Unit = {
+        MgrButtonRow {
             d.nextStage?.let { StaffActionPill(stringResource(R.string.mgr_move_to, it.label), strong = true) { nextOpen = true } }
             if (d.canLandedCost) StaffActionPill(stringResource(R.string.mgr_landed_cost), Tint.Mint, onClick = onLandedCost)
             if (x.serialItems.isNotEmpty()) StaffActionPill(stringResource(R.string.mgr_serials), Tint.Lavender) { serialsOpen = true }
@@ -494,6 +554,8 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
             if (pdf.busy()) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         }
 
+    }
+    val part2: @Composable () -> Unit = {
         // The stages, as the web view's stepper.
         StaffCard {
             CardHeader(Icons.Outlined.Route, stringResource(R.string.mgr_stage))
@@ -517,6 +579,8 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
             }
         }
 
+    }
+    val part3: @Composable () -> Unit = {
         // The file, as ViewLcFile lists it.
         StaffCard {
             CardHeader(Icons.Outlined.Description, stringResource(R.string.mgr_the_file))
@@ -524,6 +588,8 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
             x.facts.forEach { f -> Fact2(f.label, f.value) }
         }
 
+    }
+    val part4: @Composable () -> Unit = {
         // The five papers.
         StaffCard {
             CardHeader(Icons.Outlined.Description, stringResource(R.string.mgr_papers))
@@ -538,6 +604,8 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
             }
         }
 
+    }
+    val part5: @Composable () -> Unit = {
         // Uploaded papers: the LC's scans and its purchase's journey papers.
         StaffCard {
             CardHeader(Icons.Outlined.Description, stringResource(R.string.mgr_uploaded_papers), extra = { MgrTip(stringResource(R.string.mgr_tip_uploaded_papers)) })
@@ -561,6 +629,8 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
             }
         }
 
+    }
+    val part6: @Composable () -> Unit = {
         // Serial numbers written on this file.
         if (x.serials.isNotEmpty()) {
             StaffCard {
@@ -569,6 +639,40 @@ private fun LcBody(session: Session, repo: Repository, lc: TradeLc, onSignedOut:
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { x.serials.forEach { SerialLine(it) } }
             }
         }
+
+    }
+    if (isDesktop()) {
+        // Desktop: a main column and a side column of the same cards.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 400.dp,
+                asideFirst = true,
+                main = {
+                    part3()
+                    part4()
+                    part5()
+                    part6()
+                },
+                aside = {
+                    part0()
+                    part1()
+                    part2()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        part0()
+        part1()
+        part2()
+        part3()
+        part4()
+        part5()
+        part6()
+    }
     }
     MgrPdfError(pdf)
 
@@ -630,7 +734,7 @@ private fun SerialsAddDialog(items: List<TradeSerialItem>, onSignedOut: () -> Un
 @Composable
 fun ManagerLandedCostScreen(session: Session, repo: Repository, companyId: Long, lcId: Long, onBack: () -> Unit, onSignedOut: () -> Unit) {
     var shown by remember { mutableStateOf<TradeLandedCost?>(null) }
-    StaffPageFrame(session, stringResource(R.string.mgr_landed_cost), shown?.extra?.title ?: "", onBack) {
+    ManagerFrame(session, stringResource(R.string.mgr_landed_cost), shown?.extra?.title ?: "", onBack, maxWidth = MgrWidth.Detail) {
         Loadable(load = { repo.tradeLandedCost(session, companyId, lcId) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
             LandedBody(session, repo, companyId, lcId, shown ?: loaded, onSignedOut) { shown = it }
@@ -650,10 +754,7 @@ private fun LandedBody(session: Session, repo: Repository, companyId: Long, lcId
     var removing by remember { mutableStateOf<Long?>(null) }
     val changed: (TradeLandedCost) -> Unit = { n -> onChanged(n); toast(n.sheet.message) }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val part0: @Composable () -> Unit = {
         LimeHeroCard(
             icon = Icons.Outlined.Payments,
             title = stringResource(R.string.mgr_total_landed_cost),
@@ -664,8 +765,12 @@ private fun LandedBody(session: Session, repo: Repository, companyId: Long, lcId
                 HeroTile(stringResource(R.string.mgr_costs), Money.full(s.costs, cur), Icons.Outlined.Payments),
             ),
         )
+    }
+    val part1: @Composable () -> Unit = {
         s.appliedAt?.takeIf { it.isNotBlank() }?.let { Banner(stringResource(R.string.mgr_applied_on, shownDate(it.take(10))), Tint.Mint) }
 
+    }
+    val part2: @Composable () -> Unit = {
         // Bank rate: Taka per US Dollar; the goods become the LC value × the rate.
         StaffCard {
             CardHeader(Icons.Outlined.AccountBalance, stringResource(R.string.mgr_bank_rate), extra = { MgrTip(stringResource(R.string.mgr_tip_bank_rate)) })
@@ -690,6 +795,8 @@ private fun LandedBody(session: Session, repo: Repository, companyId: Long, lcId
             quick.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
         }
 
+    }
+    val part3: @Composable () -> Unit = {
         // The cost lines.
         StaffCard {
             CardHeader(Icons.Outlined.Payments, stringResource(R.string.mgr_costs))
@@ -718,6 +825,8 @@ private fun LandedBody(session: Session, repo: Repository, companyId: Long, lcId
             }
         }
 
+    }
+    val part4: @Composable () -> Unit = {
         // Per item, and "Apply to stock buying price".
         StaffCard {
             CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.mgr_per_item))
@@ -738,6 +847,36 @@ private fun LandedBody(session: Session, repo: Repository, companyId: Long, lcId
                 if (s.canApply) StaffActionPill(stringResource(R.string.mgr_apply_to_stock), strong = true) { applying = true }
             }
         }
+
+    }
+    if (isDesktop()) {
+        // Desktop: a main column and a side column of the same cards.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            MgrSplit(
+                side = 400.dp,
+                asideFirst = true,
+                main = {
+                    part3()
+                    part4()
+                },
+                aside = {
+                    part0()
+                    part1()
+                    part2()
+                },
+            )
+        }
+    } else {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        part0()
+        part1()
+        part2()
+        part3()
+        part4()
+    }
     }
 
     if (adding) {
@@ -813,7 +952,8 @@ fun ManagerSerialsScreen(session: Session, repo: Repository, onBack: () -> Unit,
         onSignedOut = onSignedOut,
     )
     val head = list.head
-    StaffPageFrame(session, stringResource(R.string.mgr_serials_a), stringResource(R.string.mgr_serials_b), onBack) {
+    val cols = desktopColumns(minCell = 340.dp, max = 3)
+    ManagerFrame(session, stringResource(R.string.mgr_serials_a), stringResource(R.string.mgr_serials_b), onBack) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalBarSpace.current),
@@ -822,7 +962,7 @@ fun ManagerSerialsScreen(session: Session, repo: Repository, onBack: () -> Unit,
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (head != null) ManagerCompanyTabs(head.companies, head.companyId) { ManagerCompany.selected = it }
-                    StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_serials))
+                    MgrSearchBar(search = { StaffSearch(q, { q = it }, stringResource(R.string.mgr_search_serials)) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SOLD_FILTERS.forEach { f ->
                             StaffChip(
@@ -837,9 +977,10 @@ fun ManagerSerialsScreen(session: Session, repo: Repository, onBack: () -> Unit,
                             ) { sold = f }
                         }
                     }
+                    }
                 }
             }
-            items(list.rows, key = { it.id }) { SerialLine(it) }
+            mgrGridItems(list.rows, cols, key = { it.id }) { SerialLine(it) }
             if (!list.loading && list.error == null && head != null && list.rows.isEmpty()) {
                 item {
                     StaffRow(Icons.Outlined.QrCode2, Tint.Plain, stringResource(R.string.mgr_no_serial_yet), onClick = null, titleMaxLines = 2) {

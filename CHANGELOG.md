@@ -5,25 +5,413 @@
 - **API for the StorX reseller panel (owner request 2026-12-24).** A new reseller panel (`storx.cc`) can show and place a reseller's real orders, show and set product prices, and show balances and request withdrawals, beside the reseller portal and with the same figures. It is off until a key of the new type **Reseller panel (StorX)** is made under Settings → Integrations → Website API.
 - **StorX stores (owner request 2026-12-24).** A reseller can set up their own store in the StorX panel: a name and address chosen once (`name.storx.cc`), logo, colour, contact details and text. The store shows the products they picked at their prices, and orders placed there go to the reseller like orders from the present store. Staff can correct a wrong store name or StorX address on the reseller's page. The present reseller stores and the websites work as before.
 - **Applying and "forgot password" in the StorX panel (owner request 2026-12-24).** The same rules as the reseller portal: a new number applies at once, a number that already belongs to a customer is proven with an SMS code first, and a forgotten password is reset with an SMS code.
-
 - **Changing an order, printing the invoice and the courier check in the StorX panel (owner request 2026-12-24).** A reseller or their staff can change a placed order until the courier is booked, print its invoice, and see what the couriers know about a customer's phone before taking an order. The same rules as the reseller portal.
 - **Reports, expenses, stock, staff logins, coupons and notifications in the StorX panel (owner request 2026-12-24).** Resellers see sales and profit after their own expenses, how long their stock lasts, add staff and coupons, and read their notifications. Customers can enter a reseller's coupon at the checkout of a StorX store. The same rules and figures as the reseller portal; a percent coupon made in the StorX panel can be at most 100%.
+- **StorX follows the reseller rules added since (2026-12-28).** A member of a team leader's team sees and pays the team price in the StorX panel and store, and the leader gets their share. The panel asks before a second order for the same customer and product on one day; the same order sent twice in a StorX store is made once. Staff logins do not see the profit in a quote, and the report takes off what returns cost.
 
 ### Fixed
 
-- **Coupon messages and "already has an account" are now also in Bangla.**
-- **Adding staff on the reseller portal finds a phone number that already has an account however it was written** (with +88, spaces or Bangla digits).
-
-- **A reseller order for a known customer now saves the name and address the reseller typed.** The order kept the customer's old address, which is the one couriers and invoices use. This was also so on the reseller portal. A customer who is a reseller, or a reseller's staff, still keeps their own.
+- ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
 - **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
 
 ### Technical Notes
 
 - `/api/v1/stores/{label}/*` (`docs/api/store-api.md`) and `/api/v1/reseller/store*`, middleware `ResolveStorxStore`, limiter `store-api`, env `STORX_DOMAIN` (default `storx.cc`). Migration `2026_12_24_200000_add_storx_label_to_customers` (one nullable unique column). `StorefrontCheckoutService` can be told the reseller instead of reading the web session.
 - `/api/v1/reseller/*` (`docs/api/reseller-api.md`), key scope `reseller_portal`, middleware `AuthenticateResellerPortal`, limiter `reseller-api`. Orders and withdrawals need an `Idempotency-Key`. No migration. The portal's Products page and the API share `ResellerCatalogService` for "in my store" and prices.
-- New services `ResellerShopReportService` and `ResellerTeamService`, moved out of the portal's Profit report, Stock insight and My team pages, which use them now. `POST stores/{label}/quote` and `checkout` take `coupon_code`. No migration.
-- `ResellerOrderPlacementService::buyer()` asked whether `reseller_status` was filled, but an ordinary customer has `none` there; it now looks for a real reseller or reseller staff account.
+- New services `ResellerShopReportService` and `ResellerStaffService`, moved out of the portal's Profit report, Stock insight and My team pages, which use them now. `POST stores/{label}/quote` and `checkout` take `coupon_code`. No migration.
+- StorX API merged with v2.193.1. `ResellerTeamService` was the name of two classes: the team leaders' money keeps it, the staff logins are `ResellerStaffService`. New in the API: `separate_order`, `credit_earnings`, `return_cost`, `repeated` (`docs/api/reseller-api.md`, `docs/api/store-api.md`). `STORX_DOMAIN` is in the example env files.
 
+## [2.193.1] - 2026-12-28
+
+**Release type:** Patch/Fix Update
+
+### Changed
+- ZamZam One: one form for a new quotation. The Staff home "+", the Quotations list and the CEO page all open it, and it now scans each lithium battery's QR code. The "+" page itself is now for a new sale only. (বাংলা: নতুন কোটেশনের একটাই ফর্ম। "+", তালিকা আর CEO পাতা থেকে একই ফর্ম খোলে, আর এতে ব্যাটারির QR scan করা যায়। "+" পাতা এখন শুধু নতুন বিক্রির জন্য।)
+- ZamZam One: one quotation list. Each person sees the quotations of their own companies, and picks the company at the top of the list when they have more than one. The company "Quotation portal" switch is no longer needed. A quotation's page can now make it a sale and shows the battery QR codes. (বাংলা: কোটেশনের একটাই তালিকা। যার যে কোম্পানির access আছে, সে শুধু সেটাই দেখে। একাধিক কোম্পানি থাকলে তালিকা থেকে কোম্পানি বেছে নেয়। কোটেশনের পাতা থেকেই বিক্রি বানানো যায়।)
+## [2.193.0] - 2026-12-27
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One on a computer (web): the Staff portal's Quotations pages use the width.** The list shows the quotations as a grid of cards with the search box at a reading width; one quotation shows the items, the customer and the quotation details in a main column and the total, PDF / share / change buttons, status and totals in a side column (on a narrower window the customer and details cards sit side by side); the form is centred at about 720 dp with short fields side by side (name and mobile, company and e-mail, payment and delivery terms, valid until and discount). The phone layout is unchanged.
+
+- **ZamZam One: waiting vouchers in the CEO Accounts Center (Accounts phase 3).** The *Vouchers waiting for approval* row opens a page of the vouchers that still wait for a check or an approval: type, number, date, amount, account, customer or supplier, cost head, purpose, note, how it was paid, who wrote and checked it, and files attached. **Check**, **Approve** and **Reject** (with a reason) are the web Voucher page's own actions through `VoucherService`, each shown only to people with its permission (`voucher.verify`, `voucher.approve`, `voucher.reject`); a money-in voucher is checked before it is approved, and a reseller's withdrawal is approved under Resellers → withdrawal requests, as on the web. Phone and computer layouts; sample mode shows sample vouchers.
+- **ZamZam One app: Accounts in the CEO Executive Command Center (owner request 2026-12-26).** A wide **Accounts** card under the four tiles shows the money in every bank, cash and bKash account and today's money in and out. It opens the **Accounts Center**, one company at a time (as Warehouse), for Today, 7 days, This month or calendar days. The page has the money (total, in, out, cash in hand); *Needs a look* (an account below zero, vouchers waiting for approval, money owed to suppliers, money customers owe); each bank / cash / mobile account (tap for its lines, with the money at the start and the end); what the company has and owes today (receivable, payable, stock value, net); profit on sales; where money came from and went, by kind; costs by head; and five ERP report files (costs, ledger, profit, customer dues, supplier dues) as PDF or Excel.
+- **ZamZam One app: Accounts → Import money (phase 2, 2026-12-27).** For each import of a company: the invoice (goods, China-to-BD costs, discount, VAT, total), what was paid and what is still due, the cost lines, the LC's landed-cost sheet (and whether it was applied to the stock), and per piece the buying price, the cost per piece (from the purchase and from the LC) and the selling price now. Lists: on the way, money due, all. Read only. Cost figures follow the cost-price permission. Phone and desktop layouts.
+- **Money came or went, from the app, with the account picked from a dropdown (no bank integration).** *Move money* (cash into the bank, bank to bKash…), *Pay a supplier* and *Record a cost*, with the account, the supplier and the cost head each picked from a list showing the account's balance, the day picked on the calendar (never after today) and a note. These are the web Cash Book's own actions and checks: an account cannot pay out more than it holds. Each needs the ERP permission of the record it makes (moving money needs both Fund Transfer: Create and Approve, as it is approved at once; paying a supplier needs Supplier Payment: Create; a cost needs Expense: Create).
+- **ZamZam One app: Quotations for the CEO in the Executive Command Center (owner request 2026-12-26).** A Quotations card under the four tiles (the tiles and the hub are unchanged) shows how many quotations are waiting and how much was sold from quotations this month. It opens one company at a time, for today, 7 days, this month or picked dates: the total quoted, how many became a sale, how many are waiting, sold from quotations, win rate, who is making them, retail and wholesale (quoted and sold), and the list with each customer's name, phone, reference, retail or wholesale, number, date, amount and stage. A quotation opens with its products, total, terms, who made it and the order it became, with call and WhatsApp. It opens for people with the CRM view permission (every company) or the Quotations (app) permission (companies with the Quotation portal on); "New quotation" (for people who may make quotations in a company with the Quotation portal on) opens the same quotation form as the staff portal, drawn in the CEO look, with only the main fields on show and the rest under "More details".
+- **ZamZam One on a desktop browser: the CEO Quotations pages (owner 2026-12-27).** On a wide window the quotations page shows its summary in one row (the lime card with its figures, sold and win rate), the quotations as a two-column grid with the search beside the heading, and retail / wholesale and who is making them in a side column; one quotation shows the customer and products on the left and the total and the order on the right; the New quotation form is centred at a form width with short fields two to a row. The phone app is unchanged.
+- **Noor Solar quotations in the app (owner request 2026-12-26), server part.** A company switch *Quotation portal* (Companies → edit; Super Admin only) and two permissions, *Quotations (app): See …* (`quotations.access`) and *… Register customers, make and edit quotations* (`quotations.manage`). Staff of a company with the switch on make quotations from the app: the customer is registered by name and mobile number (an existing customer with that number is reused), with a reference (who sent the customer), where the customer came from, **retail or wholesale** price, the lines (catalogue product or a typed item, model, unit, quantity, price), needed by, payment and delivery terms and details. New endpoints under `/api/v1/app/office/quotations` (list, options, customers, suggested price, create, show, edit, status, PDF); another company answers 404.
+- **ZamZam One app: Quotations in the Staff portal.** A *Quotations* tile (first on Staff home) for people with a quotation company and the permission: the list (search, status, retail / wholesale), one quotation (total, customer, details, items, PDF open and share, mark as sent / accepted / not taken, change while draft or sent) and the form (old customer or a new one by name and mobile number, reference, where the customer came from, retail or wholesale, items from the list or typed with the suggested price, needed by, payment and delivery terms, valid until, discount, details; save as draft or as sent). English and Bangla; sample mode shows sample quotations.
+- The quotation PDF now follows the Noor Solar quotation layout: letterhead band, *Bill to* and *Quotation details* boxes, numbered lines with model and unit, sub total and grand total with the amount in words (lakh / crore), notes, terms and the two signature places.
+- The web quotation form (CRM → Quotations) has the same new fields; a product picked there gets the retail or wholesale price from the same rule as the app.
+- **ZamZam One app → Warehouse Center has a third door, Selling** (owner request 2026-12-24). It shows one company's sales for Today, 7 days, This month or any days picked on the calendar. It gives the total sold, the orders, what was received and what is still to get. "Where it sold" splits the sales by order source, with each website order shown under its own website. There is a day-by-day (or month-by-month) chart, the products sold most, and the orders in hand now (waiting, confirmed, processing, shipping). It also links to the company's orders, customers and a new order. Tapping a source or a figure opens the orders behind it, with a pill that can be cleared to show every order. Every figure comes from the ERP's own sales rule (confirmed, processing and completed orders by order date), the same as the ERP's sales report. People with the reports but not the orders see the figures only.
+- The app's orders list has a **Waiting** chip for orders still in draft.
+- **Selling, second part: profit, products and reports** (owner request 2026-12-24: "which product sold where, how much, when, at what price, was there a profit, with reports"). The Selling Center now shows:
+  - **Comparison:** whether sales are up or down against the same number of days just before.
+  - **Money:** profit and the margin, worked out as on the ERP's Profit report; the money customers paid in these days; what customers owe now (tap for the list, then a customer); and the cancelled and returned orders (tap for those orders).
+  - **Products:** each product sold, with its profit. **All products, or find one** lists every product sold, and a search also finds a product that did not sell ("Not sold in these days").
+  - **One product's page:** pieces sold, money, profit, average, lowest and highest price, when it last sold, stock now, where it sold, a day-by-day chart and the latest orders.
+  - **Customers and resellers:** the customers who bought most, and each reseller's sales and their own profit, as on the ERP's Reseller sales report.
+  - **Reports:** the ERP's own Sales, Profit and Customer dues reports as PDF or Excel, shared from the phone. This needs the reports export permission.
+- The app's orders list has **Cancelled** and **Returned** chips when there are such orders.
+- **Selling: "Needs a look", sorting and product comparison** (owner 2026-12-24: "think how to upgrade it further and do it"):
+  - The new "Needs a look" part lists products sold at a loss, and products selling while their stock is at or below its low-stock level. Tap one to open that product.
+  - The products list sorts by most pieces, most money or most profit.
+  - A product's page shows whether it sold more or less than in the days just before, and shows "Stock low" by the product's own low-stock level.
+
+### Changed
+
+- **ZamZam One app: Selling and Accounts follow the web's cost-price rule.** Profit, margin, "Sold at a loss", a product's cost, sorting by profit, stock value and net worth, and the Profit report are shown only to someone who may see cost prices (Super Admin, or a role given *Inventory: See product cost price*), the same as the web Reports. Everyone else still sees sales, money collected, dues and the other reports.
+- **ZamZam One app: the Selling report PDF is the web's PDF** (Bangla text and the ৳ sign), not the older one.
+- **ZamZam One web version: Accounts, Selling and Quotations laid out for a computer screen.** The desktop CEO home shows the Accounts and Quotations cards beside the tiles; the side menu has Accounts; the Accounts Center uses two columns (money and accounts on the left; actions, what the company has and owes, and reports on the right); Selling pages are centred with products, customers and sources two to a row. The phone app looks exactly as before.
+
+### Technical Notes
+
+- New read-only `OfficeAccountsImportsController` (`office/accounts/imports`, `office/accounts/imports/{company}/{purchase}`): Accounts view and purchasing view, cost figures null without `inventory.view_cost_price`, another company 404. Routes in `routes/api.php` (office group, so `EnsureMobileImsOfficeAccess` applies); app routes `Routes.AccountsImports` / `AccountsImport`, an *Import money* row on the Accounts page for people with `purchasing.view`; `aim_*` strings in the main `strings.xml` (EN + BN). No migration. Gaps listed in `docs/mobile-app/ACCOUNTS-PLAN.md` §6.
+
+- `OfficeAccountsVouchersController` with its routes in `routes/app/accounts-vouchers.php` (`GET office/accounts/{company}/vouchers`, `POST …/vouchers/{voucher}/verify|approve|reject`), loaded inside the app's office group; the list opens for whoever the web Voucher page opens for (`VoucherResource::canViewAny()`: a Super Admin or any `voucher.*` permission), in the person's own companies (another company → 404). Tests: `tests/Feature/Api/MobileAppAccountsVouchersTest.php`. App: `ui/pages/AccountsVoucherScreens.kt`, `data/AccountsVouchers.kt`, `ApiJsonAccountsVouchersTest`.
+- Owner test branch `feature/ims-app-owner-test` (2026-12-27): Selling, Accounts, CEO quotations and Noor Solar staff quotations merged onto `main`. `office/warehouse/selling`, `selling/products`, `selling/products/{id}` send `profit`, `margin_percent`, `cost` as null, `attention.loss` empty and refuse `sort=profit` without `User::canSeeCostPrice()`; each adds `can.cost_price`. `selling/report/profit` and `accounts/{company}/report/profit` answer 403 without it (as `ProfitReport::canAccess()`). `office/accounts` sends `profit`, `position.stock`, `position.net` as null without it; `can.cost_price` added. `sellingReport()` PDF uses `ReportExportService::pdfData()` + `BanglaPdf::render()` (A4 landscape), as the web Reports page. Tests updated: `MobileAppWarehouseSellingReportsTest`, `MobileAppAccountsTest`; app `ApiJsonWarehouseSellingTest::withoutCostPricesProfitAndCostComeAsNothing`.
+- New `App\Ims\Accounts\AccountsFigures` and `OfficeAccountsController` (`GET office/accounts`, `accounts/{company}/accounts/{account}`, `accounts/{company}/options`, `POST accounts/{company}/move|pay-supplier|cost`, `GET accounts/{company}/report/{type}`). The page needs Accounts: View or the Finance dashboard and a company the person may open (else 404). `TradeCashBookService::between()` gives any days of the cash book (the web Cash Book's day and month are unchanged). `office/home` sends `accounts` (null without the permission). No migration.
+- New read-only endpoints `GET /api/v1/app/office/ceo-quotations` and `GET /api/v1/app/office/ceo-quotations/{company}/{quotation}` (`OfficeCeoQuotationsController`, figures in `App\Ims\Quotations\CeoQuotationFigures`), `crm.view` (all companies of `MobileAppStaffAccess::companiesFor()`) or `quotations.access` (only `QuotationPortalCompanies`), `can.create` = `quotations.manage` + Quotation portal on; another company answers 404, no permission 403. The CEO home payload (`office/home`) gains `quotations`. No migration. Plan: `docs/mobile-app/CEO-QUOTATIONS-PLAN.md`.
+- The app's quotation form is one `QuoteFormBody` with a switchable look (`QuoteFormLook`: `StaffQuoteLook`, `CeoQuoteLook`); the staff portal's form is unchanged.
+- Migration `2026_12_26_100000_add_noor_quotation_fields`: `companies.quotation_portal_enabled`; on `quotations` `price_type`, `referred_by`, `customer_source`, customer name / phone / e-mail / company / address, `required_by`, `payment_terms`, `delivery_terms`, `notes`, `sent_at`; on `quotation_items` `item_name`, `model`, `unit`, and `product_id` becomes nullable. A quotation with a typed line cannot be turned into an order until every line has a catalogue product.
+- `App\Services\Crm\QuotationService` (save, change status, customer registration, suggested price: retail = variation or selling price; wholesale = the product's wholesale tier for the quantity, else its reseller wholesale rate, else the selling price), `App\Services\QuotationPortalCompanies`, `App\Http\Controllers\Api\MobileApp\OfficeQuotationsController`, `NumberToWords::takaInWords()`. The sign-in payload gains `quotation_companies`. Tests: `tests/Feature/Api/MobileAppQuotationsTest.php`. Plan: `docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md`.
+- New `GET /api/v1/app/office/warehouse/selling` (`OfficeWarehouseController::selling()`, `App\Ims\Warehouse\SellingFigures`). It needs `sales.view`, `reports.view` or `finance.dashboard`, works for one company the user may open (404 otherwise), and sends stages only with `sales.view`.
+- `warehouse/home` adds `can_selling`, `can_orders` and, with a `company_id`, the `selling` door figures.
+- `office/orders` accepts `source`, `site`, `counted` and `period`/`from`/`to`, counts `waiting`, and sends `narrowed`. `office/customers` accepts `company_id`.
+- `ReportService::salesBetween()` exposes the existing sales query. No migration.
+- Tests: `MobileAppWarehouseSellingTest` (2), app `ApiJsonWarehouseSellingTest` (3).
+- Selling, second part:
+  - `office/warehouse/selling` adds `totals.profit` / `margin_percent` / `collected`, `previous`, `cancelled`, `returned`, `customer_due`, `customers`, `resellers` (null without the reseller report), `products[].profit` / `orders` / `sku` / `sold`, and `can.export` / `can.resellers`.
+  - New endpoints: `GET office/warehouse/selling/products` (with `q`), `selling/products/{product}`, `selling/dues` and `selling/report/{sales|profit|customer-dues}?format=pdf|xlsx`. The last needs `reports.export`, writes the same audit line as the web Reports page, and returns the same files.
+  - `office/orders` counts `cancelled` and `returned` (returned + refunded) and filters `status=returned`.
+  - How the figures are worked out: profit follows `ReportService::profitForExport()`; money collected is the `customer_payment` ledger (`ReportService::collectedBetween()`); customer dues come from `CustomerDueAlertService`; resellers from `ResellerSalesReportService`.
+  - No migration. Tests: `MobileAppWarehouseSellingReportsTest` (4), app `ApiJsonWarehouseSellingTest` (+3).
+- Selling, "Needs a look":
+  - `office/warehouse/selling` adds `attention.loss` / `attention.low_stock` (`SellingFigures::attention()`: item profit below 0; `stock <= reorder_level` as in `LowStockAlertService`).
+  - `selling/products` takes `sort=quantity|revenue|profit`.
+  - `selling/products/{product}` adds `product.reorder_level` / `low_stock` and `previous` (`SellingFigures::productPrevious()`).
+  - Tests: `MobileAppWarehouseSellingReportsTest` (+1), app `ApiJsonWarehouseSellingTest` (+2).
+
+### Fixed
+
+- **ZamZam One web app: a new version downloads only what changed.** Each file now has its own fingerprint; when a new version comes, the app copies every unchanged file (the 3.3 MB drawing engine, fonts, pictures) from the copy already on the phone or computer instead of downloading about 8 MB again.
+  বাংলায়: নতুন সংস্করণে এখন শুধু বদলানো ফাইলগুলো নামে; আগে প্রতিবার প্রায় ৮ MB নামত।
+- **ZamZam One web app: the camera works for the battery QR scan.** The site blocked the camera on every page; the web app (`/zamzam-one/`) may now use it, other pages still may not.
+  বাংলায়: ওয়েব অ্যাপে ব্যাটারির QR স্ক্যানের জন্য ক্যামেরা এখন চালু হয়।
+- **ZamZam One on a computer: cards and links that jump to a section open its first page** (for example "Office work" on the Staff home opens Approvals, not a page left open inside it). The phone keeps its tab memory.
+  বাংলায়: কম্পিউটারে পাতার ভেতরের কার্ড/লিংক থেকেও এখন সেই অংশের প্রথম পাতা খোলে।
+- **ZamZam One on a computer (web): the side menu always opens the section you click.** Home, Approvals and the other side-menu items did nothing in some places: after opening Warehouse or Orders from the menu, Home showed the same page again, and a tab whose inner page was open stayed on that inner page. Now every item opens that section's own first page, for the CEO, Staff and Investor sides. The phone's bottom bar is unchanged.
+  বাংলায়: কম্পিউটারে (ওয়েব) পাশের মেনুর Home, Approvals ইত্যাদি এখন সবসময় নিজের পাতা খোলে। আগে Warehouse বা Orders খোলার পর Home চাপলে একই পাতা থেকে যেত।
+## [2.192.0] - 2026-12-27
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One Staff: a "+" at the far right of the Staff home for a new quotation or a new sale (owner request 2026-12-27).** The black "+" opens three choices by permission: New quotation (`crm.manage`), New sale (`sales.create`) and Quotations (`crm.view`). One form serves both: pick the company (Noor Solar Energy comes first, with its logo), a saved customer or a new one (name, phone, address), then products from a list, with variant, quantity and price. A quotation adds discount, valid until and a note; a sale adds delivery, shipping, advance and payment method. Works in the Android app and the web app.
+- **Professional quotation PDF with the company's letterhead.** Logo, address, phone, hotline, e-mail and website of the company are printed at the top (Noor Solar's own details for Noor Solar), a band in the company's theme colour, the customer, date, valid until, who prepared it, each line with its battery codes, note & terms, totals, a signature line and page numbers. Bangla names print correctly. From the quotation page the PDF can be shared (WhatsApp or any app), opened to print, or saved, and the customer's link can be sent. The same PDF is used by the ERP's e-mail "Attach quotation PDF".
+- **QR scan for each lithium battery.** When a lithium-ion / LiFePO4 product is added (found by the words lithium, Li-ion, LiFePO4 or LFP in the product or its category), each unit gets its own code field with a scan button. The camera reads the battery's QR code and writes it next to that unit; it can also be typed. A code scanned twice on the form, or a code already sold on another live order, is refused. The codes print on the quotation PDF, are kept on the order line, and move to the order when a quotation becomes a sale.
+- **Quotation → sale.** On a quotation, "Customer said yes: make it a sale" marks it accepted and makes the order with the same lines and codes (needs `sales.create`).
+
+### Technical Notes
+
+- New `Api\MobileApp\OfficeQuotationsController` and routes under `api/mobile-app/office/quotations…`; new `App\Support\UnitSerials`; migration `2026_12_27_100000_add_unit_serials_to_quotation_and_order_items` (JSON `serial_numbers` on `quotation_items` and `order_items`, `quotations.note`). `OfficeOrdersController` accepts `items.*.serial_numbers` and sends `needs_serial`. `QuotationPdfService` now renders through mPDF (`BanglaPdf`) with the company letterhead.
+- App: new `ui/staff/QuickSaleScreens.kt` (sheet, form, quotation detail, quotation list), `platform/QrScanner` (Android: Google Play services code scanner `play-services-code-scanner` 16.1.0, no camera permission needed; web: the browser's `BarcodeDetector`, or the bundled jsQR 1.4.0 (Apache-2.0) where it is missing). New strings in English and বাংলা.
+## [2.191.1] - 2026-12-27
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Reseller withdrawals: "Paid from (fund source)" lists the money accounts again (owner report 2026-12-26).** The list in "Approve and pay" was empty although bKash, Nagad and bank accounts exist: this one picker still read the old Fund Sources table, whose page is retired. It now lists the active cash, bank and mobile banking accounts of the request's company (Finance → Accounts), in "Approve and pay", "Mark paid" and the Vouchers list's Approve. An account of another company is neither listed nor accepted.
+- **A refused approval no longer keeps the chosen account.** Choosing an account without enough money saved it on the voucher although the approval failed, so no other account could be chosen. Choosing and approving now succeed or fail together.
+- "Expense category" and the account a pop-up starts with now come from the last payout of the same company.
+
+### Changed
+
+- **The account is shown at every withdrawal approval (owner request 2026-12-27).** "Approve and pay" and the Vouchers list's Approve show "Paid from (fund source)" each time, starting on the voucher's account (copied from the last payout), and the payer can change it. Before, a voucher that already had an account was approved from it without showing it. The expense category is still asked only when the voucher has none.
+## [2.191.0] - 2026-12-27
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One on a desktop browser: one address, a desktop layout on wide screens (owner request 2026-12-27).** The web app (`/zamzam-one/`) now looks at the size of the browser window. On a desktop or laptop it shows a side menu in the side's own look (CEO ink + lime, Staff lime, Investor glass) in place of the bottom bar, with the person at its foot; page bodies are centred and no wider than 1320 dp, and card lists are laid out in two or three columns. A tablet or narrow window gets a narrow icon rail. A phone, or a phone held sideways, keeps the phone app exactly as before, and the Android app never changes. New `ui/desktop/Desktop.kt` (`WindowClass`, `isDesktop()`, `desktopColumns()`, `DesktopBody`, `DesktopSideNav`); plan and work split in `docs/mobile-app/DESKTOP-WEB-PLAN.md`.
+
+<!-- desktop:ceo -->
+- ZamZam One desktop (CEO): the CEO home shows the four tiles and the hub at a size that fits the window, with the home's own figures (investment pool, warehouse, website, office, business health, waiting work) as Bento cards beside them; the Investment Center lays its money card and timeline beside groups, investors, profit, projects and companies. Groups are a grid; a group, an investor, a project, Profit distribution, the profit report and Share profit show the record on the left and its figures on the right; the add-investor, add-project and place-money forms are centred with short fields side by side; Business health, the support conversation and the account form are centred; the project-update viewer and composer open as a centred panel. The phone layout is unchanged.
+
+<!-- desktop:warehouse -->
+- **ZamZam One desktop layout — Warehouse, stock and products (2026-12-27):** on a wide browser window the Warehouse Center shows its two doors side by side; Purchasing, Imports, LC files, Shipments, Suppliers and Landed cost lay their cards in a grid; Purchasing, the import journey, the LC file and the purchase detail get a main column plus a side column (progress, next step, totals); the new-purchase form keeps a comfortable width with a line's four fields in one row; Inventory, Purchases, Suppliers and Products show their cards in a grid; the product detail gets a side column for prices, stock and buttons; the new-product and website-product forms keep a comfortable width, with English and বাংলা fields side by side. On a tablet-width window the two columns stack (status and actions first). The phone app is unchanged. New helper `ui/desktop/WarehouseDesktop.kt`.
+
+<!-- desktop:staff -->
+- ZamZam One desktop layout, Staff side and office modules: Staff Home is a desktop dashboard (sales Bento + KPI tiles in one row, 4-column module grid, side column with order stages, scanner and investment office); every Staff page is centred; Staff lists (products, courier, resellers, stock, purchases, suppliers) become card grids; Orders shows the four stages in one Bento row and the orders as a grid (optional list + detail pane); Sales report, Approvals, Notifications, More and Profile use the width; Order and Customer detail get a main + side column; the New order form keeps a comfortable form width under the title; the e-mail inbox is a three-pane mail page on desktop (folders and mailboxes always open on the left with a Compose button, the conversation list, and an optional reading pane), Staff Email & SMS gets folder chips, Compose in the header and a company + counters column, conversations read in a centred column; the Executive's Reports, Courier and Resellers pages lay their cards in grids. The phone app is unchanged.
+
+<!-- desktop:manager -->
+- **Manager portal on a desktop (2026-12-27).** On a wide browser window the Manager pages use the width: pages centred (lists up to 1320 dp, detail pages and forms narrower), Home with today's sales beside the quick jobs, "At a glance" as one row of four and the three lists side by side; Menu tiles six to a row; Sales as a grid of challans with search and filters on one line; New challan in two columns (challan and goods left, money, signer and Save right; short fields side by side); one challan as the paper on the left and the due, buttons and money on the right; Dues and Stock as tables with the figures in aligned columns and the actions on each line; Cash and bank accounts as a grid; Cash book with the four day / month figures in one Bento row, the lines (or the days) as an aligned money-in / money-out table and each account (or the kinds and costs) beside it; Balance sheet as a table beside what is owed and what is left; Imports, LC files and Serial numbers as grids with search and filters on one line; one import, one LC file and Landed cost as a main column (journey, goods, papers, costs) with the lime card, buttons and details beside it; Goods in and Business profile in two columns with short fields side by side; the LC form with its fields two to a line; Reports as a grid and each report as a real table (every column named, numbers right-aligned, the total as the last line); Bring in old data as two cards side by side. On a narrow desktop window (tablet) the two columns stack, the status card first on detail pages. New `ui/desktop/ManagerDesktop.kt` (`ManagerFrame`, `mgrGridItems`, `MgrPair`, `MgrSplit`, ledger table lines). The phone app is unchanged.
+
+<!-- desktop:investor -->
+- **Investor side on a desktop (area investor, 2026-12-27).** Home is a dashboard: both glass cards side by side (no swiping), the next-profit strip, the actions and the menu as one compact row of eight, and the transactions as a white panel in a right-hand column. Analytics: the three figures in one row and the two charts side by side on glass cards. Projects: every project card at once in a grid, each with its own Ask and Open buttons. Project detail: card, story and updates on the left, figures and milestones beside them. Activity: the transactions panel with search, kind, period, project and PDF in a glass column beside it. Profit history, Documents, Notifications and Agreements: a centred reading column. More, Profile, My details, KYC and Feed: two columns (Feed: posts plus a side column with its figures). Requests, Support and My businesses: grids of cards. New request, New question and Add payment account: centred forms no wider than 720 dp (bank fields two to a row), big buttons no wider than 420 dp. Hand cursor on clickable cards. Phone layout unchanged. New `ui/desktop/InvestorDesktop.kt`.
+
+<!-- desktop:website -->
+- **Desktop layout of the website tools, the office Feed post and composer, Profile and More (ZamZam One web).** On a wide window the Website page puts the live card beside the website switch, shows the tools as one row of tiles and each website's sales as a grid; leads show their card beside the search and filters, a lead's actions sit in a side column, the stock desk puts its ledger beside the figures, blog posts are a grid under their categories, the content editor has a side column for the website, Save, pictures and Delete, website settings are a centred form with short fields two to a row; a Feed post is a centred reading column with its figures on the side, the post composer is a centred card; Profile and More are two columns. Phones are unchanged.
+
+<!-- desktop:lead -->
+- Fixed: the IMS app workflow's web build ran out of memory on `main` after the desktop layout (Wasm link step, "Java heap space"), so the web app was not released. The Kotlin compiler now gets 6 GB for the development web build and 7 GB for the production one (`.github/workflows/ims-app.yml`).
+- Fixed: the Manager "LC no." field label showed "LC %1$s" (Goods in, LC file form, import facts); it now has its own label in English and Bangla.
+- **Desktop sign-in and side-menu modules (ZamZam One desktop, owner request 2026-12-27).** On a desktop every sign-in page (Log in, SMS code, forgot password, join) shows the hero photo and the ZamZam One logo on the left and the form in a centred column on the right. The side menu also lists the side's modules under the bar pages: the CEO's Investment, Warehouse, Website, Investors and Feed; the Staff modules (Orders & Sales, Courier, Products, Inventory, Purchasing, Sales Reports, Email & SMS, Resellers, Website), each only with the same permission the Staff home checks.
+## [2.190.1] - 2026-12-26
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **The invoice and its cut slip are as before: their barcode is the invoice number (owner correction 2026-12-25).** Only the lot stickers (carton 2 onwards) carry the courier's parcel (consignment) ID. A one-carton parcel therefore has no parcel-ID barcode.
+
+## [2.190.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Stock check on the product page and in the Product report, with its PDF and Excel (owner request 2026-12-26).** It shows why units sold and current stock do not add up to what was bought: how the current stock came about, units sold next to the pieces really taken out of stock per channel, the orders that were never taken out of stock, and orders that may be entered twice. No figure or stock is changed.
+## [2.189.1] - 2026-12-26
+
+**Release type:** Maintenance Update
+
+### Technical Notes
+
+- **The GitHub check "Docker image" passes again.** Its smoke test asked for a `probe.php` file over HTTP, which `docker/nginx.conf` refuses on purpose (only `index.php` runs), so it got a 404 on every branch. The test now asks PHP-FPM directly (FastCGI, from a helper container on the web container's network) for `APP_ENV`, `session.upload_progress.enabled` and the PHP version, and also checks that a `.php` file in the web root or among the uploads is answered with 404, neither run nor sent as text. The nginx rule and the production image are unchanged.
+## [2.189.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The app can correct the date of a finished step too (owner request 2026-12-26).** The Warehouse import and the Manager imports pages show an "Edit date" button on each finished step; in an Inventory purchase the step row is pressed. Phones get it with the next app release.
+
+### Changed
+
+- **Factory pickup no longer stops at the bank's LC / TT copy (owner request 2026-12-26).** Not every import has one. The "Move to …" pop-up says that no copy is saved and offers **Move without LC / TT copy** next to **Upload paper** (which opens on the LC or TT copy); the Warehouse, Inventory and Manager screens of the app offer the same, from the next app release. Who skipped it is kept in the audit log (`purchase.bank_copy_skipped`). A copy that is uploaded is still checked as before.
+
+### Technical Notes
+
+- The advance endpoints (`…/office/purchases|warehouse/imports|trade/imports/{company}/{purchase}/advance`) take `without_bank_copy` (boolean). Without it they still answer 422 at factory pickup, so an older app keeps working and only cannot skip. The Inventory purchase payload now has `needs_bank_copy`.
+## [2.188.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Replies from the ERP, and the AI's auto-reply, on a QR-linked WhatsApp number — off until a super admin turns it on.** Owner request 2026-12-23 (Coexistence did not work for the team's Business-app numbers). On **CRM → WhatsApp Web Login** each number has **Turn on replies from the ERP** (a box that must be ticked: the number can be restricted or permanently banned), **Turn on AI auto-reply**, **Sending limits** and **Resume sending**. **The bridge paces everything**, so several staff messages at once leave one by one: 8 seconds or more between messages (longer between different customers), 60 an hour and 300 a day by default, at most 30 an hour to one chat, the same text to the same chat only once a minute, and nothing is sent after waiting 30 minutes. **It stops by itself** on a WhatsApp warning, restriction, rejection, ban or logout, or after three failed sends, and nothing is retried automatically. Only a customer who wrote in the last 24 hours is answered; a customer who says "stop" / "মেসেজ দিবেন না" is not written to again (the Inbox can undo it); a message typed on the phone takes the chat from the AI; the Inbox says why a chat cannot be answered and shows **AI auto-reply off** on a number whose switch is off; a photo link that does not open fails only that photo; the person who accepted the ban risk for a number has a record, so that account is deactivated instead of moved to Trash; an order confirmation after a chat-link order goes only while the AI switch is on; broadcasts, follow-up reminders and SMS fallback are never used. The AI answers only a fresh message, never history. Migration `2026_12_23_100000_add_whatsapp_web_sending` (run `php artisan migrate`), and the **bridge app must be redeployed**.
+- **Minimum order quantity in chats.** New setting on Integrations → Auto Messaging, for products whose own MOQ is 1 or blank: the AI states it and makes no order link below it (0 = off). Set it once instead of editing every product.
+- **The Inbox AI follows the wholesale chat flow: minimum order quantity, "which product and how many", and product photos on WhatsApp.** Owner request 2026-12-23. (1) A product whose **MOQ** is above 1 is now known to the agent: it can tell the customer "আমাদের মিনিমাম অর্ডার কোয়ান্টিটি … পিস।" with the number saved on the product (Bangla, Banglish, English), and the server never makes a checkout link below it (a link with no quantity named starts at the minimum). (2) With **Proactive follow-up questions** on, a price answer can end with "আপনি কোন প্রোডাক্টটা নিতে চাচ্ছেন এবং কত পিস নিবেন?". (3) New switch **Send product photos on WhatsApp** (Integrations → Auto Messaging, off by default): after an answer that names products, up to 4 photos follow, captioned with name, price and stock; Cloud API and Coexistence numbers only. Nothing about QR-linked numbers changed: the AI still does not send on them. No migration.
+- **Connect WhatsApp App: a refused contact / history sync can be asked again, and Meta's own error is shown.** Owner request 2026-12-25, on top of the connect-flow fix of 2026-12-23. (1) What Meta accepted is saved on the number and listed under **Connected numbers**; **Request sync** asks only for what is still missing, within Meta's 24 hours, without disconnecting the number and connecting it again. (2) When Meta's window is closed early or shows an error, what Meta said is shown on screen and logged. (3) On a WhatsApp account with several numbers, one that is not connected here yet is picked. (4) The list shows how much history has arrived, or that history sharing is off on the phone. New column `conversation_channels.business_app_sync` (migration). Tested with stand-ins for Meta; not tried against Meta's live service.
+- **Each step of a purchase now takes the day it really happened (owner request 2026-12-26).** The "Move to …" pop-up on the purchase page, and the same pop-up in the app (Warehouse, Inventory purchase, Manager imports), has a Date field. It starts at today; an earlier day can be picked, a later one cannot. The status history, the shipment's shipped / received day, the container's arrival day, the days at the port and the received day in reports use that day.
+- **The date of a step already done can be corrected (owner request 2026-12-26).** On the purchase page each finished step in "Import progress" now shows its date; pressing it opens a pop-up with the date and the note. The date cannot be after today. The shipment's shipped or received day and the container's arrival day that the step had filled in move with it. The app screens do not have this button yet.
+
+### Fixed
+
+- **The Inbox no longer says "Inbound setup is not complete" for a WhatsApp number linked by QR code.** Owner report 2026-12-05 (a WhatsApp Business **app** number linked through WhatsApp Web / QR, status "Connected", still showed "Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe"). That help is for the Meta Cloud API (webhook callback and `messages` field); a QR-linked channel has no Meta webhook, so it can never be "Inbound confirmed" and the warning stayed forever. The banner is now shown only for Cloud API / Coexistence channels; a QR channel's own state is still shown by its status chip and on the WhatsApp Web login page. `resources/views/filament/pages/inbox.blade.php`.
+
+### Technical Notes
+
+- Migration `2026_12_27_100000_add_happened_on_to_purchase_status_transitions_table` (`purchase_status_transitions.happened_on`; rows from before keep using `created_at`). `PurchaseWorkflowService::transition()` takes an optional `$date`; `ImportTrackerSync::afterPurchaseStep()` now gets the step's date. The advance endpoints (`office/purchases/…/advance`, `office/warehouse/imports/…/advance`, `office/trade/imports/…/advance`) take an optional `date` (Y-m-d); an app without it gets today. A back-dated step's `changed_at` / history `created_at` is the date only.
+- **Correcting a step's date:** `PurchaseWorkflowService::correctStep()` (only a step already reached, not after today, logged in the audit log as `purchase.step_date_changed`); `ImportTrackerSync::afterStepDayCorrected()` moves the shipment / container day the step had filled in. New endpoints `…/step-date` next to the three advance endpoints; the step payloads carry `date` and `can_edit`. No migration.
+## [2.187.0] - 2026-12-26
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Orders that look like duplicates are marked red (owner request 2026-12-25).** Same buyer (same customer or same name), same day, at least one same product: the row is red in the Orders list and in the reseller's Orders page, with the number of the other order, and a red "Possible duplicates" tab with a count shows them together. The order's page names the other order with a link. "Not a duplicate" takes the mark off; it comes back only when yet another one is placed. The mark goes by itself when one of them is cancelled. A reseller sees and compares only their own orders. Nuport history and Trade challans are not compared.
+- **The same order is not taken twice.** On the website, in a reseller's store and on an offer page, an order sent again on the same day (same phone, name, address, products, quantities and coupon, first one still open) gives back the first order with a note, also on a double click. A new transaction ID and online payments always make their own order, so no money is lost from sight. A reseller placing a second order today for the same phone number and product is asked first and ticks "This is a separate order"; a CSV file and an incomplete order are refused with the reason.
+- **Warning when one transaction ID is on more than one payment (owner request 2026-12-25).** In Storefront Payments (red ID, the other order's number, a filter), in both "verify payment" windows and on the order's page; a cancelled order is named as cancelled. A reseller typing an ID they already used on another order is told so. It is a warning only: nothing is refused.
+
+### Fixed
+
+- **Money left over when a prepaid order is lowered goes back to the reseller's earnings when it came from the earnings (owner request 2026-12-25).** Before, it went to the deposit, which cannot be withdrawn. What came from the deposit or was sent as a payment still goes to the deposit. The change page says beforehand where the money goes, and the order shows it.
+
+### Technical Notes
+
+- New `App\Services\DuplicateOrderService` (marks: `othersOf()` / `ids()`; prevention: `repeatOf()`, `onePerPhone()` lock, `resellerOrderToday()`), `App\Services\PaymentTransactionCheckService`, `App\Support\TableRowFacts` (a per-row fact read once per page). Migration `2026_12_25_100000_add_duplicate_check_to_orders_table` (`orders.duplicate_checked_at`, `duplicate_checked_by`).
+- Storefront API: `POST /checkout` answers `200` with `repeated: true` and the earlier order when the same order is sent again; a new order carries `repeated: false`.
+- `ResellerOrderPlacementService::place()` has a `separate` argument. `ResellerOwnCourierService::surplusToEarnings()` raises `earnings_returned` of the order's vouchers and shrinks its earnings payment.
+
+## [2.186.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **CRM → WhatsApp sales list (owner request 2026-12-24).** One row for each customer number that has chatted on any WhatsApp channel (Cloud API, Business app or QR-linked): whether our reply is still owed, orders and last order date, and when someone was last contacted. Lists: everyone, waiting for our reply, never ordered, old buyers (no order for 30 / 60 / 90 / 180 / 365 days; 90 to start with), with filters for how recent the last message is and for words in the customer's messages. Each row has Open inbox, Call, WhatsApp and Mark contacted (the same marks as To chase; a marked person comes back when they write again, not when we do). Cancelled, returned and refunded orders do not count; opted-out customers and chats without a phone number are left out. Nothing is sent from the page. **Download CSV** (needs CRM Inbox: Reply and Manage) gives the shown rows, with the numbers in the country-code form a Meta Custom Audience takes. Each row has four buttons with icons (Open inbox, Call, WhatsApp, Mark contacted); they sit two by two, so none is cut off on a phone, and in one row on a very wide screen.
+
+### Technical Notes
+
+- `ChatSalesListService` works the list out with one query (the newest chat of each number, compared by its last 10 digits); no migration. The last-message lookup forces the `(conversation_id, sent_at)` index: with table statistics not yet refreshed after a bulk load, MySQL read the whole message table for every row and the page did not load. Measured on MySQL 8.4 with 30,000 chats and 300,000 messages: about 0.3 to 1 second a query.
+## [2.185.0] - 2026-12-25
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The product page shows the product's own report (owner request 2026-12-24).** Under the price and stock cards: sales, profit, cost and margin, units, orders, customers, average price, returned, pending and pieces coming, with charts, the latest 10 orders, the purchases of that product, who bought it, and sales by division, channel and variation. It opens with all time; buttons change the period. PDF, Excel and CSV of the same report are on the page.
+- The Product report (and its PDF and Excel) now also lists the purchases of the product and the pieces coming, for people who may see purchases.
+## [2.184.2] - 2026-12-25
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **The barcode on a parcel now holds the courier's parcel (consignment) ID, so the courier can scan it (owner request 2026-12-25).** This covers the slip cut from the invoice (carton 1) and the lot stickers. Before the courier is booked, or with no parcel ID, it is the invoice number as before. The barcode at the top of the invoice is unchanged.
+- **Scan parcels also finds an order by the courier's parcel ID or tracking code**, as Scan returns already did, so scanning the slip keeps working.
+## [2.184.1] - 2026-12-25
+
+**Release type:** Security Update
+
+### Security
+
+- **An order form never changes the account of somebody who signs in (reseller audit 2026-12-24).** An order placed with the phone number of a reseller or a registered customer still goes to that person, but their name, e-mail, address and sign-in stay as they are; the name and address typed are kept on the order itself (new column `orders.delivery_address`), and the courier, the invoice, the order lists and the success page use them. The same rule holds for the store checkout, the website API, the order API, WooCommerce, offer pages and orders a reseller types. A signed-in person's own order still updates their own name and address.
+- **Registering a customer account no longer keeps an e-mail that was on the record before,** and a piece of a phone number no longer finds somebody: numbers are compared on their last 10 digits, in any spelling.
+- **A reseller who is switched off ("Active" off) is really off:** their store, subdomain and own domain close, their portal files cannot be opened, and applying again or an order with their number does not switch them back on. What they earned stays theirs.
+- **Approving, rejecting and giving a level to resellers now needs the permission to change sales records,** as in the staff app. Staff who may only look no longer see these buttons.
+- **A reseller's staff login** needs a phone number no account has in any spelling, follows the store's password rule, and is signed out everywhere when its password changes. An owner can no longer set the password of a former staff member who has become a reseller.
+- **The open reseller application form and the withdrawal form take at most 10 tries a minute.**
+
+### Fixed
+
+- **A cancelled order that had been paid from the reseller's earnings and then lowered gave back more than it took.** Every part now comes back once.
+- **A reseller's profit was counted twice in the company's profit:** once with the order that earned it and again as an expense when the withdrawal was paid. The Sales, Profit and Business summary reports leave the withdrawal out of "Other expenses" and say so; the Expenses report shows it apart as "Paid to resellers". Accounts and the ledger are unchanged. **Net profit of earlier periods with paid withdrawals is therefore higher than it was shown before.**
+- **A team leader's share is a cost in the company's profit** (no effect while the team program is off).
+- **An order in Trash no longer leaves its profit in the reseller's withdrawable balance;** restoring the order brings it back.
+- **A running order paid from the reseller's balance cannot go to Trash before it is cancelled,** so the money is not lost. The reason is shown.
+- **A withdrawal of zero or a negative amount is refused** in the shared service too, and every change of a reseller's balance now waits for the one before it (two clicks or two tabs at once).
+- **A reseller can no longer lower a price below the discount staff gave on that order,** which made the store pay for the discount.
+- **The same CSV order file sent twice at once is imported once.**
+- **The reseller's Profit report and customer list count every delivered order** (also one the courier delivered that is not yet marked completed), and the report has a "Return cost" column that is taken off the net profit. "Waiting for delivery" on the dashboard no longer counts completed orders.
+- **Rejecting several resellers at once no longer shows them an old rejection reason.**
+- **A chat order link used the customer's old address** when a known customer typed a new one; the parcel now goes to the address typed on the form.
+
+### Technical Notes
+
+- Reseller audit 2026-12-24: new `App\Services\OrderBuyerService` (who an order belongs to), `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`, `Customer::hasSignIn()` / `isReseller()` / `scopeOpenStores()`, `ResellerOwnCourierService::openBalance()`, `App\Support\ResellerPayoutExpenses`. `Customer::isApprovedReseller()` now also needs `is_active`. Migration `2026_12_24_120000_add_delivery_address_to_orders_table`. Tests: `OrderFormAccountSafetyTest`, `ResellerAuditFixesTest`.
+## [2.184.0] - 2026-12-24
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The reseller application form asks for one tick on the terms, and there are two sets of terms (owner requests 2026-12-24).** Everyone agrees to the **reseller terms**. Someone applying through a team leader's link or code also agrees to the **reseller team terms** (the form then names both, each opening its own pop-up); nobody else sees them. Both have a standard text in Bangla and English that states what the system does, and both can be rewritten in Reseller Settings ("Edit the standard terms" puts the standard text into the empty list). The reseller guide shows the reseller terms under "Rules and regulations". Changing the referral code takes the tick off when it changes which terms apply. An application cannot be sent without the tick.
+- **Team leader program, step 4 of 4: staff control (still switched off).** A reseller's page shows whose team they are in, their team, their members and every share; staff can block a team leader with a reason, unblock them, and decide on held shares one by one or together (give or refuse, always with a reason). New read-only page Resellers → Team commissions: filters, totals and CSV. The Resellers list has the team columns and a Team filter. "See what this rate does" in Reseller Settings shows what a rate means for real products and the last 30 days before the program is turned on. A leader or applicant who shares a withdrawal account, address or internet address with another reseller is marked "Worth a look"; nothing is refused by itself. The staff phone app's reseller list carries the leader and team size.
+- **`php artisan reseller:team-reconcile`** compares the leaders' shares with the orders and reports what does not match; `--fix` books the open ones again, a delivered share is only reported. It runs every night and tells Super Admins about a new mismatch.
+- **Team leader program, steps 2 and 3 of 4: applying, referral links and the leader's page (still switched off).** A reseller with enough delivered orders of their own (50 by default) reads the rules, accepts them and applies from the new "Referral team" page ("My team" stays the reseller's staff logins); staff approve or reject with a reason under Resellers → Team leader applications. An approved leader gets a link and a code that never change. Whoever applies after opening the link, or with the code, joins that leader's team without being asked (owner decision 2026-12-23); no notice is shown (owner decision 2026-12-24); what a team means for the price is one of the terms in the pop-up. The leader is kept for good. "Referral team" shows the leader their link with a QR code, the way from click to member, each member's delivered orders and purchases, and their share order by order; never a member's phone, customers, profit or balance. The dashboard, Earnings and a product's details show the leader's figures too. Everything (on/off, rate, orders needed, waiting days, what a leader pays on their own purchases, the rules) is set in Reseller Settings → Team.
+- **Team leader program, step 1 of 4: the money (switched off; nothing changes until a company turns it on).** A reseller in a leader's team pays the company's price plus the team rate (10% by default: 200 becomes 220) and the leader earns the difference once the order is delivered. The company gets exactly what it gets from any reseller. The share is kept on each order line, follows edits, returns and a change of delivery method, is added to the leader's withdrawable balance and statement, and is put on hold while a leader is blocked, never touching the leader's own profit. The Reseller sales report shows the leader's share when the program is used.
+- **`php artisan reseller:check-addresses`** lists open reseller orders whose typed delivery address is not the address the courier would get (left over from the wrong-address bug below). It changes nothing.
+- **Resellers can upload many orders from a CSV file** (Orders → Upload orders): a template, one product per row by SKU, rows with the same phone number make one order. Cash-on-delivery, store-delivered orders only, checked like the Create order page; one wrong row and nothing is created. At most 100 rows a file.
+- **Low stock mark and filter on portal Products**, from each product's reorder level.
+- **Training and tips links for resellers** (Reseller Settings → Training and tips), shown on the reseller dashboard.
+- **A reseller's store also takes a TikTok Pixel, its pixels get completed orders, and the store link has its own preview** (My Store): the TikTok id joins the Google Analytics and Meta Pixel ids under Tracking; all three are told about page views and completed orders from that store only and wait for tracking consent where the company asks for it (now on the Market Hub theme too); a short description and picture for when the store link is shared.
+- **Reseller portal self-service:** a past buyer's name and address are filled in from the reseller's own earlier order; Profile edits the business name, shows their return charge and minimum withdrawal, and can switch their SMS off (the bell still shows the messages).
+- **Resellers can filter and download their books:** Balance statement by period and by deposit / earnings, as CSV or PDF; Earnings (with its status and date filters) as CSV. Own records only.
+- **Resellers are told when something goes against them or changes:** a turned-down application and a turned-down withdrawal, each with the reason (SMS and the portal's bell; wording editable in Reseller Settings); a returned or cancelled order (bell only, their order SMS already covers it); a changed wholesale rate of a product in their store (bell only, once a day per product).
+- **The reseller dashboard names the products in their store that ran out of stock.**
+- **The reseller landing page can show what builds trust, all managed on Resellers → Reseller Settings and left out until filled:** a YouTube video, the company's own counted numbers (approved resellers and delivered reseller orders), resellers' reviews, how long a payout takes, and the reseller levels (amounts only while money figures are shown).
+- **WhatsApp and Call on the landing page** (from the company's own numbers) and a note that the portal can be added to a phone's home screen.
+- **The reseller landing page says clearly that the reseller bears the return cost (owner request 2026-12-23).** A block "If a parcel comes back, you bear the return cost" and its own question: the return charge per returned order (amount only while figures are shown), no profit on that order, the deposit can go below zero, a lower charge for some levels only when one exists, the delivery charge lost on a zero-condition order, and no charge on a cancelled order. The profit calculator now counts returned orders and their charge, and can show a loss.
+- **Profit calculator on the reseller landing page.** The visitor types the product cost, their own selling price and pieces per month and sees profit per piece and per month, or a warning when the price is below the cost. No figure is filled in or assumed.
+- **"Zero condition" is explained on the reseller landing page**, only where a reseller can pay in advance (own courier): pay the store's price, delivery charge and VAT first, the parcel goes with nothing to collect, and a return is credited to the deposit less the delivery charge.
+- **"Copy caption" on the portal Products page.** On a product that is in the reseller's store, one tap copies its name, short description, their own price and the store link. It never holds the store's cost or the suggested price, and warns first when the store setup is unfinished.
+- **The portal Products list can be sorted by name, most profit per piece or newest** (under the filter button).
+- **"Popular in the store" on the reseller dashboard:** up to six products that sold best across the company in the last 30 days, only ones the reseller can sell, each linking to it on Products. Order only, no quantities and no names of who sold them.
+- **A turned-down reseller applicant can sign in, read why, and apply again (owner decision 2026-12-23).** The portal shows only the status page: the reason, "Apply again" (business name and note; the application goes back to pending and staff are told like for a new one), WhatsApp and Call. Every other page, the overview figures, voucher PDFs, the guide and the support chat stay closed to them; a disabled account still cannot sign in. Password reset by SMS works for them too.
+- **A separate "Rejection reason" (`customers.reseller_rejection_reason`).** The Reject action on Resellers (ERP table and staff app) and the status field on the reseller form write it, and it is the only text the applicant reads. The applicant's own note and staff notes (`reseller_note`, now labelled "Application note") are never shown to them and are no longer overwritten by a rejection. It is cleared when the status changes away from rejected. Resellers rejected earlier show no reason until staff write one.
+
+### Changed
+
+- **The team leader's page is now called "Referral team" (owner decision 2026-12-24).** "My team" is the page where a reseller manages their staff logins.
+- **Orders on a computer:** a row with more buttons than the others no longer covers the "My profit" column.
+- **Dashboard cards:** the last-7-days card shows its dates in the local style (not `2026-12-18`), and today's order count uses Bangla digits in Bangla.
+- **The reseller portal's newer pages are in Bangla too:** 80 strings of the Customers, Incomplete orders, Stock insight, Profit report, Expenses, Coupons, Store pages, staff and checkout coupon screens had no translation and showed English.
+- **Deleting a coupon, expense or store page now asks for its name first,** like every other delete (there is still no Trash for these three: the delete is final, and the pop-up says so).
+- **A reseller's staff no longer see cost or profit on orders:** the order's sheet, the phone order card, Create order and Edit order hide them, as the profit column already did.
+- A reseller's store link is now shared with the reseller's picture, banner or logo, never the company's banner or logo.
+- **Clickable recent orders on reseller dashboard.** Each recent order row now links to `Orders?search=<order_number>` with a removable filter chip on the Orders page (`clearSearch()`).
+- **Support links on pending and rejected reseller status screens.** Pending applicants now see links to Read the rules and configured company WhatsApp/phone contacts; the rejected screen shows the same contacts. Cleaned up a stale class reference in `Customer::canAccessPanel()`.
+- **Reseller portal Guide buttons and support chat guide updated.** Added Guide buttons (scoped to `earnings`) on `Statement` and `Vouchers`, and updated `resources/support-chat/reseller-portal.txt` to cover `Balance statement`, `Vouchers`, `Extra shipment`, delivery methods (store COD, own courier, zero condition), PWA app install, notifications bell, and `My Store` options.
+
+### Fixed
+
+- **The storefront settings table was close to MySQL's row limit again,** so the "MySQL migrations" check had failed on every branch and on `main` since 2026-12-19, and a few more text columns would have stopped a deploy. Six picture-path columns are now stored outside the row (values unchanged); about 18 KB are free instead of 9 KB.
+- **Sales reach the reseller's own GA4 and TikTok pixels in the form those platforms ask for:** GA4 gets the products (it requires them) and a value without delivery and VAT; TikTok gets `Purchase`, the current name of `CompletePayment`; Meta gets the products too.
+- **Resellers are also told when their cost changes through a wholesale tier or a variation's own price**, not only through the wholesale rate field; a change that leaves their cost the same sends nothing.
+- **A returning buyer's new delivery address was ignored on a reseller order:** every existing customer (status "none") was treated like a reseller account, so their record kept the old name and address and the courier booking used it. Only reseller accounts are left alone now. Orders already placed are not changed: compare the "Delivery address" line in the order note with the customer's address before booking open ones.
+- **The reseller dashboard opens again with the quick fixes below.** The support-links change used two inline `@php(...)` lines before a later `@php ... @endphp` block, so Blade read everything between as PHP and the dashboard failed with a server error for every reseller (never released). Both are now block form.
+- **Reseller portal "No wholesale rate" filter now respects explicit wholesale rates.** On `Products`, simple products with `reseller_wholesale_rate` set (without tier prices) are no longer wrongly counted or listed under "No wholesale rate", and variable products are checked for active variants with a usable rate (`reseller_wholesale_rate`, variant `sale_price`, or parent `sale_price` fallback), matching `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()`.
+- **Reseller dashboard setup checklist now includes Company address.** Added the missing `company-address` step (`reseller_company_address`) to the "Get started" checklist so it matches `ResellerStoreSetup::mandatory()` and resellers are no longer surprised by a setup warning after completing all checklist steps.
+- **Unique reseller portal menu ordering and active mobile tab highlighting.** Assigned unique `$navigationSort` values (1–12) across all `/portal` pages (fixing collisions on `Withdrawals`/`Statement` and `PayoutAccounts`/`MyStore`), and added `Statement` and `Vouchers` to the `Earnings` tab's active routes in the mobile bottom bar.
+- **Local timezone and date-format consistency on reseller portal screens.** Replaced raw `now()` calls in `Dashboard` and `CommissionTrend` with `LocalTime::now()`, and replaced the hardcoded `d M Y, h:i A` format on `Vouchers` with `LocalTime::dateTimeFormat()`.
+
+### Technical Notes
+
+- `ResellerCommissionTest` no longer fails by chance when a page's random form token holds the digits it looks for.
+- Migration `2026_12_24_100000_create_reseller_team_program` (tables `reseller_team_commissions`, `reseller_team_applications`, `reseller_referral_visits`; `order_items.reseller_team_share`; leader and referral columns on `customers`; `reseller_team_*` on `storefront_settings`). `App\Support\ResellerBuyingRate` replaces the plain "cost per unit" number everywhere a reseller's cost is worked out; `ResellerTeamService` keeps the ledger. `customers.referred_by_customer_id` can be written once only. Tests: `ResellerTeamMoneyTest`, `ResellerBuyingRateTest`, trait `BuildsResellerTeam`.
+- New `ResellerOrderImportService`; migration `2026_12_23_140000_add_reseller_training_links_to_storefront_settings_table`.
+- Migration `2026_12_23_130000_add_reseller_pixels_and_share_preview_to_customers_table`; new `App\Support\ResellerPixels` (id shapes, consent), used by `storefront/partials/reseller-analytics` and the checkout success events.
+- Migration `2026_12_23_120000_add_reseller_sms_off_to_customers_table`.
+- Migration `2026_12_23_110000_add_reseller_rejection_messages_to_storefront_settings_table`. New `ResellerNotificationService` events (`BELL_ONLY` lists those with no SMS of their own) and `orderEnded()` / `priceChanged()`, called from `Order`, `Product` and `ProductVariant` model events.
+- Migration `2026_12_23_100000_add_reseller_guide_trust_to_storefront_settings_table` (five columns, all off or empty). New `App\Support\ResellerContact` (also used by the dashboard's status page) and `App\Support\YouTubeLink`. Landing counts are cached 30 minutes per company.
+- Migration `2026_12_23_090000_add_reseller_rejection_reason_to_customers_table` (nullable text, nothing backfilled). `Customer::canAccessPanel()` admits `rejected`; widgets use the new `GuardsApprovedResellerWidget`; `ResellerBalanceVoucherPdfController` and the reseller support chat now check the status themselves. Tests: `ResellerPortalTest`, `ResellerResourceTest`, `ResellerPortalPasswordResetTest`, `MobileAppEmailResellersApiTest`.
+- Added bilingual keys to `lang/en.json` and `lang/bn.json` with identical placeholders.
+- Updated `ResellerPortalDashboardExtrasTest`, `ResellerPortalGuideTest`, `ResellerPortalBottomNavTest`, and added `ResellerPortalProductsTest::test_no_rate_filter_recognizes_explicit_wholesale_rate_and_variant_rates`.
+## [2.183.1] - 2026-12-24
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Inventory Value was too high with all companies shown.** Products in a shared stock pool each carry the whole pool's stock, so the same goods were added once for every product in the pool. Each pool is now counted once, at the cost price of its source product (or of its first product if the source is not there). A single company's Inventory Value is unchanged.
+
+### Technical Notes
+
+- `AccountBalanceService::inventoryValue(null)` picks one row per pool. No migration. Tests: `StockPoolTest` (+2).
+## [2.183.0] - 2026-12-24
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The Reports module is redesigned (owner request 2026-12-24).** Every report now opens with its main figure in large type, then cards, charts, grouped tables and the full list, so profit, cost and expenses no longer hide in small text.
+- **Business summary report:** sales, product cost, courier and order costs, other expenses, return and cancel loss and net profit or loss, delivered, pending and returned orders, purchases, money in and out, and what is owed and in stock now.
+- **Sales report:** the profit and loss statement, sales by division (read from the delivery address) and district, channel, courier, payment method, top products and top customers, and the list in tabs (sold, delivered, pending, returned, cancelled, all).
+- **Product report and Product-wise sales:** pick a product to see units, sales, profit and who bought it, by division and channel; open it from the Products list or a product page.
+- **Purchase report:** purchases by stage (draft, in China, on the way, received, cancelled), purchases not received yet with their tracking and expected arrival, cost value, expected sales value and expected profit.
+- Quick date buttons on every dated report: Today, Yesterday, Last 3 days, Last 7 days, Last 30 days, This month, Last month, This year.
+- **One-click PDF** for management with the figures, profit and loss, tables with bars and the list; the Excel file gets a second sheet with the grouped tables.
+
+### Changed
+
+- Report files (CSV, Excel, PDF, print) are in the language chosen in the panel.
+- The product profit report now subtracts the reseller's commission, as the sales figures do.
+- Grouped tables show each cell's name when a phone stacks them, and two tables share a row only on screens wide enough for both.
+- Reports with nothing to choose (stock, low stock, customer and supplier dues) no longer show an empty filter box.
+
+### Fixed
+
+- **Report PDFs now show Bangla text and the ৳ sign** (they are drawn by mPDF; the old renderer showed empty boxes).
+- The low stock report no longer shows an empty box for stock 0, or drops the minus sign of a negative stock.
+
+### Security
+
+- **The product profit report now needs the "See cost price" permission**, and cost and profit columns, cards and charts in every report are hidden without it (screen, CSV, Excel, PDF and print).
+- **Purchasing and supplier reports now need the Purchasing permission** (purchases, supplier dues, supplier accounts).
+- The business summary shows cash and bank balances only to people who may open Accounts.
+
+### Technical Notes
+
+- Report figures are in `app/Reports/Figures/` (`SalesFigures`, `ProfitStatement`, `ProductFigures`, `PurchaseFigures`, `StockFigures`, `PeriodBuckets`, `SalesCharts`); a `ReportDefinition` may add `metrics()`, `charts()`, `breakdowns()` and `views()`, and the page and every file draw them. Divisions come from `App\Support\DivisionResolver` (district names in the address). Charts are `App\Livewire\Reports\ReportChartWidget`. The PDF lists at most 500 rows (Excel has all); the PDF request raises PHP's memory limit to 512M. No migration.
 ## [2.182.0] - 2026-12-24
 
 **Release type:** Minor Feature Update
@@ -40,6 +428,7 @@
 ### Technical Notes
 
 - Reseller Phase 1/2 and Market Hub checkout tests now build their data the way the app does (order totals come from lines; enough stock for the sales they make; the coupon box is only drawn where a coupon can be used).
+
 ## [2.181.4] - 2026-12-23
 
 **Release type:** Patch/Fix Update

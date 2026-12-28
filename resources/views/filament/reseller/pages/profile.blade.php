@@ -19,6 +19,26 @@
             </div>
         </x-filament::section>
 
+        {{-- What the reseller's level (or the company's own amounts) means for their money --}}
+        @if ($reseller->resellerReturnCharge() > 0 || $reseller->resellerMinWithdrawal() > 0)
+            <x-filament::section :heading="__('Your amounts')" data-profile-amounts>
+                <dl class="space-y-2 text-sm">
+                    @if ($reseller->resellerReturnCharge() > 0)
+                        <div class="flex items-center justify-between gap-3">
+                            <dt class="text-gray-500 dark:text-gray-400">{{ __('Return charge') }}</dt>
+                            <dd class="font-semibold tabular-nums">{{ \App\Support\MoneyFormatter::screenCurrency($reseller->resellerReturnCharge(), $this->currency()) }}</dd>
+                        </div>
+                    @endif
+                    @if ($reseller->resellerMinWithdrawal() > 0)
+                        <div class="flex items-center justify-between gap-3">
+                            <dt class="text-gray-500 dark:text-gray-400">{{ __('Minimum withdrawal') }}</dt>
+                            <dd class="font-semibold tabular-nums">{{ \App\Support\MoneyFormatter::screenCurrency($reseller->resellerMinWithdrawal(), $this->currency()) }}</dd>
+                        </div>
+                    @endif
+                </dl>
+            </x-filament::section>
+        @endif
+
         {{ $this->form }}
 
         {{-- Logout --}}

@@ -2,6 +2,7 @@
 
 namespace App\Services\WhatsAppWeb;
 
+use App\Jobs\AiAutoReplyJob;
 use App\Models\Conversation;
 use App\Models\ConversationChannel;
 use App\Models\ConversationMessage;
@@ -9,6 +10,7 @@ use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\WhatsAppContact;
 use App\Services\CompanyStorageService;
+use App\Services\Crm\ConversationModeService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -26,6 +28,13 @@ use InvalidArgumentException;
  */
 class WhatsAppWebArchiveService
 {
+    /**
+     * Only a message this fresh is acted on (AI answer, takeover, "stop"): after
+     * an outage the bridge replays hours of messages, and answering them all at
+     * once is exactly what gets a number banned.
+     */
+    public const ACT_WITHIN_MINUTES = 10;
+
     public static function externalMessageId(ConversationChannel $channel, string $bridgeMessageId): string
     {
         return 'waweb:'.$channel->getKey().':'.$bridgeMessageId;
@@ -255,7 +264,8 @@ class WhatsAppWebArchiveService
             'push_name' => $pushName,
         ], $sentAt);
 
-        return DB::transaction(function () use ($channel, $item, $history, $externalId, $contactId, $phone, $fromMe, $sentAt, $type, $contact): bool {
+        $stored = null;
+        $created = DB::transaction(function () use ($channel, $item, $history, $externalId, $contactId, $phone, $fromMe, $sentAt, $type, $contact, &$stored): bool {
             $conversation = Conversation::query()->firstOrCreate(
                 ['channel_id' => $channel->getKey(), 'external_contact_id' => $contactId],
                 [
@@ -266,7 +276,7 @@ class WhatsAppWebArchiveService
                     'customer_id' => $contact?->customer_id,
                     'lead_id' => $contact?->lead_id,
                     'status' => 'open',
-                    // Archive chats are answered from the phone - never by the AI.
+                    // The AI joins only when a number's AI switch is on (afterLiveMessage).
                     'ai_enabled' => false,
                 ],
             );
@@ -314,8 +324,67 @@ class WhatsAppWebArchiveService
                 $locked->forceFill($updates)->saveQuietly();
             }
 
+            $stored = $message;
+
             return true;
         });
+
+        if ($created && ! $history && $stored) {
+            $this->afterLiveMessage($channel, $stored);
+        }
+
+        return $created;
+    }
+
+    /**
+     * What a new message means on a number that replies from the ERP: a message
+     * typed on the phone takes the chat from the AI, "stop" closes the chat to
+     * sending, and anything else may be answered by the AI.
+     */
+    protected function afterLiveMessage(ConversationChannel $channel, ConversationMessage $message): void
+    {
+        $conversation = Conversation::query()->find($message->conversation_id);
+
+        if (! $conversation) {
+            return;
+        }
+
+        // A customer's "stop" counts even while replies are off or the message is late.
+        if ($message->direction === 'incoming' && WhatsAppWebSendPolicy::asksToStop((string) $message->body)) {
+            $conversation->forceFill(['opted_out_at' => now()])->saveQuietly();
+
+            return;
+        }
+
+        if ((! $channel->web_send_enabled && ! $channel->web_ai_enabled)
+            || $message->sent_at?->lt(now()->subMinutes(self::ACT_WITHIN_MINUTES))) {
+            return;
+        }
+
+        if ($message->direction === 'outgoing') {
+            // Anything the ERP sent is already saved under its id, so this was typed on the phone.
+            app(ConversationModeService::class)->staffAnswered($conversation, 'phone_reply', null, $message->sent_at);
+
+            return;
+        }
+
+        // A photo or voice note is answered once its file has arrived (attachMedia).
+        if ($message->type === 'text' && filled($message->body)) {
+            $this->askAi($channel, $conversation, $message);
+        }
+    }
+
+    protected function askAi(ConversationChannel $channel, Conversation $conversation, ConversationMessage $message): void
+    {
+        if (! $channel->web_ai_enabled || $conversation->opted_out_at !== null) {
+            return;
+        }
+
+        if (! $conversation->isHumanMode() && ! $conversation->ai_enabled) {
+            $conversation->forceFill(['ai_enabled' => true])->saveQuietly();
+        }
+
+        AiAutoReplyJob::dispatchAfterWait($conversation->getKey(), $message->getKey());
     }
 
     /**
@@ -347,6 +416,12 @@ class WhatsAppWebArchiveService
         $path = app(CompanyStorageService::class)->putPrivate($channel->company, 'conversation-media', $name, $contents);
 
         $message->forceFill(['media_path' => $path, 'media_mime' => $mime])->save();
+
+        if ($message->direction === 'incoming' && in_array($message->type, ['image', 'audio'], true)
+            && $message->sent_at?->gte(now()->subMinutes(self::ACT_WITHIN_MINUTES))
+            && ($conversation = Conversation::query()->find($message->conversation_id))) {
+            $this->askAi($channel, $conversation, $message);
+        }
 
         return true;
     }

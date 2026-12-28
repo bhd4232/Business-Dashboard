@@ -47,4 +47,9 @@ class ResellerStoreCartResolver extends StorefrontApiCartResolver
     {
         return $variant ? $this->pricing->variantBasePriceFor($variant) : $this->pricing->basePriceFor($product);
     }
+
+    protected function teamShare(Product $product, ?ProductVariant $variant): ?float
+    {
+        return $this->pricing->teamShareFor($product, $variant);
+    }
 }

@@ -108,7 +108,12 @@ internal fun plainReason(raw: String): String = raw
  * Then the centred [title] / [subtitle] with the 3D accent, and the form.
  */
 @Composable
-internal fun AuthFrame(title: String, subtitle: String, hero: Boolean = false, onBack: (() -> Unit)? = null, content: @Composable () -> Unit) {
+internal fun AuthFrame(title: String, subtitle: String, hero: Boolean = false, onBack: (() -> Unit)? = null, onEnter: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    // Desktop (DESKTOP-WEB-PLAN.md): the photo and logo fill the left half, the form sits on the right.
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) {
+        CompositionLocalProvider(LocalAuthLook provides true) { AuthDesktopFrame(title, subtitle, onBack, onEnter, content) }
+        return
+    }
     CompositionLocalProvider(LocalAuthLook provides true) {
         Column(
             Modifier.fillMaxSize().background(Auth.Page)
@@ -242,7 +247,8 @@ fun LoginScreen(
 
     // Owner decision 2026-12-09 still holds: no public sign-up, so the image's "Signup" line
     // becomes the "authorized only" note and the SMS-code sign-in link.
-    AuthFrame(stringResource(R.string.login_title), stringResource(R.string.login_subtitle), hero = true) {
+    // On a desktop the Enter key logs in (DESKTOP-WEB-PLAN.md); the phone keeps its own keyboard.
+    AuthFrame(stringResource(R.string.login_title), stringResource(R.string.login_subtitle), hero = true, onEnter = { if (!busy) submit() }) {
         ImsField(login, { login = it; askCode = false }, stringResource(R.string.field_phone_or_email), KeyboardType.Email)
         ImsField(password, { password = it }, stringResource(R.string.field_password), password = true)
         AuthForgotLink(stringResource(R.string.action_forgot_password), onForgot)

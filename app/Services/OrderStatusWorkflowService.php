@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CourierBooking;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +60,7 @@ class OrderStatusWorkflowService
             $current->statusTransitionStage = $stage;
             $current->statusTransitionReason = filled($reason) ? trim((string) $reason) : null;
             $current->statusTransitionSource = $source;
-            $current->statusTransitionActorId = $actorId ?? Auth::id();
+            $current->statusTransitionActorId = $actorId ?? (Auth::user() instanceof User ? Auth::id() : null);
 
             $this->ensureStockFor($current, $attributes['status'] ?? $current->status);
 

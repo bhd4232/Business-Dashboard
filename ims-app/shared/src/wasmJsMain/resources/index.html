@@ -39,7 +39,8 @@
         #zz-splash img { width: 88px; height: 88px; border-radius: 22px; }
         #zz-splash.done { opacity: 0; pointer-events: none; }
         /* The reason the app cannot start (zzStartProblem below), under the icon, instead of an endless white screen. */
-        #zz-splash.problem { flex-direction: column; padding: 32px; box-sizing: border-box; text-align: center; }
+        /* On top of everything: after a crash the app's own drawing is still on the page. */
+        #zz-splash.problem { z-index: 2147483647; flex-direction: column; padding: 32px; box-sizing: border-box; text-align: center; }
         .zz-problem { max-width: 340px; margin-top: 24px; color: #121212;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", "Kohinoor Bangla", sans-serif; }
         .zz-problem h1 { font-size: 19px; font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
@@ -63,7 +64,7 @@
             if (!s) return;
             requestAnimationFrame(function () {
                 s.classList.add('done');
-                setTimeout(function () { s.remove(); }, 260);
+                setTimeout(function () { if (s.classList.contains('done')) s.remove(); }, 260);
             });
         };
         // Compose writes autocorrect="on" on every text box it types into, whatever the field asks for. iPhone Safari then
@@ -100,6 +101,7 @@
                 network: ['ইন্টারনেট পাওয়া যাচ্ছে না', 'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'],
                 error: ['অ্যাপটা চালু হতে গিয়ে আটকে গেছে', 'আবার চেষ্টা করুন। বারবার এমন হলে এই স্ক্রিনের একটা স্ক্রিনশট অফিসে পাঠান।'],
                 slow: ['খুলতে সময় লাগছে', 'প্রথমবার অ্যাপটা নামাতে একটু সময় লাগে। ইন্টারনেট ধীর হলে আরেকটু অপেক্ষা করুন, অথবা আবার চেষ্টা করুন।'],
+                crash: ['অ্যাপটা হঠাৎ থেমে গেছে', '"আবার চেষ্টা করুন" চাপুন: অ্যাপটা নতুন করে নামিয়ে চালু হবে, লগ ইন থাকবে। বারবার এমন হলে এই স্ক্রিনের একটা স্ক্রিনশট অফিসে পাঠান।'],
                 retry: 'আবার চেষ্টা করুন'
             } : {
                 nowasm: ['ZamZam One cannot start on this phone', ios
@@ -111,15 +113,31 @@
                 network: ['No internet connection', 'Check the connection and try again.'],
                 error: ['The app could not start', 'Please try again. If it keeps happening, send a screenshot of this screen to the office.'],
                 slow: ['Still opening…', 'The first start downloads the app. On a slow connection, wait a little longer or try again.'],
+                crash: ['The app stopped', 'Tap Try again: the app is downloaded fresh and starts again; you stay signed in. If it keeps happening, send a screenshot of this screen to the office.'],
                 retry: 'Try again'
             };
             var shownKind = null;
 
-            // kind: nowasm | old | network | error | slow. "slow" only waits for the app, so a real reason replaces it.
+            // kind: nowasm | old | network | error | slow | crash. "slow" only waits for the app, so a real reason replaces it.
+            // "crash" is the app failing after its first page (owner 2026-12-28: a white screen with nothing on it):
+            // the start screen comes back with the reason, instead of a white page that never answers.
             window.zzStartProblem = function (kind, detail) {
-                if (window.zzReady || (shownKind && shownKind !== 'slow')) return;
+                if (kind !== 'crash' && window.zzReady) return;
+                if (shownKind && shownKind !== 'slow') return;
                 var splash = document.getElementById('zz-splash');
+                if (kind === 'crash') {
+                    // Compose draws the app in a shadow root on <body>, so nothing else in <body> shows once it runs:
+                    // the message goes next to <body> instead.
+                    if (splash) splash.remove();
+                    splash = document.createElement('div');
+                    splash.id = 'zz-splash';
+                    splash.innerHTML = '<img src="icons/icon-192.png" alt="">';
+                    document.documentElement.appendChild(splash);
+                }
                 if (!splash) return;
+                // Once Compose has taken <body> (a shadow root), what is in <body> no longer shows: move the screen out.
+                if (splash.parentNode !== document.documentElement) document.documentElement.appendChild(splash);
+                splash.classList.remove('done');
                 shownKind = kind;
                 var old = splash.querySelector('.zz-problem');
                 if (old) old.remove();
@@ -141,7 +159,7 @@
             // After a start error, a broken saved copy (sw.js) could fail the same way again: start from the network.
             function retry(kind) {
                 var jobs = [];
-                if (kind === 'error') {
+                if (kind === 'error' || kind === 'crash') {
                     if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
                         jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
                             return Promise.all(regs.map(function (r) { return r.unregister(); }));
@@ -149,7 +167,7 @@
                     }
                     if (window.caches) {
                         jobs.push(caches.keys().then(function (names) {
-                            return Promise.all(names.filter(function (n) { return n.indexOf('zamzam-one-') === 0; })
+                            return Promise.all(names.filter(function (n) { return n.indexOf('zamzam-one-') === 0 || n === 'compose_web_resources_cache'; })
                                 .map(function (n) { return caches.delete(n); }));
                         }));
                     }
@@ -170,20 +188,30 @@
                 return;
             }
 
+            // A failure of the app's own code (Kotlin/Wasm): a WebAssembly trap or a Kotlin exception nothing caught.
+            // After the first page only these count; a passing error of the browser or of another script does not.
+            function fatal(err) {
+                if (!err || typeof WebAssembly !== 'object') return false;
+                return (WebAssembly.RuntimeError && err instanceof WebAssembly.RuntimeError) ||
+                    (typeof WebAssembly.Exception === 'function' && err instanceof WebAssembly.Exception);
+            }
             // An error before the first page: give the app a moment (some errors are harmless), then say it failed.
-            function failedSoon(detail) {
-                if (window.zzReady) return;
+            function failedSoon(detail, err) {
+                if (window.zzReady) {
+                    if (fatal(err)) window.zzStartProblem('crash', detail);
+                    return;
+                }
                 setTimeout(function () { window.zzStartProblem('error', detail); }, 3000);
             }
             window.addEventListener('error', function (e) {
                 var msg = (e && e.message) || '';
                 // Not ours: another site's script ("Script error.") and the browser's harmless layout notice.
                 if (!msg || msg === 'Script error.' || msg.indexOf('ResizeObserver') !== -1) return;
-                failedSoon(msg);
+                failedSoon(msg, e && e.error);
             });
             window.addEventListener('unhandledrejection', function (e) {
                 var r = e && e.reason;
-                failedSoon((r && (r.name ? r.name + ': ' + r.message : r.message)) || String(r));
+                failedSoon((r && (r.name ? r.name + ': ' + r.message : r.message)) || String(r), r);
             });
             // The app's own file did not arrive at all.
             window.zzScriptFailed = function () {

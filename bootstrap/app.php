@@ -133,6 +133,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('email:send-due')->everyMinute()->withoutOverlapping()->onOneServer();
         $schedule->command('email:wake-snoozed')->everyMinute()->withoutOverlapping()->onOneServer();
         $schedule->command('email:purge-trash')->dailyAt('03:40')->withoutOverlapping()->onOneServer();
+        // The team leaders' shares against their orders; super admins hear about a new difference once.
+        $schedule->command('reseller:team-reconcile --alert')->dailyAt('03:10')->withoutOverlapping()->onOneServer();
         $schedule->command('storefront:retry-meta-events')
             ->everyTenMinutes()
             ->withoutOverlapping()

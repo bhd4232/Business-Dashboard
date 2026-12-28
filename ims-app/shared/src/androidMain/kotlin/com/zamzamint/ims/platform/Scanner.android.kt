@@ -61,7 +61,7 @@ actual fun rememberDocumentScanner(onScanned: (ScannedDoc?) -> Unit, onUnavailab
         scope.launch {
             // Our own copy of the PDF (the scanner's file may be cleared) and a small picture of each page.
             val bytes = PlatformFile(pdf).readBytes()
-            val pages = scan.pages.orEmpty().mapNotNull { page -> page.imageUri?.let { PlatformFile(it).thumbnail(240) } }
+            val pages = scan.pages.orEmpty().mapNotNull { page -> PlatformFile(page.imageUri).thumbnail(240) }
             scanned.value(bytes?.let { ScannedDoc(it, pages) })
         }
     }

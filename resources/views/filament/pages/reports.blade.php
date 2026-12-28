@@ -1,149 +1,124 @@
 <x-filament-panels::page>
+    @php
+        $definition = $this->definition();
+        $filters = $this->filters();
+        $groups = $this->navigationGroups();
+        $activeGroup = $this->activeGroup();
+        $activeItems = $groups[$activeGroup]['items'] ?? [];
+        $charts = $this->charts();
+        $lead = $this->leadMetric();
+        $views = $this->notice() === null ? $definition->views() : [];
+        $chartRows = \App\Reports\ReportLayout::fullRows($charts);
+        $hasFilters = $definition->usesDateRange() || $definition->usesAsOfDate() || $definition->usesSupplier() || $definition->usesProduct();
+        $activePreset = \App\Reports\DatePresets::keyFor($filters->from, $filters->to);
+    @endphp
+
     <div class="space-y-6">
-        <x-filament::section
-            icon="heroicon-o-funnel"
-            :heading="\App\Support\InfoTip::heading(__('Report Filters'), __('Choose a report and date range, then apply the filters.'))"
-        >
-            <x-slot name="afterHeader">
-                <x-filament::badge color="gray" icon="heroicon-m-list-bullet">
-                    {{ __(':count rows', ['count' => \App\Support\BanglaDigits::numberFormat($this->activeReportCount())]) }}
-                </x-filament::badge>
-            </x-slot>
-
-            <form method="GET" class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                <x-filament-forms::field-wrapper id="report_type" :label="__('Report')">
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select id="report_type" name="report_type" autocomplete="off">
-                            @foreach ($this->reportOptions() as $type => $label)
-                                <option value="{{ $type }}" @selected($reportType === $type)>{{ $label }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </x-filament-forms::field-wrapper>
-
-                @if ($this->definition()->usesAsOfDate())
-                    <x-filament-forms::field-wrapper id="date_to" :label="__('As of')">
-                        <x-filament::input.wrapper>
-                            <x-filament::input
-                                id="date_to"
-                                name="date_to"
-                                type="date"
-                                value="{{ $dateTo }}"
-                                autocomplete="off"
-                            />
-                        </x-filament::input.wrapper>
-                    </x-filament-forms::field-wrapper>
-                @elseif ($this->definition()->usesDateRange())
-                    <x-filament-forms::field-wrapper id="date_from" :label="__('From')">
-                        <x-filament::input.wrapper>
-                            <x-filament::input
-                                id="date_from"
-                                name="date_from"
-                                type="date"
-                                value="{{ $dateFrom }}"
-                                autocomplete="off"
-                            />
-                        </x-filament::input.wrapper>
-                    </x-filament-forms::field-wrapper>
-
-                    <x-filament-forms::field-wrapper id="date_to" :label="__('To')">
-                        <x-filament::input.wrapper>
-                            <x-filament::input
-                                id="date_to"
-                                name="date_to"
-                                type="date"
-                                value="{{ $dateTo }}"
-                                autocomplete="off"
-                            />
-                        </x-filament::input.wrapper>
-                    </x-filament-forms::field-wrapper>
-                @endif
-
-                @if ($this->definition()->usesSupplier())
-                    <x-filament-forms::field-wrapper id="supplier_id" :label="__('Supplier')">
-                        <x-filament::input.wrapper>
-                            <x-filament::input.select id="supplier_id" name="supplier_id" autocomplete="off">
-                                <option value="">{{ __('All suppliers') }}</option>
-                                @foreach ($this->supplierOptions() as $id => $name)
-                                    <option value="{{ $id }}" @selected((int) $supplierId === (int) $id)>{{ $name }}</option>
-                                @endforeach
-                            </x-filament::input.select>
-                        </x-filament::input.wrapper>
-                    </x-filament-forms::field-wrapper>
-                @endif
-
-                <div class="flex items-end">
-                    <x-filament::button type="submit" icon="heroicon-m-funnel" class="w-full">
-                        {{ __('Apply Filters') }}
-                    </x-filament::button>
-                </div>
-            </form>
-
-            @if ($this->definition()->usesAsOfDate())
-                <div class="mt-4"><x-info-tip :text="__('This report is a running balance: it adds up everything until the chosen date.')" /></div>
-            @elseif ($this->definition()->usesDateRange())
-                <div class="mt-4 flex flex-wrap gap-2">
-                    @foreach ($this->datePresets() as $label => [$presetFrom, $presetTo])
-                        <x-filament::button
-                            tag="a"
-                            size="sm"
-                            color="gray"
-                            :href="$this->presetUrl($presetFrom, $presetTo)"
-                        >
-                            {{ $label }}
-                        </x-filament::button>
-                    @endforeach
-                </div>
-            @else
-                <div class="mt-4"><x-info-tip :text="__('This report shows the current figures, so it has no date range.')" /></div>
-            @endif
-        </x-filament::section>
-
-        <div class="reports-kpis grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-            @foreach ([
-                ['label' => __('Today Sales'), 'value' => $this->money($summary['sales_today'] ?? 0), 'icon' => 'heroicon-o-shopping-bag'],
-                ['label' => __('Purchases'), 'value' => $this->money($summary['purchases_today'] ?? 0), 'icon' => 'heroicon-o-truck'],
-                ['label' => __('Expenses'), 'value' => $this->money($summary['expenses_today'] ?? 0), 'icon' => 'heroicon-o-receipt-percent'],
-                ['label' => __('Customer Due'), 'value' => $this->money($summary['customer_due'] ?? 0), 'icon' => 'heroicon-o-user-group'],
-                ['label' => __('Account Balance'), 'value' => $this->money($summary['account_balance'] ?? 0), 'icon' => 'heroicon-o-banknotes'],
-                ['label' => __('Low Stock'), 'value' => \App\Support\BanglaDigits::numberFormat($summary['low_stock_count'] ?? 0), 'icon' => 'heroicon-o-exclamation-triangle'],
-            ] as $metric)
-                <x-filament::section compact :icon="$metric['icon']" :heading="$metric['label']">
-                    <p class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
-                        {{ $metric['value'] }}
-                    </p>
-                </x-filament::section>
-            @endforeach
-        </div>
-
-        <x-filament::section
-            icon="heroicon-o-rectangle-stack"
-            :heading="\App\Support\InfoTip::heading(__('Available Reports'), __('Switch report types without losing the selected date range.'))"
-        >
+        {{-- Pick the report: the group, then the report in it. --}}
+        <div class="space-y-3">
             <div class="overflow-x-auto">
-                <x-filament::tabs contained :label="__('Report type')" class="min-w-max">
-                    @foreach ($this->reportGroups() as $group => $types)
-                        @foreach ($types as $type)
-                            <x-filament::tabs.item
-                                tag="a"
-                                :href="$this->reportUrl($type)"
-                                :icon="$this->reportIcon($type)"
-                                :active="$reportType === $type"
-                                :badge="__($group)"
-                            >
-                                {{ $this->reportOptions()[$type] }}
-                            </x-filament::tabs.item>
-                        @endforeach
+                <x-filament::tabs :label="__('Report type')" class="min-w-max">
+                    @foreach ($groups as $group => $data)
+                        <x-filament::tabs.item
+                            tag="a"
+                            :href="$data['items'][0]['url']"
+                            :icon="$data['icon']"
+                            :active="$group === $activeGroup"
+                        >
+                            {{ __($group) }}
+                        </x-filament::tabs.item>
                     @endforeach
                 </x-filament::tabs>
             </div>
-        </x-filament::section>
+
+            @if (count($activeItems) > 1)
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($activeItems as $item)
+                        <x-filament::button
+                            tag="a"
+                            size="sm"
+                            :icon="$item['icon']"
+                            :color="$item['active'] ? 'primary' : 'gray'"
+                            :href="$item['url']"
+                        >
+                            {{ $item['label'] }}
+                        </x-filament::button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        {{-- Nothing to choose on a report of the figures of now. --}}
+        @if ($hasFilters)
+            <x-filament::section
+                icon="heroicon-o-funnel"
+                :heading="\App\Support\InfoTip::heading(__('Report Filters'), __('Choose a report and date range, then apply the filters.'))"
+            >
+                <x-slot name="afterHeader">
+                    <x-filament::badge color="gray" icon="heroicon-m-list-bullet">
+                        {{ __(':count rows', ['count' => \App\Support\BanglaDigits::numberFormat($this->activeReportCount())]) }}
+                    </x-filament::badge>
+                </x-slot>
+
+                @if ($definition->usesDateRange() && ! $definition->usesAsOfDate())
+                    <div class="mb-4 flex flex-wrap gap-2">
+                        @foreach (\App\Reports\DatePresets::all() as $key => $preset)
+                            <x-filament::button
+                                tag="a"
+                                size="sm"
+                                :color="$activePreset === $key ? 'primary' : 'gray'"
+                                :href="$this->presetUrl($preset['from'], $preset['to'])"
+                            >
+                                {{ $preset['label'] }}
+                            </x-filament::button>
+                        @endforeach
+                    </div>
+                @endif
+
+                {{ $this->filterForm }}
+
+                @if ($definition->usesAsOfDate())
+                    <div class="mt-4"><x-info-tip :text="__('This report is a running balance: it adds up everything until the chosen date.')" /></div>
+                @endif
+            </x-filament::section>
+        @endif
 
         @if ($this->notice())
-            <x-filament::section icon="heroicon-o-information-circle" :heading="__('Choose a supplier')">
+            <x-filament::section
+                icon="heroicon-o-information-circle"
+                :heading="$definition->usesProduct() ? __('Choose a product') : __('Choose a supplier')"
+            >
                 <p class="text-sm text-gray-600 dark:text-gray-300">{{ $this->notice() }}</p>
             </x-filament::section>
         @endif
+
+        {{-- The one figure the report is about, large. --}}
+        @if ($lead)
+            <x-filament::section
+                :icon="$lead->icon"
+                :icon-color="$lead->tone"
+                :heading="\App\Support\InfoTip::heading($lead->label, $lead->hint)"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p @class([
+                        'text-4xl font-bold tracking-tight',
+                        'text-success-600 dark:text-success-400' => $lead->tone === 'success',
+                        'text-danger-600 dark:text-danger-400' => $lead->tone === 'danger',
+                        'text-gray-950 dark:text-white' => ! in_array($lead->tone, ['success', 'danger'], true),
+                    ])>
+                        {{ $lead->formatted(true) }}
+                    </p>
+
+                    @if ($lead->subLine(true))
+                        <x-filament::badge :color="$lead->tone" size="lg">{{ $lead->subLine(true) }}</x-filament::badge>
+                    @endif
+                </div>
+            </x-filament::section>
+        @endif
+
+        <div class="reports-kpis">
+            {{ $this->kpisSchema }}
+        </div>
 
         @if (count($this->summaryLines()) > 0)
             <x-filament::section icon="heroicon-o-scale" :heading="$this->summaryTitle()">
@@ -152,7 +127,7 @@
                         <div class="py-2">
                             <div @class(['flex items-baseline justify-between gap-4', 'font-semibold' => $line['strong']])>
                                 <span>{{ $line['label'] }}</span>
-                                <span class="text-end">{{ $this->money($line['value']) }}</span>
+                                <span class="shrink-0 text-end">{{ $this->money($line['value']) }}</span>
                             </div>
                             @if ($line['note'])
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $line['note'] }}</p>
@@ -161,6 +136,20 @@
                     @endforeach
                 </div>
             </x-filament::section>
+        @endif
+
+        @if ($charts !== [])
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                @foreach ($charts as $index => $chart)
+                    <div @class(['min-w-0', 'lg:col-span-2' => $chartRows[$index]])>
+                        @livewire(\App\Livewire\Reports\ReportChartWidget::class, ['chart' => $chart->toArray()], key($this->chartKey($chart)))
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if ($this->breakdowns() !== [])
+            {{ $this->breakdownsSchema }}
         @endif
 
         @if (count($this->totals()) > 0 && $this->activeReportCount() > 0)
@@ -173,6 +162,20 @@
                     @endforeach
                 </div>
             </x-filament::section>
+        @endif
+
+        @if ($views !== [])
+            <div class="flex flex-wrap gap-2">
+                <x-filament::button tag="a" size="sm" :color="$reportView === null ? 'primary' : 'gray'" :href="$this->viewUrl(null)">
+                    {{ $definition->defaultViewLabel() }}
+                </x-filament::button>
+
+                @foreach ($views as $key => $label)
+                    <x-filament::button tag="a" size="sm" :color="$reportView === $key ? 'primary' : 'gray'" :href="$this->viewUrl($key)">
+                        {{ $label }}
+                    </x-filament::button>
+                @endforeach
+            </div>
         @endif
 
         {{ $this->table }}

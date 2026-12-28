@@ -90,6 +90,18 @@ class ResellerAccountApiTest extends TestCase
         $this->assertSame(1, Customer::query()->count());
     }
 
+    public function test_applying_does_not_switch_a_switched_off_reseller_back_on(): void
+    {
+        $reseller = $this->customer('01811111111', 'approved');
+        $reseller->forceFill(['is_active' => false])->save();
+        $this->apply('01811111111')->assertStatus(202);
+
+        $this->apply('01811111111', $this->lastCode())->assertStatus(422)->assertJsonValidationErrors('phone');
+
+        $this->assertFalse((bool) $reseller->fresh()->is_active);
+        $this->assertTrue(Hash::check('old-password', $reseller->fresh()->password));
+    }
+
     public function test_a_customers_number_cannot_apply_without_an_sms_gateway(): void
     {
         $this->company->storefrontSetting->update(['notification_credentials' => []]);

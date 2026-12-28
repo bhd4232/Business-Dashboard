@@ -29,6 +29,8 @@ class ResellerBalanceVoucherPdfController extends Controller
         $company = app(CompanyContext::class)->company();
 
         abort_unless($reseller instanceof Customer && $company !== null, 404);
+        // Like the Vouchers page: an applicant who is signed in but not (or no longer) approved gets nothing.
+        abort_unless($reseller->isApprovedReseller(), 403);
 
         // Looked up here, after the portal's domain chose the company: route model binding
         // runs before that and would find nothing (audit SEC-18).
