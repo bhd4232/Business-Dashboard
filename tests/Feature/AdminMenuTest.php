@@ -8,12 +8,15 @@ use App\Filament\Pages\AllFigures;
 use App\Filament\Pages\CourierMerchantDashboard;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\EmailInbox;
+use App\Filament\Pages\ImageProviderSettings;
 use App\Filament\Pages\Inbox;
+use App\Filament\Pages\Integrations;
 use App\Filament\Pages\InvestorPortalSettings;
 use App\Filament\Pages\ReleaseNotes;
 use App\Filament\Pages\StockDesk;
 use App\Filament\Resources\AgreementTemplates\AgreementTemplateResource;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\UserRoles\UserRoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Search\AdminSearchProvider;
 use App\Http\Middleware\SetAdminLocale;
@@ -136,6 +139,12 @@ class AdminMenuTest extends TestCase
         $this->assertSame(['Stock'], $this->tabs($html, 'section', active: true));
         $this->assertSame(['Stock desk', 'Stock by warehouse', 'Stock Movement', 'Transfer history'], $this->tabs($html, 'page'));
         $this->assertSame(['Stock desk'], $this->tabs($html, 'page', active: true));
+    }
+
+    public function test_a_page_opened_from_another_page_keeps_that_tab_marked(): void
+    {
+        $this->assertSame(['Integrations'], $this->tabs($this->open(ImageProviderSettings::getUrl()), 'page', active: true));
+        $this->assertSame(['Users'], $this->tabs($this->open(UserRoleResource::getUrl('index')), 'page', active: true));
     }
 
     public function test_the_courier_pages_are_tabs_under_courier(): void

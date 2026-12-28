@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Services\StorageSettingsService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
@@ -18,6 +19,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
@@ -44,9 +46,9 @@ class CloudStorageSettings extends Page
 
     protected string $view = 'filament.pages.cloud-storage-settings';
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('One centrally managed R2 connection with company-isolated public and private object paths.');
+        return InfoTip::heading('Cloud Storage (Cloudflare R2)', __('One centrally managed R2 connection with company-isolated public and private object paths.'));
     }
 
     /** @var array<string, mixed>|null */
@@ -467,7 +469,8 @@ class CloudStorageSettings extends Page
     ): Action {
         return Action::make($name)
             ->label(__('Help for :field', ['field' => __($heading)]))
-            ->icon(Heroicon::OutlinedInformationCircle)
+            // A question mark: the circled "i" next to it is the short note, this one opens the steps.
+            ->icon(Heroicon::OutlinedQuestionMarkCircle)
             ->iconButton()
             ->color('gray')
             ->tooltip(__('How to configure :field', ['field' => __($heading)]))

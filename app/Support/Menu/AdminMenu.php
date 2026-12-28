@@ -45,6 +45,15 @@ final class AdminMenu
      */
     public const OUTSIDE_THE_MENU = [Pages\AndroidAppUpdate::class];
 
+    /** A page opened from another page, not from the tabs: that page's tab stays marked while it is open. */
+    private const OPENED_FROM = [
+        Pages\ImageProviderSettings::class => Pages\Integrations::class,
+        Pages\VideoProviderSettings::class => Pages\Integrations::class,
+        Pages\PromptEnhancerSettings::class => Pages\Integrations::class,
+        Pages\ExpenseScanSettings::class => Pages\Integrations::class,
+        Resources\UserRoles\UserRoleResource::class => Resources\Users\UserResource::class,
+    ];
+
     /** Pages shown side by side before the rest move under "More". */
     public const PAGES_IN_A_ROW = 7;
 
@@ -594,6 +603,7 @@ final class AdminMenu
         }
 
         [$section, $current] = $location;
+        $component = self::OPENED_FROM[$component] ?? $component;
 
         $tabs = [];
         $more = [];

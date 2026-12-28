@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 126–133: connection settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `AdminMenu::OPENED_FROM`: a page opened from another page (the four AI provider pages from Integrations, user roles from Users) keeps that page's tab marked; before, no tab was marked on them.
+- Cloud Storage: the subtitle is now an ⓘ on the title (same words). The per-field help buttons, which open a step list, use a question-mark icon because they sat next to an identical ⓘ info tip; `CloudStorageSettingsTest` asserts the new icon.
+- Nothing was hidden or removed.
+
+Verification: connection, menu, translation and info tip tests (238 passed, the one failure was the old icon assertion, updated and re-run: 10 passed); 1 new test in `tests/Feature/AdminMenuTest.php`; `npm run build`; screenshots at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 119–125: company, user, role and audit log settings
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). The four lists were wide tables cut off on a phone, and the audit log showed raw action names and class names.
