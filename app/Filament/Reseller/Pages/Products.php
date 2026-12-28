@@ -534,7 +534,7 @@ class Products extends Page
             return;
         }
 
-        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)), $rate);
+        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)));
     }
 
     /** The price typed into the box; blank goes back to the suggested price. */
@@ -542,7 +542,7 @@ class Products extends Page
     {
         $record = $this->findProduct($productId);
 
-        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value, $this->buyingRate());
+        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value);
     }
 
     /** The +10 / +20 / +30 % and "= Suggested" chips (0 = the suggested price itself). */
@@ -812,7 +812,7 @@ class Products extends Page
             ->all();
 
         try {
-            app(ResellerCatalogService::class)->setVariantPrices($this->reseller(), $record, $prices, $this->buyingRate());
+            app(ResellerCatalogService::class)->setVariantPrices($this->reseller(), $record, $prices);
         } catch (ValidationException $exception) {
             $this->notifyRefused($exception);
 
@@ -873,7 +873,7 @@ class Products extends Page
         }
 
         $price = round($record->resellerSuggestedPrice() * (1 + $percent / 100), 2);
-        $this->setPrice($record, max($price, $base), $rate);
+        $this->setPrice($record, max($price, $base));
 
         return true;
     }
@@ -884,10 +884,10 @@ class Products extends Page
         $this->reloadPicks();
     }
 
-    protected function setPrice(Product $record, ?float $price, ResellerBuyingRate $rate): void
+    protected function setPrice(Product $record, ?float $price): void
     {
         try {
-            app(ResellerCatalogService::class)->setPrice($this->reseller(), $record, $price, $rate);
+            app(ResellerCatalogService::class)->setPrice($this->reseller(), $record, $price);
         } catch (ValidationException $exception) {
             $this->notifyRefused($exception);
 

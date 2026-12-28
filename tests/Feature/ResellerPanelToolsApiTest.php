@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ResellerCoupon;
+use App\Models\ResellerDepositEntry;
 use App\Models\ResellerExpense;
 use App\Models\ResellerProduct;
 use App\Models\ResellerStaff;
@@ -74,6 +75,11 @@ class ResellerPanelToolsApiTest extends TestCase
         $this->assertEquals([$total, 140, 40.5, 1, 0], [$month['sales'], $month['profit'], $month['expenses'], $month['delivered'], $month['returned']]);
         $this->panel('GET', 'reports')->assertJsonPath('data.1.return_rate', null)->assertJsonPath('data.2.orders', 1);
 
+        // What a return cost the reseller comes off too.
+        (new ResellerDepositEntry)->forceFill(['company_id' => $this->company->getKey(), 'customer_id' => $this->reseller->getKey(), 'order_id' => Order::query()->sole()->getKey(),
+            'type' => ResellerDepositEntry::TYPE_RETURN_CHARGE, 'amount' => -30])->save();
+        $this->panel('GET', 'reports')->assertJsonPath('data.0.return_cost', 30)->assertJsonPath('data.0.net_profit', 69.5);
+
         $stock = collect($this->panel('GET', 'stock')->assertOk()->assertJsonCount(2, 'data')->json('data'))->keyBy('name');
         $this->assertSame([1, null], [$stock['Ring']['sold'], $stock['Lamp']['days_left']]);
         $this->assertSame((int) floor($stock['Ring']['stock'] * 30), $stock['Ring']['days_left']);
@@ -113,6 +119,11 @@ class ResellerPanelToolsApiTest extends TestCase
         $this->panel('GET', 'team', customer: $other)->assertJsonCount(0, 'data');
         $this->panel('PATCH', 'team/'.$id, ['is_active' => false], customer: $other)->assertNotFound();
         $this->panel('POST', "team/{$id}/password", ['password' => 'stolen-password'], customer: $other)->assertNotFound();
+
+        // Somebody who became a reseller owns their login now.
+        Customer::query()->where('phone', '01722000008')->sole()->forceFill(['reseller_status' => 'approved'])->save();
+        $this->panel('POST', "team/{$id}/password", ['password' => 'third-password'])->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->login('second-password')->assertOk();
     }
 
     public function test_a_coupon_comes_off_the_resellers_profit_and_never_more(): void

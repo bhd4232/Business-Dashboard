@@ -4,7 +4,6 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerStaff;
-use App\Services\CustomerAccountService;
 use App\Services\ResellerStaffService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,6 +17,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Phase 3: the reseller's own team (staff logins). Owner only -- the
@@ -143,7 +143,6 @@ class Team extends Page implements HasTable
                     ->action(function (ResellerStaff $record, array $data): void {
                         abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
 
-                        // Somebody who has become a reseller owns their account now: their former employer cannot set its password.
                         if (! app(ResellerStaffService::class)->setPassword($record, (string) $data['password'])) {
                             Notification::make()->danger()
                                 ->title(__('This person now has a reseller account of their own, so you cannot change their password.'))

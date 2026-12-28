@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-28 (StorX API merged with `main` v2.193.1: staff logins are `ResellerStaffService`, `ResellerTeamService` is only the team leaders' money; the StorX panel and stores use `ResellerBuyingRate`; `ResellerShopReportService` has the return cost)
 > Last checked: 2026-12-25 (a lowered order gives money paid from the earnings back to the earnings: `ResellerOwnCourierService::surplusToEarnings()`; `ResellerOrderPlacementService::place(..., separate:)` and the portal's duplicate question, chip and mark through `DuplicateOrderService`; `Filament/Reseller/Support/TransactionIdHint.php`)
 > Last checked: 2026-12-24 (audit fixes: `isApprovedReseller()` also needs `is_active`, public stores use `Customer::openStores()`; `ResellerOwnCourierService::openBalance()` = what an order still holds of the balance; commission is cancelled while the order is in Trash; a reseller's buyer comes from `OrderBuyerService`; payout expenses are left out of the company's profit by `App\Support\ResellerPayoutExpenses`)
 > Last checked: 2026-12-24 (merged with `main` v2.182.0: the team leader's page is `Pages/ReferralTeam.php` ("Referral team"), `Pages/Team.php` is the reseller's staff logins ("My team"); reseller Meta / GA4 / TikTok pixels are one partial, `storefront/partials/reseller-analytics`, through `App\Support\ResellerPixels`; staff logins never see cost or profit on orders)
@@ -59,7 +60,6 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | Path | What it does |
 | --- | --- |
 | `app/Services/ResellerCommissionService.php` | Calculates profits `(retail - wholesale - the order's discount)`, marks commissions earned, or voids on return. |
-| `app/Services/ResellerStaffService.php` | A reseller's staff logins: add one (phone or e-mail must be free), set a password (refused once the person has become a reseller). Used by the portal's My team page and the StorX panel. |
 | `app/Services/ResellerTeamService.php` | The team leader program's money: books the leader's share with every order save, the leader's balances, block / unblock, and staff's decision about held money. |
 | `app/Services/ResellerReferralService.php` | A leader's link and code: who is behind a code, the cookie, counted clicks, putting a new applicant in the team. |
 | `app/Services/ResellerTeamLeaderService.php` | Becoming a team leader: delivered orders needed, the rules, apply / approve / reject, the leader's code. |
@@ -273,7 +273,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 - `docs/api/reseller-api.md` — the StorX reseller panel's API; `ResellerCatalogService` is the one place that puts a product in a reseller's store or saves their price.
 - `ResellerApplicationService` saves an application from the portal's form and the StorX panel; changing a password anywhere through `CustomerAccountService` also ends website and StorX logins.
 - `Api\V1\Reseller\OrderEditController` and `FraudCheckController` — changing and printing an order and the courier check in the StorX panel, with the portal's own services (`canEdit()`, `quoteEdit()`, `updateOrder()`, `ExternalCourierFraudService`).
-- `ResellerShopReportService` (profit report with the return cost, stock insight) and `ResellerStaffService` (adding staff and setting their password; renamed from the StorX branch's `ResellerTeamService` when ERP `main`, whose `ResellerTeamService` is the team leader program, was merged in 2026-12-28) serve both the portal's pages and the StorX panel (`Api\V1\Reseller\{ReportController,TeamController}`); `CouponController` and `AlertController` are the panel's coupons and notifications.
+- `ResellerShopReportService` (profit report, stock insight) and `ResellerStaffService` (staff logins) serve both the portal's pages and the StorX panel (`Api\V1\Reseller\{ReportController,TeamController}`); `CouponController` and `AlertController` are the panel's coupons and notifications.
 - `docs/api/store-api.md` — StorX stores. `StorxStoreAddress` holds the rules for `customers.storx_label`; `ResellerStoreCatalog` what a store shows; `ResellerStoreCartResolver` the prices of a cart; `ResellerPricing::activate()` is on for the whole request (`ResolveStorxStore`).
 - `13_RESELLER_PORTAL_PLAN.md` — Original architecture specification for the standalone reseller portal.
 - `docs/reseller-subdomain-setup.md` — DNS configuration guide for subdomains and custom domains.

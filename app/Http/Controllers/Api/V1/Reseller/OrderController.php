@@ -95,14 +95,14 @@ class OrderController extends ResellerApiController
         $reseller = $this->reseller($request);
         $catalog = $this->placement->catalog($reseller);
         $picks = ResellerProduct::query()->where('customer_id', $reseller->getKey())->get()->keyBy('product_id');
-        $perUnit = ResellerBuyingRate::for($reseller);
+        $rate = ResellerBuyingRate::for($reseller);
 
         return response()->json(['data' => [
-            'products' => $catalog->map(function (Product $product) use ($picks, $perUnit): array {
+            'products' => $catalog->map(function (Product $product) use ($picks, $rate): array {
                 $pick = $picks->get($product->getKey());
                 $suggested = $this->placement->suggestedPrice($product);
                 // With no wholesale rate the normal price is the lowest one (as the order is priced).
-                $cost = $product->has_variants ? null : ResellerPricing::basePrice($product, $perUnit) ?? $suggested;
+                $cost = $product->has_variants ? null : ResellerPricing::basePrice($product, $rate) ?? $suggested;
 
                 return [
                     'id' => (int) $product->getKey(),
@@ -117,8 +117,8 @@ class OrderController extends ResellerApiController
                             'id' => (int) $variant->getKey(),
                             'name' => $variant->label() ?: ($variant->sku ?: '#'.$variant->getKey()),
                             'stock' => (int) $variant->stock,
-                            'cost' => $variant->resellerCost($perUnit),
-                            'price' => ResellerPricing::variantPrice($variant, isset($pick?->variant_prices[$variant->getKey()]) ? (float) $pick->variant_prices[$variant->getKey()] : null, $perUnit),
+                            'cost' => $variant->resellerCost($rate),
+                            'price' => ResellerPricing::variantPrice($variant, isset($pick?->variant_prices[$variant->getKey()]) ? (float) $pick->variant_prices[$variant->getKey()] : null, $rate),
                         ])->values()->all()
                         : [],
                 ];
@@ -138,14 +138,16 @@ class OrderController extends ResellerApiController
     {
         $data = $request->validate($this->lineRules() + ['address' => ['nullable', 'string', 'max:1000']]);
         $method = $data['method'];
+        $isStaff = $this->isStaff($request);
         $quote = $this->apiErrors(fn (): array => $this->placement->quote(
             $this->reseller($request), $this->lines($data), (string) ($data['address'] ?? ''), $method === 'own', $method === 'zero',
         ));
 
         return response()->json(['data' => [
+            // The profit is the owner's own money: their staff do not see it, as on the portal.
             'lines' => array_map(fn (array $item): array => [
                 'subtotal' => $item['subtotal'],
-                'profit' => $item['reseller_base_price'] === null ? null : round(($item['unit_price'] - $item['reseller_base_price']) * $item['quantity'], 2),
+                'profit' => $isStaff || $item['reseller_base_price'] === null ? null : round(($item['unit_price'] - $item['reseller_base_price']) * $item['quantity'], 2),
             ], $quote['items']),
             'area' => blank($data['address'] ?? null) || $method === 'own' ? null : $quote['delivery_area'],
             'subtotal' => $quote['subtotal'],
@@ -161,13 +163,13 @@ class OrderController extends ResellerApiController
                 'own' => $quote['customer_total'],
                 default => $quote['total'],
             },
-            'profit' => $method === 'store' ? $quote['commission'] : null,
+            'profit' => $method === 'store' && ! $isStaff ? $quote['commission'] : null,
         ]]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate($this->lineRules() + $this->buyerRules() + $this->advanceRules() + ['note' => ['nullable', 'string', 'max:1000'], 'separate_order' => ['sometimes', 'boolean']]);
+        $data = $request->validate($this->lineRules() + $this->buyerRules() + $this->advanceRules() + ['note' => ['nullable', 'string', 'max:1000'], 'separate_order' => ['nullable', 'boolean']]);
         $reseller = $this->reseller($request);
 
         return $this->once($request, 'order', fn (): array => $this->apiErrors(function () use ($reseller, $data): array {
@@ -178,7 +180,7 @@ class OrderController extends ResellerApiController
                 $this->lines($data),
                 $data['method'] === 'own' ? $payment + ['courier_name' => $data['courier_name'] ?? null, 'parcel_id' => (string) ($data['parcel_id'] ?? '')] : null,
                 $data['method'] === 'zero' ? $payment : null,
-                // The same product for the same customer today is refused on `separate_order` until the reseller says it is another order.
+                // Said when the customer already has an order from this reseller today with the same product.
                 (bool) ($data['separate_order'] ?? false),
             );
 
@@ -196,7 +198,7 @@ class OrderController extends ResellerApiController
             'stage' => $order->workflowStage(),
             'method' => $this->placement->currentMethod($order),
             'date' => $order->created_at?->toIso8601String(),
-            'customer' => $order->customer?->name,
+            'customer' => $order->deliveryName(),
             'phone' => $order->customer?->phone,
             'image' => $this->photo($first?->product, $first?->productVariant?->images),
             'collect' => $order->reseller_zero_condition ? 0.0 : $order->buyerTotal(),
@@ -252,7 +254,7 @@ class OrderController extends ResellerApiController
     {
         return preg_match('/^Delivery address: (.*?)(?=^Payment method: |\n|\z)/ms', (string) $order->note, $found) && filled(trim($found[1]))
             ? trim($found[1])
-            : $order->customer?->address;
+            : $order->deliveryAddress();
     }
 
     /** The stages the order went through, oldest first. @return list<array{stage: string, at: ?string}> */
@@ -289,6 +291,7 @@ class OrderController extends ResellerApiController
         return $this->reseller($request)->resellerOrders()->getQuery()->when($search !== '', fn (Builder $query): Builder => $query
             ->where(fn (Builder $any): Builder => $any
                 ->where('order_number', 'like', $like)
+                ->orWhere('customer_name', 'like', $like)
                 ->orWhereHas('customer', fn (Builder $customer): Builder => $customer->where('name', 'like', $like)->orWhere('phone', 'like', $like))));
     }
 
@@ -300,7 +303,7 @@ class OrderController extends ResellerApiController
             ->unique('customer_id')->take($limit)
             ->map(fn (Order $order): array => [
                 'id' => (int) $order->customer_id,
-                'name' => $order->customer->name,
+                'name' => $order->deliveryName(),
                 'phone' => $order->customer->phone,
                 'address' => $this->deliveryAddress($order),
             ])->values()->all();

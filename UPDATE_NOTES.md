@@ -10,19 +10,33 @@ Reason: the owner asked (2026-12-28) that StorX follows the reseller rules of ER
 - Tests: `tests/Feature/StorxResellerRulesApiTest.php` (8), `ResellerAccountApiTest` sends the tick.
 - Commit status: on `feature/storx-portal-complete`, not merged.
 
-## 2026-12-28 — StorX API branch: `main` merged in
+## 2026-12-28 — StorX portal branch: the release branch merged in
 
-Reason: the owner asked (2026-12-28) for the StorX portal to be finished on a branch that has ERP `main`'s reseller rules. The branch `feature/storx-reseller-api-release` did not exist yet, so `origin/main` (`73d3cf41`) was merged into a new branch `feature/storx-portal-complete` made from `feature/storx-reseller-api` (`e7ef0141`).
+Reason: `feature/storx-reseller-api-release` appeared while this branch was being made; the owner asked for it to be merged in when it did.
 
-- Conflicts, each resolved keeping both sides: `Auth/Apply.php` (StorX's `ResellerApplicationService` + main's team join, terms and "switched off stays off"), `Products.php` (StorX's `ResellerCatalogService` + main's `ResellerBuyingRate`), `ProfitReport.php` (StorX's `ResellerShopReportService` + main's return cost), `Team.php` (StorX's service + main's phone spelling, e-mail case and the rule that a staff member who became a reseller keeps their password), `ResellerOrderPlacementService` (main's `OrderBuyerService`), `StorefrontCheckoutService` (StorX's explicit reseller id + main's repeated-order and one-per-phone rules), `ResellerTeamService.php` (both added one: StorX's became `ResellerStaffService`), `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/*.json` (all keys of both).
-- Not textual, fixed after the merge: the StorX API's product and order-form figures passed a bare cost per unit; they now pass `ResellerBuyingRate::for($reseller)`, so a team member sees the team price. `POST orders` takes `separate_order`.
-- Tests: the StorX API tests (48) pass. Three were changed for main's new rules (same product twice in a day needs `separate_order`; a repeated store checkout answers the first order).
+- This branch had merged `origin/main` itself first. Where both merges resolved the same conflict, the release branch's version is kept (it adds `StorxTeamPriceTest`, the team share in the store cart and the staff-cost rules); the terms, team code and apply-again work of this branch is kept on top.
+- A switched-off reseller applying is refused on `phone` (422), as on the release branch.
 - Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX API brought up to date with `main` (ready to test, not released)
+
+Reason: the owner asked for the StorX branch to be merged with `main` (v2.193.1), tested on Linux and reported, without releasing it.
+- Branch `feature/storx-reseller-api-release`, made from `feature/storx-reseller-api`; `origin/main` merged into it with a normal merge. Eleven files conflicted; both sides' behaviour is kept.
+- Two classes had the name `ResellerTeamService`. The team leaders' money keeps it; the staff logins are now `app/Services/ResellerStaffService.php`.
+- Broken by the merge without a conflict, and fixed: the StorX panel and stores used the old cost rule, so a team member's price and the leader's share were missing (`ResellerBuyingRate`, `ResellerStoreCartResolver::teamShare()`); the typed name and address were not shown for a buyer with an account; staff logins saw the profit in a quote; applying gave a switched-off reseller a login again; a staff password could be set for somebody who had become a reseller.
+- New in the API: `separate_order`, `credit_earnings`, `return_cost`, `repeated`. See `docs/api/reseller-api.md` and `docs/api/store-api.md`.
+- For the StorX app before go-live: ask "is this another order?" on a 422 for `separate_order`, and do not show staff logins the cost (`cost`, `least_store`, `least_advance`).
+- Migration: only `2026_12_24_200000_add_storx_label_to_customers` (nullable unique column) is new for production. On MySQL 8.4: all migrations from empty; `main` first and then this one with 900 customers in the table; a second run finds nothing; rollback works.
+- `STORX_DOMAIN` (default `storx.cc`) added to the two example env files.
+- Tests: new `tests/Feature/StorxTeamPriceTest.php`; more cases in `StorxStoreApiTest`, `ResellerApiTest`, `ResellerAccountApiTest`, `ResellerOrderEditApiTest`, `ResellerPanelToolsApiTest`.
+- Verification: full suite on Linux (PHP 8.4, in-memory SQLite, no network) in four parts: 6615 passed, 0 failed, 3 skipped (two tests for a server without Imagick; `NoCommittedSecretsTest` needs a git checkout and passes there). `LocalTimeGuardTest`, `OrderSummaryCardPdfTest`, `OrderVariationsTest` and `ResellerPortalProductsTest` pass, so their failures were the Windows PC's. `npm run build` passes. Not tested here: the StorX app itself, and production's own data.
+- Seen, not changed: four tests of `CourierIntegrationTest` (already on `main`) ask Steadfast's real server for a balance, with made-up keys, because the call is not faked. The network was closed for these runs.
+- Commit status: `feature/storx-reseller-api-release` pushed; not merged to `main`, waiting for the owner.
 
 ## 2026-12-24 — Reports, notifications, staff and coupons for the StorX panel
 
 Owner: reports, notifications, staff, coupons and a help page next, on the local PC only.
-- New: `Api\V1\Reseller\{ReportController,TeamController,CouponController,AlertController}`, `ResellerShopReportService`, `ResellerTeamService`, `tests/Feature/ResellerPanelToolsApiTest.php`; routes in `routes/api.php`.
+- New: `Api\V1\Reseller\{ReportController,TeamController,CouponController,AlertController}`, `ResellerShopReportService`, `ResellerTeamService` (now `ResellerStaffService`), `tests/Feature/ResellerPanelToolsApiTest.php`; routes in `routes/api.php`.
 - Changed: the portal's Profit report, Stock insight and My team pages use the two services; `StoreCheckoutController` takes a coupon; `me` sends `unread`; Bangla for eight messages.
 - No migration. The approval notification still names the old portal's address; it moves at the switch-over.
 - Verification: `ResellerPanelToolsApiTest` 6 passed. Reseller, storefront, coupon, order, customer, API, language and guard groups pass, except on the Windows PC used: `LocalTimeGuardTest`, `OrderSummaryCardPdfTest` and `OrderVariationsTest` as before. One photo download test failed once while three groups ran side by side, and passed in four runs after that. The full suite still has to run on Linux before merging. Checked in a browser: expenses, stock, staff (add, new password, off while signed in), coupons, a coupon order at the store checkout with a double tap, a coupon turned off during checkout, notifications, staff access, phone width, English.
@@ -65,6 +79,7 @@ Owner: connect the new reseller panel (separate Next.js app, `storx.cc`) to the 
 - No migration. Nothing answers until a "Reseller panel (StorX)" key is made.
 - Verification: `ResellerApiTest` 13 passed; full suite run in ten parts: 18 failures, all of which fail the same way on `main` without this change on the Windows PC used (no MySQL client, Imagick or working OpenSSL config; symlinks; Windows path in `LocalTimeGuardTest`), so run the suite on Linux before merging. Checked in a browser with the new panel on a throwaway database: sign-in (owner, staff, pending, wrong password), prices, all three order types, withdrawal, sign-out.
 - Commit status: on `feature/storx-reseller-api`, not merged.
+
 ## 2026-12-28 — ZamZam One web: no more silent white screen
 
 Reason: the owner said on 2026-12-28 that the web app showed "a blank white screen".

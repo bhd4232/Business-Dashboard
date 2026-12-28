@@ -32,8 +32,9 @@ class ResellerShopReportService
     }
 
     /**
-     * Sales and profit (cancelled excluded) by the order's date, expenses by the date the reseller gave. Net profit =
-     * profit − return cost − expenses. The return rate is a percentage of the finished orders, null while there are none.
+     * Sales and profit (cancelled excluded) by the order's date, expenses by the date the reseller gave. Return cost is
+     * what they bore for these orders besides the products, and net profit is profit - return cost - expenses. The return
+     * rate is a percentage of the finished orders, null while there are none.
      *
      * @return array{orders: int, sales: float, profit: float, expenses: float, return_cost: float, net_profit: float, delivered: int, returned: int, return_rate: int|null}
      */
@@ -51,8 +52,8 @@ class ResellerShopReportService
             ->whereHas('order', fn (Builder $query): Builder => $between($query->where('reseller_customer_id', $id), 'order_date'))
             ->sum('amount');
         $expenses = (float) $between(ResellerExpense::query()->where('customer_id', $id), 'expense_date')->sum('amount');
-        // What the reseller bore for these orders besides the products: the return charge, the delivery charge of an
-        // extra parcel, and the delivery charge a returned zero-condition order keeps (it is not credited back).
+        // The return charge, the delivery charge of an extra parcel, and the delivery charge a returned zero-condition
+        // order keeps (it is not credited back).
         $returnCost = -(float) ResellerDepositEntry::query()
             ->where('customer_id', $id)
             ->whereIn('type', [ResellerDepositEntry::TYPE_RETURN_CHARGE, ResellerDepositEntry::TYPE_EXTRA_SHIPMENT])

@@ -195,6 +195,42 @@ class StorxStoreApiTest extends TestCase
         $this->store('GET', 'orders/'.$placed['number'].'?token='.$placed['token'], label: 'other')->assertNotFound();
     }
 
+    public function test_the_same_order_again_is_answered_with_the_first_one_in_this_store_only(): void
+    {
+        $this->open();
+        $ring = $this->pick('Ring', tier: 300, price: 450);
+        $body = $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520);
+        $number = $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertCreated()->assertJsonPath('data.repeated', false)->json('data.number');
+
+        // A new Idempotency-Key: the page was opened again, not sent again.
+        $again = $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertOk()
+            ->assertJsonPath('data.repeated', true)->assertJsonPath('data.number', $number)->json('data');
+        $this->store('GET', 'orders/'.$number.'?token='.$again['token'])->assertOk();
+        $this->assertSame(1, Order::query()->count());
+
+        // The same basket in another reseller's store is that reseller's order.
+        $other = $this->makeReseller('01711000007');
+        $other->forceFill(['storx_label' => 'other'])->save();
+        ResellerProduct::query()->create(['customer_id' => $other->getKey(), 'product_id' => $ring->getKey(), 'is_active' => true]);
+        $urls = ['return_url' => 'https://other.storx.cc/order/payment', 'cancel_url' => 'https://other.storx.cc/checkout'];
+        $this->store('POST', 'checkout', $urls + $body, (string) Str::uuid(), 'other')->assertCreated()->assertJsonPath('data.repeated', false);
+        $this->assertSame(1, Order::query()->where('reseller_customer_id', $other->getKey())->count());
+    }
+
+    public function test_a_buyer_with_an_account_keeps_it_and_the_order_keeps_what_was_typed(): void
+    {
+        $this->open();
+        $buyer = $this->makeReseller('01722000009', status: null);
+        $buyer->forceFill(['name' => 'Account Owner', 'address' => 'Own house'])->save();
+        $ring = $this->pick('Ring', tier: 300, price: 450);
+
+        $this->store('POST', 'checkout', $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520), (string) Str::uuid())->assertCreated();
+
+        $order = Order::query()->sole();
+        $this->assertSame([$buyer->getKey(), 'Buyer', 'House 1, Mirpur, Dhaka'], [(int) $order->customer_id, $order->deliveryName(), $order->deliveryAddress()]);
+        $this->assertSame(['Account Owner', 'Own house'], [$buyer->fresh()->name, $buyer->fresh()->address]);
+    }
+
     public function test_a_changed_cart_or_total_is_shown_before_an_order_is_made(): void
     {
         $this->open();
@@ -232,9 +268,8 @@ class StorxStoreApiTest extends TestCase
         $body = $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 1]], 520);
         $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertCreated();
 
-        // Another order, not the same one sent again (that one would simply be answered with the first order).
-        $items = [['slug' => $ring->slug, 'quantity' => 2]];
-        $body = $this->checkoutBody($items, (float) $this->store('POST', 'quote', ['items' => $items, 'address' => 'House 1, Mirpur, Dhaka'])->json('data.total'));
+        // Another quantity: the very same order again is answered with the first one instead.
+        $body = $this->checkoutBody([['slug' => $ring->slug, 'quantity' => 2]], 970);
         $answer = $this->store('POST', 'checkout', $body, (string) Str::uuid())->assertStatus(422)->assertJsonPath('error', 'order_refused');
         $this->assertStringNotContainsString('01999999999', $answer->getContent());
         $this->assertSame(1, Order::query()->count());

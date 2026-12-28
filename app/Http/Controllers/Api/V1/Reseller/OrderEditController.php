@@ -30,7 +30,7 @@ class OrderEditController extends OrderController
         return response()->json(['data' => [
             'number' => $order->order_number,
             'method' => $this->placement->currentMethod($order),
-            'name' => $order->customer?->name ?? $order->customer_name,
+            'name' => $order->deliveryName(),
             'phone' => $order->customer?->phone,
             'address' => $this->deliveryAddress($order),
             'courier_name' => $order->reseller_courier_name,
@@ -84,12 +84,14 @@ class OrderEditController extends OrderController
             'deposit' => $quote['deposit_used'],
             'to_send' => $quote['to_send'],
             'credit' => $quote['credit_now'],
+            // The part of it that goes back to the earnings it was paid from; the rest goes to the deposit.
+            'credit_earnings' => $quote['credit_earnings'],
             'collect' => match ($method) {
                 'zero' => 0.0,
                 'own' => $quote['customer_total'],
                 default => $quote['total'],
             },
-            'profit' => $method === 'store' ? $quote['commission'] : null,
+            'profit' => $method === 'store' && ! $this->isStaff($request) ? $quote['commission'] : null,
         ]]);
     }
 

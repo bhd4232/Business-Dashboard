@@ -273,7 +273,7 @@ class StorefrontCheckoutService
      *
      * @param  array<string, mixed>  $data
      */
-    protected function repeatedOrder(Company $company, StorefrontSetting $setting, array $data, Collection $items, ?StorefrontCart $cart, ?int $resellerId = null): ?CheckoutOutcome
+    protected function repeatedOrder(Company $company, StorefrontSetting $setting, array $data, Collection $items, ?StorefrontCart $cart, ?int $resellerId): ?CheckoutOutcome
     {
         if ($items->isEmpty() || $data['payment_method'] === StorefrontPaymentMethod::TYPE_ONLINE_GATEWAY) {
             return null;
@@ -283,7 +283,7 @@ class StorefrontCheckoutService
             'product_id' => (int) $item['product']->getKey(),
             'variant_id' => ($item['variant'] ?? null)?->getKey(),
             'quantity' => (int) $item['quantity'],
-        ]), $resellerId ?? $cart?->orderResellerId($company, $items), $setting->recordedSiteId());
+        ]), $resellerId, $setting->recordedSiteId());
 
         if ($order === null) {
             return null;

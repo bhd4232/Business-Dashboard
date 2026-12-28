@@ -101,12 +101,19 @@ class ResellerOrderEditApiTest extends TestCase
 
         foreach (['01722000009', '01711000007'] as $phone) {
             $this->call_('POST', 'orders', ['method' => 'store', 'name' => 'Moved', 'phone' => $phone, 'address' => 'New road, Sylhet',
-                'items' => [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]], 'separate_order' => true], (string) Str::uuid())->assertCreated();
+                'separate_order' => true, 'items' => [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]], (string) Str::uuid())->assertCreated();
         }
 
-        // Couriers are given the customer's own address.
         $this->assertSame('New road, Sylhet', Customer::query()->where('phone', '01722000009')->value('address'));
-        $this->assertSame('Own house', $colleague->fresh()->address);
+        $this->assertSame(['Own house', 'Person 01711000007'], [$colleague->fresh()->address, $colleague->fresh()->name]);
+
+        // Couriers and the panel get what was typed for this order.
+        $order = Order::query()->where('customer_id', $colleague->getKey())->sole();
+        $this->assertSame(['Moved', 'New road, Sylhet'], [$order->deliveryName(), $order->deliveryAddress()]);
+        $path = 'orders/'.$order->order_number;
+        $this->call_('GET', $path)->assertJsonPath('data.customer', 'Moved')->assertJsonPath('data.address', 'New road, Sylhet');
+        $this->call_('GET', $path.'/edit')->assertJsonPath('data.name', 'Moved')->assertJsonPath('data.address', 'New road, Sylhet');
+        $this->assertContains($order->order_number, array_column($this->call_('GET', 'orders?q=Moved')->json('data'), 'number'));
     }
 
     public function test_a_refused_change_names_its_field_and_changes_nothing(): void
@@ -135,6 +142,8 @@ class ResellerOrderEditApiTest extends TestCase
         $this->assertEquals((float) $order->total_amount, $quote['sent']);
         $this->assertGreaterThan(0, $quote['to_send']);
         $this->assertEquals($quote['total'], $quote['sent'] + $quote['to_send']);
+
+        $this->assertEquals([0, 0], [$quote['credit'], $quote['credit_earnings']]);
 
         $key = (string) Str::uuid();
         $paid = $body + ['payment_method_id' => $this->bkash->getKey(), 'sender' => '01722000001', 'transaction_id' => 'TRX2'];

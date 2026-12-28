@@ -51,10 +51,10 @@ class ResellerCatalogService
     }
 
     /** The reseller's price for a product without variations; null goes back to the suggested price. */
-    public function setPrice(Customer $reseller, Product $product, ?float $price, ?ResellerBuyingRate $rate = null): void
+    public function setPrice(Customer $reseller, Product $product, ?float $price): void
     {
         $pick = $this->requirePick($reseller, $product);
-        $base = ResellerPricing::basePrice($product, $rate ?? $this->rate($reseller));
+        $base = ResellerPricing::basePrice($product, ResellerBuyingRate::for($reseller));
 
         if ($base !== null && $price !== null && $price < $base) {
             throw ValidationException::withMessages(['price' => __('Your price must be at least :amount.', ['amount' => MoneyFormatter::screenNumber($base)])]);
@@ -69,10 +69,10 @@ class ResellerCatalogService
      *
      * @param  array<int|string, mixed>  $prices
      */
-    public function setVariantPrices(Customer $reseller, Product $product, array $prices, ?ResellerBuyingRate $rate = null): void
+    public function setVariantPrices(Customer $reseller, Product $product, array $prices): void
     {
         $pick = $this->requirePick($reseller, $product);
-        $rate ??= $this->rate($reseller);
+        $rate = ResellerBuyingRate::for($reseller);
         $save = [];
 
         foreach ($product->variants->where('is_active', true) as $variant) {
@@ -96,15 +96,6 @@ class ResellerCatalogService
         }
 
         $pick->update(['variant_prices' => $save === [] ? null : $save]);
-    }
-
-    /**
-     * What this reseller pays on top of the company's wholesale rate: the company's cost per unit and, for a member of a
-     * leader's team, the leader's share (ResellerBuyingRate). Never a bare number, so no caller can leave the share out.
-     */
-    public function rate(Customer $reseller): ResellerBuyingRate
-    {
-        return ResellerBuyingRate::for($reseller);
     }
 
     protected function requirePick(Customer $reseller, Product $product): ResellerProduct

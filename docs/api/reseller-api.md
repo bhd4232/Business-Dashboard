@@ -17,7 +17,7 @@ For the StorX reseller panel (`storx.cc`, a separate Next.js app). Its **server*
 
 ## Who sees what
 
-The reseller behind the token is worked out on every request (`Customer::actingReseller()`), so a rejected reseller or a switched-off staff login is out at once. A **staff** login may list, place, change and print orders and check a phone at the couriers, and gets `profit: null` on placed orders; the rows marked *owner* answer 403 `owner_only`.
+The reseller behind the token is worked out on every request (`Customer::actingReseller()`), so a rejected reseller or a switched-off staff login is out at once. A **staff** login may list, place, change and print orders and check a phone at the couriers, and gets `profit: null` on placed orders and in quotes; `cost`, `least_store` and `least_advance` are still sent, because the form needs the lowest price allowed, so **the panel must not show a staff login the cost**. The rows marked *owner* answer 403 `owner_only`.
 
 ## Endpoints
 
@@ -36,7 +36,7 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `PATCH products/{id}` | `in_store`, and `price` or `option_prices` (`{variation id: price}`); null = the suggested price | owner |
 | `GET order-options` | products in the reseller's store, regular customers, where to send an advance | |
 | `POST orders/quote` | `method` (`store`/`own`/`zero`), `address`, `items[]` (`product_id`, `variant_id`, `quantity`, `price`) → totals; saves nothing | |
-| `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`, `separate_order` (the same product for the same customer today is refused on this field until it is `true`); `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`), `sender`, `transaction_id`, `amount` → `number` | |
+| `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`; `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`), `sender`, `transaction_id`, `amount`; `separate_order` (see below) → `number` | |
 | `GET orders` | `stage`, `q`, `page`; 20 a page, with `counts` per stage | |
 | `GET orders/{number}` | one order; `can_edit` says whether it may still be changed | |
 | `GET orders/{number}/edit` | the order for the edit form: method, buyer, courier, `items[]` with `item_id` and the lowest price per method (`least_store`, `least_advance`) | |
@@ -46,13 +46,13 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `POST fraud-check` | `phone` → what the couriers know about it. See below | |
 | `GET money` | balances, saved accounts (numbers masked), latest 30 withdrawals and statement rows | owner |
 | `POST withdrawals` | `amount`, and `account_id` or `method` + `account_details` + `save_account` | owner |
-| `GET alerts?page=` | the signed-in person's own notifications: `data[{id, event, title, text, date, read}]`, `unread`, `page`, `pages`. `event`: `approved`, `profit_payable`, `payout_paid`, `balance_taken`, `balance_returned`. They are sent to the owner, so staff have none | |
+| `GET alerts?page=` | the signed-in person's own notifications: `data[{id, event, title, text, date, read}]`, `unread`, `page`, `pages`. `event`: `approved`, `profit_payable`, `payout_paid`, `balance_taken`, `balance_returned`, `application_rejected`, `payout_rejected`, `order_returned`, `return_credited`, `order_cancelled`, `price_changed`, and those of the team program (`leader_…`, `team_member`). Show one you do not know by its `title` and `text`. They are sent to the owner, so staff have none | |
 | `POST alerts/read` | marks all of them read | |
-| `GET reports` | `data[]` for `this_month`, `last_month`, `last_30_days`: `from, to, orders, sales, profit, expenses, net_profit, delivered, returned, return_rate` (percent, null while no order is finished) | owner |
+| `GET reports` | `data[]` for `this_month`, `last_month`, `last_30_days`: `from, to, orders, sales, profit, expenses, return_cost, net_profit, delivered, returned, return_rate` (percent, null while no order is finished). `return_cost` is what returned orders and extra parcels cost the reseller; `net_profit` is `profit` - `return_cost` - `expenses` | owner |
 | `GET stock?page=` | the products in their store, lowest stock first, 20 a page: `id, name, image, stock, sold` (their own sales in 30 days), `days_left` (null when out of stock or nothing sold) | owner |
 | `GET expenses?page=`, `POST expenses`, `DELETE expenses/{id}` | the reseller's own costs: `title`, `amount`, `date` (`Y-m-d`), `note` | owner |
 | `GET team`, `POST team` | staff logins: `id, name, phone, email, is_active`. New: `name`, `phone`, `email`, `password` (8 or more). A phone or e-mail that has an account is refused on `phone` | owner |
-| `PATCH team/{id}`, `POST team/{id}/password` | `is_active` (off ends the login at once); a new `password` ends that person's logins | owner |
+| `PATCH team/{id}`, `POST team/{id}/password` | `is_active` (off ends the login at once); a new `password` ends that person's logins; refused on `password` once that person is a reseller themselves | owner |
 | `GET coupons`, `POST coupons` | `id, code, type` (`percent`, `fixed`)`, value, is_active, state` (`on`, `off`, `waiting`, `expired`, `used_up`)`, used, usage_limit, starts_at, expires_at`. New: `code`, `type`, `value` (percent: at most 100), `starts_on`, `expires_on` (whole days, `Y-m-d`), `usage_limit` | owner |
 | `PATCH coupons/{id}`, `DELETE coupons/{id}` | `is_active`; delete | owner |
 
@@ -62,14 +62,21 @@ An id of another reseller answers 404.
 
 `cost` on a product is what the reseller pays the store. The company's purchase cost and wholesale tiers are never sent. **`cost` and `profit` must not reach the reseller's customers.**
 
+For a member of a team leader's team, `cost` already has the leader's share in it (`App\Support\ResellerBuyingRate`): it is what that member pays.
+
+## Placing an order
+
+- **The same customer again today.** When the customer already has an order from this reseller today with one of the same products, `POST orders` answers 422 on `separate_order` and names that order. The panel asks the reseller; "it is another order" sends the form again with `separate_order: true` (the same `Idempotency-Key` may be used, a refusal is not remembered).
+- **A customer with an account keeps it.** When the phone belongs to someone who can sign in (a registered customer, a reseller, a reseller's staff), their own name and address are not changed; the name and address typed stay on this order, and couriers and the invoice use those. Any other customer's details are updated.
+
 ## Changing an order
 
 By the portal's own rules (`ResellerOwnCourierService::canEdit()`): only orders placed in the reseller panel or portal, until the courier is booked (own courier: until packed), never when closed. Otherwise 409 `order_locked`.
 
 - A line that stays carries its `item_id`; a new one carries `product_id` and `variant_id`. A line left out is removed. `least_store: null` means the line keeps its price.
-- The quote answers `subtotal`, `discount`, `delivery`, `packaging`, `vat`, `total`, `sent` (paid before, as far as it goes towards the new total, including money still waiting to be checked), `deposit` (taken from the deposit), `to_send` (what is left to send), `credit` (verified money above the new total, which goes to the deposit), `collect` and `profit`.
+- The quote answers `subtotal`, `discount`, `delivery`, `packaging`, `vat`, `total`, `sent` (paid before, as far as it goes towards the new total, including money still waiting to be checked), `deposit` (taken from the deposit), `to_send` (what is left to send), `credit` (verified money above the new total), `credit_earnings` (the part of `credit` that goes back to the earnings it was paid from; the rest goes to the deposit), `collect` and `profit`.
 - Payment fields are needed only when `to_send` is above 0. Money still waiting when the total goes down is credited once the store verifies it.
-- An ordinary customer's name and address are updated. A customer who is a reseller, or a reseller's staff, keeps their own.
+- The buyer's details follow the same rule as a new order (above).
 
 ## Courier check
 
@@ -77,7 +84,7 @@ By the portal's own rules (`ResellerOwnCourierService::canEdit()`): only orders 
 
 ## Applying
 
-By the portal's own rules (`CustomerAccountService::applicationVerification()`). The terms tick is required. A leader's code joins that leader's team, once and for good (`ResellerReferralService`); while the program is off (the default) a code is ignored. A reseller that staff switched off stays off: after the code, 403 `account_switched_off`. A new phone number: 201 `{status: pending}`. A number that already belongs to a customer: 202 `{status: code_sent, expires_in_minutes}`; send the whole form again with `code`, or without it for a new code (after a minute). `{status: approved}` means the owner of the number already was a reseller, and now has the new password. Staff approve applications in the ERP as before.
+By the portal's own rules (`CustomerAccountService::applicationVerification()`). The terms tick is required (`GET apply/terms` gives the terms to show). A leader's code joins that leader's team, once and for good (`ResellerReferralService`); while the program is off (the default) a code is ignored. A new phone number: 201 `{status: pending}`. A number that already belongs to a customer: 202 `{status: code_sent, expires_in_minutes}`; send the whole form again with `code`, or without it for a new code (after a minute). `{status: approved}` means the owner of the number already was a reseller, and now has the new password. A reseller staff switched off is refused on `phone`: applying does not switch them back on. Staff approve applications in the ERP as before.
 
 ## Errors
 
@@ -91,7 +98,7 @@ Online payment of an advance.
 
 ## Code
 
-`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerTeamService` (also the portal's pages). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`.
+`app/Http/Controllers/Api/V1/Reseller/*`, `app/Http/Middleware/AuthenticateResellerPortal.php`, `app/Services/ResellerCatalogService.php` (also used by the portal's Products page). Totals come from `ResellerOrderPlacementService`, balances from `ResellerCommissionService`. Applying: `ResellerApplicationService` (also the portal's form). Reports, stock and staff: `ResellerShopReportService`, `ResellerStaffService` (also the portal's pages). Tests: `tests/Feature/ResellerApiTest.php`, `ResellerAccountApiTest.php`, `ResellerOrderEditApiTest.php`, `ResellerPanelToolsApiTest.php`, `StorxTeamPriceTest.php`.
 
 ## Store setup (owner only)
 

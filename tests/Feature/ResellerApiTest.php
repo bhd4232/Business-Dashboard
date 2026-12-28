@@ -168,7 +168,7 @@ class ResellerApiTest extends TestCase
         $this->call_('GET', 'order-options', [], $token)->assertOk()->assertJsonPath('data.pay_to.0.id', $bkash->getKey())->assertJsonPath('data.products.0.cost', 310);
 
         foreach (['own', 'zero'] as $method) {
-            $body = ['method' => $method, 'name' => 'Buyer', 'phone' => '01722000009', 'address' => "House 1,\nMirpur, Dhaka", 'parcel_id' => 'P-1',
+            $body = ['method' => $method, 'name' => 'Buyer', 'phone' => '01722000009', 'address' => "House 1,\nMirpur, Dhaka", 'parcel_id' => 'P-1', 'separate_order' => true,
                 'items' => [['product_id' => $product->getKey(), 'quantity' => 1, 'price' => 500]]];
             $quote = $this->call_('POST', 'orders/quote', $body, $token)->assertOk()->json('data');
             $this->assertNull($quote['profit']);
@@ -177,15 +177,7 @@ class ResellerApiTest extends TestCase
 
             $this->call_('POST', 'orders', $body, $token, (string) Str::uuid())->assertStatus(422)->assertJsonValidationErrors('payment_method_id');
 
-            $paid = $body + ['payment_method_id' => $bkash->getKey(), 'sender' => '01722000001', 'transaction_id' => 'TRX'.$method];
-
-            if ($method === 'zero') {
-                // The same product for the same customer today: refused until the reseller says it is another order (ERP main, 2026-12-25).
-                $this->call_('POST', 'orders', $paid, $token, (string) Str::uuid())->assertStatus(422)->assertJsonValidationErrors('separate_order');
-                $paid['separate_order'] = true;
-            }
-
-            $number = $this->call_('POST', 'orders', $paid, $token, (string) Str::uuid())
+            $number = $this->call_('POST', 'orders', $body + ['payment_method_id' => $bkash->getKey(), 'sender' => '01722000001', 'transaction_id' => 'TRX'.$method], $token, (string) Str::uuid())
                 ->assertCreated()->json('data.number');
             $order = $this->call_('GET', 'orders/'.$number, [], $token)->assertOk()
                 ->assertJsonPath('data.method', $method)->assertJsonPath('data.payment', 'waiting')->assertJsonPath('data.profit', null)
@@ -193,6 +185,21 @@ class ResellerApiTest extends TestCase
             $this->assertEquals($quote['total'], $order['bill']['total']);
             $this->assertEquals($quote['collect'], $order['collect']);
         }
+    }
+
+    public function test_a_second_order_for_the_same_customer_and_product_today_must_be_said_to_be_separate(): void
+    {
+        $body = ['method' => 'store', 'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'House 1, Mirpur, Dhaka',
+            'items' => [['product_id' => $this->pick('Ring', tier: 300, price: 450)->getKey(), 'quantity' => 1, 'price' => 500]]];
+        $token = $this->token();
+        $first = $this->call_('POST', 'orders', $body, $token, (string) Str::uuid())->assertCreated()->json('data.number');
+
+        // A refusal is not remembered: the same request may be sent again with the tick.
+        $key = (string) Str::uuid();
+        $this->assertStringContainsString($first, $this->call_('POST', 'orders', $body, $token, $key)->assertStatus(422)->assertJsonValidationErrors('separate_order')->getContent());
+        $this->assertSame(1, Order::query()->count());
+        $this->call_('POST', 'orders', $body + ['separate_order' => true], $token, $key)->assertCreated();
+        $this->assertSame(2, Order::query()->count());
     }
 
     public function test_variations_are_priced_one_by_one(): void
@@ -248,6 +255,10 @@ class ResellerApiTest extends TestCase
 
         $this->call_('GET', 'me', [], $staff)->assertOk()->assertJsonPath('data.role', 'staff');
         $this->call_('GET', 'orders/'.$order->order_number, [], $staff)->assertOk()->assertJsonPath('data.profit', null);
+
+        $body = ['method' => 'store', 'address' => 'Dhaka', 'items' => [['product_id' => $product->getKey(), 'quantity' => 1, 'price' => 500]]];
+        $this->call_('POST', 'orders/quote', $body, $staff)->assertOk()->assertJsonPath('data.profit', null)->assertJsonPath('data.lines.0.profit', null);
+        $this->call_('POST', 'orders/quote', $body, $this->token())->assertOk()->assertJsonPath('data.profit', 190)->assertJsonPath('data.lines.0.profit', 190);
 
         foreach (['dashboard', 'money', 'products'] as $path) {
             $this->call_('GET', $path, [], $staff)->assertForbidden()->assertJsonPath('error', 'owner_only');

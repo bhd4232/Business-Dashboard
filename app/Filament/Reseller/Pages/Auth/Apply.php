@@ -347,6 +347,7 @@ class Apply extends BaseRegister
 
     protected function handleRegistration(#[SensitiveParameter] array $data): Model
     {
+        // The leader behind the code or link is written with the application, before it is saved.
         return app(ResellerApplicationService::class)->submit($data, fn (Customer $customer) => $this->joinTeam($customer, $data));
     }
 

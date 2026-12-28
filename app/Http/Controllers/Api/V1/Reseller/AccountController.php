@@ -21,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Applying to become a reseller and "forgot password" for the StorX panel, by the reseller portal's own rules
@@ -90,11 +91,11 @@ class AccountController extends ResellerApiController
         return $this->once($request, 'apply', function () use ($data, $applications, $referrals, $leader): array {
             $this->provePhone($data['phone'], $data['code'] ?? null);
 
-            // Staff switched this reseller off: proving the phone does not switch them back on or set a password.
+            // Staff switched this reseller off: proving the phone neither switches them back on nor sets a password.
             $existing = $this->accounts->findByPhone($data['phone']);
 
             if ($existing?->isReseller() && ! $existing->is_active) {
-                throw new HttpResponseException($this->fail('account_switched_off', 403));
+                throw ValidationException::withMessages(['phone' => __('This reseller account is switched off. Please contact the store.')]);
             }
 
             $customer = $applications->submit($data, function (Customer $customer) use ($leader, $referrals): void {

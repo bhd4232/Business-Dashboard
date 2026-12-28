@@ -7,29 +7,21 @@
 - **API for the StorX reseller panel (owner request 2026-12-24).** A new reseller panel (`storx.cc`) can show and place a reseller's real orders, show and set product prices, and show balances and request withdrawals, beside the reseller portal and with the same figures. It is off until a key of the new type **Reseller panel (StorX)** is made under Settings → Integrations → Website API.
 - **StorX stores (owner request 2026-12-24).** A reseller can set up their own store in the StorX panel: a name and address chosen once (`name.storx.cc`), logo, colour, contact details and text. The store shows the products they picked at their prices, and orders placed there go to the reseller like orders from the present store. Staff can correct a wrong store name or StorX address on the reseller's page. The present reseller stores and the websites work as before.
 - **Applying and "forgot password" in the StorX panel (owner request 2026-12-24).** The same rules as the reseller portal: a new number applies at once, a number that already belongs to a customer is proven with an SMS code first, and a forgotten password is reset with an SMS code.
-
 - **Changing an order, printing the invoice and the courier check in the StorX panel (owner request 2026-12-24).** A reseller or their staff can change a placed order until the courier is booked, print its invoice, and see what the couriers know about a customer's phone before taking an order. The same rules as the reseller portal.
 - **Reports, expenses, stock, staff logins, coupons and notifications in the StorX panel (owner request 2026-12-24).** Resellers see sales and profit after their own expenses, how long their stock lasts, add staff and coupons, and read their notifications. Customers can enter a reseller's coupon at the checkout of a StorX store. The same rules and figures as the reseller portal; a percent coupon made in the StorX panel can be at most 100%.
+- **StorX follows the reseller rules added since (2026-12-28).** A member of a team leader's team sees and pays the team price in the StorX panel and store, and the leader gets their share. The panel asks before a second order for the same customer and product on one day; the same order sent twice in a StorX store is made once. Staff logins do not see the profit in a quote, and the report takes off what returns cost.
 
 ### Fixed
 
-- **Coupon messages and "already has an account" are now also in Bangla.**
-- **Adding staff on the reseller portal finds a phone number that already has an account however it was written** (with +88, spaces or Bangla digits).
-
-- **A reseller order for a known customer now saves the name and address the reseller typed.** The order kept the customer's old address, which is the one couriers and invoices use. This was also so on the reseller portal. A customer who is a reseller, or a reseller's staff, still keeps their own.
+- ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
 - **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
 
 ### Technical Notes
 
-- **StorX branch brought up to date with `main` (2026-12-28).** `main` (v2.193.x) merged into the StorX API branch, keeping both sides: the StorX staff-login service is now `ResellerStaffService` (main's `ResellerTeamService` is the team leader program); the shared catalog and placement services take `main`'s `ResellerBuyingRate`; the profit report's return cost, the repeated-order rules and the switched-off reseller rule now also apply to the StorX API. `POST orders` takes `separate_order` (the same product for the same customer today is refused on that field until it is `true`). No migration of its own.
-
 - `/api/v1/stores/{label}/*` (`docs/api/store-api.md`) and `/api/v1/reseller/store*`, middleware `ResolveStorxStore`, limiter `store-api`, env `STORX_DOMAIN` (default `storx.cc`). Migration `2026_12_24_200000_add_storx_label_to_customers` (one nullable unique column). `StorefrontCheckoutService` can be told the reseller instead of reading the web session.
 - `/api/v1/reseller/*` (`docs/api/reseller-api.md`), key scope `reseller_portal`, middleware `AuthenticateResellerPortal`, limiter `reseller-api`. Orders and withdrawals need an `Idempotency-Key`. No migration. The portal's Products page and the API share `ResellerCatalogService` for "in my store" and prices.
-- New services `ResellerShopReportService` and `ResellerTeamService`, moved out of the portal's Profit report, Stock insight and My team pages, which use them now. `POST stores/{label}/quote` and `checkout` take `coupon_code`. No migration.
-- `ResellerOrderPlacementService::buyer()` asked whether `reseller_status` was filled, but an ordinary customer has `none` there; it now looks for a real reseller or reseller staff account.
-
-### Fixed
-- ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
+- New services `ResellerShopReportService` and `ResellerStaffService`, moved out of the portal's Profit report, Stock insight and My team pages, which use them now. `POST stores/{label}/quote` and `checkout` take `coupon_code`. No migration.
+- StorX API merged with v2.193.1. `ResellerTeamService` was the name of two classes: the team leaders' money keeps it, the staff logins are `ResellerStaffService`. New in the API: `separate_order`, `credit_earnings`, `return_cost`, `repeated` (`docs/api/reseller-api.md`, `docs/api/store-api.md`). `STORX_DOMAIN` is in the example env files.
 
 ## [2.193.1] - 2026-12-28
 

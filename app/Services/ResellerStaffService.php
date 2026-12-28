@@ -8,8 +8,9 @@ use App\Support\StorefrontApi\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
 
-/** Adds a staff login for a reseller: used by the portal's My team page and the StorX panel. (Not the team leader program: that is ResellerTeamService.) */
+/** A reseller's staff logins: used by the portal's My team page and the StorX panel. (The team leader program is ResellerTeamService.) */
 class ResellerStaffService
 {
     public function __construct(protected CustomerAccountService $accounts) {}
@@ -22,7 +23,7 @@ class ResellerStaffService
     public function add(Customer $owner, array $data): ResellerStaff
     {
         // One spelling of a number, as everywhere else: +8801…, 01… and 01…-… are the same person.
-        $phone = Phone::normalize((string) $data['phone']);
+        $phone = Phone::normalize($data['phone']);
         $email = filled($data['email'] ?? null) ? trim((string) $data['email']) : null;
 
         // Login matches by phone OR email, so both must be unique in this company or the login is ambiguous.
@@ -42,7 +43,7 @@ class ResellerStaffService
                 'is_active' => true,
             ]);
             $staff->company_id = $owner->company_id;
-            $staff->forceFill(['password' => Hash::make((string) $data['password'])])->save();
+            $staff->forceFill(['password' => Hash::make($data['password'])])->save();
 
             return ResellerStaff::query()->create([
                 'company_id' => $owner->company_id,
@@ -54,10 +55,10 @@ class ResellerStaffService
     }
 
     /**
-     * A new password for a staff login, which signs that person out everywhere. False when the person has since become a
-     * reseller: they own their account now, and their former employer cannot set its password.
+     * A new password for a staff login; it ends that person's logins. False when there is nobody to set it for:
+     * somebody who has become a reseller owns their account now, so their former employer cannot set its password.
      */
-    public function setPassword(ResellerStaff $member, string $password): bool
+    public function setPassword(ResellerStaff $member, #[SensitiveParameter] string $password): bool
     {
         $staff = $member->staff;
 
