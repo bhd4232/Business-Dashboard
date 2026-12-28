@@ -7663,7 +7663,7 @@
     "Other linked products (pass-through)": "অন্যান্য সংযুক্ত পণ্য (পাস-থ্রু)",
     "Source product": "উৎস পণ্য",
     "Source company": "উৎস কোম্পানি",
-    "Pools into": "যে পুলে যায়",
+    "Pools into": "শেয়ার করা কোম্পানি",
     "Live shared stock": "লাইভ শেয়ার্ড স্টক",
     "No shared stock pools": "কোনো শেয়ার্ড স্টক পুল নেই",
     "Link products across companies that physically share one warehouse's stock.": "যেসব কোম্পানি একই ওয়্যারহাউসের স্টক ভাগ করে, তাদের পণ্য লিংক করুন।",
@@ -12438,5 +12438,7 @@
     "Stock changes saved": "স্টকের পরিবর্তন সংরক্ষণ হয়েছে",
     "No stock changes required": "স্টকে কোনো পরিবর্তন লাগেনি",
     "Updated stock for :count products.": ":count টি প্রোডাক্টের স্টক বদলেছে।",
-    "The entered values already match the current stock.": "লেখা সংখ্যাগুলো এখনকার স্টকের সমান।"
+    "The entered values already match the current stock.": "লেখা সংখ্যাগুলো এখনকার স্টকের সমান।",
+    "Change icon": "আইকন বদলান",
+    "Choose icon": "আইকন সিলেক্ট করুন"
 }

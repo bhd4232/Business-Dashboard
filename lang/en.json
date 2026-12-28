@@ -12438,5 +12438,7 @@
     "Stock changes saved": "Stock changes saved",
     "No stock changes required": "No stock changes required",
     "Updated stock for :count products.": "Updated stock for :count products.",
-    "The entered values already match the current stock.": "The entered values already match the current stock."
+    "The entered values already match the current stock.": "The entered values already match the current stock.",
+    "Change icon": "Change icon",
+    "Choose icon": "Choose icon"
 }

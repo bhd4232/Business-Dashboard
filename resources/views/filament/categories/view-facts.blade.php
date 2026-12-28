@@ -1,4 +1,6 @@
 @php
+    use App\Support\BanglaDigits;
+    use App\Support\LocalTime;
     use App\Support\StorefrontCategoryIcons;
 
     $category = $getLivewire()->getRecord();
@@ -14,7 +16,7 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Products') }}</span>
-        <b>{{ $productCount }}</b>
+        <b>{{ BanglaDigits::numberFormat($productCount) }}</b>
         <small>{{ __('Linked products') }}</small>
     </div>
     <div class="zz-pd-fact">
@@ -24,7 +26,7 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Updated') }}</span>
-        <b>{{ $category->updated_at?->format('d M Y') ?: '—' }}</b>
-        <small>{{ $category->updated_at?->format('H:i') ?: '—' }}</small>
+        <b>{{ LocalTime::date($category->updated_at, '—') }}</b>
+        <small>{{ LocalTime::time($category->updated_at, '—') }}</small>
     </div>
 </div>

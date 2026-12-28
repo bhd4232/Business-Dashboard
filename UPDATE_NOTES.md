@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 37–39: categories, warehouses, shared stock pools
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Category card and view partials: localized counts and dates (`LocalTime`), "Active" chip removed from the card (Inactive stays); `theme.css` keeps a category without a picture small on a phone.
+- Warehouse card: "Active" chip removed; localized Trash date.
+- Stock pool card: localized numbers and Trash date; `lang/bn.json` "Pools into" → "শেয়ার করা কোম্পানি".
+- `category-icon-picker.blade.php`: "Choose icon" / "Change icon" translated (new keys in both languages).
+
+Verification: category, warehouse, pool, translation and info tip tests pass, two new in `tests/Feature/CatalogPagesPhoneTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign pages 33–36: stock desk, stock by warehouse, stock movements, transfer history
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

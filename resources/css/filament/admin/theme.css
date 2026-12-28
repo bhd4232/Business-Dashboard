@@ -19493,6 +19493,12 @@ a.zz-ai-tool-card:hover {
     .zz-stock-movement-page .zz-pd-head .zz-movement-media { width: 3rem; height: 3rem; aspect-ratio: auto; }
 }
 
+/* A category without a picture: on a phone its initial or icon stays a small square beside the name. */
+@media (max-width: 767px) {
+    .zz-pd-head:has(> .zz-category-media:not(:has(img))) { display: flex; align-items: center; }
+    .zz-pd-head > .zz-category-media:not(:has(img)) { width: 3.5rem; height: 3.5rem; aspect-ratio: auto; }
+}
+
 /* Stock desk: room under a card's text for its week line. */
 .zz-stock-desk-page .fi-wi-stats-overview-stat:has(.fi-wi-stats-overview-stat-chart) { padding-bottom: 3rem; }
 

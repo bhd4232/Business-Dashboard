@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (category, warehouse and pool cards: localized numbers and dates, status chip only when inactive)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (stock desk phone cards `filament/stock-desk/ledger-card.blade.php`; localized numbers and dates on the four stock pages)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (bulk stock phone cards `filament/products/bulk-stock-card.blade.php`; product list and Trash use `HasCardListPage`)
 > Last checked: 2026-12-26, branch `claude/wonderful-planck-li886q` (`purchase_status_transitions.happened_on`: the day picked in the step pop-up, `PurchaseStatusTransition::happenedAt()`; `PurchaseWorkflowService::transition()` takes the date; `correctStep()` changes a finished step's date and note, with `POST office/{purchases,warehouse/imports,trade/imports}/{company}/{purchase}/step-date` for the app)

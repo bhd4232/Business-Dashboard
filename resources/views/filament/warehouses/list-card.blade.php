@@ -1,4 +1,5 @@
 @php
+    use App\Support\LocalTime;
     use Illuminate\Support\Str;
 
     $warehouse = $record;
@@ -16,7 +17,9 @@
                 <span>{{ Str::limit($warehouse->address, 90) }}</span>
             @endif
         </div>
-        <span class="zz-warehouse-card-status {{ $warehouse->is_active ? 'zz-warehouse-card-status-ok' : '' }}">{{ $warehouse->is_active ? __('Active') : __('Inactive') }}</span>
+        @unless ($warehouse->is_active)
+            <span class="zz-warehouse-card-status">{{ __('Inactive') }}</span>
+        @endunless
     </div>
 
     <div class="zz-warehouse-card-meta">
@@ -32,6 +35,6 @@
     </div>
 
     @if ($warehouse->trashed())
-        <div class="zz-warehouse-card-trash">{{ __('Moved to trash at') }} {{ $warehouse->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-warehouse-card-trash">{{ __('Moved to trash at') }} {{ LocalTime::dateTime($warehouse->deleted_at) }}</div>
     @endif
 </div>
