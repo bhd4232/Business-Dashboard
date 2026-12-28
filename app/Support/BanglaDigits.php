@@ -21,8 +21,8 @@ class BanglaDigits
 
     /**
      * A date or time the screens print by hand, in the admin's language. English keeps the format as it is. Bangla
-     * writes the day first with the full month name ("16 November 2026") and names the part of the day
-     * ("সকাল") instead of AM/PM; digits become Bangla digits.
+     * writes the day first with the full month name ("16 November 2026") and names the part of the day before the
+     * time ("সকাল 09:14") instead of AM/PM after it; digits become Bangla digits.
      */
     public static function formatDate(\Carbon\CarbonInterface $date, string $format): string
     {
@@ -34,17 +34,44 @@ class BanglaDigits
         $format = (string) preg_replace('/^d(?= )/', 'j', str_replace('M', 'F', $format));
         $text = $date->translatedFormat($format);
 
-        if (str_contains($format, 'A')) {
+        if (preg_match('/(?<!\\\\)[Aa]/', $format) === 1) {
             $text = self::dayPart($text, $date);
         }
 
         return self::localize($text);
     }
 
-    /** "AM" / "PM" in an already formatted time becomes the Bangla part of the day ("সকাল", "বিকাল"), by the hour of $at. */
+    /**
+     * "10:06 PM" in an already formatted time becomes "রাত 10:06": Bangla names the part of the day first. The word
+     * is chosen by the hour of $at; Carbon's own Bangla words (it calls 10 in the morning "দুপুর") are replaced too.
+     * Text in any other language is returned as it is.
+     */
     public static function dayPart(string $text, \Carbon\CarbonInterface $at): string
     {
-        return (string) preg_replace('/\b(AM|PM)\b/', $at->copy()->locale('bn')->isoFormat('a'), $text);
+        if (app()->getLocale() !== 'bn') {
+            return $text;
+        }
+
+        $part = self::partOfDay((int) $at->format('G'));
+        $words = 'AM|PM|am|pm|ভোর|সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত';
+        $text = (string) preg_replace('/([0-9০-৯]{1,2}:[0-9০-৯]{2}(?::[0-9০-৯]{2})?)\s*(?:'.$words.')/u', $part.' $1', $text);
+
+        // AM / PM standing on its own.
+        return (string) preg_replace('/\b(AM|PM)\b/', $part, $text);
+    }
+
+    /** The word Bangladesh uses for an hour of the day (0 to 23). */
+    private static function partOfDay(int $hour): string
+    {
+        return match (true) {
+            $hour < 4 => 'রাত',
+            $hour < 6 => 'ভোর',
+            $hour < 12 => 'সকাল',
+            $hour < 15 => 'দুপুর',
+            $hour < 18 => 'বিকাল',
+            $hour < 20 => 'সন্ধ্যা',
+            default => 'রাত',
+        };
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Tables\Columns\LocalizedTextColumn;
 use App\Http\Middleware\SetAdminLocale;
 use App\Models\Company;
 use App\Models\Customer;
@@ -30,15 +31,45 @@ class BanglaDatesAndCountsTest extends TestCase
         app()->setLocale('bn');
         Carbon::setLocale('bn');
         $this->assertSame('১৬ নভেম্বর ২০২৬', $date->localFormat('d F Y'));
-        $this->assertSame('১৬ নভেম্বর ২০২৬, ০৯:১৪ সকাল', $date->localFormat('d F Y, h:i A'));
+        $this->assertSame('১৬ নভেম্বর ২০২৬, সকাল ০৯:১৪', $date->localFormat('d F Y, h:i A'));
         $this->assertSame('১৬ নভেম্বর ২০২৬', now()->setDate(2026, 11, 16)->localFormat('d F Y'), 'Laravel\'s own Carbon class has the macro too.');
         $this->assertSame('১৬ নভেম্বর ২০২৬', $date->localFormat('M j, Y'), 'Bangla writes the day first with the full month.');
-        $this->assertSame('১৬ নভেম্বর ২০২৬, ০৯:১৪ সকাল', $date->localFormat('d M Y, h:i A'));
+        $this->assertSame('১৬ নভেম্বর ২০২৬, সকাল ০৯:১৪', $date->localFormat('d M Y, h:i A'));
 
         app()->setLocale('en');
         Carbon::setLocale('en');
         $this->assertSame('16 November 2026, 09:14 AM', $date->localFormat('d F Y, h:i A'));
         $this->assertSame('Nov 16, 2026', $date->localFormat('M j, Y'), 'English keeps the format as written.');
+    }
+
+    /** Owner request 2026-12-28: "রাত 10:06", never "10:06 রাত", and 10 in the morning is not "দুপুর". */
+    public function test_the_part_of_the_day_comes_before_the_time(): void
+    {
+        app()->setLocale('bn');
+        Carbon::setLocale('bn');
+
+        foreach ([
+            '00:06' => 'রাত ১২:০৬', '03:05' => 'রাত ০৩:০৫', '04:30' => 'ভোর ০৪:৩০', '06:00' => 'সকাল ০৬:০০',
+            '10:06' => 'সকাল ১০:০৬', '11:59' => 'সকাল ১১:৫৯', '12:06' => 'দুপুর ১২:০৬', '14:30' => 'দুপুর ০২:৩০',
+            '15:00' => 'বিকাল ০৩:০০', '17:06' => 'বিকাল ০৫:০৬', '18:30' => 'সন্ধ্যা ০৬:৩০', '20:00' => 'রাত ০৮:০০',
+            '22:06' => 'রাত ১০:০৬',
+        ] as $clock => $bangla) {
+            $this->assertSame($bangla, Carbon::parse('2026-11-16 '.$clock)->localFormat('h:i A'), $clock);
+        }
+
+        // Text a screen already formatted (Filament columns) is put in the same order.
+        $at = Carbon::parse('2026-11-16 22:06');
+        $this->assertSame('16 Nov, রাত 10:06', BanglaDigits::dayPart('16 Nov, 10:06 PM', $at));
+        $this->assertSame('16 Nov, রাত 10:06', BanglaDigits::dayPart('16 Nov, 10:06 রাত', $at));
+
+        $column = LocalizedTextColumn::make('seen_at')->dateTime('d M Y, h:i A');
+        $this->assertStringEndsWith(', রাত ১০:০৬', $column->formatState('2026-11-16 22:06:00'));
+        $this->assertStringEndsWith(', সকাল ১০:০৬', $column->formatState('2026-11-16 10:06:00'));
+
+        app()->setLocale('en');
+        Carbon::setLocale('en');
+        $this->assertSame('10:06 PM', BanglaDigits::dayPart('10:06 PM', $at));
+        $this->assertSame('10:06 PM', $at->localFormat('h:i A'));
     }
 
     public function test_digits_become_bangla_only_in_bangla(): void
@@ -102,7 +133,7 @@ class BanglaDatesAndCountsTest extends TestCase
         $this->actingAs($user);
 
         $bangla = $this->withSession([SetAdminLocale::SESSION_KEY => 'bn'])->get('/admin/sales/customers/trash')->assertOk()->getContent();
-        $this->assertStringContainsString('১৬ নভেম্বর ২০২৬, ০৯:১৪', $bangla);
+        $this->assertStringContainsString('১৬ নভেম্বর ২০২৬, সকাল ০৯:১৪', $bangla);
         $this->assertStringContainsString('01712345679', $bangla, 'A phone number stays in Latin digits.');
 
         app()->setLocale('en');

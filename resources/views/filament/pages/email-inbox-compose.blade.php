@@ -99,7 +99,7 @@
             <x-filament::dropdown.list>
                 @foreach ($this->scheduleChoices() as $key => [$name, $at])
                     <x-filament::dropdown.list.item wire:click="sendLater('{{ $key }}')" wire:key="schedule-{{ $key }}">
-                        {{ $name }} <span class="zz-mail-when">{{ $at->translatedFormat('D, g:i A') }}</span>
+                        {{ $name }} <span class="zz-mail-when">{{ $at->localFormat('D, g:i A') }}</span>
                     </x-filament::dropdown.list.item>
                 @endforeach
             </x-filament::dropdown.list>

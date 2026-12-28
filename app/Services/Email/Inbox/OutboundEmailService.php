@@ -15,6 +15,7 @@ use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\StorefrontNotificationService;
+use App\Support\BanglaDigits;
 use App\Support\EmailAddressList;
 use App\Support\EmailText;
 use Carbon\CarbonInterface;
@@ -618,11 +619,19 @@ class OutboundEmailService
         return '<p></p>'.($signature === '' ? '' : '<div class="signature">-- <br>'.EmailText::toHtml($signature).'</div>');
     }
 
+    /** "Mon, Nov 2, 2026 at 10:42 AM", for the line above a quoted or forwarded message. */
+    protected function quotedDate(EmailMessage $original): ?string
+    {
+        $at = $original->sent_at ?? $original->created_at;
+
+        return $at === null ? null : BanglaDigits::dayPart($at->translatedFormat('D, M j, Y \a\t g:i A'), $at);
+    }
+
     /** "On Mon, Nov 2, 2026 at 10:42 AM, Rahim <r@x.test> wrote:" and the original in a quote. */
     protected function quote(EmailMessage $original): string
     {
         $who = EmailAddressList::label(['address' => (string) $original->from_address, 'name' => $original->from_name]);
-        $date = ($original->sent_at ?? $original->created_at)?->translatedFormat('D, M j, Y \a\t g:i A');
+        $date = $this->quotedDate($original);
         $body = filled($original->body_html) ? (string) $original->body_html : EmailText::toHtml((string) $original->body_text);
 
         return '<p></p><div class="quote"><p>'.e(__('On :date, :who wrote:', ['date' => $date, 'who' => $who])).'</p><blockquote>'.$body.'</blockquote></div>';
@@ -632,7 +641,7 @@ class OutboundEmailService
     {
         $line = fn (string $label, string $value): string => '<br>'.e($label).': '.e($value);
         $to = implode(', ', array_map(fn (array $entry): string => EmailAddressList::label($entry), (array) $original->to_addresses));
-        $date = ($original->sent_at ?? $original->created_at)?->translatedFormat('D, M j, Y \a\t g:i A');
+        $date = $this->quotedDate($original);
         $body = filled($original->body_html) ? (string) $original->body_html : EmailText::toHtml((string) $original->body_text);
 
         return '<p></p><div class="forwarded"><p>---------- '.e(__('Forwarded message')).' ---------'

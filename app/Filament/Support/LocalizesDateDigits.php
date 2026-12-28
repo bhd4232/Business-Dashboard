@@ -73,8 +73,8 @@ trait LocalizesDateDigits
             return $text;
         }
 
-        // Filament prints the English AM / PM even in Bangla: name the part of the day like the rest of the app does.
-        if (app()->getLocale() === 'bn' && preg_match('/\b(AM|PM)\b/', $text) === 1 && filled($state)) {
+        // Filament prints the time first even in Bangla: name the part of the day, and put it where the rest of the app does.
+        if (app()->getLocale() === 'bn' && preg_match('/[0-9]:[0-9]{2}/', $text) === 1 && filled($state)) {
             $text = BanglaDigits::dayPart($text, Carbon::parse($state)->setTimezone(LocalTime::zone()));
         }
 

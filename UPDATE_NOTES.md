@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — Bangla times: the part of the day first
+
+Reason: owner request ("সময় ঠিক করো") after "১০:০৬ রাত" was pointed out on the redesigned pages.
+
+- `app/Support/BanglaDigits.php`: `dayPart()` puts the part of the day before the time and picks the word from its own hour table; Carbon's Bangla words are replaced (it calls 10am "দুপুর" and 7pm "রাত").
+- `app/Filament/Support/LocalizesDateDigits.php`: table columns and entries go through it whenever they show a clock time.
+- Places that printed a time without the shared helper now use it: the order activity timeline, the reseller balance statement and order detail, the e-mail compose / snooze lists and their notices, and the date line of a quoted or forwarded e-mail.
+- Not changed: PDFs, printed reports, the backup file list and the storefront tracking page still print the English "10:06 PM"; the Android app prints AM / PM.
+
+Verification: 1,060 related tests pass (two older assertions expected the old order and were updated); a before / after screenshot with the throwaway reminders. The full suite result is recorded below when the run ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 8: Sales follow-ups
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

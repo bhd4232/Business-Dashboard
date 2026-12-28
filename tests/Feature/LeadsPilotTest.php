@@ -126,7 +126,7 @@ class LeadsPilotTest extends TestCase
 
         Livewire::test(ListLeads::class)
             ->assertSee('গরম হচ্ছে')
-            ->assertSee('সকাল')
+            ->assertSee('সকাল ০৯:০০')
             ->assertDontSee('09:00 AM')
             ->assertDontSee('warm ·');
     }

@@ -62,7 +62,7 @@
                     <div class="pb-3.5">
                         <div class="font-semibold">{{ $step['label'] }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400">
-                            {{ $step['when']?->translatedFormat('j F, h:i A') }}@if ($isLast) · {{ __('Now here') }}@endif
+                            {{ $step['when']?->localFormat('j F, h:i A') }}@if ($isLast) · {{ __('Now here') }}@endif
                         </div>
                     </div>
                 </li>

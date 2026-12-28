@@ -30,6 +30,7 @@
 
 ### Fixed
 
+- **Bangla times name the part of the day first:** "রাত ১০:০৬", no longer "১০:০৬ রাত", on every screen that writes a time in Bangla (tables, detail pages, hand-written dates, quoted e-mail lines). The words now follow common use: রাত (8pm to 4am), ভোর (4 to 6), সকাল (6 to 12), দুপুর (12 to 3), বিকাল (3 to 6), সন্ধ্যা (6 to 8); before, 10 in the morning read "দুপুর". The order timeline, reseller order pages and the e-mail snooze / schedule times use the same style.
 - Sales follow-ups in Bangla showed the reason in English ("Quiet hours."), English dates on phones and "বাকি" (money owed) as the heading of the time column.
 - Needs attention in Bangla showed "28 Dec, 19:23" and "95 মিনিট"; the time is now written in Bangla and the wait in hours and days ("১ ঘণ্টা ৩৫ মিনিট").
 - **On a phone an empty list could break into two columns** (the "Trash is empty" sign beside the search box); it now sits under it. Lead cards use the full width of the screen. The "Trash (n)" button counts in Bangla digits on a Bangla screen.

@@ -13,7 +13,7 @@
     <x-filament::dropdown.list>
         @foreach ($this->snoozeChoices() as $key => [$name, $at])
             <x-filament::dropdown.list.item wire:click="{{ $method }}('{{ $key }}')" wire:key="snooze-{{ $target }}-{{ $key }}">
-                {{ $name }} <span class="zz-mail-when">{{ $at->translatedFormat('D, g:i A') }}</span>
+                {{ $name }} <span class="zz-mail-when">{{ $at->localFormat('D, g:i A') }}</span>
             </x-filament::dropdown.list.item>
         @endforeach
     </x-filament::dropdown.list>
