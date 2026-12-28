@@ -10,6 +10,7 @@ use App\Models\Quotation;
 use App\Models\User;
 use App\Support\LocalTime;
 use App\Support\StorefrontApi\Phone;
+use App\Support\UnitSerials;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -283,8 +284,15 @@ class QuotationService
                 'unit' => in_array($item['unit'] ?? null, self::UNITS, true) ? $item['unit'] : ($product?->unit ?: 'pcs'),
                 'quantity' => $quantity,
                 'unit_price' => $price,
+                // Each lithium battery's scanned QR code (owner 2026-12-27; one form since 2026-12-28): only on a
+                // catalogue line, at most one per unit, never twice in the quotation (UnitSerials).
+                'serial_numbers' => $product
+                    ? (UnitSerials::clean($item['serial_numbers'] ?? null, $quantity, "items.$index.serial_numbers", (string) $product->name) ?: null)
+                    : null,
             ];
         }
+
+        UnitSerials::assertUniqueAcross(array_map(fn (array $line): array => $line['serial_numbers'] ?? [], $lines));
 
         return $lines;
     }

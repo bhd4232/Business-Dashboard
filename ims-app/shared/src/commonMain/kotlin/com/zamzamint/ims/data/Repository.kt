@@ -279,9 +279,6 @@ class Repository {
         if (session.sample) SampleData.quoteCreateOptions(q)
         else call { it.quoteCreateOptions(companyId, q.trim().ifBlank { null }) }
 
-    suspend fun createQuotation(session: Session, company: Long, body: QuoteRequest): QuoteDetail =
-        if (session.sample) sampleRefused() else call { it.createQuotation(company, body) }
-
     suspend fun convertQuotation(session: Session, company: Long, id: Long): QuoteDetail =
         if (session.sample) sampleRefused() else call { it.convertQuotation(company, id) }
 
@@ -1797,7 +1794,10 @@ object SampleData {
         paymentTerms = listOf(QuoteChoice("100% advance with order", "100% advance with order"), QuoteChoice("As agreed", "As agreed")),
         deliveryTerms = listOf(QuoteChoice("Collection from our warehouse", "Collection from our warehouse"), QuoteChoice("As agreed", "As agreed")),
         requiredBy = listOf(QuoteChoice("Immediately", "Immediately"), QuoteChoice("Within 1 week", "Within 1 week")),
-        products = listOf(QuoteProduct(1, "Sample solar panel 550W", "SP-550", "pcs", "14500.00", listOf(QuoteTier(10, "13000.00")))),
+        products = listOf(
+            QuoteProduct(1, "Sample solar panel 550W", "SP-550", "pcs", "14500.00", listOf(QuoteTier(10, "13000.00"))),
+            QuoteProduct(3, "Sample LiFePO4 battery 100Ah", null, "pcs", "32000.00", needsSerial = true),
+        ),
     )
 
     /** Example Trade Home figures (clearly sample names); the second company is quieter. */

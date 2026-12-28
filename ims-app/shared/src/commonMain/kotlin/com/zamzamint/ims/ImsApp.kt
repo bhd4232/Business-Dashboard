@@ -135,7 +135,6 @@ import com.zamzamint.ims.ui.pages.WarehouseLcListScreen
 import com.zamzamint.ims.ui.pages.WarehouseShipmentsScreen
 import com.zamzamint.ims.ui.pages.WarehouseSuppliersScreen
 import com.zamzamint.ims.ui.staff.StaffLookProvider
-import com.zamzamint.ims.ui.staff.QuickMode
 import com.zamzamint.ims.ui.staff.QuickSaleScreen
 import com.zamzamint.ims.ui.staff.StaffApprovalsScreen
 import com.zamzamint.ims.ui.staff.StaffMoreScreen
@@ -372,7 +371,6 @@ private object Routes {
     const val Orders = "orders"
     const val OrderCreate = "orders/new"
     const val OrderOne = "orders/{company}/{id}"
-    const val QuickQuote = "quick/quote"
     const val QuickSale = "quick/sale"
     const val Customers = "customers"
     const val CustomerOne = "customers/{company}/{id}"
@@ -979,7 +977,7 @@ fun ImsApp() {
                         StaffArea.Scanner -> nav.navigate(Routes.Scanner)
                         StaffArea.Quotations -> nav.navigate(Routes.Quotations)
 
-                        StaffArea.QuickQuote -> nav.navigate(Routes.QuickQuote)
+                        StaffArea.QuickQuote -> nav.navigate(Routes.QuotationNew)
                         StaffArea.QuickSale -> nav.navigate(Routes.QuickSale)
                     }
                 }
@@ -1543,27 +1541,19 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            // Quick sale & quotation from the Staff home "+" (owner 2026-12-27).
-            for ((quickRoute, quickMode) in listOf(Routes.QuickQuote to QuickMode.Quote, Routes.QuickSale to QuickMode.Sale)) {
-                composable(quickRoute) {
-                    val s = session ?: return@composable
-                    QuickSaleScreen(
-                        s,
-                        initialMode = quickMode,
-                        loadOptions = { companyId, q -> repo.quoteCreateOptions(s, companyId, q) },
-                        onCreateQuote = { companyId, body -> repo.createQuotation(s, companyId, body) },
-                        onCreateSale = { companyId, body -> repo.createOrder(s, companyId, body) },
-                        onQuoteCreated = { q ->
-                            // The one quotation page (owner 2026-12-27: one list, one page).
-                            nav.navigate("quotations/${q.companyId}/${q.id}") { popUpTo(quickRoute) { inclusive = true } }
-                        },
-                        onSaleCreated = { o ->
-                            nav.navigate("orders/${o.companyId}/${o.id}") { popUpTo(quickRoute) { inclusive = true } }
-                        },
-                        onSignedOut = ::signedOut,
-                        onBack = back,
-                    )
-                }
+            // Quick sale from the Staff home "+" (owner 2026-12-27); its New quotation opens the one quotation form.
+            composable(Routes.QuickSale) {
+                val s = session ?: return@composable
+                QuickSaleScreen(
+                    s,
+                    loadOptions = { companyId, q -> repo.quoteCreateOptions(s, companyId, q) },
+                    onCreateSale = { companyId, body -> repo.createOrder(s, companyId, body) },
+                    onSaleCreated = { o ->
+                        nav.navigate("orders/${o.companyId}/${o.id}") { popUpTo(Routes.QuickSale) { inclusive = true } }
+                    },
+                    onSignedOut = ::signedOut,
+                    onBack = back,
+                )
             }
             composable(Routes.OrderOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable

@@ -111,6 +111,8 @@ data class QuoteProduct(
     @SerialName("retail_price") val retailPrice: String = "0.00",
     @SerialName("wholesale_tiers") val wholesaleTiers: List<QuoteTier> = emptyList(),
     val variants: List<QuoteVariant> = emptyList(),
+    /** A lithium battery: the form offers a QR scan per unit (server UnitSerials). */
+    @SerialName("needs_serial") val needsSerial: Boolean = false,
 )
 
 @Serializable
@@ -224,6 +226,7 @@ data class QuoteLineBody(
     val unit: String? = null,
     val quantity: Int,
     @SerialName("unit_price") val unitPrice: String? = null,
+    @SerialName("serial_numbers") val serialNumbers: List<String>? = null,
 )
 
 @Serializable
@@ -2734,9 +2737,6 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun quoteCreateOptions(companyId: Long? = null, q: String? = null): QuoteCreateOptions =
         http.call<QuoteCreateOptions>("GET", "api/v1/app/office/quotations/create-options", query = listOf("company_id" to companyId, "q" to q))
 
-    suspend fun createQuotation(company: Long, body: QuoteRequest): QuoteDetail =
-        http.call<QuoteDetail>("POST", "api/v1/app/office/quotations/${http.path(company)}", body = http.json(body))
-
     suspend fun convertQuotation(company: Long, id: Long): QuoteDetail =
         http.call<QuoteDetail>("POST", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}/convert")
 
@@ -3880,27 +3880,6 @@ data class QuoteCreateOptions(
     @SerialName("default_valid_until") val defaultValidUntil: String? = null,
     @SerialName("delivery_methods") val deliveryMethods: List<Choice> = emptyList(),
     @SerialName("payment_methods") val paymentMethods: List<Choice> = emptyList(),
-)
-
-@Serializable
-data class QuoteItemRequest(
-    @SerialName("product_id") val productId: Long,
-    @SerialName("product_variant_id") val productVariantId: Long? = null,
-    val quantity: Int,
-    @SerialName("unit_price") val unitPrice: String? = null,
-    @SerialName("serial_numbers") val serialNumbers: List<String>? = null,
-)
-
-@Serializable
-data class QuoteRequest(
-    @SerialName("customer_id") val customerId: Long? = null,
-    @SerialName("customer_name") val customerName: String? = null,
-    @SerialName("customer_phone") val customerPhone: String? = null,
-    @SerialName("customer_address") val customerAddress: String? = null,
-    val discount: String? = null,
-    @SerialName("valid_until") val validUntil: String? = null,
-    val note: String? = null,
-    val items: List<QuoteItemRequest>,
 )
 
 @Serializable

@@ -15,6 +15,7 @@ use App\Services\Crm\QuotationPdfService;
 use App\Services\Crm\QuotationService;
 use App\Services\QuotationPortalCompanies;
 use App\Support\NumberToWords;
+use App\Support\UnitSerials;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,7 +90,7 @@ class OfficeQuotationPortalController extends Controller
             $search = trim((string) $request->query('q', ''));
 
             $products = Product::query()
-                ->with('activeVariants')
+                ->with(['activeVariants', 'category'])
                 ->where('is_active', true)
                 ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
                     ->where('name', 'like', '%'.$search.'%')
@@ -116,6 +117,8 @@ class OfficeQuotationPortalController extends Controller
                     'name' => (string) $product->name,
                     'model' => $product->model_number,
                     'unit' => $product->unit ?: 'pcs',
+                    // A lithium battery: the form offers a QR scan per unit (UnitSerials).
+                    'needs_serial' => UnitSerials::needsScan($product),
                     'retail_price' => $this->decimal($product->baseSellingPrice()),
                     'wholesale_tiers' => collect($this->quotations->wholesaleTiers($product))
                         ->map(fn (array $tier): array => ['min_qty' => $tier['min_qty'], 'price' => $this->decimal($tier['price'])])
@@ -278,6 +281,8 @@ class OfficeQuotationPortalController extends Controller
             'items.*.unit' => ['nullable', Rule::in(QuotationService::UNITS)],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.serial_numbers' => ['nullable', 'array', 'max:1000'],
+            'items.*.serial_numbers.*' => ['nullable', 'string'],
         ]);
     }
 

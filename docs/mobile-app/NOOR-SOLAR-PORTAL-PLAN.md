@@ -1,6 +1,8 @@
 # Noor Solar quotations in the app's Staff portal
 
 > **Changed 2026-12-28 (owner, 2026-12-27): rule-based access, one list.** The Quotation portal switch (decision 2 below) is no longer used. The quotation companies are the person's own office companies (Noor Solar first). `quotations.access` or `crm.view` opens the list; `quotations.manage` or `crm.manage` writes. The "+" quotation list/page from `main` was folded into this one: make it a sale (`office/quotations/{c}/{q}/convert`), the open-sale link and the battery QR codes now live on the portal's quotation page. The `companies.quotation_portal_enabled` column stays but nothing reads it.
+>
+> **Changed 2026-12-28 (owner: "Merge the forms"): one quotation form.** `QuoteForm` takes the battery QR scan (`needs_serial` per product in options, `items.*.serial_numbers` on save, `UnitSerials` rules). The "+" → New quotation opens it; the "+" page is New sale only.
 
 > Owner request 2026-12-26 (Bangla). Plan and build: session "Noor Solar staff quotations", branch `feature/noor-solar-staff-quotations`. The CEO Command Center's quotation screens are built by another session on `feature/ims-app-ceo-quotations` on top of the API in §4.
 

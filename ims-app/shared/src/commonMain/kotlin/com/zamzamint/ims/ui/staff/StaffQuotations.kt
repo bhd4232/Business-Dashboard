@@ -62,6 +62,7 @@ import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.AppError
 import com.zamzamint.ims.data.AppException
 import com.zamzamint.ims.data.Money
+import com.zamzamint.ims.ui.components.AppToast
 import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
 import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import com.zamzamint.ims.data.QuoteBody
@@ -466,8 +467,19 @@ private class QuoteLineState {
     var quantity by mutableStateOf("1")
     var price by mutableStateOf("")
     var auto by mutableStateOf(true)
+    /** A lithium battery: one QR code slot per unit ("" = not scanned yet); scanning is offered, never forced. */
+    var needsSerial by mutableStateOf(false)
+    val serials = mutableStateListOf<String>()
 
     val valid: Boolean get() = (productId != null || name.isNotBlank()) && (quantity.trim().toIntOrNull() ?: 0) > 0
+    val scanned: List<String> get() = serials.map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** Keeps one slot per unit (codes past the quantity are dropped, as the server allows no more). */
+    fun fitSerials() {
+        val n = if (needsSerial && productId != null) (quantity.trim().toIntOrNull() ?: 0).coerceIn(0, 200) else 0
+        while (serials.size > n) serials.removeAt(serials.lastIndex)
+        while (serials.size < n) serials.add("")
+    }
 
     fun body() = QuoteLineBody(
         productId = productId,
@@ -477,6 +489,7 @@ private class QuoteLineState {
         unit = unit,
         quantity = quantity.trim().toIntOrNull() ?: 1,
         unitPrice = price.trim().ifBlank { null },
+        serialNumbers = scanned.takeIf { productId != null && it.isNotEmpty() },
     )
 }
 
@@ -567,6 +580,9 @@ private fun QuoteForm(
                         it.quantity = l.quantity.toString()
                         it.price = plainAmount(l.unitPrice)
                         it.auto = false
+                        it.needsSerial = l.serialNumbers.isNotEmpty() || options.products.any { p -> p.id == l.productId && p.needsSerial }
+                        it.serials.addAll(l.serialNumbers)
+                        it.fitSerials()
                     },
                 )
             }
@@ -582,6 +598,21 @@ private fun QuoteForm(
     val toast = rememberToast()
     val savedText = stringResource(R.string.quote_saved)
     val scope = rememberCoroutineScope()
+
+    // The battery QR scan (owner 2026-12-27, one quotation form since 2026-12-28): the code goes into that unit's slot.
+    var scanTarget by remember { mutableStateOf<Pair<QuoteLineState, Int>?>(null) }
+    val scanner = rememberQrScanner(
+        onCode = { code ->
+            val target = scanTarget
+            scanTarget = null
+            if (code != null && target != null) {
+                val clash = lines.any { l -> l.serials.withIndex().any { (i, s) -> s.trim() == code && !(l === target.first && i == target.second) } }
+                if (clash) AppToast.error(Strings.get(R.string.qs_code_twice, code))
+                else if (target.second < target.first.serials.size) { target.first.serials[target.second] = code; AppToast.show(code) }
+            }
+        },
+        onUnavailable = { scanTarget = null; AppToast.error(Strings.get(R.string.qs_no_camera)) },
+    )
 
     /** The server's suggested price for a catalogue line, put in while the price is still the suggestion. */
     fun suggest(line: QuoteLineState) {
@@ -678,19 +709,28 @@ private fun QuoteForm(
                 look.LineBox(stringResource(R.string.quote_line_n, index + 1), if (lines.size > 1) { { lines.remove(line) } } else null) {
                     look.PickField(
                         stringResource(R.string.quote_pick_product), line.productLabel, stringResource(R.string.quote_pick_product_hint),
-                        onClear = { line.productId = null; line.variantId = null; line.productLabel = null; line.auto = true },
+                        onClear = { line.productId = null; line.variantId = null; line.productLabel = null; line.auto = true; line.needsSerial = false; line.fitSerials() },
                     ) { pickProductFor = line }
                     if (line.productId == null) look.Field(line.name, { line.name = it }, stringResource(R.string.quote_item_name), KeyboardType.Text, 1, true, Modifier.fillMaxWidth())
                     if (more) look.Field(line.model, { line.model = it }, stringResource(R.string.quote_model), KeyboardType.Text, 1, false, Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         look.Field(
-                            line.quantity, { line.quantity = it.filter { c -> c.isDigit() }; suggest(line) },
+                            line.quantity, { line.quantity = it.filter { c -> c.isDigit() }; line.fitSerials(); suggest(line) },
                             stringResource(R.string.quote_qty), KeyboardType.Number, 1, true, Modifier.weight(1f),
                         )
                         look.Field(
                             line.price, { line.price = it; line.auto = false },
                             stringResource(R.string.quote_unit_price), KeyboardType.Decimal, 1, false, Modifier.weight(1f),
                         )
+                    }
+                    if (line.needsSerial && line.serials.isNotEmpty()) {
+                        look.Label(stringResource(R.string.qs_battery_codes) + " · " + stringResource(R.string.qs_scanned_of, line.scanned.size, line.serials.size))
+                        line.serials.forEachIndexed { i, code ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                look.Field(code, { line.serials[i] = it }, stringResource(R.string.qs_unit_n, i + 1), KeyboardType.Text, 1, false, Modifier.weight(1f))
+                                look.Chip(stringResource(R.string.qs_scan), code.isNotBlank()) { scanTarget = line to i; scanner() }
+                            }
+                        }
                     }
                     if (more) {
                         look.Label(stringResource(R.string.quote_unit))
@@ -799,6 +839,8 @@ private fun QuoteForm(
                     line.productLabel = c.label
                     if (line.model.isBlank()) line.model = c.product.model.orEmpty()
                     line.unit = c.product.unit.takeIf { it in options.units } ?: line.unit
+                    line.needsSerial = c.product.needsSerial
+                    line.fitSerials()
                     line.auto = true
                     pickProductFor = null
                     suggest(line)

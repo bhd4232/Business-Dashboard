@@ -226,6 +226,41 @@ class MobileAppQuotationsTest extends TestCase
             ->assertUnprocessable()->assertJsonPath('error', 'refused');
     }
 
+    public function test_the_one_form_keeps_battery_qr_codes(): void
+    {
+        $noor = $this->noor->id;
+        $battery = $this->in($this->noor, fn () => Product::query()->create([
+            'name' => 'LiFePO4 battery 100Ah', 'sku' => 'LFP-100', 'unit' => 'pcs', 'price' => 32000, 'sale_price' => 32000, 'is_active' => true,
+        ]));
+        $this->in($this->noor, fn () => Product::query()->create([
+            'name' => 'Solar panel 550W', 'sku' => 'SP-550B', 'unit' => 'pcs', 'price' => 14500, 'sale_price' => 14500, 'is_active' => true,
+        ]));
+
+        // The form learns which products are lithium batteries (a scan per unit).
+        $products = collect($this->getJson('/api/v1/app/office/quotation-portal/options', $this->headers)->assertOk()->json('products'));
+        $this->assertTrue($products->firstWhere('name', 'LiFePO4 battery 100Ah')['needs_serial']);
+        $this->assertFalse($products->firstWhere('name', 'Solar panel 550W')['needs_serial']);
+
+        // One code per unit is kept on the line; a hand-typed line keeps none.
+        $id = $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(['items' => [
+            ['product_id' => $battery->id, 'quantity' => 2, 'serial_numbers' => ['LFP-A1', ' ', 'LFP-A2']],
+            ['name' => 'Installation', 'quantity' => 1, 'unit_price' => 5000, 'serial_numbers' => ['IGNORED']],
+        ]]), $this->headers)->assertCreated()->json('quotation.id');
+        $this->getJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}", $this->headers)
+            ->assertOk()
+            ->assertJsonPath('quotation.items.0.serial_numbers', ['LFP-A1', 'LFP-A2'])
+            ->assertJsonPath('quotation.items.1.serial_numbers', []);
+
+        // More codes than units, or one code twice, is refused.
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(['items' => [
+            ['product_id' => $battery->id, 'quantity' => 1, 'serial_numbers' => ['LFP-B1', 'LFP-B2']],
+        ]]), $this->headers)->assertUnprocessable();
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(['items' => [
+            ['product_id' => $battery->id, 'quantity' => 1, 'serial_numbers' => ['LFP-C1']],
+            ['product_id' => $battery->id, 'quantity' => 1, 'serial_numbers' => ['LFP-C1']],
+        ]]), $this->headers)->assertUnprocessable();
+    }
+
     public function test_validation_and_taka_in_words(): void
     {
         $this->postJson('/api/v1/app/office/quotation-portal/'.$this->noor->id, ['price_type' => 'retail', 'items' => []], $this->headers)->assertUnprocessable();

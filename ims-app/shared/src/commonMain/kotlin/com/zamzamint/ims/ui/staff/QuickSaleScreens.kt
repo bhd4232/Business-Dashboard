@@ -84,9 +84,7 @@ import com.zamzamint.ims.data.ProductVariantOption
 import com.zamzamint.ims.data.QuoteBrand
 import com.zamzamint.ims.data.QuoteCreateOptions
 import com.zamzamint.ims.data.QuoteDetail
-import com.zamzamint.ims.data.QuoteItemRequest
 import com.zamzamint.ims.data.QuoteProductOption
-import com.zamzamint.ims.data.QuoteRequest
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.platform.time.DateTimeFormatter
 import com.zamzamint.ims.platform.time.LocalDate
@@ -105,15 +103,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /*
- * Quick sale & quotation (owner 2026-12-27, first for Noor Solar Energy): the "+" at the top right of the Staff
- * home opens one easy page where a quotation or a sale is made with a few picks — company (its letterhead is what
- * the PDF carries), customer, products from a list — and every unit of a lithium battery gets a scan button that
- * reads the QR code on the battery into that line (rememberQrScanner). A quotation then opens as a branded PDF to
- * share (WhatsApp …), print or save; a sale opens the order page. Server: OfficeQuotationsController (quotation) and
- * OfficeOrdersController::store (sale). Nothing is added up here that the server does not check again.
+ * Quick sale (owner 2026-12-27, first for Noor Solar Energy): the "+" at the top right of the Staff home opens one
+ * easy page where a sale is made with a few picks — company (with its letterhead), customer, products from a list —
+ * and every unit of a lithium battery gets a scan button that reads the QR code on the battery into that line
+ * (rememberQrScanner). The sale opens the order page. Server: OfficeOrdersController::store. The "+" New quotation
+ * opens the one quotation form (StaffQuotations.kt, owner 2026-12-28: one form), which has the same battery scan.
  */
-
-enum class QuickMode { Quote, Sale }
 
 /** What the "+" on the Staff home can open. */
 enum class QuickAction { NewQuote, NewSale }
@@ -148,7 +143,6 @@ private fun amount(value: Double): String {
     return "$whole.${frac.toString().padStart(2, '0')}"
 }
 
-private fun parseDay(text: String?): LocalDate? = runCatching { LocalDate.parse(text!!.trim()) }.getOrNull()
 
 // ================================================================ the "+" menu
 
@@ -161,7 +155,7 @@ fun QuickActionSheet(session: Session, onDismiss: () -> Unit, onPick: (QuickActi
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White, shape = ImsSheetShape, dragHandle = { ImsSheetHandle() }) {
         Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.qs_menu_title), style = staffText(20.sp, FontWeight.SemiBold))
-            if (user.hasPermission("crm.manage")) {
+            if (user.canOpenQuotations && user.canManageQuotations) {
                 StaffRow(Icons.Outlined.Description, Tint.Lime, stringResource(R.string.qs_new_quote), stringResource(R.string.qs_new_quote_note), onClick = { onPick(QuickAction.NewQuote) })
             }
             if (user.hasPermission("sales.create")) {
@@ -173,7 +167,7 @@ fun QuickActionSheet(session: Session, onDismiss: () -> Unit, onPick: (QuickActi
 
 /** Whether the person may use any part of the "+" (it is hidden otherwise). */
 fun com.zamzamint.ims.data.AppUser.canQuickSell(): Boolean =
-    hasPermission("crm.manage") || hasPermission("sales.create")
+    (canOpenQuotations && canManageQuotations) || hasPermission("sales.create")
 
 // ================================================================ the form
 
@@ -181,16 +175,12 @@ fun com.zamzamint.ims.data.AppUser.canQuickSell(): Boolean =
 @Composable
 fun QuickSaleScreen(
     session: Session,
-    initialMode: QuickMode,
     loadOptions: suspend (companyId: Long?, q: String) -> QuoteCreateOptions,
-    onCreateQuote: suspend (companyId: Long, body: QuoteRequest) -> QuoteDetail,
     onCreateSale: suspend (companyId: Long, body: CreateOrderRequest) -> OrderDetail,
-    onQuoteCreated: (QuoteDetail) -> Unit,
     onSaleCreated: (OrderDetail) -> Unit,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var mode by rememberSaveable { mutableStateOf(initialMode) }
     var companyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var options by remember { mutableStateOf<QuoteCreateOptions?>(null) }
@@ -203,7 +193,6 @@ fun QuickSaleScreen(
     var lines by remember { mutableStateOf<List<QsLine>>(emptyList()) }
     var nextKey by remember { mutableStateOf(1L) }
     var discount by rememberSaveable { mutableStateOf("") }
-    var validUntil by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var deliveryMethod by rememberSaveable { mutableStateOf("pickup") }
     var shippingFee by rememberSaveable { mutableStateOf("") }
@@ -224,9 +213,6 @@ fun QuickSaleScreen(
         runCatching { loadOptions(companyId, "") }
             .onSuccess { o ->
                 options = o
-                if (validUntil.isBlank()) validUntil = o.defaultValidUntil.orEmpty()
-                if (mode == QuickMode.Quote && !o.canQuote && o.canSell) mode = QuickMode.Sale
-                if (mode == QuickMode.Sale && !o.canSell && o.canQuote) mode = QuickMode.Quote
                 if (o.deliveryMethods.none { it.key == deliveryMethod }) o.deliveryMethods.firstOrNull()?.let { deliveryMethod = it.key }
             }
             .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else loadError = e }
@@ -255,9 +241,7 @@ fun QuickSaleScreen(
         scanner()
     }
 
-    val pickDay = rememberDatePicker { day -> validUntil = day.toString() }
-
-    val titleB = stringResource(if (mode == QuickMode.Quote) R.string.qs_title_quote else R.string.qs_title_sale)
+    val titleB = stringResource(R.string.qs_title_sale)
     StaffPageFrame(session, stringResource(R.string.qs_title_new), titleB, onBack) {
         val o = options
         when {
@@ -271,7 +255,7 @@ fun QuickSaleScreen(
                 val activeCompany = companyId ?: o.companyId
                 val subtotal = lines.sumOf { it.total }
                 val disc = discount.trim().toDoubleOrNull() ?: 0.0
-                val ship = if (mode == QuickMode.Sale) shippingFee.trim().toDoubleOrNull() ?: 0.0 else 0.0
+                val ship = shippingFee.trim().toDoubleOrNull() ?: 0.0
                 val total = (subtotal + ship - disc).coerceAtLeast(0.0)
 
                 Column(
@@ -279,14 +263,6 @@ fun QuickSaleScreen(
                         .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp + LocalBarSpace.current),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    // ---- quotation or sale
-                    if (o.canQuote && o.canSell) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StaffChip(stringResource(R.string.qs_mode_quote), mode == QuickMode.Quote) { mode = QuickMode.Quote }
-                            StaffChip(stringResource(R.string.qs_mode_sale), mode == QuickMode.Sale) { mode = QuickMode.Sale }
-                        }
-                    }
-
                     // ---- company + its letterhead
                     BrandCard(o.brand, canChange = o.companies.size > 1, onChange = { pickCompany = true })
 
@@ -333,20 +309,9 @@ fun QuickSaleScreen(
 
                     // ---- money and terms
                     StaffCard {
-                        CardHeader(Icons.Outlined.Receipt, stringResource(if (mode == QuickMode.Quote) R.string.qs_terms else R.string.qs_delivery_payment))
+                        CardHeader(Icons.Outlined.Receipt, stringResource(R.string.qs_delivery_payment))
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(discount, { discount = it }, label = { Text(stringResource(R.string.order_discount_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                        if (mode == QuickMode.Quote) {
-                            Spacer(Modifier.height(8.dp))
-                            val day = parseDay(validUntil)
-                            PickerField(
-                                label = stringResource(R.string.qs_valid_until),
-                                value = day?.format(DateTimeFormatter.ofPattern("d MMM yyyy")) ?: stringResource(R.string.wh_pick_date),
-                                leading = Icons.Outlined.CalendarMonth,
-                                onClick = { val today = LocalDate.now(); pickDay(day ?: today.plusDays(7), today, null) },
-                            )
-                            OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.qs_note)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                        } else {
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 o.deliveryMethods.forEach { m -> StaffChip(m.label, deliveryMethod == m.key) { deliveryMethod = m.key } }
@@ -361,7 +326,6 @@ fun QuickSaleScreen(
                                 }
                             }
                             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.order_payment_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        }
                     }
 
                     // ---- the one lime card: total + the button
@@ -392,23 +356,6 @@ fun QuickSaleScreen(
                                     busy = true
                                     scope.launch {
                                         runCatching {
-                                            if (mode == QuickMode.Quote) {
-                                                onQuoteCreated(
-                                                    onCreateQuote(
-                                                        activeCompany,
-                                                        QuoteRequest(
-                                                            customerId = picked?.id,
-                                                            customerName = if (picked == null) customerName.trim() else null,
-                                                            customerPhone = if (picked == null) customerPhone.trim().ifBlank { null } else null,
-                                                            customerAddress = if (picked == null) customerAddress.trim().ifBlank { null } else null,
-                                                            discount = discount.trim().ifBlank { null },
-                                                            validUntil = validUntil.trim().ifBlank { null },
-                                                            note = note.trim().ifBlank { null },
-                                                            items = lines.map { QuoteItemRequest(it.productId, it.variantId, it.quantity, amount(it.unitPrice), it.scanned.ifEmpty { null }) },
-                                                        ),
-                                                    ),
-                                                )
-                                            } else {
                                                 onSaleCreated(
                                                     onCreateSale(
                                                         activeCompany,
@@ -427,7 +374,6 @@ fun QuickSaleScreen(
                                                         ),
                                                     ),
                                                 )
-                                            }
                                         }.onFailure { e ->
                                             if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e
                                         }
@@ -440,10 +386,10 @@ fun QuickSaleScreen(
                                 CircularProgressIndicator(color = Staff.Lime, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
                             } else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (mode == QuickMode.Quote) Icons.Outlined.PictureAsPdf else Icons.Outlined.CheckCircle, null, tint = Staff.Lime, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Outlined.CheckCircle, null, tint = Staff.Lime, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        stringResource(if (mode == QuickMode.Quote) R.string.qs_make_quote else R.string.qs_save_sale),
+                                        stringResource(R.string.qs_save_sale),
                                         style = staffText(15.sp, FontWeight.SemiBold, Staff.Lime),
                                     )
                                 }

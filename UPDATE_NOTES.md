@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — One "new quotation" form
+
+Reason: the owner asked on 2026-12-28 to "Merge the forms". There were two forms for a new quotation: the Quotations list's form (full customer details, terms, editing) and the Staff home "+" form (battery QR scan).
+
+- One form now: `StaffQuotations.kt` `QuoteForm`, used by the Quotations list, the "+" → New quotation and the CEO Command Center. It gains the battery QR scan. A lithium product (`needs_serial`) gets one code slot per unit, with a Scan button and typing allowed. A code can't be on the form twice. Scanning is offered, never forced.
+- Server: `OfficeQuotationPortalController` options say `needs_serial` per product (`UnitSerials::needsScan`), and the save accepts `items.*.serial_numbers`. `QuotationService::lines` keeps the codes only on catalogue lines, at most one per unit, never twice in a quotation (`UnitSerials::clean` / `assertUniqueAcross`, the same rules as the sale).
+- The "+" page (`QuickSaleScreen`) is now **New sale** only. Its quotation mode, the `quick/quote` route, `repo.createQuotation`, `QuoteRequest` / `QuoteItemRequest` and 26 strings nothing used are deleted. "+" → New quotation opens the one form and shows only to people who may write quotations. The server's `office/quotations*` endpoints stay for older Android APKs.
+- বাংলায়: নতুন কোটেশন বানানোর এখন একটাই ফর্ম। হোমের "+" থেকে, কোটেশনের তালিকা থেকে বা CEO পাতা থেকে, সব জায়গায় এই একই ফর্ম খোলে। এই ফর্মেই এখন লিথিয়াম ব্যাটারির প্রতিটা ইউনিটের QR scan করা যায়। "+" পাতায় এখন শুধু নতুন বিক্রি বানানো যায়।
+
+Verification: `php artisan test --filter='Crm|Lead|Quotation|Order'` 1152 passed, 5 skipped, 1 failed (`OrderVariationsTest`, fails only in this container, passes in CI), including the new `test_the_one_form_keeps_battery_qr_codes`. App `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass. Desktop screenshots in sample mode: "+" → New quotation opens the one form; picking the sample battery shows "Battery QR codes · 0 of 1 scanned" with Scan.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
 ## 2026-12-28 — One quotation list, rule-based access
 
 Reason: the owner said on 2026-12-27: "শুধুমাত্র rule-based access করা… যেই যেই ইউজারদের একাধিক কোম্পানির access থাকবে… ওই quotation-এর তালিকা থেকে… কোম্পানি select করা". Main's "+" quotation list/page and the Noor Solar quotation portal were two lists of the same quotations.
