@@ -26,12 +26,12 @@
 
     <div class="zz-mail-composer-body">
         <div class="zz-mail-field">
-            <span class="zz-mail-label">{{ __('From') }}</span>
+            <span class="zz-mail-label">{{ __('From (sender)') }}</span>
             <span class="zz-mail-from">{{ $mailbox->name }} &lt;{{ $mailbox->address }}&gt;</span>
         </div>
 
         <div class="zz-mail-field" x-data="{ open: true }" x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false" x-on:focusin="open = true" x-on:keydown.escape="open = false">
-            <label class="zz-mail-label" for="zz-mail-to">{{ __('To') }}</label>
+            <label class="zz-mail-label" for="zz-mail-to">{{ __('To (recipient)') }}</label>
             <input id="zz-mail-to" type="text" wire:model.live.debounce.300ms="composeTo" autocomplete="off" spellcheck="false" placeholder="name@example.com" @class(['is-bad' => $this->composeInvalid !== []])>
             @include('filament.pages.email-inbox-suggest', ['field' => 'to'])
             <span class="zz-mail-ccs">

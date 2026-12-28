@@ -5674,14 +5674,14 @@
     "To: :name": "প্রাপক: :name",
     "(no recipient)": "(প্রাপক নেই)",
     "(unknown sender)": "(অজানা প্রেরক)",
-    "Select conversation": "কথোপকথন বাছাই করুন",
+    "Select conversation": "কথোপকথন সিলেক্ট করুন",
     "Remove star": "তারকা সরান",
     "(no subject)": "(বিষয় নেই)",
     "Load more conversations": "আরও কথোপকথন দেখুন",
     "Conversation": "কথোপকথন",
     "Delete this conversation for good? This cannot be undone.": "এই কথোপকথন চিরতরে মুছে ফেলবেন? এটি আর ফেরানো যাবে না।",
     "Remove label :name": ":name লেবেল সরান",
-    "Select a conversation to read it.": "পড়তে একটি কথোপকথন বাছাই করুন।",
+    "Select a conversation to read it.": "পড়তে একটি কথোপকথন সিলেক্ট করুন।",
     "Internal note, only staff see it": "অভ্যন্তরীণ নোট, শুধু স্টাফরা দেখেন",
     "To: :names": "প্রাপক: :names",
     "Me": "আমি",
@@ -12380,5 +12380,8 @@
     "Add :attribute.": ":attribute যোগ করতে হবে।",
     "Choose an option for this question.": "একটি অপশন সিলেক্ট করতে হবে।",
     "Please enter a valid email address like test@domain.com.": "test@domain.com-এর মতো সঠিক ইমেইল ঠিকানা লিখুন।",
-    "The Meta access token is missing. Add a permanent system-user token in Chat Channels.": "Meta-র অ্যাক্সেস টোকেন নেই। Chat Channels-এ একটা স্থায়ী system-user টোকেন যোগ করতে হবে।"
+    "The Meta access token is missing. Add a permanent system-user token in Chat Channels.": "Meta-র অ্যাক্সেস টোকেন নেই। Chat Channels-এ একটা স্থায়ী system-user টোকেন যোগ করতে হবে।",
+    "Forward email": "ফরোয়ার্ড করুন",
+    "From (sender)": "প্রেরক",
+    "To (recipient)": "প্রাপক"
 }

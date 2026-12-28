@@ -2049,7 +2049,7 @@ Do not leave business-critical behavior only in code or conversation history.
 
 ### Email inbox pilot (2026-11-23)
 
-- CRM → Email inbox: bilingual page title/ⓘ summary; the existing full-screen mailbox keeps folders, list and conversation together on desktop and one pane on phones.
+- CRM → Email inbox: bilingual page title/ⓘ summary; the existing full-screen mailbox keeps folders, list and conversation together on desktop and one pane on phones. Inbox, Starred, Sent and Drafts are listed; Snoozed, Scheduled, Spam, Trash and All mail open under More.
 - Phone conversation toolbar wraps so actions, assignee/status and star are never clipped. Scoped mail overrides live at the end of `theme.css`; page title/help are in `EmailInbox`.
 - Tests: `EmailInboxPageTest`, `EmailsMenuTest`, `InfoTipGuardTest`, `TranslationParityTest`. Captures: `docs/design/email-inbox-pilot/`.
 

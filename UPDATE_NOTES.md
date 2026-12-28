@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 4: Email inbox
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `resources/views/filament/pages/email-inbox*.blade.php`: rarely used folders under More (open while you are in one of them); own translation keys for the mail's From, To and Forward, because the shared words mean a date range and "next" elsewhere; chat status words and Bangla digits.
+- Language files: three new keys; "সিলেক্ট" instead of "বাছাই" in the two reading-pane lines.
+
+Verification: 584 email, translation and isolation tests pass; screenshots at 1366px and 390px with throwaway mail; the More button was clicked in a browser and stays open inside Trash.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 3: Inbox (chat)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
