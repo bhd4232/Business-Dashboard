@@ -1,5 +1,6 @@
 > Merge 2026-12-27 (`feature/ims-app-owner-test` + `main`): the Staff "+" quick quotation / sale keeps `office/quotations` (`OfficeQuotationsController`); the Noor Solar quotation portal moved to `office/quotation-portal` (`OfficeQuotationPortalController`), so the two never answer the same address. One PDF template for both: main's letterhead plus the portal's fields when filled.
 # CRM & Omnichannel Messaging
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (Broadcasts redesign; `Concerns/HasCardListPage` for list pages with phone cards)
 > Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (Unanswered questions redesign; new shared phone card `components/record-card.blade.php`)
 > Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (WhatsApp sales list redesign: tabs, `ChatSalesListService::counts()`, phone card in `filament/whats-app-sales-list/`)
 > Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (To chase redesign: tabs, `ToChaseService::views()`, phone card in `filament/to-chase/`)

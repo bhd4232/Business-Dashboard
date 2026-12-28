@@ -24,10 +24,13 @@ class RecipientsRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->placeholder('-'),
-                TextColumn::make('phone')->searchable(),
+                TextColumn::make('name')
+                    ->searchable(['name', 'phone'])
+                    ->placeholder('-')
+                    ->weight('medium')
+                    ->description(fn (BroadcastRecipient $record): ?string => $record->phone),
                 TextColumn::make('recipient_type')
-                    ->badge()
+                    ->label(__('Type'))
                     ->formatStateUsing(fn (?string $state): string => Lang::map(BroadcastRecipient::TYPES)[$state] ?? (string) $state),
                 TextColumn::make('status')
                     ->badge()
@@ -36,10 +39,11 @@ class RecipientsRelationManager extends RelationManager
                         'failed' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(BroadcastRecipient::STATUSES)[$state] ?? (string) $state),
-                TextColumn::make('channel_used')->placeholder('-'),
-                TextColumn::make('error')->limit(60)->tooltip(fn (?BroadcastRecipient $record): ?string => $record?->error)->placeholder('-'),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(BroadcastRecipient::STATUSES)[$state] ?? (string) $state)
+                    ->description(fn (BroadcastRecipient $record): ?string => $record->error ? str($record->error)->limit(60)->toString() : null)
+                    ->tooltip(fn (?BroadcastRecipient $record): ?string => $record?->error),
                 TextColumn::make('sent_at')->dateTime()->placeholder('-'),
+                TextColumn::make('channel_used')->label(__('Channel'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('phone_card')
                     ->view('filament.broadcasts.recipient-card')
                     ->label('')

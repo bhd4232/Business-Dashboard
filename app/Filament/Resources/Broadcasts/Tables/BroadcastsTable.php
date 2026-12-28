@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources\Broadcasts\Tables;
 
+use App\Filament\Resources\Broadcasts\BroadcastResource;
 use App\Models\Broadcast;
 use App\Models\Conversation;
 use App\Services\Crm\BroadcastService;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -27,19 +30,13 @@ class BroadcastsTable
                     ->label(__('Broadcast'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Broadcast $record): string => $record->creator?->name ?: __('No creator')),
+                    ->weight('medium')
+                    ->description(fn (Broadcast $record): string => self::madeBy($record)),
 
                 TextColumn::make('audience_type')
                     ->label(__('Audience'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state === Broadcast::MESSENGER_AUDIENCE
-                        ? __('Recent Messenger chats')
-                        : __(Broadcast::AUDIENCE_TYPES[$state] ?? (string) $state)),
-
-                TextColumn::make('channel')
-                    ->label(__('Channel'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(Broadcast::CHANNELS[$state] ?? (string) $state)),
+                    ->formatStateUsing(fn (?string $state): string => self::audienceLabel($state))
+                    ->description(fn (Broadcast $record): string => __(Broadcast::CHANNELS[$record->channel] ?? (string) $record->channel)),
 
                 TextColumn::make('status')
                     ->label(__('Status'))
@@ -57,7 +54,8 @@ class BroadcastsTable
                 TextColumn::make('recipients_count')
                     ->label(__('Recipients'))
                     ->sortable()
-                    ->description(fn (Broadcast $record): string => __(':sent sent · :failed failed', ['sent' => $record->sent_count, 'failed' => $record->failed_count])),
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number((int) $state))
+                    ->description(fn (Broadcast $record): ?string => self::sendResult($record)),
 
                 ViewColumn::make('phone_card')
                     ->view('filament.broadcasts.list-card')
@@ -71,8 +69,17 @@ class BroadcastsTable
             ->recordActions([
                 EditAction::make()
                     ->button()
-                    ->color('primary')
+                    ->color('gray')
                     ->visible(fn (Broadcast $record): bool => $record->isEditable()),
+
+                // A broadcast that is out cannot be edited; its page is where the recipients are read.
+                Action::make('recipients')
+                    ->label(__('Recipients'))
+                    ->icon('heroicon-o-users')
+                    ->button()
+                    ->color('gray')
+                    ->visible(fn (Broadcast $record): bool => ! $record->isEditable())
+                    ->url(fn (Broadcast $record): string => BroadcastResource::getUrl('edit', ['record' => $record])),
 
                 ActionGroup::make([
                     Action::make('buildRecipients')
@@ -82,7 +89,7 @@ class BroadcastsTable
                         ->action(function (Broadcast $record): void {
                             $count = app(BroadcastService::class)->buildRecipients($record);
                             Notification::make()
-                                ->title(__('Recipient list built: :count recipient(s).', ['count' => \App\Support\BanglaDigits::localize((string) $count)]))
+                                ->title(__('Recipient list built: :count recipient(s).', ['count' => BanglaDigits::number($count)]))
                                 ->success()
                                 ->send();
                         }),
@@ -126,7 +133,7 @@ class BroadcastsTable
                         ->icon('heroicon-o-paper-airplane')
                         ->color('success')
                         ->requiresConfirmation()
-                        ->modalDescription(fn (Broadcast $record): string => __('This will message :count recipient(s). This cannot be undone.', ['count' => $record->recipients_count]))
+                        ->modalDescription(fn (Broadcast $record): string => __('This will message :count recipient(s). This cannot be undone.', ['count' => BanglaDigits::number((int) $record->recipients_count)]))
                         ->visible(fn (Broadcast $record): bool => $record->isEditable() && $record->recipients_count > 0)
                         ->disabled(fn (Broadcast $record): bool => $record->needsTest())
                         ->tooltip(fn (Broadcast $record): ?string => $record->needsTest() ? __('Send a test to your own chat first.') : null)
@@ -145,5 +152,26 @@ class BroadcastsTable
                     ->color('gray')
                     ->iconButton(),
             ]);
+    }
+
+    public static function audienceLabel(?string $audience): string
+    {
+        return $audience === Broadcast::MESSENGER_AUDIENCE
+            ? __('Recent Messenger chats')
+            : __(Broadcast::AUDIENCE_TYPES[$audience] ?? (string) $audience);
+    }
+
+    public static function madeBy(Broadcast $record): string
+    {
+        return implode(' · ', array_filter([LocalTime::date($record->created_at), $record->creator?->name ?: __('No creator')]));
+    }
+
+    /** How many went and how many did not, once anything has been sent. */
+    public static function sendResult(Broadcast $record): ?string
+    {
+        return implode(' · ', array_filter([
+            $record->sent_count > 0 ? __(':sent sent', ['sent' => BanglaDigits::number((int) $record->sent_count)]) : null,
+            $record->failed_count > 0 ? __(':failed failed', ['failed' => BanglaDigits::number((int) $record->failed_count)]) : null,
+        ])) ?: null;
     }
 }

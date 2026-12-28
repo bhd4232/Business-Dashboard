@@ -2,21 +2,16 @@
     use App\Models\BroadcastRecipient;
 @endphp
 
-<div class="zz-broadcast-recipient-card">
-    <div class="zz-broadcast-recipient-top">
-        <div>
-            <b>{{ $record->name ?: $record->phone ?: '—' }}</b>
-            <small>{{ $record->phone }}</small>
-        </div>
-        <span class="zz-broadcast-recipient-status">{{ __(BroadcastRecipient::STATUSES[$record->status] ?? $record->status) }}</span>
-    </div>
-    <div class="zz-broadcast-recipient-meta">
+<x-record-card class="zz-broadcast-recipient-card" :title="$record->name" :phone="$record->phone">
+    <x-slot:aside>
+        <x-filament::badge :color="match ($record->status) { 'sent' => 'success', 'failed' => 'danger', default => 'gray' }">
+            {{ __(BroadcastRecipient::STATUSES[$record->status] ?? $record->status) }}
+        </x-filament::badge>
+    </x-slot:aside>
+    <div class="zz-rcard-meta">
         <span>{{ __(BroadcastRecipient::TYPES[$record->recipient_type] ?? $record->recipient_type) }}</span>
-        @if ($record->channel_used)
-            <span>{{ $record->channel_used }}</span>
-        @endif
     </div>
     @if ($record->error)
-        <div class="zz-broadcast-recipient-error">{{ $record->error }}</div>
+        <div class="zz-rcard-note">{{ $record->error }}</div>
     @endif
-</div>
+</x-record-card>

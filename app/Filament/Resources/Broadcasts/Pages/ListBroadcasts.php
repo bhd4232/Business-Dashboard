@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Broadcasts\Pages;
 
-use App\Filament\Concerns\HasListPageDesign;
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\Broadcasts\BroadcastResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -11,7 +11,7 @@ use Filament\Schemas\Schema;
 
 class ListBroadcasts extends ListRecords
 {
-    use HasListPageDesign;
+    use HasCardListPage;
 
     protected static string $resource = BroadcastResource::class;
 

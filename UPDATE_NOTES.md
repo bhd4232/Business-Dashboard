@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 12: Broadcasts
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Broadcasts/Tables/BroadcastsTable.php`: audience with its channel, one row button (Edit, or Recipients for a broadcast that is out), local dates and Bangla counts.
+- `Schemas/BroadcastForm.php`: the channel is chosen before the audience; the Message section shows once a channel is chosen, and its help text moved from that section to the Channel field.
+- `Pages/EditBroadcast.php`: no Save button for a broadcast that cannot be edited. `RelationManagers/RecipientsRelationManager.php`: name with number, translated headings, channel column hidden by default.
+- Phone cards on the shared `x-record-card`; new `HasCardListPage` trait; the old `zz-broadcast-*` styles are removed.
+- Building the list, the test send, sending, the audience rules and permissions are unchanged.
+
+Verification: 133 broadcast, translation and info tip tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway broadcasts. Full suite: runs in a second checkout; recorded when it ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 11: Unanswered questions
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`); the owner asked for every page in order without stopping to ask.
