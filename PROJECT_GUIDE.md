@@ -2102,12 +2102,12 @@ Do not leave business-critical behavior only in code or conversation history.
 - CRM → AI Inbox Report uses compact 2-column phone / 3-column desktop KPI cards, a compact reasons list and card-only channel figures on phones. The same nine measures, period switch and formulas are unchanged.
 - `AiInboxReport` adds `getHeading` with the shared ⓘ; the custom `zz-air-*` styles live in `theme.css`. Tests: `AiInboxReportPilotTest`, `AiInboxReportTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/ai-inbox-report-pilot/`.
 
-### Unanswered questions pilot (2026-11-22)### Unanswered questions pilot (2026-11-22)
+### Unanswered questions (redesigned 2026-12-28)
 
-- CRM → Unanswered questions now has a compact customer search, two-line question rows with customer/time, the question and handover note, and card-only phone question cards. Add FAQ answer is primary; Add to knowledge base and Open inbox remain available.
-- The page explanation is in the shared ⓘ heading. `UnansweredQuestions` adds `getHeading`/`getPageClasses`; the dedicated view is `resources/views/filament/pages/unanswered-questions.blade.php` and the phone card is `filament/unanswered-questions/card.blade.php`; scoped `zz-unanswered-*` CSS is in `theme.css`.
-- The 30-day out-of-scope query, last-message lookup, FAQ/knowledge creation, validation, FAQ cache clearing, Open inbox, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
-- Tests: `UnansweredQuestionsPilotTest`, `KnowledgeBaseTest`, `AgentDeskTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/unanswered-questions-pilot/`.
+- CRM → Unanswered questions lists, for 30 days, the chats the AI handed over because it had no verified answer: customer and time, the question, and under it why it was handed over. The row button is Add FAQ answer; Add to knowledge base and Open inbox are under ⋯. Search takes a name or number.
+- The app's own handover reasons are shown in the reader's language; reasons the AI wrote are shown as written.
+- `UnansweredQuestions` with the view `filament/pages/unanswered-questions.blade.php`; the phone card is `filament/unanswered-questions/card.blade.php` on the shared `x-record-card`.
+- The query, FAQ / knowledge creation, FAQ cache clearing, company scope and crm permissions are unchanged. Test: `UnansweredQuestionsPilotTest`.
 
 ### To chase (redesigned 2026-12-28)
 

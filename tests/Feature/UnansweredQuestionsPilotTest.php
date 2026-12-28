@@ -83,8 +83,7 @@ class UnansweredQuestionsPilotTest extends TestCase
             ->assertSee('No grounded answer for phone repair')
             ->assertSeeHtml('zz-unanswered-page')
             ->assertSeeHtml('zz-unanswered-card')
-            ->assertSeeHtml('zz-unanswered-question')
-            ->assertSeeHtml('zz-unanswered-note')
+            ->assertSeeHtml('zz-rcard-body')
             ->assertTableActionVisible('addFaq', $event)
             ->assertTableActionVisible('addKnowledge', $event)
             ->assertTableActionVisible('inbox', $event);
@@ -102,24 +101,55 @@ class UnansweredQuestionsPilotTest extends TestCase
             ->assertOk()
             ->assertSee(__('Unanswered questions'))
             ->assertSee(__('Customer asked'))
-            ->assertSee(__('Why the AI handed over'))
             ->assertSee(__('Add FAQ answer'))
             ->assertSee(__('Add to knowledge base'));
 
         $this->app->setLocale('en');
     }
 
-    public function test_unanswered_questions_layout_is_scoped_to_the_page(): void
+    public function test_the_reason_and_the_time_are_written_for_the_reader(): void
     {
-        $view = File::get(resource_path('views/filament/pages/unanswered-questions.blade.php'));
-        $card = File::get(resource_path('views/filament/unanswered-questions/card.blade.php'));
+        $company = $this->company();
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $event = $this->event($company);
+        $event->forceFill(['note' => 'AI confidence 0.42 below threshold.'])->save();
+        $this->app->setLocale('bn');
+
+        Livewire::test(UnansweredQuestions::class)
+            ->assertSee('AI তার উত্তরে মাত্র ৪২% নিশ্চিত ছিল।')
+            ->assertDontSee('below threshold');
+
+        $event->forceFill(['note' => 'AI flagged the question for a human.'])->save();
+        Livewire::test(UnansweredQuestions::class)->assertSee('AI একজন মানুষকে উত্তর দিতে বলেছে।');
+
+        $this->app->setLocale('en');
+    }
+
+    public function test_the_list_is_searched_by_name_or_number_and_answers_are_saved(): void
+    {
+        $company = $this->company();
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $event = $this->event($company);
+        $event->conversation->forceFill(['contact_phone' => '8801711000009'])->save();
+
+        Livewire::test(UnansweredQuestions::class)
+            ->searchTable('০১৭১১০০০০০৯')
+            ->assertCanSeeTableRecords([$event])
+            ->searchTable('nobody')
+            ->assertCanNotSeeTableRecords([$event])
+            ->searchTable('')
+            ->callTableAction('addKnowledge', $event, data: ['title' => 'Phone repair', 'content' => 'We do not repair phones.'])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertDatabaseHas('knowledge_documents', ['company_id' => $company->getKey(), 'title' => 'Phone repair']);
+    }
+
+    public function test_unanswered_questions_share_the_phone_card(): void
+    {
         $theme = File::get(resource_path('css/filament/admin/theme.css'));
 
-        $this->assertStringContainsString('<div class="fi-grid">', $view);
-        $this->assertStringContainsString('zz-unanswered-card', $card);
-        $this->assertStringContainsString('zz-unanswered-question', $card);
-        $this->assertStringContainsString('.zz-unanswered-page .fi-ta-cell-phone-card,', $theme);
-        $this->assertStringContainsString('.zz-unanswered-page .fi-ta-row > .fi-ta-cell-phone-card {', $theme);
-        $this->assertStringContainsString('.fi-ta-actions > .fi-btn:first-child {', $theme);
+        $this->assertStringContainsString('<div class="fi-grid">', File::get(resource_path('views/filament/pages/unanswered-questions.blade.php')));
+        $this->assertStringContainsString('<x-record-card', File::get(resource_path('views/filament/unanswered-questions/card.blade.php')));
+        $this->assertStringContainsString('.zz-card-list-page .fi-ta-row > .fi-ta-cell-phone-card {', $theme);
     }
 }

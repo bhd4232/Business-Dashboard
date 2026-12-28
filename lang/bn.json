@@ -12412,5 +12412,7 @@
     "Nobody is marked as contacted.": "যোগাযোগ হয়েছে বলে কাউকে চিহ্নিত করা হয়নি।",
     "Last message within :days days": "শেষ মেসেজ :days দিনের মধ্যে",
     "Messages mention: :words": "মেসেজে আছে: :words",
-    ":days days without an order": ":days দিন অর্ডার নেই"
+    ":days days without an order": ":days দিন অর্ডার নেই",
+    "The AI asked for a person to answer this.": "AI একজন মানুষকে উত্তর দিতে বলেছে।",
+    "The AI was only :percent% sure of its answer.": "AI তার উত্তরে মাত্র :percent% নিশ্চিত ছিল।"
 }

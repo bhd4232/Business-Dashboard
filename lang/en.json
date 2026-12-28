@@ -12412,5 +12412,7 @@
     "Nobody is marked as contacted.": "Nobody is marked as contacted.",
     "Last message within :days days": "Last message within :days days",
     "Messages mention: :words": "Messages mention: :words",
-    ":days days without an order": ":days days without an order"
+    ":days days without an order": ":days days without an order",
+    "The AI asked for a person to answer this.": "The AI asked for a person to answer this.",
+    "The AI was only :percent% sure of its answer.": "The AI was only :percent% sure of its answer."
 }

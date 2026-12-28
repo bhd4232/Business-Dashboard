@@ -1,5 +1,6 @@
 > Merge 2026-12-27 (`feature/ims-app-owner-test` + `main`): the Staff "+" quick quotation / sale keeps `office/quotations` (`OfficeQuotationsController`); the Noor Solar quotation portal moved to `office/quotation-portal` (`OfficeQuotationPortalController`), so the two never answer the same address. One PDF template for both: main's letterhead plus the portal's fields when filled.
 # CRM & Omnichannel Messaging
+> Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (Unanswered questions redesign; new shared phone card `components/record-card.blade.php`)
 > Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (WhatsApp sales list redesign: tabs, `ChatSalesListService::counts()`, phone card in `filament/whats-app-sales-list/`)
 > Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (To chase redesign: tabs, `ToChaseService::views()`, phone card in `filament/to-chase/`)
 > Last checked: 2026-12-28, branch `claude/festive-babbage-3yeqwo` (Sales follow-ups redesign: tabs, translated reasons, `CrmSalesFollowUp::quotation()`)
@@ -189,7 +190,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Pages/NeedsAttention.php` | Queue of AI handovers and website leads in tabs (Waiting, Late, Given to me, Done, All): one button per row (Open inbox or Open lead), Claim and Done under ⋯, phone cards (`filament/needs-attention/card`), 15-second polling. |
 | `app/Filament/Pages/ToChase.php` | Derived prospect chasing queue for carts, unpaid checkouts and leads with no order: a table over `ToChaseService::views()` with tabs, search, a look-back filter, WhatsApp on the row and Call / Mark contacted / Undo under ⋯. |
 | `app/Filament/Pages/WhatsAppSalesList.php` | CRM → WhatsApp sales list (`/admin/crm/whatsapp-sales-list`, `crm.view`): tabs All / Waiting for our reply / Never ordered / Old buyers / Contacted, last-message, word and include-contacted filters, Open inbox with Call / WhatsApp / Mark contacted under ⋯, and Download CSV (`crm.manage`). Sends nothing. |
-| `app/Filament/Pages/UnansweredQuestions.php` | 30-day queue of questions the AI handed over with no saved answer. Compact rows with customer search and phone cards; Add FAQ / Add knowledge / Open inbox remain the only actions. |
+| `app/Filament/Pages/UnansweredQuestions.php` | 30-day queue of questions the AI handed over with no saved answer. Add FAQ answer on each row, Add knowledge / Open inbox under ⋯; phone card on the shared `components/record-card.blade.php` (list pages with the class `zz-card-list-page`). |
 | `app/Filament/Pages/AiInboxReport.php` | AI inbox analytics with nine existing measures, period switch, reasons and channel breakdown; compact KPI/phone-card presentation only. |
 | `app/Filament/Pages/SmsDashboard.php` | Settings → SMS Dashboard: SMS sent / refused / skipped, parts, estimated cost (price per SMS is set on Integrations → SMS Gateway), the BulkSMSBD balance with a low-balance warning and a recharge link. Needs the manage-settings permission. |
 | `app/Filament/Pages/SalesAutomation.php` | Automation rules manager for follow-up triggers and inactivity timeouts. |

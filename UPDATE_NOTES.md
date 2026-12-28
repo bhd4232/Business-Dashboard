@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 11: Unanswered questions
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`); the owner asked for every page in order without stopping to ask.
+
+- `app/Filament/Pages/UnansweredQuestions.php`: one row button, the rest under ⋯; the handover reason under the question (the app's own reasons translated, the AI's own words as written); local time; search by name or number.
+- New shared phone card: `resources/views/components/record-card.blade.php` with the `zz-card-list-page` / `zz-rcard` styles in the admin theme, for the list pages that follow; the old `zz-unanswered-*` styles are gone.
+- The questions listed, the 30 days, what saving an answer does and the permissions are unchanged.
+- Language files: two new keys for the reasons.
+
+Verification: 117 page, translation, info tip and time tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway chats; the row menu was opened in a browser at both widths. Full suite: runs in a second checkout while the next pages are built; the result is recorded when it ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 10: WhatsApp sales list
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
