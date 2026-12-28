@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **Leads are quieter (page-by-page redesign, page 5):** the view page shows each fact once (head, four figures, Details), with **Log contact** as its one main button, Follow-up beside it and Edit / Convert to Customer under **⋯**; the Conversion card appears only after a conversion. On the edit page View and Delete are under **⋯**. The new-lead form has two open sections, with Sales qualification closed and empty system fields left out. In the list the source is plain text, the status filter (the tabs do that) is gone, and "Overdue" shows only for a lead still open.
 - **Email inbox:** Snoozed, Scheduled, Spam, Trash and All mail now open under **More**; the daily folders stay listed.
 - **Inbox (chat) is quieter:** the header keeps the channel menu (the AI suggestion appears only while one is waiting, the test-chat mark is under ⋮), the three list filters open from a funnel, repeated company and status labels are hidden, contact, owner and state share one card, and channel health is closed while it is healthy. Times use the local 12-hour style.
 - **The ERP's menu is rebuilt so that far less is on screen (owner request 2026-12-25).** The sidebar holds one entry for each of 13 parts of the work (Home; Inbox, Sales, Delivery, Products & stock, Purchasing; Accounts, Reports, Investors; Website, Marketing, Resellers; Settings), with no sub-menus. The pages of a part are tabs under the page title, the rarely used ones under **More**, and a tab with several pages has a second row. No page, address or permission changed: a role sees the same pages as before.
@@ -26,6 +27,9 @@
 
 ### Fixed
 
+- **Bangla screens said "PM" after a time in tables and record pages;** they now say the part of the day (সকাল, বিকাল …) like the rest of the app. Lead dates, money, temperature and score are shown in Bangla too.
+- **A list's filter button showed a "0" badge** when no filter was on.
+- **On a phone the lead view page started with a large empty icon box;** it is left out there.
 - Email inbox in Bangla: the sender and recipient lines read প্রেরক / প্রাপক (were থেকে / পর্যন্ত), Forward reads ফরোয়ার্ড করুন (was সামনে), and the conversation count and status use the same words and digits as the chat inbox.
 - On a phone the Inbox reply box and Send button are no longer hidden behind the bottom bar.
 - **Error messages are Bangla on a Bangla screen (2026-12-27).** A field error read "The কাস্টমার field is required.": the field rules had no Bangla file and many messages were written in English in the code. All field rules are now in `lang/bn/validation.php`, and the messages raised with `ValidationException::withMessages()` or a rule's `$fail()` go through `__()` with their Bangla. English screens read as before. Expense-scan, CSV-import, storage-settings and checkout phone messages are included. An empty field says what to do by its kind ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে", "… লিখতে হবে"), in the owner's words; an empty list and the order screen's start hint use the same words. `BanglaErrorMessagesTest` stops a new bare English one written straight into those calls. Other kinds of message (for example an access-refused page) are not covered.

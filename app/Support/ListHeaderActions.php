@@ -38,7 +38,18 @@ class ListHeaderActions
             return $actions;
         }
 
-        $menu = ActionGroup::make(array_map(fn (Action|ActionGroup $action): Action|ActionGroup => clone $action, $more))
+        return [self::menu(array_map(fn (Action|ActionGroup $action): Action|ActionGroup => clone $action, $more)), ...$buttons];
+    }
+
+    /**
+     * The header's "⋯" button, also used by a record's view and edit pages. It is a button with a hidden label, not an
+     * icon button, so a phone hides it with the other header buttons: its actions are in the page menu there.
+     *
+     * @param  array<Action|ActionGroup>  $actions
+     */
+    public static function menu(array $actions): ActionGroup
+    {
+        return ActionGroup::make($actions)
             ->label(__('More actions'))
             ->icon(Heroicon::EllipsisHorizontal)
             ->button()
@@ -46,8 +57,32 @@ class ListHeaderActions
             ->color('gray')
             ->dropdownPlacement('bottom-end')
             ->extraAttributes(['class' => 'zz-header-more']);
+    }
 
-        return [$menu, ...$buttons];
+    /**
+     * The actions as a phone's page menu lists them: what a "⋯" button holds appears directly, not behind a second tap
+     * on a row that would show only the dots.
+     *
+     * @param  array<Action|ActionGroup>  $actions
+     * @return list<Action|ActionGroup>
+     */
+    public static function flattened(array $actions): array
+    {
+        $flat = [];
+
+        foreach ($actions as $action) {
+            if ($action instanceof ActionGroup && str_contains((string) ($action->getExtraAttributes()['class'] ?? ''), 'zz-header-more')) {
+                // The page menu puts these in a group of its own, so each must carry the page itself: without it
+                // an action finds no record.
+                foreach ($action->getActions() as $inner) {
+                    $flat[] = $action->getLivewire() ? (clone $inner)->livewire($action->getLivewire()) : clone $inner;
+                }
+            } else {
+                $flat[] = $action;
+            }
+        }
+
+        return $flat;
     }
 
     /**

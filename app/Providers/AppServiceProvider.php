@@ -396,6 +396,10 @@ class AppServiceProvider extends ServiceProvider
             $table->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
                 ->defaultDateTimeDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateTimeFormat()))
                 ->defaultTimeDisplayFormat(fn (): string => \App\Support\LocalTime::timeFormat());
+
+            // The filter button carries how many filters are on, so the theme can hide its badge while none is.
+            $table->filtersTriggerAction(fn (\Filament\Actions\Action $action): \Filament\Actions\Action => $action
+                ->extraAttributes(fn (): array => ['data-active-filters' => $table->getActiveFiltersCount()], merge: true));
         });
         \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema): void {
             $schema->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))

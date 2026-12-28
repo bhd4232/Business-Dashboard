@@ -35,6 +35,18 @@ class Lead extends Model
         'lost' => 'Lost',
     ];
 
+    public const TEMPERATURES = [
+        'cold' => 'Cold',
+        'warm' => 'Warm',
+        'hot' => 'Hot',
+    ];
+
+    /** A follow-up date that has passed on a lead still being worked: a won or lost lead is never "overdue". */
+    public function isFollowUpOverdue(): bool
+    {
+        return (bool) $this->next_follow_up_at?->isPast() && ! in_array($this->status, ['won', 'lost'], true);
+    }
+
     protected $fillable = [
         'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'reference', 'status',
         'company_name', 'location', 'quantity_note', 'source_page', 'utm_source', 'utm_medium', 'utm_campaign',

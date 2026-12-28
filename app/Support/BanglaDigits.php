@@ -35,10 +35,16 @@ class BanglaDigits
         $text = $date->translatedFormat($format);
 
         if (str_contains($format, 'A')) {
-            $text = (string) preg_replace('/\b(AM|PM)\b/', $date->copy()->locale('bn')->isoFormat('a'), $text);
+            $text = self::dayPart($text, $date);
         }
 
         return self::localize($text);
+    }
+
+    /** "AM" / "PM" in an already formatted time becomes the Bangla part of the day ("সকাল", "বিকাল"), by the hour of $at. */
+    public static function dayPart(string $text, \Carbon\CarbonInterface $at): string
+    {
+        return (string) preg_replace('/\b(AM|PM)\b/', $at->copy()->locale('bn')->isoFormat('a'), $text);
     }
 
     /**

@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-28 — Redesign page 5: Leads (list, create, view, edit)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `app/Filament/Resources/Leads/`: each fact once on the view page, one main button, the rest under ⋯; shorter create form; quieter list. `resources/views/filament/leads/*`: Bangla dates, money and temperature, a tap-to-call number.
+- `App\Support\ListHeaderActions::menu()` / `flattened()`: the same ⋯ button for record pages; the phone page menu lists its actions directly (a grouped action keeps the page it belongs to, or it finds no record).
+- App-wide text fixes found here: `LocalizesDateDigits` names the part of the day in Bangla instead of AM/PM; the filter button's "0" badge is hidden.
+- `Lead::TEMPERATURES`, `Lead::isFollowUpOverdue()` (a won or lost lead is never overdue).
+- `tests/Feature/LeadsPilotTest.php`: the view test no longer expects the empty Conversion card; four tests added (conversion card, phone menu, Bangla time of day, overdue rule).
+
+Verification: 250 lead, header-menu, translation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway leads; the Delete, Convert and Log contact entries of the phone menu were opened in a browser. The full suite passed on the commit before this work (`66651176`: 6601 passed, 2 skipped) and has not been run since these changes.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-28 — Redesign page 4: Email inbox
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

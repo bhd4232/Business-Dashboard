@@ -3,6 +3,8 @@
 namespace App\Filament\Support;
 
 use App\Support\BanglaDigits;
+use App\Support\LocalTime;
+use Carbon\Carbon;
 use Closure;
 
 /**
@@ -65,8 +67,17 @@ trait LocalizesDateDigits
 
     public function formatState(mixed $state): mixed
     {
-        $state = parent::formatState($state);
+        $text = parent::formatState($state);
 
-        return $this->localizesDateDigits && is_string($state) ? BanglaDigits::localize($state) : $state;
+        if (! $this->localizesDateDigits || ! is_string($text)) {
+            return $text;
+        }
+
+        // Filament prints the English AM / PM even in Bangla: name the part of the day like the rest of the app does.
+        if (app()->getLocale() === 'bn' && preg_match('/\b(AM|PM)\b/', $text) === 1 && filled($state)) {
+            $text = BanglaDigits::dayPart($text, Carbon::parse($state)->setTimezone(LocalTime::zone()));
+        }
+
+        return BanglaDigits::localize($text);
     }
 }

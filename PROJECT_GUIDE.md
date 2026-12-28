@@ -1051,7 +1051,7 @@ Purchase behavior:
 - Courier Bookings list/view now use the compact card language with four KPIs, phase tabs and phone cards; courier workflow rules are unchanged.
 - Courier Providers list/create/edit now use the compact card language; the optional Steadfast balance action remains, and partner, fee and API rules are unchanged.
 - Storefront Complaints list/edit now use the compact card language; issue, Telegram delivery and resolution rules are unchanged.
-- Leads list/view/create/edit/Trash now use the compact card language; lead conversion, activities, quotations and follow-up rules are unchanged.
+- Leads list/view/create/edit/Trash now use the compact card language; lead conversion, activities, quotations and follow-up rules are unchanged. Since the page-by-page redesign (2026-12-28) the view page shows each fact once (head, figures, Details; Conversion only after one), its main button is Log contact and Edit / Convert sit under ⋯ (`ListHeaderActions::menu()`, listed directly in the phone page menu); the create form keeps Sales qualification closed.
 - Broadcasts list/create/edit now use the compact card language; test-before-send and messaging rules are unchanged.
 - Accounts list/view/create/edit/Trash now use the compact card language; system-account protection, opening balances and ledger rules are unchanged.
 - Expense Categories list/view/create/edit/Trash now use the compact card language; slug uniqueness, active state, expense guard rules and permissions are unchanged.

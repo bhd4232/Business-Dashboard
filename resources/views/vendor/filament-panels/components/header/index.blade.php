@@ -29,7 +29,7 @@
     $pinnedCount = 0;
 
     if ($collapseOnMobile) {
-        foreach ($actions as $menuAction) {
+        foreach (\App\Support\ListHeaderActions::flattened($actions) as $menuAction) {
             if (! $menuAction->isVisible()) {
                 continue;
             }

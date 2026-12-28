@@ -1,5 +1,6 @@
 @php
     use App\Models\Lead;
+    use App\Support\LocalTime;
     use App\Support\MoneyFormatter;
 
     $lead = $record;
@@ -16,7 +17,7 @@
     <div class="zz-lead-card-top">
         <div class="zz-lead-card-identity">
             <b>{{ $lead->name }}</b>
-            <span>{{ $lead->phone ?: __('No phone') }} · {{ $lead->created_at?->format('d M Y') }}</span>
+            <span>{{ $lead->phone ?: __('No phone') }} · {{ LocalTime::date($lead->created_at) }}</span>
         </div>
         @if ($lead->trashed())
             <span class="zz-lead-card-status zz-lead-card-status-bad">{{ __('Deleted') }}</span>
@@ -31,9 +32,9 @@
     </div>
 
     <div class="zz-lead-card-meta">
-        <span class="zz-lead-card-chip">{{ ucfirst($lead->temperature) }} · {{ $lead->qualification_score ?? 0 }}</span>
+        <span class="zz-lead-card-chip">{{ __(Lead::TEMPERATURES[$lead->temperature] ?? (string) $lead->temperature) }}</span>
         @if ($lead->next_follow_up_at)
-            <span class="zz-lead-card-chip {{ $lead->next_follow_up_at->isPast() ? 'is-bad' : '' }}">{{ __('Follow-up') }}: {{ $lead->next_follow_up_at->format('d M Y') }}</span>
+            <span class="zz-lead-card-chip {{ $lead->isFollowUpOverdue() ? 'is-bad' : '' }}">{{ __('Follow-up') }}: {{ LocalTime::date($lead->next_follow_up_at) }}</span>
         @endif
         @if ($lead->converted_customer_id)
             <span class="zz-lead-card-chip">{{ __('Converted') }}</span>
@@ -41,7 +42,7 @@
     </div>
 
     <div class="zz-lead-card-money">
-        <b>{{ $lead->estimated_value ? MoneyFormatter::currency((float) $lead->estimated_value, 'BDT') : '—' }}</b>
+        <b>{{ $lead->estimated_value ? MoneyFormatter::screenCurrency((float) $lead->estimated_value, 'BDT') : '—' }}</b>
         <span>{{ __('Estimated value') }}</span>
     </div>
 </div>

@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Leads\Pages\ListLeads;
 use App\Models\Company;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\Crm\LeadConversionService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class LeadsPilotTest extends TestCase
@@ -72,7 +76,7 @@ class LeadsPilotTest extends TestCase
         $this->get('/admin/crm/leads/'.$lead->getKey())
             ->assertOk()
             ->assertSee($lead->name)
-            ->assertSee('Conversion')
+            ->assertDontSee('Converted Customer')
             ->assertSee('zz-pd-head', false)
             ->assertSee('zz-pd-facts', false);
 
@@ -86,6 +90,57 @@ class LeadsPilotTest extends TestCase
             ->assertOk()
             ->assertSee('Save changes')
             ->assertSee('zz-pv zz-pf-card', false);
+    }
+
+    public function test_the_conversion_card_appears_only_once_the_lead_was_converted(): void
+    {
+        $lead = $this->lead();
+        $customer = app(LeadConversionService::class)->convertToCustomer($lead);
+
+        $this->get('/admin/crm/leads/'.$lead->getKey())
+            ->assertOk()
+            ->assertSee('Converted Customer')
+            ->assertSee($customer->name);
+    }
+
+    public function test_the_phone_menu_lists_what_the_more_button_holds(): void
+    {
+        $lead = $this->lead();
+
+        foreach (['' => ['Log contact', 'Follow-up', 'Edit', 'Convert to Customer'], '/edit' => ['View', 'Delete']] as $page => $labels) {
+            $html = $this->get('/admin/crm/leads/'.$lead->getKey().$page)->assertOk()->getContent();
+            $menu = str($html)->after('data-zz-header-menu')->before('</header>')->toString();
+
+            $this->assertStringContainsString('zz-header-more', $html);
+            foreach ($labels as $label) {
+                $this->assertStringContainsString($label, $menu, "{$page}: {$label}");
+            }
+        }
+    }
+
+    public function test_the_lead_list_speaks_bangla_down_to_the_time_of_day(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 09:00', config('app.timezone')));
+        $this->lead();
+        app()->setLocale('bn');
+
+        Livewire::test(ListLeads::class)
+            ->assertSee('গরম হচ্ছে')
+            ->assertSee('সকাল')
+            ->assertDontSee('09:00 AM')
+            ->assertDontSee('warm ·');
+    }
+
+    public function test_a_closed_lead_is_never_shown_as_overdue(): void
+    {
+        $lead = $this->lead('won');
+        $lead->update(['next_follow_up_at' => now()->subDay()]);
+
+        $this->assertFalse($lead->isFollowUpOverdue());
+
+        $lead->update(['status' => 'contacted']);
+
+        $this->assertTrue($lead->isFollowUpOverdue());
     }
 
     public function test_lead_trash_uses_the_shared_list_and_restore_action(): void

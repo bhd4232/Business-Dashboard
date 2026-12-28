@@ -32,7 +32,6 @@ class LeadsTable
                     ->sortable()
                     ->description(fn (Lead $record): string => $record->phone ?: __('No phone')),
 
-
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -45,11 +44,10 @@ class LeadsTable
                         default => 'gray',
                     })
                     ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::STATUSES)[$state] ?? (string) $state)
-                    ->description(fn (Lead $record): string => __($record->temperature).' · '.($record->qualification_score ?? 0)),
+                    ->description(fn (Lead $record): string => Lang::map(Lead::TEMPERATURES)[$record->temperature] ?? (string) $record->temperature),
 
                 TextColumn::make('source')
                     ->label(__('Source'))
-                    ->badge()
                     ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::SOURCES)[$state] ?? (string) $state)
                     ->description(fn (Lead $record): string => $record->assignedUser?->name ?: __('Unassigned')),
 
@@ -64,8 +62,8 @@ class LeadsTable
                     ->dateTime()
                     ->sortable()
                     ->placeholder('—')
-                    ->color(fn ($state) => $state?->isPast() ? 'danger' : null)
-                    ->description(fn (Lead $record): string => $record->next_follow_up_at?->isPast() ? __('Overdue') : __('Scheduled')),
+                    ->color(fn (Lead $record): ?string => $record->isFollowUpOverdue() ? 'danger' : null)
+                    ->description(fn (Lead $record): ?string => $record->isFollowUpOverdue() ? __('Overdue') : null),
 
                 TextColumn::make('last_contacted_at')
                     ->label(__('Last reached'))
@@ -81,8 +79,8 @@ class LeadsTable
                     ->hiddenFrom('md'),
             ])
             ->filters([
-                SelectFilter::make('status')->options(Lang::map(Lead::STATUSES)),
-                SelectFilter::make('temperature')->label(__('Temperature'))->options(['cold' => __('Cold'), 'warm' => __('Warm'), 'hot' => __('Hot')]),
+                // No status filter: the status tabs above the table already do that.
+                SelectFilter::make('temperature')->label(__('Temperature'))->options(Lang::map(Lead::TEMPERATURES)),
                 Filter::make('unassigned')->label(__('Unassigned leads'))->query(fn (Builder $query) => $query->whereNull('assigned_to')),
                 SelectFilter::make('source')->label(__('Source'))->options(Lang::map(Lead::SOURCES)),
                 SelectFilter::make('assigned_to')->label(__('Assigned To'))->relationship('assignedUser', 'name'),

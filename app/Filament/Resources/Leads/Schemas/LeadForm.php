@@ -33,10 +33,6 @@ class LeadForm
                             ->required()
                             ->maxLength(30),
 
-                        TextInput::make('email')
-                            ->email()
-                            ->maxLength(255),
-
                         Select::make('source')
                             ->options(Lang::map(Lead::SOURCES))
                             ->default('other')
@@ -49,11 +45,21 @@ class LeadForm
                             ->required()
                             ->native(false),
 
+                        // What the buyer wants is the first thing staff write down, so it sits with the contact details.
+                        Textarea::make('interest')
+                            ->label(__('Interested In'))
+                            ->rows(2)
+                            ->columnSpanFull(),
+
                         TextInput::make('estimated_value')
                             ->label(__('Estimated Value'))
                             ->numeric()
                             ->prefix('৳')
                             ->minValue(0),
+
+                        TextInput::make('email')
+                            ->email()
+                            ->maxLength(255),
                     ])
                     ->columns(2),
 
@@ -71,31 +77,30 @@ class LeadForm
                         DateTimePicker::make('next_follow_up_at')
                             ->label(__('Next Follow-up At'))
                             ->seconds(false),
+
+                        Textarea::make('note')
+                            ->label(__('Note'))
+                            ->rows(2)
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
 
-                Section::make(__('Details'))
-                    ->icon('heroicon-o-chat-bubble-left-right')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
-                    ->columnSpanFull()
-                    ->schema([
-                        Textarea::make('interest')
-                            ->label(__('Interested In'))
-                            ->rows(2),
-
-                        Textarea::make('note')
-                            ->rows(2),
-                    ]),
                 Section::make(__('Sales qualification'))
                     ->icon('heroicon-o-chart-bar')
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
+                    // Closed while a lead is first written down; open afterwards.
+                    ->collapsible()
+                    ->collapsed(fn (string $operation): bool => $operation === 'create')
                     ->schema([
-                    Select::make('temperature')->options(['cold' => __('Cold'), 'warm' => __('Warm'), 'hot' => __('Hot')])->required()->default('cold'),
-                    Toggle::make('temperature_locked')->label(__('Keep staff-selected temperature'))->infoTip(__('Prevents later AI qualification from changing this rating.')),
-                    TextInput::make('qualification_score')->numeric()->disabled()->dehydrated(false),
-                    Textarea::make('qualification_summary')->label(__('Confirmed preferences and summary'))->disabled()->dehydrated(false)->rows(5),
-                ]),
+                        Select::make('temperature')->label(__('Temperature'))->options(Lang::map(Lead::TEMPERATURES))->required()->default('cold'),
+                        Toggle::make('temperature_locked')->label(__('Keep staff-selected temperature'))->infoTip(__('Prevents later AI qualification from changing this rating.')),
+                        // The score and the summary are worked out by the system: nothing to show until there is one.
+                        TextInput::make('qualification_score')->label(__('Qualification score'))->numeric()->disabled()->dehydrated(false)
+                            ->visible(fn (?Lead $record): bool => (int) $record?->qualification_score > 0),
+                        Textarea::make('qualification_summary')->label(__('Confirmed preferences and summary'))->disabled()->dehydrated(false)->rows(5)
+                            ->visible(fn (?Lead $record): bool => filled($record?->qualification_summary)),
+                    ]),
             ]);
     }
 }

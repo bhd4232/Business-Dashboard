@@ -24606,3 +24606,27 @@ a.zz-ai-tool-card:hover {
 }
 .zz-pf-more-sum { margin-inline-start: 0.5rem; font-weight: 400; color: var(--gray-500); }
 @media (max-width: 639px) { .zz-pf-more-sum { display: block; margin-inline-start: 0; } }
+
+/* A filter button with nothing filtered shows no "0" badge (page-by-page redesign). */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn,
+[data-active-filters='0'] .fi-btn-badge-ctn {
+    display: none;
+}
+
+/* Lead view head: on a phone the placeholder icon took a third of the screen, so it is left out there. */
+@media (max-width: 767px) {
+    .zz-pd-media.zz-lead-media {
+        display: none;
+    }
+}
+
+.zz-pd-head .zz-pd-sub a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.zz-pd-facts .zz-pd-fact b.zz-pd-fact-bad {
+    color: var(--danger-600);
+}
+
