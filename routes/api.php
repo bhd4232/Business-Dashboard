@@ -315,7 +315,7 @@ Route::prefix('v1/app')
             Route::get('ceo-quotations', [MobileAppOfficeCeoQuotationsController::class, 'index']);
             Route::get('ceo-quotations/{company}/{quotation}', [MobileAppOfficeCeoQuotationsController::class, 'show'])->whereNumber(['company', 'quotation']);
             // Quotations (Noor Solar, owner 2026-12-26, docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md §4): quotations.access /
-            // quotations.manage, only in companies with the Quotation portal switched on (QuotationPortalCompanies).
+            // quotations.manage (or crm.view / crm.manage), in the person's own companies (QuotationPortalCompanies).
             // Own path: office/quotations is the Staff "+" quick quotation / sale (OfficeQuotationsController).
             Route::get('quotation-portal', [MobileAppOfficeQuotationPortalController::class, 'index']);
             Route::get('quotation-portal/options', [MobileAppOfficeQuotationPortalController::class, 'options']);

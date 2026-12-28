@@ -26,10 +26,10 @@ use Illuminate\Support\Collection;
  * Who may open it (CEO-QUOTATIONS-PLAN.md §5):
  * - crm.view (the ERP's quotation permission, Gate::before): every company of
  *   MobileAppStaffAccess::companiesFor(), as on the web CRM → Quotations;
- * - else quotations.access (the Noor Solar staff portal): only the companies of
- *   QuotationPortalCompanies::for().
+ * - else quotations.access (the Noor Solar staff portal): the person's own
+ *   companies (QuotationPortalCompanies::for(), owner 2026-12-27: no switch).
  * Another company answers 404. "New quotation" (can.create) needs
- * quotations.manage and a company with the Quotation portal on, because the
+ * quotations.manage or crm.manage in one of those companies, because the
  * quotation is made through the staff endpoints (QuotationService).
  */
 class OfficeCeoQuotationsController extends Controller
@@ -153,7 +153,7 @@ class OfficeCeoQuotationsController extends Controller
     /** "New quotation" goes through the staff quotation endpoints: quotations.manage, Quotation portal on. */
     protected function canCreateIn(User $user, Company $company): bool
     {
-        return $user->hasPermission('quotations.manage')
+        return QuotationPortalCompanies::canManage($user)
             && $this->portalCompanies->find($user, (int) $company->getKey()) !== null;
     }
 

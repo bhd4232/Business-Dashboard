@@ -49,8 +49,8 @@ All under `/api/v1/app/office/` (AuthenticateMobileApp), controller `OfficeCeoQu
 **Which permission, and why (2026-12-26, after merging the staff portal):**
 
 - The CEO page is an overview of **every** quotation of a company, including the ones made on the web (CRM → Quotations), which the ERP opens with `crm.view` (`Gate::before`). So `crm.view` opens it, for every company of `MobileAppStaffAccess::companiesFor()`.
-- Staff of the Noor Solar portal who have only `quotations.access` may open it too, but only for the companies of `QuotationPortalCompanies::for()` (the Quotation portal switch), exactly as their own portal.
-- **New quotation** (`can.create`) needs `quotations.manage` **and** a company with the Quotation portal on, because the quotation is made through the staff endpoints and `QuotationService`, which refuse anything else. A Super Admin has both.
+- Staff of the Noor Solar portal who have only `quotations.access` may open it too, but only for the companies of `QuotationPortalCompanies::for()` (their own companies since 2026-12-28; the switch is gone), exactly as their own portal.
+- **New quotation** (`can.create`) needs `quotations.manage` or `crm.manage` **and** one of the person's companies (no switch since 2026-12-28), because the quotation is made through the staff endpoints and `QuotationService`, which refuse anything else. A Super Admin has both.
 
 Rules: another company's id → **404**; no permission → **403**; every read runs inside `CompanyContext::within()`. The payload carries `can: {view, create, orders (sales.view)}`. Money is sent as decimal strings; the app does no money maths beyond display.
 

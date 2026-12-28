@@ -279,20 +279,11 @@ class Repository {
         if (session.sample) SampleData.quoteCreateOptions(q)
         else call { it.quoteCreateOptions(companyId, q.trim().ifBlank { null }) }
 
-    suspend fun quotations(session: Session, q: String): QuoteList =
-        if (session.sample) SampleData.quoteList(q) else call { it.quotations(q.trim().ifBlank { null }) }
-
     suspend fun createQuotation(session: Session, company: Long, body: QuoteRequest): QuoteDetail =
         if (session.sample) sampleRefused() else call { it.createQuotation(company, body) }
 
-    suspend fun quotation(session: Session, company: Long, id: Long): QuoteDetail =
-        if (session.sample) SampleData.quoteDetail else call { it.quotation(company, id) }
-
     suspend fun convertQuotation(session: Session, company: Long, id: Long): QuoteDetail =
         if (session.sample) sampleRefused() else call { it.convertQuotation(company, id) }
-
-    suspend fun downloadQuotationPdf(session: Session, company: Long, id: Long, number: String): DocFile =
-        savePdfResponse(session, "Quotation-${number.replace(Regex("[^A-Za-z0-9-]+"), "-").ifBlank { id.toString() }}.pdf") { it.quotationPdf(company, id) }
 
     suspend fun order(session: Session, company: Long, id: Long): OrderDetail =
         if (session.sample) SampleData.orderDetail else call { it.order(company, id) }
@@ -1777,10 +1768,11 @@ object SampleData {
         customerSource = "referral", customerSourceLabel = "Referral", referredBy = "Sample Installer",
         validUntil = "2027-01-10", createdAt = "2026-12-26", requiredBy = "Within 1 week",
         paymentTerms = "50% advance, balance on delivery", deliveryTerms = "Delivered to customer site",
-        notes = "Sample quotation for the app's sample mode.", preparedBy = "Office Manager", isEditable = true,
+        notes = "Sample quotation for the app's sample mode.", preparedBy = "Office Manager", isEditable = true, canConvert = true,
         items = listOf(
             PortalQuoteLine(1, 1, null, "Sample solar panel 550W", "SP-550", "pcs", 20, "13000.00", "260000.00"),
             PortalQuoteLine(2, null, null, "Sample mounting structure", null, "set", 2, "5000.00", "10000.00"),
+            PortalQuoteLine(3, 3, null, "Sample LiFePO4 battery 100Ah", null, "pcs", 1, "0.00", "0.00", listOf("SAMPLE-QR-0001")),
         ),
         subtotal = "270000.00", discount = "1000.00", total = "269000.00",
         totalInWords = "Two Lakh Sixty Nine Thousand Taka Only",
@@ -2542,27 +2534,6 @@ object SampleData {
         canQuote = true, canSell = true, defaultValidUntil = null,
         deliveryMethods = listOf(Choice("pickup", "Pickup"), Choice("courier", "Courier")),
         paymentMethods = listOf(Choice("cash", "Cash"), Choice("bkash", "bKash")),
-    )
-
-    fun quoteList(q: String) = QuoteList(
-        listOf(
-            QuoteRow(1, 1, "Noor Solar Energy", "BDT", "QT-20261227-0001", "sent", "Sent", "Karim Uddin", "01711000111", "347000.00", 3, "27 Dec 2026", "03 Jan 2027"),
-            QuoteRow(2, 1, "Noor Solar Energy", "BDT", "QT-20261226-0004", "accepted", "Accepted", "Rahima Begum", "01811000222", "185000.00", 2, "26 Dec 2026", "02 Jan 2027", convertedOrderId = 9),
-        ).filter { q.isBlank() || it.number.contains(q, true) || it.customerName.contains(q, true) },
-    )
-
-    val quoteDetail = QuoteDetail(
-        id = 1, companyId = 1, companyName = "Noor Solar Energy", currency = "BDT", number = "QT-20261227-0001",
-        status = "sent", statusLabel = "Sent", customerName = "Karim Uddin", customerPhone = "01711000111", customerAddress = "Uttara, Dhaka",
-        subtotal = "352000.00", discount = "5000.00", total = "347000.00", note = "Installation included.",
-        createdOn = "27 Dec 2026", validUntil = "03 Jan 2027", createdBy = "Sample Staff",
-        brand = QuoteBrand("Noor Solar Energy", null, "+880 1700-000000", "info@example.com", "example.com", "Uttara, Dhaka"),
-        canConvert = true,
-        items = listOf(
-            QuoteLine(1, 11, "LiFePO4 Lithium Battery 51.2V 100Ah", null, 2, "85000.00", "170000.00", listOf("NSL2412A0001931", "NSL2412A0001932")),
-            QuoteLine(2, 12, "Mono Solar Panel 550W", null, 6, "14500.00", "87000.00"),
-            QuoteLine(3, 13, "Hybrid Inverter 5kW", null, 1, "95000.00", "95000.00"),
-        ),
     )
 
     fun orderCreateOptions(q: String) = OrderCreateOptions(

@@ -142,7 +142,7 @@ fun StaffQuotationsScreen(
         loading = false
     }
 
-    val canManage = list?.canManage ?: session.user.hasPermission("quotations.manage")
+    val canManage = list?.canManage ?: session.user.canManageQuotations
     val desk = isDesktop()
     val columns = if (desk) desktopColumns(minCell = 380.dp, max = 3) else 1
     StaffPageFrame(
@@ -245,12 +245,13 @@ fun StaffQuotationScreen(
     onBack: () -> Unit,
     onSignedOut: () -> Unit,
     onEdit: (companyId: Long, id: Long) -> Unit,
+    onOpenOrder: (companyId: Long, orderId: Long) -> Unit = { _, _ -> },
 ) {
     var shown by remember { mutableStateOf<PortalQuoteDetail?>(null) }
     StaffPageFrame(session, stringResource(R.string.quote_list_a), shown?.number ?: "", onBack) {
         Loadable(load = { repo.portalQuotation(session, companyId, id) }, onSignedOut = onSignedOut) { loaded ->
             LaunchedEffect(loaded) { shown = loaded }
-            QuoteBodyView(session, repo, shown ?: loaded, onSignedOut, onEdit, onChanged = { shown = it })
+            QuoteBodyView(session, repo, shown ?: loaded, onSignedOut, onEdit, onOpenOrder, onChanged = { shown = it })
         }
     }
 }
@@ -262,6 +263,7 @@ private fun QuoteBodyView(
     d: PortalQuoteDetail,
     onSignedOut: () -> Unit,
     onEdit: (Long, Long) -> Unit,
+    onOpenOrder: (Long, Long) -> Unit,
     onChanged: (PortalQuoteDetail) -> Unit,
 ) {
     val cur = d.currency
@@ -269,7 +271,9 @@ private fun QuoteBodyView(
     val action = rememberMgrAction(onSignedOut)
     val toast = rememberToast()
     val doneText = stringResource(R.string.quote_status_done)
-    val canManage = session.user.hasPermission("quotations.manage")
+    val canManage = session.user.canManageQuotations
+    // "Customer said yes: make it a sale" (owner 2026-12-27: one quotation page): the web's Convert to Order.
+    var askConvert by remember { mutableStateOf(false) }
     val download: suspend () -> com.zamzamint.ims.data.DocFile = { repo.downloadPortalQuotationPdf(session, d.companyId, d.id, d.number) }
     val priceLabel = stringResource(if (d.priceType == "wholesale") R.string.quote_wholesale else R.string.quote_retail)
 
@@ -298,6 +302,8 @@ private fun QuoteBodyView(
             StaffActionPill(stringResource(R.string.quote_pdf), strong = true, enabled = !pdf.busy()) { pdf.open(download) }
             StaffActionPill(stringResource(R.string.quote_share), Tint.Sky, enabled = !pdf.busy()) { pdf.share(download) }
             if (canManage && d.isEditable) StaffActionPill(stringResource(R.string.quote_change), Tint.Plain) { onEdit(d.companyId, d.id) }
+            if (d.canConvert) StaffActionPill(stringResource(R.string.qs_convert), Tint.Mint, enabled = !action.busy) { askConvert = true }
+            d.orderId?.let { orderId -> StaffActionPill(stringResource(R.string.qs_open_sale), Tint.Mint) { onOpenOrder(d.companyId, orderId) } }
             if (pdf.busy() || action.busy) CircularProgressIndicator(color = Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         }
         if (canManage && !d.isConverted) {
@@ -311,6 +317,26 @@ private fun QuoteBodyView(
         }
         if (d.isConverted) Text(stringResource(R.string.quote_converted), style = staffText(13.sp, FontWeight.Medium, Tint.Mint.fg))
         action.error?.let { Text(errorText(it), style = staffText(13.sp, FontWeight.Medium, Staff.Red)) }
+        if (askConvert) {
+            AlertDialog(
+                onDismissRequest = { if (!action.busy) askConvert = false },
+                title = { Text(stringResource(R.string.qs_convert)) },
+                text = { Text(stringResource(R.string.qs_convert_ask, d.number)) },
+                confirmButton = {
+                    StaffActionPill(stringResource(R.string.qs_convert_yes), strong = true, enabled = !action.busy) {
+                        action.run({
+                            repo.convertQuotation(session, d.companyId, d.id)
+                            repo.portalQuotation(session, d.companyId, d.id)
+                        }) { done ->
+                            askConvert = false
+                            onChanged(done)
+                            done.orderId?.let { onOpenOrder(done.companyId, it) }
+                        }
+                    }
+                },
+                dismissButton = { StaffActionPill(stringResource(R.string.cancel), Tint.Plain, enabled = !action.busy) { askConvert = false } },
+            )
+        }
     }
     val billPart: @Composable () -> Unit = {
         StaffCard {
@@ -349,6 +375,7 @@ private fun QuoteBodyView(
                             Text("${index + 1}. ${line.name}", style = staffText(14.sp, FontWeight.SemiBold))
                             line.model?.takeIf { it.isNotBlank() }?.let { Text(it, style = staffText(12.sp, FontWeight.Normal, Staff.Muted)) }
                             Text("${Money.full(line.unitPrice, cur)} × ${line.quantity} ${line.unit}", style = staffText(12.sp, FontWeight.Normal, Staff.Muted))
+                            if (line.serialNumbers.isNotEmpty()) Text("QR: " + line.serialNumbers.joinToString(", "), style = staffText(11.sp, FontWeight.Normal, Staff.Muted))
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(Money.full(line.amount, cur), style = staffText(14.sp, FontWeight.SemiBold))

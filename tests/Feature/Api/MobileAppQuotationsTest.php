@@ -52,19 +52,28 @@ class MobileAppQuotationsTest extends TestCase
         $this->headers = $this->bearer($this->staff);
     }
 
-    public function test_sign_in_lists_only_the_quotation_companies_of_the_person(): void
+    public function test_sign_in_lists_the_persons_own_companies_for_quotations(): void
     {
         $this->postJson('/api/v1/app/auth/login', ['login' => $this->staff->email, 'password' => self::PASSWORD])
             ->assertOk()
             ->assertJsonPath('user.portal', 'staff')
             ->assertJsonPath('user.quotation_companies', [['id' => $this->noor->id, 'name' => 'Noor Solar']]);
 
-        // A company with the switch off is not listed, even for the person's own company.
+        // Owner 2026-12-27, rule-based access: every company the person has (Noor Solar first), no switch;
+        // the web's crm.view opens the same list. No quotation permission: no company.
         $off = $this->company('Gadget', portal: false);
         $both = $this->user([$off, $this->noor], ['quotations.access'], 'quotes_view');
         $this->postJson('/api/v1/app/auth/login', ['login' => $both->email, 'password' => self::PASSWORD])
             ->assertOk()
-            ->assertJsonPath('user.quotation_companies', [['id' => $this->noor->id, 'name' => 'Noor Solar']]);
+            ->assertJsonPath('user.quotation_companies', [['id' => $this->noor->id, 'name' => 'Noor Solar'], ['id' => $off->id, 'name' => 'Gadget']]);
+        $crm = $this->user([$off], ['crm.view'], 'crm_viewer');
+        $this->postJson('/api/v1/app/auth/login', ['login' => $crm->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('user.quotation_companies', [['id' => $off->id, 'name' => 'Gadget']]);
+        $none = $this->user([$off], ['sales.view'], 'no_quotes');
+        $this->postJson('/api/v1/app/auth/login', ['login' => $none->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('user.quotation_companies', []);
     }
 
     public function test_permissions_and_companies_are_checked(): void
@@ -187,6 +196,34 @@ class MobileAppQuotationsTest extends TestCase
             ->assertJsonPath('units.0', 'pcs');
 
         $this->getJson('/api/v1/app/office/quotation-portal/customers?q=0171100', $this->headers)->assertOk()->assertJsonPath('items.0.name', 'Rahim Uddin');
+    }
+
+    public function test_one_list_for_crm_and_quotation_people_and_make_it_a_sale(): void
+    {
+        $noor = $this->noor->id;
+        $id = $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(), $this->headers)->assertCreated()->json('quotation.id');
+
+        // The web's crm.view opens the same list and page (owner 2026-12-27: one list), but cannot write.
+        $crm = $this->user([$this->noor], ['crm.view'], 'crm_view_only');
+        $this->getJson('/api/v1/app/office/quotation-portal', $this->bearer($crm))
+            ->assertOk()->assertJsonPath('can_manage', false)->assertJsonPath('items.0.id', $id);
+        $this->postJson('/api/v1/app/office/quotation-portal/'.$noor, $this->body(), $this->bearer($crm))->assertForbidden();
+
+        // The page lists each line's scanned codes and offers "make it a sale" only to whoever may also sell.
+        $this->getJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}", $this->headers)
+            ->assertOk()
+            ->assertJsonPath('quotation.items.0.serial_numbers', [])
+            ->assertJsonPath('quotation.can_convert', false)
+            ->assertJsonPath('quotation.pdf_path', "/api/v1/app/office/quotation-portal/{$noor}/{$id}/pdf");
+        $seller = $this->user([$this->noor], ['quotations.access', 'quotations.manage', 'sales.create'], 'quotes_seller');
+        $this->getJson("/api/v1/app/office/quotation-portal/{$noor}/{$id}", $this->bearer($seller))
+            ->assertOk()->assertJsonPath('quotation.can_convert', true);
+
+        // "Make it a sale" (OfficeQuotationsController::convert) takes quotations.manage as well as crm.manage:
+        // past the permission, a hand-typed line is refused with the ERP's own reason.
+        $this->postJson("/api/v1/app/office/quotations/{$noor}/{$id}/convert", [], $this->headers)->assertForbidden();
+        $this->postJson("/api/v1/app/office/quotations/{$noor}/{$id}/convert", [], $this->bearer($seller))
+            ->assertUnprocessable()->assertJsonPath('error', 'refused');
     }
 
     public function test_validation_and_taka_in_words(): void

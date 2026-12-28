@@ -85,10 +85,8 @@ import com.zamzamint.ims.data.QuoteBrand
 import com.zamzamint.ims.data.QuoteCreateOptions
 import com.zamzamint.ims.data.QuoteDetail
 import com.zamzamint.ims.data.QuoteItemRequest
-import com.zamzamint.ims.data.QuoteList
 import com.zamzamint.ims.data.QuoteProductOption
 import com.zamzamint.ims.data.QuoteRequest
-import com.zamzamint.ims.data.QuoteRow
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.platform.time.DateTimeFormatter
 import com.zamzamint.ims.platform.time.LocalDate
@@ -118,7 +116,7 @@ import kotlinx.coroutines.launch
 enum class QuickMode { Quote, Sale }
 
 /** What the "+" on the Staff home can open. */
-enum class QuickAction { NewQuote, NewSale, Quotes }
+enum class QuickAction { NewQuote, NewSale }
 
 private data class QsLine(
     val key: Long,
@@ -154,7 +152,8 @@ private fun parseDay(text: String?): LocalDate? = runCatching { LocalDate.parse(
 
 // ================================================================ the "+" menu
 
-/** The sheet the Staff home's "+" opens: New quotation, New sale, Quotations (each only when permitted). */
+/** The sheet the Staff home's "+" opens: New quotation, New sale (each only when permitted). The quotations
+ * themselves are the one list behind the Staff home's Quotations tile (owner 2026-12-27). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickActionSheet(session: Session, onDismiss: () -> Unit, onPick: (QuickAction) -> Unit) {
@@ -168,16 +167,13 @@ fun QuickActionSheet(session: Session, onDismiss: () -> Unit, onPick: (QuickActi
             if (user.hasPermission("sales.create")) {
                 StaffRow(Icons.Outlined.ShoppingCart, Tint.Mint, stringResource(R.string.qs_new_sale), stringResource(R.string.qs_new_sale_note), onClick = { onPick(QuickAction.NewSale) })
             }
-            if (user.hasPermission("crm.view")) {
-                StaffRow(Icons.Outlined.Receipt, Tint.Sky, stringResource(R.string.qs_quotes), stringResource(R.string.qs_quotes_note), onClick = { onPick(QuickAction.Quotes) })
-            }
         }
     }
 }
 
 /** Whether the person may use any part of the "+" (it is hidden otherwise). */
 fun com.zamzamint.ims.data.AppUser.canQuickSell(): Boolean =
-    hasPermission("crm.manage") || hasPermission("sales.create") || hasPermission("crm.view")
+    hasPermission("crm.manage") || hasPermission("sales.create")
 
 // ================================================================ the form
 
@@ -709,254 +705,6 @@ private fun <T> ChoiceSheet(
                     }
                 }
             }
-        }
-    }
-}
-
-// ================================================================ the quotation page
-
-@Composable
-fun QuoteDetailScreen(
-    session: Session,
-    load: suspend () -> QuoteDetail,
-    onDownloadPdf: suspend (QuoteDetail) -> DocFile,
-    onConvert: suspend (QuoteDetail) -> QuoteDetail,
-    onOpenOrder: (companyId: Long, orderId: Long) -> Unit,
-    onSignedOut: () -> Unit,
-    onBack: () -> Unit,
-) {
-    var attempt by remember { mutableIntStateOf(0) }
-    var pdfBusy by remember { mutableStateOf(false) }
-    var askConvert by remember { mutableStateOf(false) }
-    var converting by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<Throwable?>(null) }
-    var pdf by remember { mutableStateOf<DocFile?>(null) }
-    val scope = rememberCoroutineScope()
-    val saveAs = rememberSaveAs("application/pdf") { saved -> if (saved == true) AppToast.show(pdf?.name) }
-    val noAppText = stringResource(R.string.qs_no_app)
-
-    StaffPageFrame(session, stringResource(R.string.qs_quote_a), stringResource(R.string.qs_quote_b), onBack) {
-        Loadable(load = load, onSignedOut = onSignedOut, reloadKey = attempt) { q ->
-            // One PDF per page visit: made once, then shared, printed or saved without asking the server again.
-            suspend fun file(): DocFile = pdf ?: onDownloadPdf(q).also { pdf = it }
-            fun withPdf(action: suspend (DocFile) -> Boolean) {
-                if (pdfBusy) return
-                pdfBusy = true
-                error = null
-                scope.launch {
-                    runCatching { action(file()) }
-                        .onSuccess { ok -> if (!ok) AppToast.error(noAppText) }
-                        .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
-                    pdfBusy = false
-                }
-            }
-            val shareText = stringResource(R.string.qs_share_text, q.brand.name.ifBlank { q.companyName }, q.number, Money.full(q.total, q.currency))
-
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp + LocalBarSpace.current),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // ---- the lime card: number, total, the PDF buttons
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Staff.Lime).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CompanyLogo(q.brand.name.ifBlank { q.companyName }, q.brand.logoUrl, 40.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(q.number, style = staffText(15.sp, FontWeight.SemiBold), maxLines = 1)
-                            Text(q.companyName, style = staffText(12.sp, FontWeight.Medium, Staff.Ink.copy(alpha = 0.6f)), maxLines = 1)
-                        }
-                        StaffPill(q.statusLabel.ifBlank { q.status }, white = true)
-                    }
-                    BigNumber(Money.full(q.total, q.currency), size = 34.sp, tailColor = Staff.Ink.copy(alpha = 0.45f))
-                    Text(
-                        listOfNotNull(q.createdOn.takeIf { it.isNotBlank() }, q.validUntil.takeIf { it.isNotBlank() }?.let { stringResource(R.string.qs_valid_to, it) }).joinToString(" · "),
-                        style = staffText(12.sp, FontWeight.Medium, Staff.Ink.copy(alpha = 0.65f)),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BigAction(Icons.Outlined.PictureAsPdf, stringResource(R.string.qs_share_pdf), dark = true, busy = pdfBusy, modifier = Modifier.weight(1f)) {
-                            withPdf { f -> shareFileTo(ShareTarget.Any, f.bytes, f.name, f.mime, subject = q.number, text = shareText) }
-                        }
-                        BigAction(null, "WhatsApp", dark = false, modifier = Modifier.weight(1f)) {
-                            withPdf { f -> shareFileTo(ShareTarget.WhatsApp, f.bytes, f.name, f.mime, subject = q.number, text = shareText) }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BigAction(Icons.Outlined.OpenInNew, stringResource(R.string.qs_open_print), dark = false, modifier = Modifier.weight(1f)) {
-                            withPdf { f -> openFile(f.bytes, f.name, f.mime) }
-                        }
-                        BigAction(Icons.Outlined.Save, stringResource(R.string.qs_save_pdf), dark = false, modifier = Modifier.weight(1f)) {
-                            withPdf { f -> saveAs(f.name, f.bytes); true }
-                        }
-                    }
-                    ErrorLine(error?.let { errorText(it) })
-                }
-
-                // ---- customer
-                StaffCard {
-                    CardHeader(Icons.Outlined.Person, q.customerName.ifBlank { "—" }, listOfNotNull(q.customerPhone, q.customerAddress).joinToString(" · ").ifBlank { null })
-                }
-
-                // ---- lines
-                StaffCard {
-                    CardHeader(Icons.Outlined.Inventory2, stringResource(R.string.qs_products), stringResource(R.string.qs_products_n, q.items.size))
-                    q.items.forEach { item ->
-                        Spacer(Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.Top) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.name + (item.variant?.let { " ($it)" } ?: ""), style = staffText(14.sp, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text("${Money.digits(item.quantity.toString())} × ${Money.full(item.unitPrice, q.currency)}", style = staffText(12.sp, FontWeight.Normal, Staff.Muted))
-                                item.serialNumbers.forEach { code ->
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
-                                        Icon(Icons.Outlined.QrCodeScanner, null, tint = Tint.Mint.fg, modifier = Modifier.size(13.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(code, style = staffText(11.5.sp, FontWeight.Medium, Tint.Mint.fg))
-                                    }
-                                }
-                            }
-                            Text(Money.full(item.subtotal, q.currency), style = staffText(14.sp, FontWeight.SemiBold))
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Staff.Line))
-                    Spacer(Modifier.height(8.dp))
-                    TotalRow(stringResource(R.string.qs_subtotal), Money.full(q.subtotal, q.currency))
-                    if ((q.discount.toDoubleOrNull() ?: 0.0) > 0.0) TotalRow(stringResource(R.string.order_discount_label), "− " + Money.full(q.discount, q.currency))
-                    TotalRow(stringResource(R.string.order_total_label), Money.full(q.total, q.currency), bold = true)
-                    q.note?.takeIf { it.isNotBlank() }?.let {
-                        Spacer(Modifier.height(8.dp))
-                        Text(it, style = staffText(12.5.sp, FontWeight.Normal, Staff.Muted))
-                    }
-                }
-
-                // ---- the customer's own link
-                q.shareUrl?.let { link ->
-                    StaffRow(Icons.Outlined.Link, Tint.Sky, stringResource(R.string.qs_share_link), stringResource(R.string.qs_share_link_note), onClick = {
-                        shareText(shareText + "\n" + link, subject = q.number)
-                    })
-                }
-
-                // ---- yes from the customer: becomes a sale
-                when {
-                    q.convertedOrderId != null -> StaffRow(
-                        Icons.Outlined.ShoppingCart, Tint.Mint,
-                        stringResource(R.string.qs_is_sale, q.convertedOrderNumber ?: "#${q.convertedOrderId}"),
-                        stringResource(R.string.qs_open_sale),
-                        onClick = { onOpenOrder(q.companyId, q.convertedOrderId) },
-                    )
-                    q.canConvert -> StaffRow(
-                        Icons.Outlined.Storefront, Tint.Lime,
-                        stringResource(R.string.qs_convert), stringResource(R.string.qs_convert_note),
-                        onClick = { askConvert = true },
-                    )
-                }
-            }
-
-            if (askConvert) {
-                ImsAlertDialog(
-                    onDismissRequest = { if (!converting) askConvert = false },
-                    title = { Text(stringResource(R.string.qs_convert)) },
-                    text = { Text(stringResource(R.string.qs_convert_ask, q.number)) },
-                    confirmButton = {
-                        StaffActionPill(stringResource(R.string.qs_convert_yes), strong = true, enabled = !converting) {
-                            converting = true
-                            scope.launch {
-                                runCatching { onConvert(q) }
-                                    .onSuccess { done ->
-                                        askConvert = false
-                                        val orderId = done.orderId ?: done.convertedOrderId
-                                        if (orderId != null) onOpenOrder(done.companyId, orderId) else attempt++
-                                    }
-                                    .onFailure { e ->
-                                        askConvert = false
-                                        if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e
-                                    }
-                                converting = false
-                            }
-                        }
-                    },
-                    dismissButton = { StaffActionPill(stringResource(R.string.cancel), Tint.Plain, enabled = !converting) { askConvert = false } },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TotalRow(label: String, value: String, bold: Boolean = false) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(label, style = staffText(13.sp, if (bold) FontWeight.SemiBold else FontWeight.Normal, if (bold) Staff.Ink else Staff.Muted), modifier = Modifier.weight(1f))
-        Text(value, style = staffText(if (bold) 16.sp else 13.sp, FontWeight.SemiBold))
-    }
-}
-
-@Composable
-private fun BigAction(icon: androidx.compose.ui.graphics.vector.ImageVector?, text: String, dark: Boolean, modifier: Modifier = Modifier, busy: Boolean = false, onClick: () -> Unit) {
-    Row(
-        modifier.height(48.dp).clip(CircleShape).background(if (dark) Staff.Ink else Color.White).pressable(onClick).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        if (busy) {
-            CircularProgressIndicator(color = if (dark) Staff.Lime else Staff.Ink, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-        } else {
-            if (icon != null) {
-                Icon(icon, null, tint = if (dark) Staff.Lime else Staff.Ink, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(text, style = staffText(13.5.sp, FontWeight.SemiBold, if (dark) Staff.Lime else Staff.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-// ================================================================ the quotations list
-
-@Composable
-fun QuotesScreen(
-    session: Session,
-    load: suspend (q: String) -> QuoteList,
-    onOpen: (QuoteRow) -> Unit,
-    onNew: (() -> Unit)?,
-    onSignedOut: () -> Unit,
-    onBack: () -> Unit,
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    Box(Modifier.fillMaxSize()) {
-        StaffPageFrame(session, stringResource(R.string.qs_list_a), stringResource(R.string.qs_list_b), onBack) {
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                StaffSearch(query, { query = it }, stringResource(R.string.qs_search_hint))
-            }
-            Loadable(load = { load(query) }, onSignedOut = onSignedOut, reloadKey = query) { data ->
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (data.items.isEmpty()) {
-                        item { Box(Modifier.padding(horizontal = 16.dp)) { StaffEmpty() } }
-                    }
-                    items(data.items, key = { "${it.companyId}-${it.id}" }) { row ->
-                        Box(Modifier.padding(horizontal = 16.dp)) {
-                            StaffRow(
-                                Icons.Outlined.Description,
-                                when (row.status) { "accepted" -> Tint.Mint; "sent" -> Tint.Lime; "rejected", "expired" -> Tint.Rose; else -> Tint.Plain },
-                                title = listOf(row.customerName.ifBlank { "—" }, Money.full(row.total, row.currency)).joinToString(" · "),
-                                note = listOf(row.number, row.createdOn, row.companyName).filter { it.isNotBlank() }.joinToString(" · "),
-                                onClick = { onOpen(row) },
-                            ) {
-                                StaffPill(if (row.convertedOrderId != null) stringResource(R.string.qs_sold) else row.statusLabel.ifBlank { row.status })
-                            }
-                        }
-                    }
-                    item { Spacer(Modifier.height(96.dp + LocalBarSpace.current)) }
-                }
-            }
-        }
-        if (onNew != null) {
-            InkFab(
-                Icons.Outlined.Add, stringResource(R.string.qs_new_quote), onNew,
-                Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 18.dp + LocalBarSpace.current),
-            )
         }
     }
 }

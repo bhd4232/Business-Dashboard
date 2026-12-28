@@ -79,7 +79,8 @@ class MobileAppCeoQuotationsTest extends TestCase
         $this->assertSame(1, $types['wholesale']['count']);
         $this->assertSame('3000.00', $types['wholesale']['amount']);
         $this->assertTrue(collect($response->json('companies'))->firstWhere('id', $noor->id)['can_create']);
-        $this->assertFalse(collect($response->json('companies'))->firstWhere('id', $other->id)['can_create']);
+        // No "Quotation portal" switch any more (owner 2026-12-27): any of the person's companies can take a new quotation.
+        $this->assertTrue(collect($response->json('companies'))->firstWhere('id', $other->id)['can_create']);
         $this->assertSame($maker->name, collect($response->json('by_staff'))->firstWhere('id', $maker->id)['name']);
         $this->assertSame(2, collect($response->json('companies'))->firstWhere('id', $noor->id)['open_count']);
         $this->assertSame(1, collect($response->json('companies'))->firstWhere('id', $other->id)['open_count']);
@@ -93,9 +94,9 @@ class MobileAppCeoQuotationsTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.customer_name', 'Rahim Traders');
         $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$noor->id}&q=Kamal", $this->bearer($owner))
             ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $rahim->id);
-        // Another company without the Quotation portal: nothing can be made there from the CEO page.
+        // Another company: no switch any more (owner 2026-12-27), so a quotation can be made there too.
         $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$other->id}", $this->bearer($owner))
-            ->assertOk()->assertJsonPath('can.create', false);
+            ->assertOk()->assertJsonPath('can.create', true);
 
         // Detail with lines and the order it became.
         $this->getJson("/api/v1/app/office/ceo-quotations/{$noor->id}/{$won->id}", $this->bearer($owner))
@@ -166,26 +167,28 @@ class MobileAppCeoQuotationsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('company_id', $other->id)
             ->assertJsonPath('totals.count', 0)
-            ->assertJsonPath('can.create', false);
+            ->assertJsonPath('can.create', true);
     }
 
-    public function test_quotation_portal_staff_see_only_portal_companies(): void
+    public function test_quotation_staff_see_only_their_own_companies(): void
     {
         $noor = $this->company('Noor Solar', portal: true);
         $plain = $this->company('Plain Co');
+        $elsewhere = $this->company('Elsewhere Co');
         UserRole::query()->firstOrCreate(['slug' => 'quotes_ceo'], ['name' => 'Quotes', 'permissions' => ['quotations.access', 'quotations.manage'], 'is_active' => true]);
         $user = User::factory()->create(['role' => 'quotes_ceo', 'is_active' => true]);
         $user->companies()->sync([$noor->id => ['role' => 'quotes_ceo', 'is_default' => true], $plain->id => ['role' => 'quotes_ceo', 'is_default' => false]]);
-        $q = $this->quotation($plain, null, 'Hidden', '01711000011', 'sent', [[1, 900]]);
+        $q = $this->quotation($elsewhere, null, 'Hidden', '01711000011', 'sent', [[1, 900]]);
 
+        // Owner 2026-12-27, rule-based access: the person's own companies, Noor Solar first, no switch.
         $response = $this->getJson('/api/v1/app/office/ceo-quotations', $this->bearer($user->fresh()))
             ->assertOk()
             ->assertJsonPath('company_id', $noor->id)
             ->assertJsonPath('can.create', true);
-        $this->assertSame([$noor->id], collect($response->json('companies'))->pluck('id')->all());
+        $this->assertSame([$noor->id, $plain->id], collect($response->json('companies'))->pluck('id')->all());
 
-        $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$plain->id}", $this->bearer($user->fresh()))->assertNotFound();
-        $this->getJson("/api/v1/app/office/ceo-quotations/{$plain->id}/{$q->id}", $this->bearer($user->fresh()))->assertNotFound();
+        $this->getJson("/api/v1/app/office/ceo-quotations?company_id={$elsewhere->id}", $this->bearer($user->fresh()))->assertNotFound();
+        $this->getJson("/api/v1/app/office/ceo-quotations/{$elsewhere->id}/{$q->id}", $this->bearer($user->fresh()))->assertNotFound();
     }
 
     private function company(string $name, bool $ims = false, bool $portal = false): Company

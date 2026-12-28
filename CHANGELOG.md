@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Changed
+- ZamZam One: one quotation list. Each person sees the quotations of their own companies, and picks the company at the top of the list when they have more than one. The company "Quotation portal" switch is no longer needed. A quotation's page can now make it a sale and shows the battery QR codes. (বাংলা: কোটেশনের একটাই তালিকা। যার যে কোম্পানির access আছে, সে শুধু সেটাই দেখে। একাধিক কোম্পানি থাকলে তালিকা থেকে কোম্পানি বেছে নেয়। কোটেশনের পাতা থেকেই বিক্রি বানানো যায়।)
+
 ## [2.193.0] - 2026-12-27
 
 **Release type:** Minor Feature Update

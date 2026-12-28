@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-28 — One quotation list, rule-based access
+
+Reason: the owner said on 2026-12-27: "শুধুমাত্র rule-based access করা… যেই যেই ইউজারদের একাধিক কোম্পানির access থাকবে… ওই quotation-এর তালিকা থেকে… কোম্পানি select করা". Main's "+" quotation list/page and the Noor Solar quotation portal were two lists of the same quotations.
+
+- `app/Services/QuotationPortalCompanies.php`: the quotation companies are now the person's own office companies (`MobileAppStaffAccess::companiesFor`, Noor Solar first). The **Quotation portal** switch (`companies.quotation_portal_enabled`) is no longer used. Its toggle is gone from Companies → edit. The column stays, so nothing is lost. Permission is `quotations.access` **or** the web CRM's `crm.view` to open; `quotations.manage` **or** `crm.manage` to write.
+- `OfficeQuotationPortalController`: the detail gives each line's `serial_numbers`, the sale (`order_id`) and `can_convert` (not converted, draft/sent/accepted, write permission and `sales.create`). `OfficeQuotationsController::convert` now takes `quotations.manage` as well as `crm.manage`. `OfficeCeoQuotationsController` lets you make a quotation in any of the person's companies.
+- App: one Quotations list (Staff home tile and side menu) with company chips when the person has more than one company. The quotation page gains **Customer said yes: make it a sale**, **Open the sale** and the battery QR codes. The "+" keeps **New quotation** / **New sale** and opens the saved quotation on that same page. Main's separate `QuotesScreen` / `QuoteDetailScreen`, the `quotes` routes and their unused api/repository calls are deleted. The server's `office/quotations*` endpoints stay for older Android APKs.
+- বাংলায়: এখন কোটেশনের একটাই তালিকা। যার যে কোম্পানির access আছে, সে শুধু সেই কোম্পানির কোটেশন দেখে। একাধিক কোম্পানির access থাকলে তালিকার উপরে কোম্পানি বেছে নেওয়া যায়। কোম্পানির আলাদা "Quotation portal" সুইচ আর লাগে না। কোটেশনের পাতা থেকেই "কাস্টমার রাজি: বিক্রি বানাও" করা যায় এবং ব্যাটারির QR কোড দেখা যায়।
+
+Verification: `php artisan test --filter='Quotation|MobileAppAuth|Company'` 633 passed (including a new test, `test_one_list_for_crm_and_quotation_people_and_make_it_a_sale`); app `:shared:compileAndroidMain :shared:testAndroidHostTest :shared:webAppDevelopment` pass; desktop screenshots of the "+" sheet, the list and a quotation with QR code and the sale button.
+
+Commit status: `feature/ims-app-owner-test`, then `main` (owner's standing approval 2026-12-27).
+
 ## 2026-12-27 — ZamZam One app: small code clean-up
 
 Reason: owner (2026-12-27): remove useless code, make it lighter.

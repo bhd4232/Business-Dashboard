@@ -25,9 +25,10 @@ use Symfony\Component\HttpFoundation\Response;
  * Quotations on the mobile app's Staff portal (Noor Solar quotations, owner 2026-12-26,
  * docs/mobile-app/NOOR-SOLAR-PORTAL-PLAN.md §4).
  *
- * Every endpoint needs "quotations.access" (writes also "quotations.manage") and a
- * company from QuotationPortalCompanies (the switch on, the person's own company):
- * another company answers 404. All writing goes through QuotationService, the same
+ * The one quotation list and page of the Staff side (owner 2026-12-27: one list, rule-based access).
+ * Seeing needs "quotations.access" or "crm.view", writing also "quotations.manage" or "crm.manage";
+ * companies are the person's own (QuotationPortalCompanies): another company answers 404.
+ * "Make it a sale" is OfficeQuotationsController::convert. All writing goes through QuotationService, the same
  * service the web quotation form uses; the PDF is QuotationPdfService's.
  */
 class OfficeQuotationPortalController extends Controller
@@ -45,7 +46,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function index(Request $request): Response
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function (Company $company, User $user) use ($request): JsonResponse {
+        return $this->inCompany($request, $this->companyId($request), 'view', function (Company $company, User $user) use ($request): JsonResponse {
             $status = trim((string) $request->query('status', ''));
             $priceType = trim((string) $request->query('price_type', ''));
             $search = trim((string) $request->query('q', ''));
@@ -75,7 +76,7 @@ class OfficeQuotationPortalController extends Controller
                 'ok' => true,
                 'company' => $this->companyKeys($company),
                 'companies' => $this->companyList($user),
-                'can_manage' => $user->hasPermission('quotations.manage'),
+                'can_manage' => QuotationPortalCompanies::canManage($user),
                 'counts' => $counts,
                 'items' => $rows->map(fn (Quotation $quotation): array => $this->row($quotation))->values()->all(),
             ]);
@@ -84,7 +85,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function options(Request $request): Response
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function (Company $company, User $user) use ($request): JsonResponse {
+        return $this->inCompany($request, $this->companyId($request), 'view', function (Company $company, User $user) use ($request): JsonResponse {
             $search = trim((string) $request->query('q', ''));
 
             $products = Product::query()
@@ -133,7 +134,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function customers(Request $request): Response
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function (Company $company) use ($request): JsonResponse {
+        return $this->inCompany($request, $this->companyId($request), 'view', function (Company $company) use ($request): JsonResponse {
             $search = trim((string) $request->query('q', ''));
 
             $rows = Customer::query()
@@ -161,7 +162,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function price(Request $request): Response
     {
-        return $this->inCompany($request, $this->companyId($request), 'quotations.access', function () use ($request): JsonResponse {
+        return $this->inCompany($request, $this->companyId($request), 'view', function () use ($request): JsonResponse {
             $data = $request->validate([
                 'product' => ['required', 'integer'],
                 'variant' => ['nullable', 'integer'],
@@ -187,7 +188,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function store(Request $request, int $company): Response
     {
-        return $this->inCompany($request, $company, 'quotations.manage', function (Company $open, User $user) use ($request): JsonResponse {
+        return $this->inCompany($request, $company, 'manage', function (Company $open, User $user) use ($request): JsonResponse {
             $quotation = $this->quotations->save($open, $user, $this->validated($request));
 
             return response()->json(['ok' => true, 'quotation' => $this->detail($open, $quotation)], 201);
@@ -196,7 +197,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function show(Request $request, int $company, int $quotation): Response
     {
-        return $this->inCompany($request, $company, 'quotations.access', function (Company $open) use ($quotation): JsonResponse {
+        return $this->inCompany($request, $company, 'view', function (Company $open) use ($quotation): JsonResponse {
             $record = Quotation::query()->find($quotation);
 
             return $record ? response()->json(['ok' => true, 'quotation' => $this->detail($open, $record)]) : $this->notFound();
@@ -205,7 +206,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function update(Request $request, int $company, int $quotation): Response
     {
-        return $this->inCompany($request, $company, 'quotations.manage', function (Company $open, User $user) use ($request, $quotation): JsonResponse {
+        return $this->inCompany($request, $company, 'manage', function (Company $open, User $user) use ($request, $quotation): JsonResponse {
             $record = Quotation::query()->find($quotation);
 
             if (! $record) {
@@ -220,7 +221,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function status(Request $request, int $company, int $quotation): Response
     {
-        return $this->inCompany($request, $company, 'quotations.manage', function (Company $open) use ($request, $quotation): JsonResponse {
+        return $this->inCompany($request, $company, 'manage', function (Company $open) use ($request, $quotation): JsonResponse {
             $data = $request->validate(['status' => ['required', Rule::in(QuotationService::SETTABLE_STATUSES)]]);
             $record = Quotation::query()->find($quotation);
 
@@ -234,7 +235,7 @@ class OfficeQuotationPortalController extends Controller
 
     public function pdf(Request $request, int $company, int $quotation): Response
     {
-        return $this->inCompany($request, $company, 'quotations.access', function (Company $open) use ($quotation): Response {
+        return $this->inCompany($request, $company, 'view', function (Company $open) use ($quotation): Response {
             $record = Quotation::query()->find($quotation);
 
             if (! $record) {
@@ -323,6 +324,8 @@ class OfficeQuotationPortalController extends Controller
             'prepared_by' => $quotation->creator?->name,
             'is_editable' => in_array($quotation->status, QuotationService::FORM_STATUSES, true),
             'is_converted' => $quotation->converted_order_id !== null,
+            'order_id' => $quotation->converted_order_id ? (int) $quotation->converted_order_id : null,
+            'can_convert' => $this->canConvert($quotation),
             'items' => $quotation->items->map(fn (QuotationItem $item): array => [
                 'id' => (int) $item->getKey(),
                 'product_id' => $item->product_id ? (int) $item->product_id : null,
@@ -333,6 +336,7 @@ class OfficeQuotationPortalController extends Controller
                 'quantity' => (int) $item->quantity,
                 'unit_price' => $this->decimal($item->unit_price),
                 'amount' => $this->decimal($item->subtotal),
+                'serial_numbers' => array_values(array_filter((array) $item->serial_numbers)),
             ])->values()->all(),
             'subtotal' => $this->decimal($subtotal),
             'discount_amount' => $this->decimal($quotation->discount_amount ?? 0),
@@ -344,13 +348,24 @@ class OfficeQuotationPortalController extends Controller
                 'email' => $company->email,
                 'website' => $company->domain,
             ],
-            'pdf_path' => '/api/v1/app/office/quotations/'.$company->getKey().'/'.$quotation->getKey().'/pdf',
+            'pdf_path' => '/api/v1/app/office/quotation-portal/'.$company->getKey().'/'.$quotation->getKey().'/pdf',
         ];
     }
 
+    /** "Make it a sale" shows for a draft, sent or accepted quotation not yet a sale, to whoever may write quotations and sell. */
+    protected function canConvert(Quotation $quotation): bool
+    {
+        /** @var User|null $user */
+        $user = request()->attributes->get('mobile_app_user');
+
+        return $user !== null && $quotation->converted_order_id === null
+            && in_array($quotation->status, ['draft', 'sent', 'accepted'], true)
+            && QuotationPortalCompanies::canManage($user) && $user->hasPermission('sales.create');
+    }
+
     /**
-     * Runs $read inside the company; 403 without the permission (and quotations.access),
-     * 404 when the company is not one of the person's quotation companies.
+     * Runs $read inside the company; 403 without the permission ("view": quotations.access or crm.view;
+     * "manage": also quotations.manage or crm.manage), 404 when the company is not one of the person's own.
      *
      * @param  callable(Company, User): Response  $read
      */
@@ -359,7 +374,9 @@ class OfficeQuotationPortalController extends Controller
         /** @var User $user */
         $user = $request->attributes->get('mobile_app_user');
 
-        if (! $user->hasPermission('quotations.access') || ! $user->hasPermission($permission)) {
+        $allowed = QuotationPortalCompanies::canView($user) && ($permission !== 'manage' || QuotationPortalCompanies::canManage($user));
+
+        if (! $allowed) {
             return response()->json(['ok' => false, 'error' => 'no_permission', 'message' => __('You do not have permission to open this.')], 403);
         }
 

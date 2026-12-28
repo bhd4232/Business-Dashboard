@@ -137,8 +137,6 @@ import com.zamzamint.ims.ui.pages.WarehouseSuppliersScreen
 import com.zamzamint.ims.ui.staff.StaffLookProvider
 import com.zamzamint.ims.ui.staff.QuickMode
 import com.zamzamint.ims.ui.staff.QuickSaleScreen
-import com.zamzamint.ims.ui.staff.QuoteDetailScreen
-import com.zamzamint.ims.ui.staff.QuotesScreen
 import com.zamzamint.ims.ui.staff.StaffApprovalsScreen
 import com.zamzamint.ims.ui.staff.StaffMoreScreen
 import com.zamzamint.ims.ui.staff.StaffNotificationsScreen
@@ -376,8 +374,6 @@ private object Routes {
     const val OrderOne = "orders/{company}/{id}"
     const val QuickQuote = "quick/quote"
     const val QuickSale = "quick/sale"
-    const val Quotes = "quotes"
-    const val QuoteOne = "quotes/{company}/{id}"
     const val Customers = "customers"
     const val CustomerOne = "customers/{company}/{id}"
     const val Inventory = "inventory"
@@ -985,7 +981,6 @@ fun ImsApp() {
 
                         StaffArea.QuickQuote -> nav.navigate(Routes.QuickQuote)
                         StaffArea.QuickSale -> nav.navigate(Routes.QuickSale)
-                        StaffArea.Quotes -> nav.navigate(Routes.Quotes)
                     }
                 }
             }
@@ -1007,7 +1002,11 @@ fun ImsApp() {
             composable(Routes.Quotation, arguments = idArgs) { e ->
                 val s = session ?: return@composable
                 val (company, id) = e.ids()
-                StaffQuotationScreen(s, repo, company, id, onBack = back, onSignedOut = ::signedOut) { c, i -> nav.navigate("quotations/$c/$i/edit") }
+                StaffQuotationScreen(
+                    s, repo, company, id, onBack = back, onSignedOut = ::signedOut,
+                    onEdit = { c, i -> nav.navigate("quotations/$c/$i/edit") },
+                    onOpenOrder = { c, orderId -> nav.navigate("orders/$c/$orderId") },
+                )
             }
             composable(Routes.QuotationEdit, arguments = idArgs) { e ->
                 val s = session ?: return@composable
@@ -1555,7 +1554,8 @@ fun ImsApp() {
                         onCreateQuote = { companyId, body -> repo.createQuotation(s, companyId, body) },
                         onCreateSale = { companyId, body -> repo.createOrder(s, companyId, body) },
                         onQuoteCreated = { q ->
-                            nav.navigate("quotes/${q.companyId}/${q.id}") { popUpTo(quickRoute) { inclusive = true } }
+                            // The one quotation page (owner 2026-12-27: one list, one page).
+                            nav.navigate("quotations/${q.companyId}/${q.id}") { popUpTo(quickRoute) { inclusive = true } }
                         },
                         onSaleCreated = { o ->
                             nav.navigate("orders/${o.companyId}/${o.id}") { popUpTo(quickRoute) { inclusive = true } }
@@ -1564,30 +1564,6 @@ fun ImsApp() {
                         onBack = back,
                     )
                 }
-            }
-            composable(Routes.Quotes) {
-                val s = session ?: return@composable
-                QuotesScreen(
-                    s,
-                    load = { q -> repo.quotations(s, q) },
-                    onOpen = { r -> nav.navigate("quotes/${r.companyId}/${r.id}") },
-                    onNew = if (s.user.hasPermission("crm.manage")) ({ nav.navigate(Routes.QuickQuote) }) else null,
-                    onSignedOut = ::signedOut,
-                    onBack = back,
-                )
-            }
-            composable(Routes.QuoteOne, arguments = idArgs) { e ->
-                val s = session ?: return@composable
-                val (company, id) = e.ids()
-                QuoteDetailScreen(
-                    s,
-                    load = { repo.quotation(s, company, id) },
-                    onDownloadPdf = { q -> repo.downloadQuotationPdf(s, company, id, q.number) },
-                    onConvert = { repo.convertQuotation(s, company, id) },
-                    onOpenOrder = { c, orderId -> nav.navigate("orders/$c/$orderId") },
-                    onSignedOut = ::signedOut,
-                    onBack = back,
-                )
             }
             composable(Routes.OrderOne, arguments = idArgs) { e ->
                 val s = session ?: return@composable

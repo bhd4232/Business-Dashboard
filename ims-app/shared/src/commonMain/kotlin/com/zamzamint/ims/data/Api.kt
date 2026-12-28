@@ -42,8 +42,11 @@ data class AppUser(
     /** Companies whose quotations this person may open (Noor Solar quotations, NOOR-SOLAR-PORTAL-PLAN.md §2). */
     @SerialName("quotation_companies") val quotationCompanies: List<CompanyRef> = emptyList(),
 ) {
-    /** The Quotations page of the Staff portal: a quotation company and "quotations.access". */
-    val canOpenQuotations: Boolean get() = role == AppRole.Office && !isManager && quotationCompanies.isNotEmpty() && hasPermission("quotations.access")
+    /** The one quotation list of the Staff side: a company of the person and the portal's or the web CRM's permission. */
+    // One quotation list (owner 2026-12-27): the person's own companies, with the portal's or the web CRM's permission.
+    val canOpenQuotations: Boolean get() = role == AppRole.Office && !isManager && quotationCompanies.isNotEmpty() &&
+        (hasPermission("quotations.access") || hasPermission("crm.view"))
+    val canManageQuotations: Boolean get() = hasPermission("quotations.manage") || hasPermission("crm.manage")
 
     /** The Manager portal (MANAGER-PORTAL-PLAN.md): a Trade-only role; [companies] are its Trade Portal companies. */
     val isManager: Boolean get() = role == AppRole.Office && portal == "manager"
@@ -153,6 +156,8 @@ data class PortalQuoteLine(
     val quantity: Int = 1,
     @SerialName("unit_price") val unitPrice: String = "0.00",
     val amount: String = "0.00",
+    /** Each lithium battery's scanned code (the "+" form's QR scan). */
+    @SerialName("serial_numbers") val serialNumbers: List<String> = emptyList(),
 )
 
 @Serializable
@@ -187,6 +192,9 @@ data class PortalQuoteDetail(
     @SerialName("prepared_by") val preparedBy: String? = null,
     @SerialName("is_editable") val isEditable: Boolean = false,
     @SerialName("is_converted") val isConverted: Boolean = false,
+    /** The sale this quotation became, and whether "make it a sale" shows (OfficeQuotationPortalController). */
+    @SerialName("order_id") val orderId: Long? = null,
+    @SerialName("can_convert") val canConvert: Boolean = false,
     val items: List<PortalQuoteLine> = emptyList(),
     val subtotal: String = "0.00",
     @SerialName("discount_amount") val discount: String = "0.00",
@@ -2726,17 +2734,8 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun quoteCreateOptions(companyId: Long? = null, q: String? = null): QuoteCreateOptions =
         http.call<QuoteCreateOptions>("GET", "api/v1/app/office/quotations/create-options", query = listOf("company_id" to companyId, "q" to q))
 
-    suspend fun quotations(q: String? = null): QuoteList =
-        http.call<QuoteList>("GET", "api/v1/app/office/quotations", query = listOf("q" to q))
-
     suspend fun createQuotation(company: Long, body: QuoteRequest): QuoteDetail =
         http.call<QuoteDetail>("POST", "api/v1/app/office/quotations/${http.path(company)}", body = http.json(body))
-
-    suspend fun quotation(company: Long, id: Long): QuoteDetail =
-        http.call<QuoteDetail>("GET", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}")
-
-    suspend fun quotationPdf(company: Long, id: Long): Response<ResponseBody> =
-        http.response<ResponseBody>("GET", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}/pdf")
 
     suspend fun convertQuotation(company: Long, id: Long): QuoteDetail =
         http.call<QuoteDetail>("POST", "api/v1/app/office/quotations/${http.path(company)}/${http.path(id)}/convert")
@@ -3903,27 +3902,6 @@ data class QuoteRequest(
     val note: String? = null,
     val items: List<QuoteItemRequest>,
 )
-
-@Serializable
-data class QuoteRow(
-    val id: Long,
-    @SerialName("company_id") val companyId: Long,
-    @SerialName("company_name") val companyName: String = "",
-    val currency: String = "BDT",
-    val number: String = "",
-    val status: String = "draft",
-    @SerialName("status_label") val statusLabel: String = "",
-    @SerialName("customer_name") val customerName: String = "",
-    @SerialName("customer_phone") val customerPhone: String? = null,
-    val total: String = "0.00",
-    @SerialName("items_count") val itemsCount: Int = 0,
-    @SerialName("created_on") val createdOn: String = "",
-    @SerialName("valid_until") val validUntil: String = "",
-    @SerialName("converted_order_id") val convertedOrderId: Long? = null,
-)
-
-@Serializable
-data class QuoteList(val items: List<QuoteRow> = emptyList())
 
 @Serializable
 data class QuoteLine(

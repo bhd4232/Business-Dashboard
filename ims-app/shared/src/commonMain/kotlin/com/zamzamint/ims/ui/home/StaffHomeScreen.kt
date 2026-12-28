@@ -136,7 +136,6 @@ enum class StaffArea {
 
     QuickQuote,
     QuickSale,
-    Quotes,
 }
 
 private data class ErpModuleTile(
@@ -299,7 +298,6 @@ fun StaffHomeScreen(
                 when (action) {
                     QuickAction.NewQuote -> StaffArea.QuickQuote
                     QuickAction.NewSale -> StaffArea.QuickSale
-                    QuickAction.Quotes -> StaffArea.Quotes
                 },
             )
         }

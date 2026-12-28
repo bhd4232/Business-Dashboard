@@ -17,6 +17,7 @@ use App\Services\CompanySettingsService;
 use App\Services\Crm\LeadConversionService;
 use App\Services\Crm\QuotationPdfService;
 use App\Services\MobileAppStaffAccess;
+use App\Services\QuotationPortalCompanies;
 use App\Support\LocalTime;
 use App\Support\UnitSerials;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,6 +47,9 @@ class OfficeQuotationsController extends Controller
     public const LIST_LIMIT = 80;
 
     public const VALID_DAYS = 7;
+
+    /** "Make it a sale" from the one quotation page: quotations.manage or crm.manage (QuotationPortalCompanies). */
+    protected const MANAGE_QUOTES = 'quotes:manage';
 
     public function __construct(
         protected MobileAppStaffAccess $staffAccess,
@@ -268,7 +272,7 @@ class OfficeQuotationsController extends Controller
     /** The customer said yes: the quotation is accepted and becomes a sale (the web's Convert to Order). */
     public function convert(Request $request, int $company, int $quotation): JsonResponse
     {
-        return $this->inCompany($request, $company, 'crm.manage', function (Company $company, User $user) use ($quotation): JsonResponse {
+        return $this->inCompany($request, $company, self::MANAGE_QUOTES, function (Company $company, User $user) use ($quotation): JsonResponse {
             if (! $user->hasPermission('sales.create')) {
                 return $this->forbidden();
             }
@@ -499,7 +503,9 @@ class OfficeQuotationsController extends Controller
         /** @var User $user */
         $user = $request->attributes->get('mobile_app_user');
 
-        if (! $user->hasPermission($permission)) {
+        $allowed = $permission === self::MANAGE_QUOTES ? QuotationPortalCompanies::canManage($user) : $user->hasPermission($permission);
+
+        if (! $allowed) {
             return $this->forbidden();
         }
 
