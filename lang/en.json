@@ -12508,5 +12508,11 @@
     "Products visible": "Products visible",
     "Paid online": "Paid online",
     "Drag a file here or": "Drag a file here or",
-    "Choose a file": "Choose a file"
+    "Choose a file": "Choose a file",
+    "No recommendations yet": "No recommendations yet",
+    "Click Generate Recommendations to have the AI look at real stock/margin/sales data.": "Click Generate Recommendations to have the AI look at real stock/margin/sales data.",
+    "Set a Max Daily Budget under \"AI Marketing Assistant Guardrails\" on this ad account first.": "Set a Max Daily Budget under \"AI Marketing Assistant Guardrails\" on this ad account first.",
+    ":count draft proposals — review before launching any of them.": ":count draft proposals — review before launching any of them.",
+    ":campaigns campaigns, :ad_sets ad sets, :ads ads.": ":campaigns campaigns, :ad_sets ad sets, :ads ads.",
+    "Building…": "Building…"
 }

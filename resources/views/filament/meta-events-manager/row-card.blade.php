@@ -1,5 +1,6 @@
 @php
     use App\Models\MetaAudience;
+    use App\Support\BanglaDigits;
 
     $subtype = match ($record->subtype) {
         MetaAudience::SUBTYPE_WEBSITE => __('Website'),
@@ -28,11 +29,11 @@
     <div class="zz-audience-metrics">
         <div>
             <span>{{ __('Approx. Size') }}</span>
-            <b>{{ $record->approximateSizeLabel() }}</b>
+            <b>{{ BanglaDigits::localize($record->approximateSizeLabel()) }}</b>
         </div>
         <div>
             <span>{{ __('Last Synced') }}</span>
-            <b>{{ $record->last_synced_at?->diffForHumans() ?: __('never') }}</b>
+            <b>{{ $record->last_synced_at ? BanglaDigits::localize($record->last_synced_at->diffForHumans()) : __('never') }}</b>
         </div>
     </div>
 

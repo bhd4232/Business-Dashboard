@@ -56,7 +56,7 @@
     <div class="zz-image-library-body">
         <p class="zz-image-library-prompt">{{ Str::limit($image->prompt, 160) ?: '—' }}</p>
         <p class="zz-image-library-meta">
-            {{ __($image->contextLabel()) }} · {{ __($image->operationLabel()) }} · {{ $image->aspect_ratio }} · {{ $image->created_at?->diffForHumans() }}
+            {{ __($image->contextLabel()) }} · {{ __($image->operationLabel()) }} · {{ \App\Support\BanglaDigits::localize((string) $image->aspect_ratio) }} · {{ \App\Support\BanglaDigits::localize((string) $image->created_at?->diffForHumans()) }}
         </p>
 
         @if ($reviewLabel)

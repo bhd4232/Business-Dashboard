@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\AiTools;
 use App\Services\CompanyContext;
 use App\Services\VideoGeneration\VideoGovernanceService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -66,9 +67,9 @@ class VideoGovernance extends Page
         return [...parent::getPageClasses(), 'zz-video-governance-page'];
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Set monthly video limits and choose which roles need approval before attaching.');
+        return InfoTip::heading('Video Governance', __('Set monthly video limits and choose which roles need approval before attaching.'));
     }
 
     public function hasSelectedCompany(): bool

@@ -67,7 +67,7 @@
     <div class="zz-video-library-body">
         <p class="zz-video-library-prompt">{{ Str::limit($video->prompt, 160) ?: '—' }}</p>
         <p class="zz-video-library-meta">
-            {{ __($video->contextLabel()) }} · {{ __($video->durationLabel()) }} · {{ $video->created_at?->diffForHumans() }}
+            {{ __($video->contextLabel()) }} · {{ __($video->durationLabel()) }} · {{ \App\Support\BanglaDigits::localize((string) $video->created_at?->diffForHumans()) }}
         </p>
 
         @if ($reviewLabel || $driveSaved)

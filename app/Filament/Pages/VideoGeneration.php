@@ -21,6 +21,8 @@ use App\Services\VideoGeneration\VideoGovernanceService;
 use App\Services\VideoGeneration\VideoProviderResolver;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
 use App\Support\CompanyMedia;
+use App\Support\InfoTip;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -38,7 +40,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
-use App\Support\Lang;
 
 /**
  * The Video Generation tool (12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md, Phase
@@ -107,9 +108,9 @@ class VideoGeneration extends Page
         return __('Video Generation');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Turn a starting image and a motion prompt into a short marketing video.');
+        return InfoTip::heading('Video Generation', __('Turn a starting image and a motion prompt into a short marketing video.'));
     }
 
     public static function getNavigationLabel(): string

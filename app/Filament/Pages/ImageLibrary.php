@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\ImageGeneration\GeneratedImageAttacher;
 use App\Services\ImageGeneration\ImageGovernanceService;
+use App\Support\InfoTip;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -23,10 +25,9 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 /**
  * 11_AI_TOOL_MENU_IMAGE_GENERATION_PLAN.md §11 Phase 4 — the searchable
@@ -89,9 +90,9 @@ class ImageLibrary extends Page implements HasTable
         return __('Image Library');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Browse generated images, reuse a prompt, or check review and video-reference state.');
+        return InfoTip::heading('Image Library', __('Browse generated images, reuse a prompt, or check review and video-reference state.'));
     }
 
     public function getPageClasses(): array

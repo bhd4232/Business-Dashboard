@@ -10,6 +10,8 @@ use App\Models\MetaAdSet;
 use App\Services\CompanyContext;
 use App\Services\MetaAdsSyncService;
 use App\Services\MetaMarketingApiClient;
+use App\Support\BanglaDigits;
+use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -21,8 +23,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -163,7 +165,7 @@ class MetaAdsDashboard extends Page implements HasTable
                 ->label(__('New Campaign'))
                 ->icon(Heroicon::OutlinedPlusCircle)
                 ->url(fn (): string => CreateMetaAdCampaign::getUrl())
-                ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.create') ?? false),
+                ->visible(fn (): bool => (Auth::user()?->hasPermission('marketing.create') ?? false) && $this->accounts()->isNotEmpty()),
             Action::make('syncData')
                 ->label(__('Sync Data'))
                 ->icon(Heroicon::OutlinedArrowPath)
@@ -190,7 +192,7 @@ class MetaAdsDashboard extends Page implements HasTable
 
                     Notification::make()
                         ->title(__('Synced'))
-                        ->body("{$result['campaigns']} campaigns, {$result['ad_sets']} ad sets, {$result['ads']} ads.")
+                        ->body(BanglaDigits::localize(__(':campaigns campaigns, :ad_sets ad sets, :ads ads.', ['campaigns' => $result['campaigns'], 'ad_sets' => $result['ad_sets'], 'ads' => $result['ads']])))
                         ->success()
                         ->send();
 
@@ -240,10 +242,10 @@ class MetaAdsDashboard extends Page implements HasTable
                     ->placeholder('-'),
                 $dailyBudgetColumn,
                 TextColumn::make('lifetime_budget')->label(__('Lifetime Budget'))->moneyWithoutTrailingZeroes('USD')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('spend')->label(__('Spend'))->moneyWithoutTrailingZeroes('USD')->sortable(),
-                TextColumn::make('impressions')->label(__('Impressions'))->numeric()->sortable()->toggleable(),
-                TextColumn::make('clicks')->label(__('Clicks'))->numeric()->sortable(),
-                TextColumn::make('ctr')->label(__('CTR'))->suffix('%')->numeric(2)->sortable(),
+                TextColumn::make('spend')->label(__('Spend'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state, $this->selectedAccount()?->currency ?? 'USD'))->sortable(),
+                TextColumn::make('impressions')->label(__('Impressions'))->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((int) $state))->sortable()->toggleable(),
+                TextColumn::make('clicks')->label(__('Clicks'))->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((int) $state))->sortable(),
+                TextColumn::make('ctr')->label(__('CTR'))->suffix('%')->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state, 2))->sortable(),
                 TextColumn::make('cpc')->label(__('CPC'))->moneyWithoutTrailingZeroes('USD', decimalPlaces: 4)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('insights_synced_at')->label(__('Synced'))->since()->placeholder(__('never'))->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('phone_card')

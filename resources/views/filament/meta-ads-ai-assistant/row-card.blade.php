@@ -1,5 +1,6 @@
 @php
     use App\Models\MetaAdProposal;
+    use App\Support\BanglaDigits;
     use App\Support\MoneyFormatter;
 
     $status = match ($record->status) {
@@ -29,9 +30,9 @@
     @endif
 
     <div class="zz-ai-proposal-meta">
-        <span class="zz-ai-proposal-chip">{{ __('Daily budget') }} {{ MoneyFormatter::currency((float) $record->suggested_budget, $currency) }}</span>
-        <span class="zz-ai-proposal-chip">{{ __(':count days', ['count' => $record->suggested_duration_days ?: '—']) }}</span>
-        <span class="zz-ai-proposal-generated">{{ __('Generated') }} {{ $record->created_at?->diffForHumans() ?: '—' }}</span>
+        <span class="zz-ai-proposal-chip">{{ __('Daily budget') }} {{ MoneyFormatter::screenCurrency((float) $record->suggested_budget, $currency) }}</span>
+        <span class="zz-ai-proposal-chip">{{ BanglaDigits::localize(__(':count days', ['count' => $record->suggested_duration_days ?: '—'])) }}</span>
+        <span class="zz-ai-proposal-generated">{{ __('Generated') }} {{ $record->created_at ? BanglaDigits::localize($record->created_at->diffForHumans()) : '—' }}</span>
     </div>
 
     @if ($record->primary_text)

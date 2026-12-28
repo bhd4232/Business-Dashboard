@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 98–109: the marketing section (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- The six image / video pages use `InfoTip::heading()` instead of a grey `getSubheading()` line.
+- Meta ads phone cards (`meta-ads-dashboard`, `meta-ads-ai-assistant`, `meta-events-manager`, `meta-ad-accounts`), the image / video cards, history and library counts and a few desktop columns use Bangla digits, `MoneyFormatter::screenCurrency()` and `LocalTime::dateTime()`. The ad account card no longer says "Default" twice.
+- `MetaAdsDashboard`: "New Campaign" is hidden while the company has no ad account (the only thing to do then is add one, which the warning links to). This is the one option hidden in this group.
+- The dashboard and Events Manager warnings named a menu path that no longer exists; all four ads pages now say Marketing → More → Ad Accounts.
+- English strings translated: the ad assistant's empty state, two sync / generate notifications, "Building…".
+- `lang/bn.json` wording: the governance pages are "ছবির সীমা ও অনুমোদন" / "ভিডিওর সীমা ও অনুমোদন" (English names unchanged), "ভূমিকা" for role on both, "API সংযোগের তথ্য" for API credentials, and English page names inside Bangla sentences replaced.
+- The create forms were looked at: already translated with ⓘ texts; their phone Save bar appears once something is typed (existing behaviour).
+
+Verification: marketing, translation, info tip, menu and integrations tests (359 passed), 3 new in `tests/Feature/MarketingPhoneTest.php`; screenshots at 390px (demo data, no call to Meta or an AI provider).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 72–97: the website section (admin)
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). On a phone most of these lists were plain tables cut off at the right, and several cards showed English dates, numbers and stored codes.

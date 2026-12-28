@@ -67,7 +67,7 @@
             <div class="zz-video-gen-history-col">
                 <div class="zz-video-gen-history-heading">
                     <h3>{{ __('Your recent generations') }}</h3>
-                    <span>{{ $generations->count() }} {{ __('results') }}</span>
+                    <span>{{ \App\Support\BanglaDigits::localize((string) $generations->count()) }} {{ __('results') }}</span>
                 </div>
 
                 @forelse ($generations as $generation)
@@ -78,10 +78,10 @@
                                     <p class="zz-video-gen-prompt">{{ \Illuminate\Support\Str::limit($generation->prompt, 160) ?: '—' }}</p>
                                     <p class="zz-video-gen-meta">
                                         {{ __($generation->contextLabel()) }}
-                                        &middot; {{ $generation->aspect_ratio }}
+                                        &middot; {{ \App\Support\BanglaDigits::localize((string) $generation->aspect_ratio) }}
                                         &middot; {{ __($generation->durationLabel()) }}
                                         &middot; {{ $generation->provider_label ?: $generation->api_format }}
-                                        &middot; {{ $generation->created_at?->diffForHumans() }}
+                                        &middot; {{ \App\Support\BanglaDigits::localize((string) $generation->created_at?->diffForHumans()) }}
                                     </p>
                                 </div>
 

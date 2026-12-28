@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\AiTools;
 use App\Services\CompanyContext;
 use App\Services\ImageGeneration\ImageGovernanceService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -68,9 +69,9 @@ class ImageGovernance extends Page
         return __('Image Governance');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Set monthly image limits and choose which roles need approval before attaching.');
+        return InfoTip::heading('Image Governance', __('Set monthly image limits and choose which roles need approval before attaching.'));
     }
 
     public function getPageClasses(): array
