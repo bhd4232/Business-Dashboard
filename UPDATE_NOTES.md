@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 15: Customers
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Customers/Tables/CustomersTable.php`: row actions are View and a ⋯ with Edit; the unchecked risk label is translated.
+- `Customers/Schemas/CustomerForm.php`: the address moved into Customer Information (its own section is gone); Balance is collapsible and closed when creating.
+- `filament/customers/list-card.blade.php`: risk label translated; `view-cards.blade.php`: rates in Bangla digits without trailing zeroes.
+- `lang/vendor/filament-actions`, `filament-forms`, `filament-panels` (bn): "সম্পাদনা" for Filament's "সম্পাদন" on edit buttons, pop-ups and page titles.
+
+Verification: customer, Bangla wording, translation and info tip tests pass (`CustomersPilotTest` has a new test); screenshots at 1366px and 390px.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
 ## 2026-12-29 — Redesign page 14: Orders list and order page
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). The create and edit form was done earlier.

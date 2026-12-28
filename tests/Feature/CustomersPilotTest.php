@@ -55,4 +55,28 @@ class CustomersPilotTest extends TestCase
             ->assertOk()
             ->assertSee('zz-pf-card', false);
     }
+
+    public function test_customer_page_order_and_edit_wording(): void
+    {
+        $company = Company::query()->create([
+            'name' => 'Wording Co', 'slug' => 'wording-co', 'invoice_prefix' => 'WRD',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+        ]);
+        app(CompanyContext::class)->set($company);
+
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $company->getKey()]);
+
+        // Where a parcel goes comes with the name and phone, before the money part.
+        $html = $this->get('/admin/sales/customers/create')->assertOk()->getContent();
+        $this->assertNotFalse(strpos($html, 'form.address'));
+        $this->assertLessThan(strpos($html, 'form.opening_balance'), strpos($html, 'form.address'));
+
+        // Editing is "সম্পাদনা"; Filament's own Bangla says "সম্পাদন" (carrying out).
+        app()->setLocale('bn');
+        $this->assertSame('সম্পাদনা করুন', __('filament-actions::edit.single.label'));
+        $this->assertSame('সম্পাদনা', __('filament-forms::components.select.actions.edit_option.label'));
+        $this->assertSame(':label সম্পাদনা', __('filament-panels::resources/pages/edit-record.title'));
+        $this->assertSame('পরিবর্তন সংরক্ষণ করুন', __('filament-panels::resources/pages/edit-record.form.actions.save.label'));
+    }
 }
