@@ -30,7 +30,7 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. The same answer whether or not a reseller has the phone; at most one SMS a minute per number | |
 | `POST password/reset` | `phone`, `code`, `password`, `client_ip`, `client_user_agent` → a login as from `login`, or `{status: pending}` while the application waits. Ends every other login | |
 | `POST logout` | ends this login only | |
-| `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`), `unread` (notifications) | |
+| `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`), `unread` (notifications), `team` (the Referral team page has something for this owner) | |
 | `GET dashboard` | balances, this year by month (sales, profit, expense), level, regular customers, latest 4 orders | owner |
 | `GET products` | `q`, `category`, `show` (`all`/`mine`/`not_mine`), `page`; 24 a page, with `counts` and `categories` | owner |
 | `PATCH products/{id}` | `in_store`, and `price` or `option_prices` (`{variation id: price}`); null = the suggested price | owner |

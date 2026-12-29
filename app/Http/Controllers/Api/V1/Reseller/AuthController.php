@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Reseller;
 
 use App\Models\Customer;
 use App\Services\CustomerAccountService;
+use App\Services\ResellerTeamService;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
 use App\Support\StorefrontApi\Phone;
@@ -59,6 +60,8 @@ class AuthController extends ResellerApiController
             'store_url' => $reseller->resellerStoreUrl(),
             'role' => $this->isStaff($request) ? 'staff' : 'owner',
             'unread' => $login->unreadNotifications()->count(),
+            // Whether the Referral team page has something for the owner (the program is on, or they lead a team).
+            'team' => ! $this->isStaff($request) && ($reseller->hasLeaderRate() || ResellerTeamService::enabledFor($reseller)),
         ]]);
     }
 

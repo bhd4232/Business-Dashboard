@@ -74,6 +74,8 @@ class StorxReferralTeamApiTest extends TestCase
     {
         $this->settings(['reseller_team_enabled' => false, 'reseller_team_min_delivered_orders' => 0]);
 
+        $this->send('GET', 'me', $this->member)->assertJsonPath('data.team', false);
+        $this->send('GET', 'me', $this->leader)->assertJsonPath('data.team', true);
         $this->send('GET', 'referral-team', $this->member)->assertNotFound()->assertJsonPath('error', 'team_off');
         $this->send('POST', 'referral-team/apply', $this->member, ['accepted' => true, 'version' => 1])->assertNotFound();
         // The leader keeps their team and share, but no code to bring anyone in.
