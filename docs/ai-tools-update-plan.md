@@ -34,7 +34,7 @@ usage limit resets, do not ask each time."
 - [x] 1.7 Google images: rewrite for the Interactions API
 - [x] 1.8 Stability (image + video) marked retired; background removal through OpenAI / Google
 - [x] 1.9 Video: Google Gemini Omni provider
-- [ ] 1.10 Voice notes: `gpt-transcribe` replaces `whisper-1`
+- [x] 1.10 Voice notes: `gpt-transcribe` replaces `whisper-1`
 
 ### Phase 2 — reliability
 - [x] 2.1 A temporary error while polling a video marks it failed for good

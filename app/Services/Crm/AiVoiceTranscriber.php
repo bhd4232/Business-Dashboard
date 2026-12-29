@@ -4,14 +4,16 @@ namespace App\Services\Crm;
 
 use App\Models\ConversationMessage;
 use App\Services\CompanyStorageService;
+use App\Support\SecretScrubber;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
- * Transcribes an incoming voice note to plain text via an
- * OpenAI-Whisper-compatible `/audio/transcriptions` endpoint — the one wire
- * shape OpenAI, Groq, and most self-hosted Whisper servers all speak, the
+ * Transcribes an incoming voice note to plain text via an OpenAI-compatible
+ * `/audio/transcriptions` endpoint — the one wire shape OpenAI, Groq, and most
+ * self-hosted Whisper servers all speak, the
  * same "one format covers nearly every provider" approach AiLlmClient takes
  * for chat. The transcript is written into the message's own `body`
  * (AiReplyService does this) so it flows through the normal text-based reply
@@ -23,7 +25,13 @@ class AiVoiceTranscriber
 {
     public const DEFAULT_URL = 'https://api.openai.com/v1/audio/transcriptions';
 
-    /** Whisper's own upload cap. */
+    /** OpenAI's model; a blank setting means this on OpenAI's own endpoint. */
+    public const OPENAI_MODEL = 'gpt-transcribe';
+
+    /** What OpenAI-compatible servers usually serve, for a blank model on a custom endpoint. */
+    public const COMPATIBLE_MODEL = 'whisper-1';
+
+    /** The endpoint's upload cap. */
     protected const MAX_BYTES = 25 * 1024 * 1024;
 
     public function transcribe(ConversationMessage $message, array $settings): ?string
@@ -46,18 +54,22 @@ class AiVoiceTranscriber
             return null;
         }
 
+        $url = $settings['voice_base_url'] ?: self::DEFAULT_URL;
+
         try {
             $response = Http::withToken($settings['voice_api_key'])
                 ->timeout(60)
                 ->connectTimeout(10)
                 ->attach('file', $bytes, 'voice-note.'.$this->extension($message->media_mime))
-                ->post($settings['voice_base_url'] ?: self::DEFAULT_URL, [
-                    'model' => $settings['voice_model'] ?: 'whisper-1',
+                ->post($url, [
+                    'model' => $settings['voice_model'] ?: self::defaultModel($url),
                 ])
                 ->throw()
                 ->json();
         } catch (\Throwable $exception) {
-            Log::warning('CRM voice transcription failed.', ['message_id' => $message->getKey(), 'error' => $exception->getMessage()]);
+            $error = SecretScrubber::scrub($exception->getMessage(), [$settings['voice_api_key']]);
+            Log::warning('CRM voice transcription failed.', ['message_id' => $message->getKey(), 'error' => $error]);
+            report(new RuntimeException("CRM voice transcription failed: {$error}"));
 
             return null;
         }
@@ -65,6 +77,11 @@ class AiVoiceTranscriber
         $text = trim((string) ($response['text'] ?? ''));
 
         return $text !== '' ? mb_substr($text, 0, 4000) : null;
+    }
+
+    public static function defaultModel(string $url): string
+    {
+        return parse_url($url, PHP_URL_HOST) === 'api.openai.com' ? self::OPENAI_MODEL : self::COMPATIBLE_MODEL;
     }
 
     protected function extension(?string $mime): string

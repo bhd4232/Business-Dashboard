@@ -15,6 +15,7 @@ use App\Models\SmsLog;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\Crm\AiSettingsService;
+use App\Services\Crm\AiVoiceTranscriber;
 use App\Services\PayStationClient;
 use App\Services\SmsLogService;
 use App\Services\StorefrontMetaTrackingService;
@@ -612,11 +613,14 @@ class Integrations extends Page
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_model")
                 ->label(__('Model'))
-                ->placeholder(__('whisper-1'))
+                ->placeholder(AiVoiceTranscriber::OPENAI_MODEL)
+                ->infoTip(__('Leave blank to use :model.', ['model' => AiVoiceTranscriber::OPENAI_MODEL]))
                 ->maxLength(100)
                 ->live(onBlur: true)
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
-            $fields[] = ModelEndCallout::for("{$prefix}voice_model", fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
+            // OpenAI's switch-off dates apply only to its own endpoint.
+            $fields[] = ModelEndCallout::for("{$prefix}voice_model", fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled")
+                && parse_url($get("{$prefix}voice_base_url") ?: AiVoiceTranscriber::DEFAULT_URL, PHP_URL_HOST) === 'api.openai.com');
             $fields[] = TextInput::make("{$prefix}voice_api_key")
                 ->label(__('API Key'))
                 ->password()

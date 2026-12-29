@@ -8847,7 +8847,6 @@
     "Transcribe voice messages": "ভয়েস বার্তা লিখে নেওয়া",
     "e.g. OpenAI, Groq": "যেমন: OpenAI, Groq",
     "Leave blank for https://api.openai.com/v1/audio/transcriptions": "https://api.openai.com/v1/audio/transcriptions-এর জন্য ফাঁকা রাখুন",
-    "whisper-1": "whisper-1",
     "Draft replies for staff review": "স্টাফের যাচাইয়ের জন্য উত্তরের খসড়া",
     "Proactive follow-up questions": "আগে থেকে ফলো-আপ প্রশ্ন",
     "Handle mild price objections": "হালকা দামের আপত্তি সামলানো",

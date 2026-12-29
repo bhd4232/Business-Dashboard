@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Voice notes are written out with OpenAI's newer gpt-transcribe model (whisper-1 is switched off on 26 Feb 2027); custom speech servers keep their model.
 - AI videos: Stability AI stopped its video service in July 2025 and can no longer be chosen; square video is offered only where the provider can make it.
 - AI images: Google now uses the Gemini image models (Imagen has been switched off by Google); Stability AI, which switched its image service off on 10 Dec 2026, can no longer be chosen and says so.
 - AI model quick picks list the current Claude and OpenAI models.

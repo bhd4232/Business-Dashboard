@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: voice note model
+
+Reason: item 1.10 of `docs/ai-tools-update-plan.md` (OpenAI switches `whisper-1` off on 26 Feb 2027).
+
+- `AiVoiceTranscriber`: a blank voice model means `gpt-transcribe` on OpenAI's endpoint and `whisper-1` on a custom one; failures are scrubbed and reported to Super Admins.
+- Migration `2026_12_29_110000_stop_pinning_whisper_1_for_voice_notes` blanks the stored old default where no voice Base URL is set.
+
+Verification: CRM automation, AI settings, Integrations, auto reply, model catalog, translation and info tip tests: 228 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: video (Google Gemini Omni, Stability video retired)
 
 Reason: items 1.8, 1.9, 2.1 and 2.2 of `docs/ai-tools-update-plan.md`.

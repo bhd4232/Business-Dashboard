@@ -83,13 +83,14 @@ class AiSettingsService
         'image_base_url' => '',
         'image_model' => 'claude-haiku-4-5-20251001',
         // Voice-note transcription (messaging tool only). Only the
-        // OpenAI-compatible /audio/transcriptions (Whisper) shape is
-        // supported — the one wire format nearly every STT provider
-        // (OpenAI, Groq, a self-hosted whisper.cpp server, ...) speaks.
+        // OpenAI-compatible /audio/transcriptions shape is supported — the one
+        // wire format nearly every STT provider (OpenAI, Groq, a self-hosted
+        // whisper.cpp server, ...) speaks. A blank model means the current
+        // default for the endpoint (AiVoiceTranscriber::defaultModel()).
         'voice_enabled' => false,
-        'voice_provider' => 'OpenAI (Whisper)',
+        'voice_provider' => 'OpenAI',
         'voice_base_url' => '',
-        'voice_model' => 'whisper-1',
+        'voice_model' => '',
         'daily_run_limit' => 300,
         'max_run_tokens' => 20000,
         'daily_budget_usd' => 0,
@@ -224,7 +225,7 @@ class AiSettingsService
             'voice_enabled' => (bool) ($data['voice_enabled'] ?? $existing['voice_enabled'] ?? false),
             'voice_provider' => trim((string) ($data['voice_provider'] ?? '')) ?: self::DEFAULTS['voice_provider'],
             'voice_base_url' => trim((string) ($data['voice_base_url'] ?? '')),
-            'voice_model' => trim((string) ($data['voice_model'] ?? self::DEFAULTS['voice_model'])) ?: self::DEFAULTS['voice_model'],
+            'voice_model' => trim((string) ($data['voice_model'] ?? '')),
             'voice_api_key' => filled($data['voice_api_key'] ?? null)
                 ? Crypt::encryptString(trim((string) $data['voice_api_key']))
                 : ($existing['voice_api_key'] ?? null),

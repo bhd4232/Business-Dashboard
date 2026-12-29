@@ -8847,7 +8847,6 @@
     "Transcribe voice messages": "Transcribe voice messages",
     "e.g. OpenAI, Groq": "e.g. OpenAI, Groq",
     "Leave blank for https://api.openai.com/v1/audio/transcriptions": "Leave blank for https://api.openai.com/v1/audio/transcriptions",
-    "whisper-1": "whisper-1",
     "Draft replies for staff review": "Draft replies for staff review",
     "Proactive follow-up questions": "Proactive follow-up questions",
     "Handle mild price objections": "Handle mild price objections",
