@@ -5,6 +5,8 @@
 - AI images: remove backgrounds with OpenAI GPT Image 2.6 or Google Gemini Nano Banana 3, and change a photo from a prompt with Google Gemini.
 - AI videos: Google Gemini (Omni) as a video provider — 5 or 10 second clips from a starting image, landscape or story.
 - AI settings pages warn under a model field when the provider has switched that model off (or will within 90 days) and name the model to use instead.
+- A **Test** button beside every AI key (chat, photo reading, voice, ad assistant, landing page, order fill, prompt enhancer, expense scan, image and video providers). Image and video tests are free: they only ask about the model.
+- A daily check of every AI model and key: Super Admins are told when a model is switched off or a key is refused.
 
 ### Changed
 

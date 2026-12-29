@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Support\AiTestAction;
 use App\Filament\Support\ModelEndCallout;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Livewire\MetaEventLogTable;
@@ -14,6 +15,7 @@ use App\Models\Order;
 use App\Models\SmsLog;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Services\Ai\AiConnectionCheck;
 use App\Services\Crm\AiSettingsService;
 use App\Services\Crm\AiVoiceTranscriber;
 use App\Services\PayStationClient;
@@ -626,6 +628,7 @@ class Integrations extends Page
                 ->password()
                 ->revealable()
                 ->maxLength(500)
+                ->hintAction(AiTestAction::make("{$prefix}voice_test", fn (Get $get): array => $this->testVoiceConnection($prefix, $get)))
                 ->placeholder(fn (Get $get): string => $get("{$prefix}voice_has_api_key") ? '••••••••' : 'sk-...')
                 ->infoTip(fn (Get $get): string => $get("{$prefix}voice_has_api_key")
                     ? __('Already saved and encrypted — leave blank to keep it.')
@@ -797,11 +800,44 @@ class Integrations extends Page
                 ->password()
                 ->revealable()
                 ->maxLength(500)
+                ->hintAction(AiTestAction::make("{$prefix}test", fn (Get $get): array => $this->testTextConnection($prefix, $get)))
                 ->placeholder(fn (Get $get): string => $get("{$prefix}has_api_key") ? '••••••••' : 'sk-...')
                 ->infoTip(fn (Get $get): string => $get("{$prefix}has_api_key")
                     ? __('Already saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.')),
         ];
+    }
+
+    /** Tries a text connection as typed: the tool's main model, or the model that reads customer photos. */
+    protected function testTextConnection(string $prefix, Get $get): array
+    {
+        abort_unless($this->canManageAi(), 403);
+
+        // "ai_messaging_" or "ai_messaging_image_": the photo model keeps its own key and address.
+        $image = str_ends_with($prefix, '_image_');
+        $tool = substr($prefix, 3, $image ? -7 : -1);
+        $saved = app(AiSettingsService::class)->all($this->selectedCompany(), $tool);
+        $field = $image ? 'image_' : '';
+
+        return app(AiConnectionCheck::class)->text(
+            (string) $get("{$prefix}api_format"),
+            AiTestAction::key($get("{$prefix}api_key"), $saved["{$field}api_key"], $get("{$prefix}base_url"), $saved["{$field}base_url"]),
+            trim((string) $get("{$prefix}model")),
+            trim((string) $get("{$prefix}base_url")),
+        );
+    }
+
+    protected function testVoiceConnection(string $prefix, Get $get): array
+    {
+        abort_unless($this->canManageAi(), 403);
+
+        $saved = app(AiSettingsService::class)->all($this->selectedCompany(), substr($prefix, 3, -1));
+
+        return app(AiConnectionCheck::class)->voice(
+            AiTestAction::key($get("{$prefix}voice_api_key"), $saved['voice_api_key'], $get("{$prefix}voice_base_url"), $saved['voice_base_url']),
+            trim((string) $get("{$prefix}voice_model")),
+            trim((string) $get("{$prefix}voice_base_url")),
+        );
     }
 
     protected function getHeaderActions(): array

@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\AiTestAction;
 use App\Filament\Support\ModelEndCallout;
 use App\Models\Company;
 use App\Models\GeneratedImage;
 use App\Models\GeneratedVideo;
+use App\Services\Ai\AiConnectionCheck;
 use App\Services\CompanyContext;
 use App\Services\PromptEnhancement\PromptEnhancerConfigService;
 use App\Services\PromptEnhancement\PromptGuideRepository;
@@ -158,6 +160,7 @@ class PromptEnhancerSettings extends Page
                             ->password()
                             ->revealable()
                             ->maxLength(500)
+                            ->hintAction(AiTestAction::make('testConnection', fn (Get $get): array => $this->testConnection($get)))
                             ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
                             ->infoTip(fn (Get $get): string => $get('has_api_key')
                                 ? __('Saved and encrypted — leave blank to keep it.')
@@ -205,6 +208,21 @@ class PromptEnhancerSettings extends Page
         }
 
         return __('Image — :context guide', ['context' => Lang::map(GeneratedImage::CONTEXTS)[$context] ?? Str::headline($context)]);
+    }
+
+    /** Tries the model as typed, before it is saved. */
+    protected function testConnection(Get $get): array
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $saved = app(PromptEnhancerConfigService::class)->all(app(CompanyContext::class)->company());
+
+        return app(AiConnectionCheck::class)->text(
+            (string) $get('api_format'),
+            AiTestAction::key($get('api_key'), $saved['api_key'], $get('base_url'), $saved['base_url']),
+            trim((string) $get('model')),
+            trim((string) $get('base_url')),
+        );
     }
 
     protected function getHeaderActions(): array

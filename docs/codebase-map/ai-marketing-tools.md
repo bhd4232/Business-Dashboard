@@ -1,5 +1,5 @@
 # AI & Marketing Tools
-> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate)
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test and daily model check)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -48,6 +48,13 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Services/VideoGeneration/VideoDriveExporter.php` | Exports heavy video files to Google Drive storage to conserve server disk space. |
 | `app/Jobs/Concerns/KeepsRequesterLocale.php` | The image, video and Drive jobs write messages in the requester's language. |
 | `app/Support/UnclearedAiMedia.php` | Output files still waiting for, or refused by, a reviewer; pickers and video starting images leave them out. |
+
+### Connection checks
+| Path | What it does |
+| --- | --- |
+| `app/Services/Ai/AiConnectionCheck.php` | Tries one AI connection (text, voice) or asks a provider about an image/video model for free. |
+| `app/Services/Ai/AiModelCheck.php` | Every switched-on AI connection of a company, and what is wrong with it. |
+| `app/Filament/Support/AiTestAction.php` | The "Test" button beside AI key fields. |
 
 ### Prompt Enhancement & Creative Services
 | Path | What it does |
@@ -98,6 +105,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Jobs/SaveVideoToDriveJob.php` | Background job streaming finished video files to Google Drive cloud storage. |
 | `app/Console/Commands/CheckAdCreativeRendering.php` | Artisan command validating ad creative text rendering capabilities. |
 | `app/Console/Commands/SyncMetaAdsData.php` | Scheduled command synchronizing campaign metrics and spend data from Meta. |
+| `app/Console/Commands/CheckAiModels.php` | `ai:check-models` (daily 07:40): tells Super Admins about a switched-off AI model or a refused key. |
 | `config/prompt_guides.php` | Configuration array storing category-specific photography prompts and styles. |
 
 ### Views

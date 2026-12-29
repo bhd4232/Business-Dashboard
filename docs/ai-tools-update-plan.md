@@ -45,7 +45,7 @@ usage limit resets, do not ask each time."
 - [x] 2.6 Monthly image / video allowance can be exceeded by parallel requests
 - [x] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)
 - [x] 2.8 English-only text on AI pages and notifications
-- [ ] 2.9 "Test" button for every AI provider, daily model check, Super Admin warning
+- [x] 2.9 "Test" button for every AI provider, daily model check, Super Admin warning
 - [ ] 2.10 One AI usage and error log with a monthly budget
 - [ ] 2.11 Landing page and ad recommendation generation run in the background
 
@@ -66,3 +66,5 @@ usage limit resets, do not ask each time."
 - A stored provider profile that names a retired model is not switched silently: it stops with a message
   naming the replacement, because price and output differ.
 - Stability AI profiles are kept (with their keys) but cannot be used or newly chosen.
+- The daily AI model check (07:40) is on without a switch: it only asks each provider's own address about a
+  model (free, nothing is made) and tells Super Admins once a week at most. Custom addresses are skipped.

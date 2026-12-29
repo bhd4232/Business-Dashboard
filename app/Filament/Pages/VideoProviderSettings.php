@@ -4,7 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\AiTestAction;
 use App\Filament\Support\ModelEndCallout;
+use App\Services\Ai\AiConnectionCheck;
 use App\Services\CompanyContext;
 use App\Services\VideoGeneration\Providers\GoogleVideoProvider;
 use App\Services\VideoGeneration\VideoDriveExporter;
@@ -200,6 +202,7 @@ class VideoProviderSettings extends Page
                 ->password()
                 ->revealable()
                 ->maxLength(500)
+                ->hintAction(AiTestAction::make('testProvider', fn (Get $get): array => $this->testProvider($get), __('Test (free)')))
                 ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
                 ->infoTip(fn (Get $get): string => $get('has_api_key')
                     ? __('Saved and encrypted — leave blank to keep it.')
@@ -208,6 +211,21 @@ class VideoProviderSettings extends Page
                 ->label(__('Use as this company\'s default provider'))
                 ->columnSpanFull(),
         ];
+    }
+
+    /** Asks the provider about the model and key as typed. Makes nothing and costs nothing. */
+    protected function testProvider(Get $get): array
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $saved = collect(app(VideoProviderSettingsService::class)->all(app(CompanyContext::class)->company()))->firstWhere('id', $get('id')) ?? [];
+
+        return app(AiConnectionCheck::class)->media([
+            'api_format' => (string) $get('api_format'),
+            'model' => trim((string) $get('model')),
+            'base_url' => trim((string) $get('base_url')),
+            'api_key' => AiTestAction::key($get('api_key'), $saved['api_key'] ?? null, $get('base_url'), $saved['base_url'] ?? null),
+        ]);
     }
 
     protected function getHeaderActions(): array

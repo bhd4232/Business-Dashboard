@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: "Test" buttons and a daily model check
+
+Reason: item 2.9 of `docs/ai-tools-update-plan.md`.
+
+- `App\Services\Ai\AiConnectionCheck` + `App\Filament\Support\AiTestAction`: Test button on Integrations (every text model, the photo model and voice), Prompt Enhancer, Expense Scan and each image / video provider row. Image and video tests only ask the provider about the model (free). The saved key is used only when the address has not changed.
+- `ai:check-models` (`App\Console\Commands\CheckAiModels`, `App\Services\Ai\AiModelCheck`, daily 07:40): per company, switched-off or soon-switched-off models and refused keys go to Super Admins, once a week for the same list. Custom addresses are not asked.
+- Translation engine already had its own Test button.
+
+Verification: `AiProviderCheckTest` (10) and settings, parity, info-tip and guard tests: 367 passed, 2 skipped. Not tried against real providers (no keys here).
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: Bangla for errors and notifications
 
 Reason: item 2.8 of `docs/ai-tools-update-plan.md` (English-only text on AI pages and notifications).
