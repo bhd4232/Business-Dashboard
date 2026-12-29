@@ -136,6 +136,8 @@ class CreateMetaAdCampaign extends Page
         $product = $draft->product !== null && filled($draft->product->image) && ! $draft->product->trashed() ? $draft->product : null;
 
         return [
+            // The draft's own company's account, also when a Super Admin looks at all companies at once.
+            'account_id' => $this->accounts()->firstWhere('company_id', $draft->company_id)?->getKey(),
             'campaign_name' => $draft->product?->name ? "{$draft->product->name} Campaign" : null,
             'product_id' => $product?->getKey(),
             'headline' => $draft->headline ?: ($product ? Str::limit((string) $product->name, 40, '') : null),

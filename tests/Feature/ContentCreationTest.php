@@ -167,6 +167,20 @@ class ContentCreationTest extends TestCase
             ->assertSet('data.headline', 'Warm deal')
             ->assertSet('data.primary_text', 'Stay warm.')
             ->assertSet('data.product_id', $this->product->getKey());
+
+        // Looking at every company at once: the ad account is still the draft's own, not the first by name.
+        $other = Company::query()->create([
+            'name' => 'Other Co', 'slug' => 'other-co', 'invoice_prefix' => 'OTH',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+        ]);
+        MetaAdAccount::query()->create([
+            'company_id' => $other->getKey(), 'name' => 'Alpha', 'currency' => 'BDT', 'is_active' => true,
+            'credentials' => ['app_id' => 'x', 'app_secret' => 'x', 'access_token' => 'x', 'ad_account_id' => '2'],
+        ]);
+        app(CompanyContext::class)->all();
+
+        Livewire::withQueryParams(['draftId' => $draft->getKey()])->test(CreateMetaAdCampaign::class)
+            ->assertSet('data.account_id', MetaAdAccount::query()->withoutGlobalScopes()->where('name', 'Main')->value('id'));
     }
 
     public function test_a_deleted_draft_goes_to_trash_and_others_cannot_open_the_tool(): void

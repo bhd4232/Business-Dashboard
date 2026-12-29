@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: the ad form takes the draft company's ad account
+
+Reason: item 3.3 of `docs/ai-tools-update-plan.md`, found in the final review. A Super Admin looking at all companies at once could open the new-ad form from one company's draft with another company's ad account already chosen.
+
+Important files: `app/Filament/Pages/CreateMetaAdCampaign.php`, `tests/Feature/ContentCreationTest.php`.
+
+Verification: `ContentCreationTest` and `CreateMetaAdCampaignPageTest` 12 passed; the new check fails without the fix.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: weekly ad review and nightly draft pictures
 
 Reason: items 3.4 and 3.5 of `docs/ai-tools-update-plan.md`. Both are off until an admin switches them on.
