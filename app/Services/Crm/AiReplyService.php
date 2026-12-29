@@ -352,6 +352,15 @@ class AiReplyService
             // Missing usage keeps the conservative bound for that request.
             $reservedTokens = (int) collect($this->runUsage)->sum(fn (array $entry): int => $entry['input_tokens'] + $entry['output_tokens']);
 
+            if ($response['problem'] !== null) {
+                // A reply that ran out of room or was declined is never acted on: its tool input may be half written.
+                $this->escalate($conversation, $response['problem'] === AiLlmClient::REFUSED
+                    ? 'The AI declined to answer; staff review is required.'
+                    : 'The AI answer was cut off; staff review is required.');
+
+                return;
+            }
+
             if (empty($response['tool_calls'])) {
                 // The model must answer through submit_reply — a bare text
                 // response is not a grounded answer, so hand off.
@@ -438,7 +447,7 @@ class AiReplyService
             $result = $this->dryRunAnswer($company, $settings, $turns, $message);
         } catch (\Throwable $exception) {
             Log::warning('AI test chat failed.', ['company_id' => $company->getKey(), 'error' => $exception->getMessage()]);
-            $result = $this->dryResult('handover', reason: 'AI could not produce a verified reply.', code: 'ai_error');
+            $result = $this->dryResult('handover', reason: 'AI could not produce a verified reply; staff review is required.', code: 'ai_error');
         } finally {
             $this->dryRun = false;
         }
@@ -490,6 +499,12 @@ class AiReplyService
                 'input_tokens' => (int) ($response['usage']['input_tokens'] ?? $response['usage']['prompt_tokens'] ?? 0),
                 'output_tokens' => (int) ($response['usage']['output_tokens'] ?? $response['usage']['completion_tokens'] ?? 0),
             ];
+
+            if ($response['problem'] !== null) {
+                return $this->dryResult('handover', reason: $response['problem'] === AiLlmClient::REFUSED
+                    ? 'The AI declined to answer; staff review is required.'
+                    : 'The AI answer was cut off; staff review is required.', code: 'ai_error');
+            }
 
             if (empty($response['tool_calls'])) {
                 return $this->dryResult('handover', reason: 'AI did not produce a structured reply.', code: 'ai_error');

@@ -106,7 +106,7 @@ class EmailReplySuggester
             (string) $settings['model'],
             filled($settings['base_url']) ? (string) $settings['base_url'] : null,
             timeoutSeconds: 45,
-            maxTokens: 900,
+            maxTokens: 1500,
         );
 
         try {
@@ -121,6 +121,13 @@ class EmailReplySuggester
         $usage = (array) ($answer['usage'] ?? []);
         $run['input_tokens'] = $usage['input_tokens'] ?? $usage['prompt_tokens'] ?? null;
         $run['output_tokens'] = $usage['output_tokens'] ?? $usage['completion_tokens'] ?? null;
+
+        if (($answer['problem'] ?? null) !== null) {
+            EmailAiRun::query()->create([...$run, 'status' => EmailAiRun::FAILED, 'error' => $answer['problem']]);
+
+            throw new EmailSendException(AiLlmClient::problemMessage($answer['problem']));
+        }
+
         $text = $this->cleanAnswer((string) ($answer['text'] ?? ''));
 
         if ($text === '') {

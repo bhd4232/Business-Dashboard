@@ -152,7 +152,7 @@ class EmailAutoReplier
             (string) $settings['model'],
             filled($settings['base_url']) ? (string) $settings['base_url'] : null,
             timeoutSeconds: 45,
-            maxTokens: 900,
+            maxTokens: 1500,
         );
 
         try {
@@ -169,6 +169,10 @@ class EmailAutoReplier
             'output_tokens' => $usage['output_tokens'] ?? $usage['completion_tokens'] ?? null,
         ];
         $run->forceFill($tokens)->save();
+
+        if (($answer['problem'] ?? null) !== null) {
+            return $this->finish($run, EmailAiRun::HANDED_OVER, AiLlmClient::problemMessage($answer['problem']), $mode, $mailbox, $thread, notify: true);
+        }
 
         [$verdict, $text] = $this->verdict((string) ($answer['text'] ?? ''));
 

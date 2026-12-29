@@ -88,6 +88,11 @@ class ExpenseScanReader
             [$this->tool()],
         );
 
+        if ($response['problem'] !== null) {
+            // A cut-off list would lose lines without saying so.
+            throw new RuntimeException(AiLlmClient::problemMessage($response['problem']));
+        }
+
         $rawLines = $this->extractLines($response);
 
         return [

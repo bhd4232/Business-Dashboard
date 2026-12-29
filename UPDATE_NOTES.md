@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: cut-off and refused answers, room for thinking models, switched-off models
+
+Reason: items 1.3, 1.4 and 1.5 of `docs/ai-tools-update-plan.md`.
+
+- `AiLlmClient` returns `problem` (`cut_off` / `refused`) for both API styles; every caller handles it (hand over, fail with the reason, or show nothing) instead of using a half answer. The two translation providers throw the same sentence.
+- Thinking models (Claude 5+, OpenAI o-series / GPT-5+) get 4,096 tokens more than the answer limit; `api.openai.com` and those models get `max_completion_tokens`; `gpt-6-luna` gets `reasoning_effort: none` when tools are sent (OpenAI's model page says it takes tools on Chat Completions only that way).
+- `App\Support\AiModelCatalog`: shutdown dates and replacements read from each provider's documentation on 2026-12-29. A retired model sent to the provider's own address fails with the replacement's name; a proxy or gateway still gets the call. Saved settings are not changed by themselves.
+- Settings pages (Integrations, image / video providers, expense scan, prompt enhancer, website translation) show a warning under a model field (`App\Filament\Support\ModelEndCallout`).
+- Quick picks: current Claude models; OpenAI `gpt-6.2-sol`, `gpt-6-luna`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.4-mini` (`o3` and `gpt-5` are switched off). Saved defaults are unchanged.
+
+Verification: new tests in `AiLlmClientTest`, `AiModelCatalogTest` and `PromptEnhancerSettingsPageTest`; the AI, email, translation, settings page, InfoTip and translation parity tests pass.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: tool calls without arguments, Meta token in errors, duplicate creates
 
 Reason: found while reviewing the AI tools (`docs/ai-tools-update-plan.md`, items 1.1, 1.2, 2.5).

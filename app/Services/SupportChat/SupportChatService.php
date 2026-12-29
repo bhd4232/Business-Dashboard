@@ -243,8 +243,9 @@ class SupportChatService
             ."\n\nPassages you may quote:\n- ".implode("\n- ", array_map(fn (string $item): string => str_replace("\n", ' ', $item), $quotable));
 
         try {
-            $client = new AiLlmClient($ai['api_format'], $ai['api_key'], $ai['model'], $ai['base_url'] ?: null, 25, 600);
-            $answer = trim((string) ($client->chat($system, $this->history($thread, $text), [])['text'] ?? ''));
+            $client = new AiLlmClient($ai['api_format'], $ai['api_key'], $ai['model'], $ai['base_url'] ?: null, 25, 1500);
+            $reply = $client->chat($system, $this->history($thread, $text), []);
+            $answer = $reply['problem'] === null ? trim((string) ($reply['text'] ?? '')) : '';
         } catch (\Throwable $exception) {
             Log::warning('Support chat AI failed.', ['surface' => $surface, 'error' => $exception->getMessage()]);
 

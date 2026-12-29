@@ -4,9 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\ModelEndCallout;
 use App\Services\CompanyContext;
 use App\Services\VideoGeneration\VideoDriveExporter;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -22,7 +24,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 /**
  * 12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md §6.1 / §7.3 — where a super admin
@@ -151,10 +152,12 @@ class VideoProviderSettings extends Page
             TextInput::make('model')
                 ->label(__('Model'))
                 ->maxLength(120)
+                ->live(onBlur: true)
                 ->infoTip(fn (Get $get): string => $get('api_format') === 'stability'
                     ? __("Not used — Stability's image-to-video endpoint has no model choice.")
                     : __('Optional. Forwarded to the endpoint if it accepts one.'))
                 ->visible(fn (Get $get): bool => $get('api_format') !== 'stability'),
+            ModelEndCallout::for('model', fn (Get $get): bool => $get('api_format') !== 'stability'),
             TextInput::make('cost_per_video')
                 ->label(__('Approx. cost per video'))
                 ->numeric()

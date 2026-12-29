@@ -251,7 +251,8 @@ class BankCopyCheck
                 [],
             );
 
-            return (string) ($response['text'] ?? '');
+            // Half a transcription would look like missing numbers, so it counts as unreadable.
+            return $response['problem'] === null ? (string) ($response['text'] ?? '') : null;
         } catch (Throwable $exception) {
             Log::warning('Bank copy check: Smart Scan could not read the picture.', ['error' => $exception->getMessage()]);
 

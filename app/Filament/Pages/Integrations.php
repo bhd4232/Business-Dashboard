@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Support\ModelEndCallout;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Livewire\MetaEventLogTable;
 use App\Livewire\SmsTemplatesForm;
@@ -23,6 +24,7 @@ use App\Services\WooCommerceOrderSyncService;
 use App\Services\ZiniPayClient;
 use App\Support\BulkSmsBdPolicy;
 use App\Support\InfoTip;
+use App\Support\Lang;
 use App\Support\SmsGatewayUrl;
 use BackedEnum;
 use Closure;
@@ -38,10 +40,11 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions as SchemaActions;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Livewire as SchemaLivewire;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -54,7 +57,6 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
-use App\Support\Lang;
 
 /**
  * Single, complete editable settings page for every integration this app
@@ -459,7 +461,7 @@ class Integrations extends Page
             'openrouter' => [
                 'label' => 'OpenRouter',
                 'base_url' => 'https://openrouter.ai/api/v1/chat/completions',
-                'models' => ['deepseek/deepseek-v4-pro', 'anthropic/claude-opus-5', 'google/gemini-3-flash-preview', 'x-ai/grok-4.6', 'openai/gpt-5-mini'],
+                'models' => ['deepseek/deepseek-v4-pro', 'anthropic/claude-opus-5', 'google/gemini-3-flash-preview', 'x-ai/grok-4.6', 'openai/gpt-6.2-sol'],
             ],
             'mistral' => [
                 'label' => 'Mistral',
@@ -492,7 +494,8 @@ class Integrations extends Page
             'openai' => [
                 'label' => 'OpenAI',
                 'base_url' => '',
-                'models' => ['gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'o3'],
+                // Checked on developers.openai.com on 2026-12-29: o3 and gpt-5 are switched off.
+                'models' => ['gpt-6.2-sol', 'gpt-6-luna', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.4-mini'],
             ],
             'ollama' => [
                 'label' => 'Self-hosted (Ollama / vLLM)',
@@ -506,10 +509,13 @@ class Integrations extends Page
     protected function anthropicModels(): array
     {
         return [
-            'claude-opus-5' => 'Claude Opus 5',
-            'claude-sonnet-5' => 'Claude Sonnet 5',
+            'claude-haiku-5-5' => 'Claude Haiku 5.5',
             'claude-haiku-4-5-20251001' => 'Claude Haiku 4.5',
-            'claude-fable-5-1' => 'Claude Fable 5.1',
+            'claude-sonnet-5-6' => 'Claude Sonnet 5.6',
+            'claude-opus-5-6' => 'Claude Opus 5.6',
+            'claude-fable-5-2' => 'Claude Fable 5.2',
+            'claude-sonnet-5' => 'Claude Sonnet 5',
+            'claude-opus-5' => 'Claude Opus 5',
         ];
     }
 
@@ -583,7 +589,8 @@ class Integrations extends Page
                 ->infoTip(__('Off: the photo is sent straight to the model above, which must itself be vision-capable. On: a dedicated model/provider below reads the photo first and hands the agent a text description — useful when your main model has no vision support, or a different provider does a better or cheaper job just on photos.'));
             $imageFieldsActive = fn (Get $get): bool => (bool) $get("{$prefix}vision_enabled") && (bool) $get("{$prefix}image_model_enabled");
             foreach ($this->providerConnectionFields("{$prefix}image_", $imageFieldsActive) as $field) {
-                $fields[] = $field->visible($imageFieldsActive);
+                // The model warning already follows the block's visibility, and hides itself when there is nothing to say.
+                $fields[] = $field instanceof Callout ? $field : $field->visible($imageFieldsActive);
             }
             $fields[] = Toggle::make("{$prefix}voice_enabled")
                 ->label(__('Transcribe voice messages'))
@@ -607,7 +614,9 @@ class Integrations extends Page
                 ->label(__('Model'))
                 ->placeholder(__('whisper-1'))
                 ->maxLength(100)
+                ->live(onBlur: true)
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
+            $fields[] = ModelEndCallout::for("{$prefix}voice_model", fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_api_key")
                 ->label(__('API Key'))
                 ->password()
@@ -776,7 +785,9 @@ class Integrations extends Page
                 ->label(__('Model'))
                 ->placeholder(__('claude-haiku-4-5-20251001'))
                 ->required($requiredWhen)
+                ->live(onBlur: true)
                 ->maxLength(100),
+            ModelEndCallout::for("{$prefix}model", $requiredWhen instanceof Closure ? $requiredWhen : null),
             TextInput::make("{$prefix}api_key")
                 ->label(__('API Key'))
                 ->password()

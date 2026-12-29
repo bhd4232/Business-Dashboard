@@ -56,6 +56,6 @@ PROMPT;
 
         $text = trim((string) ($response['text'] ?? ''));
 
-        return $text !== '' ? mb_substr($text, 0, 1000) : null;
+        return $text !== '' && $response['problem'] !== AiLlmClient::REFUSED ? mb_substr($text, 0, 1000) : null;
     }
 }

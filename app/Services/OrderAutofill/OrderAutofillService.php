@@ -90,7 +90,7 @@ class OrderAutofillService
         $accounts = OrderPayment::accountOptions();
         $today = CarbonImmutable::now(\App\Support\LocalTime::zone());
 
-        $client = new AiLlmClient($config['api_format'], (string) $config['api_key'], (string) $config['model'], $config['base_url'] ?: null, 60, 2500);
+        $client = new AiLlmClient($config['api_format'], (string) $config['api_key'], (string) $config['model'], $config['base_url'] ?: null, 60, 3000);
 
         try {
             $response = $client->chat(
@@ -106,6 +106,10 @@ class OrderAutofillService
                 : __('The AI provider did not accept the request (error :status). Check the model and key on Settings → Integrations → AI Integration → Order Form AI Fill, or fill the form by hand.', ['status' => $exception->response->status()]));
         } catch (ConnectionException) {
             throw new RuntimeException(__('Could not reach the AI provider. Try again in a moment, or fill the form by hand.'));
+        }
+
+        if ($response['problem'] !== null) {
+            throw new RuntimeException(AiLlmClient::problemMessage($response['problem']));
         }
 
         $raw = $this->decode((string) ($response['text'] ?? ''));

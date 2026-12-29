@@ -71,6 +71,10 @@ class PromptEnhancementService
             [],
         );
 
+        if ($result['problem'] !== null) {
+            throw new RuntimeException(AiLlmClient::problemMessage($result['problem']));
+        }
+
         $enhanced = $this->stripWrapping(trim((string) ($result['text'] ?? '')));
 
         // A model that returned nothing usable must not blank the user's prompt.

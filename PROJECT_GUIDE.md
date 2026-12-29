@@ -2243,3 +2243,9 @@ Do not leave business-critical behavior only in code or conversation history.
 - **Product cost price permission (2026-12-07).** `inventory.view_cost_price` ("Inventory: See product cost price", ticked per role in User Roles; a Super Admin always has it). Without it a product's cost price, the stock value and the total purchase cost figures, the stock report's cost column and the CSV export's cost column are hidden, and saving or importing products keeps the stored cost. Check with `User::currentCanSeeCostPrice()`.
 
 - **Order lines for variable products (2026-12-12).** The order form's Items section has **Add several variations** (pick a variable product, a quantity per variation). The invoice and the order summary card (PDF, picture, WhatsApp text) show a variable product ordered in 2+ variations as the product once with a row per variation (`App\Support\OrderItemGroups`).
+
+### AI tools: shared rules (2026-12-29)
+
+- **Every text AI feature calls `App\Services\Crm\AiLlmClient`** (Anthropic Messages or any OpenAI-compatible Chat Completions). Check the returned `problem` (`cut_off` / `refused`) before using the text; `AiLlmClient::problemMessage()` is the sentence to show. It adds room for models that think first and refuses a switched-off model with its replacement.
+- **Switched-off models** are listed with dates in `App\Support\AiModelCatalog`; add a provider's new shutdown there. Settings pages show it under each model field (`App\Filament\Support\ModelEndCallout`).
+- Verify: `php artisan test --filter='AiLlmClientTest|AiModelCatalogTest|AiAutoReplyTest'`.

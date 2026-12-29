@@ -12688,5 +12688,22 @@
     "Order Payment": "অর্ডারের পেমেন্ট",
     "Order Cost": "অর্ডারের খরচ",
     "Order Sample": "অর্ডারের স্যাম্পল",
-    "Agreement": "চুক্তি"
+    "Agreement": "চুক্তি",
+    "The AI declined to answer this request. Try rewording it, or do it by hand.": "AI অনুরোধটির উত্তর দিতে রাজি হয়নি। কথাটা অন্যভাবে লিখে আবার চেষ্টা করুন, না হলে নিজে করে নিন।",
+    "The AI's answer was cut off before it finished. Try again with less text, or ask for something shorter.": "AI-এর উত্তর শেষ হওয়ার আগেই কেটে গেছে। লেখা কমিয়ে আবার চেষ্টা করুন, অথবা ছোট কিছু চান।",
+    "The AI answer was cut off; staff review is required.": "AI-এর উত্তর মাঝপথে কেটে গেছে; স্টাফকে দেখতে হবে।",
+    "The AI declined to answer; staff review is required.": "AI উত্তর দিতে রাজি হয়নি; স্টাফকে দেখতে হবে।",
+    "AI could not reach an answer within the tool budget.": "নির্ধারিত ধাপের মধ্যে AI উত্তরে পৌঁছাতে পারেনি।",
+    "No AI key is saved on Integrations yet.": "Integrations-এ এখনো কোনো AI key সেভ করা নেই।",
+    "Write a customer message first.": "আগে কাস্টমারের একটি মেসেজ লিখুন।",
+    "No AI provider/API key is configured for this company. Set one up on Settings → Integrations → AI Integration → Landing Page Builder first.": "এই কোম্পানির জন্য কোনো AI provider/API key দেওয়া নেই। আগে Settings → Integrations → AI Integration → Landing Page Builder থেকে সেটআপ করুন।",
+    "The AI did not return usable landing page content. Please try again.": "AI ল্যান্ডিং পেজের ব্যবহারযোগ্য লেখা দেয়নি। আবার চেষ্টা করুন।",
+    "The AI response did not contain any recognizable landing page sections. Please try again.": "AI-এর উত্তরে চেনার মতো কোনো ল্যান্ডিং পেজ সেকশন নেই। আবার চেষ্টা করুন।",
+    "The AI did not produce a structured recommendation.": "AI ঠিক ছকে কোনো সুপারিশ দেয়নি।",
+    "The AI could not reach a recommendation within the tool budget.": "নির্ধারিত ধাপের মধ্যে AI কোনো সুপারিশে পৌঁছাতে পারেনি।",
+    "The AI recommendation referenced a product that was never actually looked up — rejected.": "AI এমন পণ্যের সুপারিশ করেছে যেটা সে দেখেইনি — বাতিল করা হলো।",
+    "This model has been switched off": "এই মডেলটি বন্ধ হয়ে গেছে",
+    "This model will be switched off soon": "এই মডেলটি শিগগিরই বন্ধ হবে",
+    "The model :model was switched off by its provider on :date. Choose :replacement (or another current model) in the settings.": "প্রোভাইডার :date তারিখে :model মডেলটি বন্ধ করে দিয়েছে। সেটিংসে :replacement (বা চালু অন্য কোনো মডেল) বেছে নিন।",
+    "The model :model will be switched off on :date. Change it to :replacement before then.": ":date তারিখে :model মডেলটি বন্ধ হবে। তার আগেই :replacement মডেলে বদলে নিন।"
 }

@@ -12688,5 +12688,22 @@
     "Order Payment": "Order Payment",
     "Order Cost": "Order Cost",
     "Order Sample": "Order Sample",
-    "Agreement": "Agreement"
+    "Agreement": "Agreement",
+    "The AI declined to answer this request. Try rewording it, or do it by hand.": "The AI declined to answer this request. Try rewording it, or do it by hand.",
+    "The AI's answer was cut off before it finished. Try again with less text, or ask for something shorter.": "The AI's answer was cut off before it finished. Try again with less text, or ask for something shorter.",
+    "The AI answer was cut off; staff review is required.": "The AI answer was cut off; staff review is required.",
+    "The AI declined to answer; staff review is required.": "The AI declined to answer; staff review is required.",
+    "AI could not reach an answer within the tool budget.": "AI could not reach an answer within the tool budget.",
+    "No AI key is saved on Integrations yet.": "No AI key is saved on Integrations yet.",
+    "Write a customer message first.": "Write a customer message first.",
+    "No AI provider/API key is configured for this company. Set one up on Settings → Integrations → AI Integration → Landing Page Builder first.": "No AI provider/API key is configured for this company. Set one up on Settings → Integrations → AI Integration → Landing Page Builder first.",
+    "The AI did not return usable landing page content. Please try again.": "The AI did not return usable landing page content. Please try again.",
+    "The AI response did not contain any recognizable landing page sections. Please try again.": "The AI response did not contain any recognizable landing page sections. Please try again.",
+    "The AI did not produce a structured recommendation.": "The AI did not produce a structured recommendation.",
+    "The AI could not reach a recommendation within the tool budget.": "The AI could not reach a recommendation within the tool budget.",
+    "The AI recommendation referenced a product that was never actually looked up — rejected.": "The AI recommendation referenced a product that was never actually looked up — rejected.",
+    "This model has been switched off": "This model has been switched off",
+    "This model will be switched off soon": "This model will be switched off soon",
+    "The model :model was switched off by its provider on :date. Choose :replacement (or another current model) in the settings.": "The model :model was switched off by its provider on :date. Choose :replacement (or another current model) in the settings.",
+    "The model :model will be switched off on :date. Change it to :replacement before then.": "The model :model will be switched off on :date. Change it to :replacement before then."
 }

@@ -1,7 +1,19 @@
 ## [Unreleased]
 
+### Added
+
+- AI settings pages warn under a model field when the provider has switched that model off (or will within 90 days) and name the model to use instead.
+
+### Changed
+
+- AI model quick picks list the current Claude and OpenAI models.
+
 ### Fixed
 
+- AI answers that the provider cut off or declined are no longer used as if complete: the chat hands over to staff, the email reply, order autofill, expense scan, landing page and website translation say what happened instead of saving half a text.
+- AI models that think before answering (Claude 5 and newer, OpenAI o-series and GPT-5 and newer) get extra room, so long answers are no longer cut short; OpenAI's own address gets `max_completion_tokens`, and `gpt-6-luna` can use the chat's tools.
+- AI landing page: Bangla pages have room for the whole page (8,192 tokens, 100 seconds).
+- A switched-off AI model is reported by name with its replacement instead of the provider's "not found" answer.
 - AI inbox replies and the Meta Ads assistant no longer stop with an error when the AI uses a tool that takes no arguments: the empty argument list is sent back the way the provider sent it.
 - Meta Ads: a request that creates a campaign, ad set, image, creative, ad or audience is sent once; a time-out no longer sends it a second time (which could create a duplicate). Status and budget changes are still retried.
 

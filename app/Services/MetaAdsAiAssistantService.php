@@ -45,6 +45,9 @@ class MetaAdsAiAssistantService
      */
     protected const MAX_TOOL_ROUNDS = 4;
 
+    /** Room for one recommendation and two alternatives, each with its reasons. */
+    protected const MAX_TOKENS = 4096;
+
     protected const ALLOWED_CALL_TO_ACTIONS = ['SHOP_NOW', 'BUY_NOW', 'ORDER_NOW', 'LEARN_MORE'];
 
     protected const ALLOWED_GENDERS = ['all', 'male', 'female'];
@@ -74,7 +77,7 @@ class MetaAdsAiAssistantService
 
         $this->groundedProductIds = [];
 
-        $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null);
+        $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, 60, self::MAX_TOKENS);
         $messages = [[
             'role' => 'user',
             'content' => 'Recommend which in-stock product(s) are worth advertising on Meta right now.',
@@ -83,8 +86,12 @@ class MetaAdsAiAssistantService
         for ($round = 0; $round < self::MAX_TOOL_ROUNDS; $round++) {
             $response = $client->chat($this->systemPrompt($account), $messages, $this->toolDefinitions());
 
+            if ($response['problem'] !== null) {
+                throw new RuntimeException(AiLlmClient::problemMessage($response['problem']));
+            }
+
             if (empty($response['tool_calls'])) {
-                throw new RuntimeException('The AI did not produce a structured recommendation.');
+                throw new RuntimeException(__('The AI did not produce a structured recommendation.'));
             }
 
             $results = [];
@@ -107,7 +114,7 @@ class MetaAdsAiAssistantService
             $this->appendToolExchange($messages, $settings['api_format'], $response, $results);
         }
 
-        throw new RuntimeException('The AI could not reach a recommendation within the tool budget.');
+        throw new RuntimeException(__('The AI could not reach a recommendation within the tool budget.'));
     }
 
     /** @return Collection<int, MetaAdProposal> */
@@ -116,7 +123,7 @@ class MetaAdsAiAssistantService
         $recommended = $this->normalizeProposal($account, (array) ($input['recommended'] ?? []));
 
         if (! $recommended) {
-            throw new RuntimeException('The AI recommendation referenced a product that was never actually looked up — rejected.');
+            throw new RuntimeException(__('The AI recommendation referenced a product that was never actually looked up — rejected.'));
         }
 
         $comparisonReasoning = trim((string) ($input['comparison_reasoning'] ?? ''));

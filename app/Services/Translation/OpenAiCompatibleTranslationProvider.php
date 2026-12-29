@@ -2,7 +2,9 @@
 
 namespace App\Services\Translation;
 
+use App\Services\Crm\AiLlmClient;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 /**
  * An AI model behind an OpenAI-compatible chat API, such as DeepSeek, OpenAI or OpenRouter. The address (for example
@@ -30,6 +32,11 @@ final class OpenAiCompatibleTranslationProvider implements TranslationProvider
             ]);
 
         $response->throw();
+
+        // A half translation must not be saved as the Bangla version of a page.
+        if (in_array($response->json('choices.0.finish_reason'), ['length', 'content_filter'], true)) {
+            throw new RuntimeException(AiLlmClient::problemMessage($response->json('choices.0.finish_reason') === 'length' ? AiLlmClient::CUT_OFF : AiLlmClient::REFUSED));
+        }
 
         return TranslationPrompt::clean($response->json('choices.0.message.content'));
     }

@@ -4,12 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\ModelEndCallout;
 use App\Models\Company;
 use App\Models\GeneratedImage;
 use App\Models\GeneratedVideo;
 use App\Services\CompanyContext;
 use App\Services\PromptEnhancement\PromptEnhancerConfigService;
 use App\Services\PromptEnhancement\PromptGuideRepository;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -24,7 +26,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use App\Support\Lang;
 
 /**
  * Super-admin config for the shared Prompt Enhancer (the ✨ Enhance button on
@@ -149,7 +150,9 @@ class PromptEnhancerSettings extends Page
                         TextInput::make('model')
                             ->label(__('Model'))
                             ->maxLength(120)
+                            ->live(onBlur: true)
                             ->placeholder(__('claude-haiku-4-5-20251001')),
+                        ModelEndCallout::for('model'),
                         TextInput::make('api_key')
                             ->label(__('API key'))
                             ->password()

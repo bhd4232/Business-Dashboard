@@ -12,6 +12,7 @@ use App\Filament\Resources\StorefrontSettings\Pages\ListStorefrontSettings;
 use App\Filament\Resources\StorefrontSettings\Schemas\LogoColoursAction;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsDesignSections;
+use App\Filament\Support\ModelEndCallout;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\ConversationChannel;
@@ -766,9 +767,11 @@ class StorefrontSettingResource extends Resource
                     TextInput::make('translation_model')
                         ->label(__('AI model name'))
                         ->maxLength(120)
+                        ->live(onBlur: true)
                         ->placeholder(fn (Get $get): string => $get('translation_engine') === TranslationEngine::Anthropic->value ? 'claude-haiku-5-5' : 'deepseek-flash')
                         ->visible(fn (Get $get): bool => in_array($get('translation_engine'), [TranslationEngine::OpenAi->value, TranslationEngine::Anthropic->value], true))
                         ->infoTip(__('The exact model name the provider lists, for example deepseek-flash (DeepSeek) or claude-haiku-5-5 (Claude). Change it here to switch the model.')),
+                    ModelEndCallout::for('translation_model', fn (Get $get): bool => in_array($get('translation_engine'), [TranslationEngine::OpenAi->value, TranslationEngine::Anthropic->value], true)),
                 ])
                 ->columns(2)
                 ->collapsible(),

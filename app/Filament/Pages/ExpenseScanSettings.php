@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\ModelEndCallout;
 use App\Services\CompanyContext;
 use App\Services\ExpenseScan\ExpenseScanConfigService;
 use BackedEnum;
@@ -119,7 +120,9 @@ class ExpenseScanSettings extends Page
                             ->label(__('Model'))
                             ->required()
                             ->maxLength(120)
+                            ->live(onBlur: true)
                             ->placeholder(__('claude-opus-5')),
+                        ModelEndCallout::for('model'),
                         TextInput::make('api_key')
                             ->label(__('API key'))
                             ->password()

@@ -4,8 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\ModelEndCallout;
 use App\Services\CompanyContext;
 use App\Services\ImageGeneration\ImageProviderSettingsService;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -20,7 +22,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 /**
  * 11_AI_TOOL_MENU_IMAGE_GENERATION_PLAN.md §6.1 / §7 — where a super admin
@@ -127,12 +128,14 @@ class ImageProviderSettings extends Page
                 ->label(__('Model'))
                 ->required()
                 ->maxLength(120)
+                ->live(onBlur: true)
                 ->placeholder(fn (Get $get): string => match ($get('api_format')) {
                     'google' => 'imagen-4.0-generate-001',
                     'stability' => 'core',
                     'openrouter' => 'google/gemini-2.5-flash-image',
                     default => 'gpt-image-1',
                 }),
+            ModelEndCallout::for('model'),
             TextInput::make('default_size')
                 ->label(__('Default size'))
                 ->maxLength(20)

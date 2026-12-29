@@ -27,9 +27,9 @@ usage limit resets, do not ask each time."
 ### Phase 1 — broken things
 - [x] 1.1 Tool call with no arguments is echoed back as `[]` instead of `{}` (inbox auto reply, Meta Ads assistant)
 - [x] 1.2 Meta access token appears in stored / shown errors; redact, and scrub what is stored
-- [ ] 1.3 Text AI: enough room for the answer (thinking models), clear message when cut off or refused, `max_completion_tokens` for OpenAI
-- [ ] 1.4 Landing page generator fails on long Bangla output
-- [ ] 1.5 Retired-model list, model presets, clear message for a retired model
+- [x] 1.3 Text AI: enough room for the answer (thinking models), clear message when cut off or refused, `max_completion_tokens` for OpenAI
+- [x] 1.4 Landing page generator fails on long Bangla output
+- [x] 1.5 Retired-model list, model presets, clear message for a retired model
 - [ ] 1.6 OpenAI images: current models, real aspect ratios, `image[]`
 - [ ] 1.7 Google images: rewrite for the Interactions API
 - [ ] 1.8 Stability (image + video) marked retired; background removal through OpenAI / Google
