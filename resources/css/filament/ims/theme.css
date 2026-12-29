@@ -3422,3 +3422,20 @@ a.ims-group-tile[href]:hover {
         background-color: transparent;
     }
 }
+
+/* The filter button shows its count badge only while a filter is on (same as the admin panel). */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn,
+[data-active-filters='0'] .fi-btn-badge-ctn {
+    display: none;
+}
+
+/* Phone list pages: the active filter chips take their own line under the search box. */
+@media (max-width: 47.9375rem) {
+    .zz-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
+}
+
+/* A record without a picture: on a phone its icon stays a small square beside the name (same as the admin panel). */
+@media (max-width: 767px) {
+    .zz-pd-head:has(> .zz-pd-media[class*=" zz-"]:not(:has(img))) { display: flex; align-items: center; }
+    .zz-pd-head > .zz-pd-media[class*=" zz-"]:not(:has(img)) { width: 3.5rem; height: 3.5rem; aspect-ratio: auto; }
+}

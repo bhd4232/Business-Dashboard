@@ -51,8 +51,8 @@ use App\Models\Product;
 use App\Models\ProjectCostItem;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectReport;
-use App\Models\ProjectUpdate;
 use App\Models\ProjectSettlement;
+use App\Models\ProjectUpdate;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\QuickReply;
@@ -64,11 +64,11 @@ use App\Models\StockMovement;
 use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogSubscriber;
 use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPage;
 use App\Models\StorefrontPortalRequest;
 use App\Models\StorefrontRedirect;
-use App\Models\StorefrontTeamMember;
-use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
+use App\Models\StorefrontTeamMember;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TransactionLedger;
@@ -376,8 +376,10 @@ class AppServiceProvider extends ServiceProvider
             $table->defaultSort(fn (Builder $query): string => DefaultTableSort::column($query), 'desc');
             // IMS on phones (IMS-V2/DESIGN.md §6.2): every list is a stack of
             // cards with labels instead of a table that scrolls sideways. The
-            // Trade Portal is phone first too.
-            $table->stackedOnMobile(fn (): bool => in_array(Filament::getCurrentPanel()?->getId(), ['office', 'investor', 'trade'], true));
+            // Trade Portal is phone first too. A table that draws its own phone card
+            // (a phone_card column) is left alone, or every record shows twice.
+            $table->stackedOnMobile(fn (): bool => in_array(Filament::getCurrentPanel()?->getId(), ['office', 'investor', 'trade'], true)
+                && $table->getColumn('phone_card') === null);
         });
 
         // A date the screens print by hand: Carbon's format() is always English, localFormat() follows the admin's

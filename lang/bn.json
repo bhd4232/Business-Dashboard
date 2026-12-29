@@ -2747,7 +2747,7 @@
     "Press \"Add the usual steps\" for ordered → shipped → arrived → selling → finished.": "অর্ডারকৃত → শিপিংয়ে → পৌঁছেছে → বিক্রি চলছে → সমাপ্ত — এই ধাপগুলোর জন্য \"সাধারণ ধাপগুলো যোগ করুন\" চাপুন।",
     "Press \"Invite an investor\" to send a link by SMS or e-mail.": "SMS বা ইমেইলে আমন্ত্রণ লিংক পাঠাতে \"ইনভেস্টরকে ইনভাইট করুন\" চাপুন।",
     "Press \"New report\" to write one for a project's investors.": "প্রজেক্টের ইনভেস্টরদের জন্য রিপোর্ট লিখতে \"নতুন রিপোর্ট\" চাপুন।",
-    "Press \"Read a statement\" and upload the CSV or Excel file from bKash, Nagad, Rocket or the bank.": "\"স্টেটমেন্ট আপলোড\" চেপে বিকাশ, নগদ, রকেট বা ব্যাংকের CSV বা Excel ফাইল দিন।",
+    "Press \"Read a statement\" and upload the CSV or Excel file from bKash, Nagad, Rocket or the bank.": "\"স্টেটমেন্ট আপলোড\" চেপে বিকাশ, নগদ, রকেট বা ব্যাংকের CSV বা Excel ফাইল আপলোড করুন।",
     "Press \"Write a post\" to share news with every investor.": "সব ইনভেস্টরকে খবর জানাতে \"পোস্ট লিখুন\" চাপুন।",
     "Press \"Write an update\" to tell investors how their project is going.": "প্রজেক্ট কেমন চলছে ইনভেস্টরদের জানাতে \"আপডেট লিখুন\" চাপুন।",
     "Profit already sent to investors": "বিনিয়োগকারীদের পরিশোধকৃত লাভ",
@@ -3688,7 +3688,7 @@
     "Bring in buyers and old dues": "কাস্টমার ও পুরোনো বাকি আনুন",
     "Bring in items and stock": "মালের তালিকা ও স্টক আনুন",
     "Sample file": "নমুনা ফাইল",
-    "Use a .csv or .xlsx file.": ".csv বা .xlsx ফাইল দিন।",
+    "Use a .csv or .xlsx file.": ".csv বা .xlsx ফাইল ব্যবহার করুন।",
     "Nothing was brought in. Fix these rows and try again:": "কিছুই আনা হয়নি। এই লাইনগুলো ঠিক করে আবার চেষ্টা করুন:",
     "Done: :created new, :updated updated.": "হয়ে গেছে: নতুন :createdটি, হালনাগাদ :updatedটি।",
     "Delivery Challan": "ডেলিভারি চালান",
@@ -12687,5 +12687,6 @@
     "Agreement Template": "পোর্টাল চুক্তি",
     "Order Payment": "অর্ডারের পেমেন্ট",
     "Order Cost": "অর্ডারের খরচ",
-    "Order Sample": "অর্ডারের স্যাম্পল"
+    "Order Sample": "অর্ডারের স্যাম্পল",
+    "Agreement": "চুক্তি"
 }

@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 167–191: IMS office portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). On a phone the office investor, group, partner, project, settlement and draft lists showed every record twice: the card, and under it the table cells the panel stacks for phones (the same happens on the live site). Record pages gave a third of the screen to an empty icon box.
+
+- `AppServiceProvider`: a table with a `phone_card` column is not stacked (`stackedOnMobile`); other office, investor and trade tables are stacked as before. `OfficeHomeTest` covers both.
+- `resources/css/filament/ims/theme.css`: small placeholder on record heads (same as admin), no "0" filter badge, filter chips on their own line.
+- `ImsSettings`: SMS and e-mail switches side by side on phones.
+- Bangla: "Agreement" section heading added; two "… ফাইল দিন" hints now say upload / use.
+- Nothing was hidden or removed. Pages marked "no change needed" were opened with demo data; several (feed, KYC, support, reports) only had their empty state to look at.
+
+Verification: 624 related tests passed; `npm run build`; phone screenshots and a digit scan at 390px, desktop screenshots.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 153–166: backups, releases, logs and documentation
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`), last settings pages. Release and log lists were desktop tables on a phone, several screen times were 24-hour or English-month, the release notes page was English, and two menu tabs had the same Bangla name.

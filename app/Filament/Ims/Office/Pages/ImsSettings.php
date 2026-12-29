@@ -59,8 +59,9 @@ class ImsSettings extends Page
         $channelRows = [];
 
         foreach (Settings::EVENTS as $event => $label) {
-            $channelRows[] = Grid::make(['default' => 1, 'sm' => 3])->schema([
-                Text::make(__($label))->columnSpan(['default' => 1, 'sm' => 1]),
+            // On a phone the name takes its own line and SMS / E-mail share the next.
+            $channelRows[] = Grid::make(['default' => 2, 'sm' => 3])->schema([
+                Text::make(__($label))->columnSpan(['default' => 2, 'sm' => 1]),
                 Toggle::make("channels.{$event}.sms")->label(__('SMS')),
                 Toggle::make("channels.{$event}.email")->label(__('E-mail')),
             ]);
