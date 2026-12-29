@@ -55,6 +55,8 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `GET expenses?page=`, `POST expenses`, `DELETE expenses/{id}` | the reseller's own costs: `title`, `amount`, `date` (`Y-m-d`), `note` | owner |
 | `GET team`, `POST team` | staff logins: `id, name, phone, email, is_active`. New: `name`, `phone`, `email`, `password` (8 or more). A phone or e-mail that has an account is refused on `phone` | owner |
 | `PATCH team/{id}`, `POST team/{id}/password` | `is_active` (off ends the login at once); a new `password` ends that person's logins; refused on `password` once that person is a reseller themselves | owner |
+| `GET referral-team?page=` | the portal's Referral team page: `stage` (`closed`, `counting`, `ready`, `pending`, `waiting`, `leader`, `blocked`), `member_of`, `progress{delivered, required}`, `application{status, reason, date}`, `block_reason`, `reapply_from`, `rules{version, text}` (only when `ready`). A leader also gets `code` (only while the program is on), `figures`, `funnel`, `members[]` (no phone) and `shares{data[], page, pages}`. 404 `team_off` while the program is off, except for a leader | owner |
+| `POST referral-team/apply` | `accepted`, `version` (of the rules shown) → `stage`. Refused on `accepted` when it cannot be done now | owner |
 | `GET coupons`, `POST coupons` | `id, code, type` (`percent`, `fixed`)`, value, is_active, state` (`on`, `off`, `waiting`, `expired`, `used_up`)`, used, usage_limit, starts_at, expires_at`. New: `code`, `type`, `value` (percent: at most 100), `starts_on`, `expires_on` (whole days, `Y-m-d`), `usage_limit` | owner |
 | `PATCH coupons/{id}`, `DELETE coupons/{id}` | `is_active`; delete | owner |
 

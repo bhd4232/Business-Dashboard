@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductCon
 use App\Http\Controllers\Api\V1\Reseller\ReportController as ResellerReportController;
 use App\Http\Controllers\Api\V1\Reseller\SelfServiceController as ResellerSelfServiceController;
 use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
+use App\Http\Controllers\Api\V1\Reseller\ReferralTeamController as ResellerReferralTeamController;
 use App\Http\Controllers\Api\V1\Reseller\TeamController as ResellerTeamController;
 use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
 use App\Http\Controllers\Api\V1\Store\StoreController;
@@ -822,6 +823,8 @@ Route::prefix('v1/reseller')
             Route::get('expenses', [ResellerReportController::class, 'expenses']);
             Route::post('expenses', [ResellerReportController::class, 'addExpense']);
             Route::delete('expenses/{expense}', [ResellerReportController::class, 'deleteExpense'])->whereNumber('expense');
+            Route::get('referral-team', [ResellerReferralTeamController::class, 'show']);
+            Route::post('referral-team/apply', [ResellerReferralTeamController::class, 'apply'])->middleware('throttle:10,1');
             Route::get('team', [ResellerTeamController::class, 'index']);
             Route::post('team', [ResellerTeamController::class, 'store']);
             Route::patch('team/{member}', [ResellerTeamController::class, 'update'])->whereNumber('member');

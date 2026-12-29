@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-29 — StorX panel: referral team
+
+Reason: the owner asked (2026-12-28) for the team leader's page in the StorX panel; it stays hidden while the program is off (default).
+
+- API (owner only): `GET referral-team`, `POST referral-team/apply`. New `Api\V1\Reseller\ReferralTeamController`, using `ResellerTeamLeaderService` and `ResellerTeamOverviewService` unchanged. No migration.
+- Known gap: the StorX join link (`app.<STORX_DOMAIN>/apply?code=`) does not record a click, so `funnel.clicks` counts only the portal's link.
+- Tests: new `StorxReferralTeamApiTest` (3: leader sees only their team and no member phone; a member applies by the rules, once; with the program off only a leader sees it).
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-29 — StorX panel: online advance
 
 Reason: the owner's rule (2026-10-14) offers the store's gateway for an advance; the StorX panel had only send-money numbers and the balance.
