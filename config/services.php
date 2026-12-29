@@ -36,6 +36,10 @@ return [
     // Resellers' stores open at "<label>.<this domain>" (App\Support\StorxStoreAddress).
     'storx' => [
         'domain' => env('STORX_DOMAIN', 'storx.cc'),
+        // Where a reseller points their own domain. Empty: the store's own StorX address. Behind a proxy that can not take
+        // other people's names (Cloudflare proxied records), a host that reaches the server directly, or the
+        // Cloudflare for SaaS fallback host (portal docs/06-OWN-DOMAIN-PLAN.md).
+        'domain_target' => env('STORX_DOMAIN_TARGET'),
     ],
 
     'slack' => [

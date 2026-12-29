@@ -259,7 +259,7 @@ class StoreController extends ResellerApiController
             return $this->fail('domains_off', 404);
         }
 
-        $points = $dns->pointsToHost($reseller->reseller_custom_domain, StorxStoreAddress::host($reseller->storx_label));
+        $points = $dns->pointsToHost($reseller->reseller_custom_domain, (string) ResellerOwnDomain::target($reseller));
 
         if ($points && $reseller->reseller_custom_domain_verified_at === null) {
             $reseller->forceFill(['reseller_custom_domain_verified_at' => now()])->save();
@@ -283,8 +283,8 @@ class StoreController extends ResellerApiController
             'domain' => $on ? $reseller->reseller_custom_domain : null,
             'verified' => $on && $reseller->reseller_custom_domain_verified_at !== null,
             'live' => $on && ResellerOwnDomain::liveFor($reseller) !== null,
-            // Point the domain here. Null until the store has its StorX address.
-            'target' => $on && filled($reseller->storx_label) ? StorxStoreAddress::host($reseller->storx_label) : null,
+            // Point the domain here (STORX_DOMAIN_TARGET, else the StorX address). Null until the store has its StorX address.
+            'target' => $on && filled($reseller->storx_label) ? ResellerOwnDomain::target($reseller) : null,
         ];
     }
 

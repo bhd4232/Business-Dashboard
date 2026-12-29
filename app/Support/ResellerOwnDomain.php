@@ -43,6 +43,14 @@ class ResellerOwnDomain
         return $reseller && $reseller->hasLiveCustomDomain() && $reseller->isApprovedReseller() && $reseller->is_active ? $reseller : null;
     }
 
+    /** Where the reseller points their own domain: the configured host (STORX_DOMAIN_TARGET), else their StorX address. */
+    public static function target(Customer $reseller): ?string
+    {
+        $host = strtolower(trim((string) config('services.storx.domain_target')));
+
+        return $host !== '' ? $host : (filled($reseller->storx_label) ? StorxStoreAddress::host($reseller->storx_label) : null);
+    }
+
     /** The domain a StorX store is served on besides its StorX address, when it is live. */
     public static function liveFor(Customer $reseller): ?string
     {

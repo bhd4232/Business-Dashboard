@@ -80,6 +80,22 @@ class StorxOwnDomainApiTest extends TestCase
         $this->send('PATCH', 'store/domain', ['domain' => null])->assertOk()->assertJsonPath('data.domain', null);
     }
 
+    public function test_the_server_can_name_another_host_to_point_domains_at(): void
+    {
+        $this->company->forceFill(['reseller_custom_domains_enabled' => true])->save();
+        config(['services.storx.domain_target' => 'domains.storx.cc']);
+        $this->app->instance(ResellerDomainDnsChecker::class, new class extends ResellerDomainDnsChecker
+        {
+            public function pointsToHost(string $domain, string $host): bool
+            {
+                return $host === 'domains.storx.cc';
+            }
+        });
+
+        $this->send('PATCH', 'store/domain', ['domain' => 'myshop.com'])->assertOk()->assertJsonPath('data.target', 'domains.storx.cc');
+        $this->send('POST', 'store/domain/check')->assertOk()->assertJsonPath('data.live', true);
+    }
+
     public function test_a_switched_off_company_or_reseller_takes_the_domain_down(): void
     {
         $this->company->forceFill(['reseller_custom_domains_enabled' => true])->save();
