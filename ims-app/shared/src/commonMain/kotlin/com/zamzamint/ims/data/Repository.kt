@@ -1719,6 +1719,8 @@ object SampleData {
         hasImsAccess = true,
         permissions = listOf("*"),
         companies = listOf(CompanyRef(1, "Sample Company"), CompanyRef(2, "Second Company")),
+        // A CEO quotes for their own companies (2026-12-28), so the CEO "+" shows its "Which company?" step.
+        quotationCompanies = listOf(CompanyRef(1, "Sample Company"), CompanyRef(2, "Second Company")),
     )
     val staffUser = AppUser(
         id = 0,

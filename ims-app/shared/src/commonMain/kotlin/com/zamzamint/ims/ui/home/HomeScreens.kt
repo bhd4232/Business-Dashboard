@@ -50,6 +50,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,6 +92,9 @@ import com.zamzamint.ims.ui.components.ImsBackground
 import com.zamzamint.ims.ui.components.LimeAvatar
 import com.zamzamint.ims.ui.components.LimeHighlightCard
 import com.zamzamint.ims.ui.components.LocalBarSpace
+import com.zamzamint.ims.ui.pages.CeoPlusButton
+import com.zamzamint.ims.ui.pages.CeoQuickSheet
+import com.zamzamint.ims.ui.pages.showsCeoPlus
 import com.zamzamint.ims.ui.components.GlassChip
 import com.zamzamint.ims.ui.components.InkButton
 import com.zamzamint.ims.ui.components.Pastel
@@ -236,6 +240,9 @@ enum class CeoArea {
 
     // CEO Quotations (owner 2026-12-26): a card under the four tiles, before "More work".
     Quotations,
+
+    // The CEO "+" (owner 2026-12-29, CeoQuickSheet.kt): New sale opens the quick-sale form.
+    NewSale,
 }
 
 @Composable
@@ -246,14 +253,35 @@ fun CeoHomeScreen(
     photo: androidx.compose.ui.graphics.ImageBitmap? = null,
     /** The home as last seen on this phone, so the app opens straight onto it (owner 2026-12-17). */
     saved: (() -> CeoHome?)? = null,
+    /** The "+" (owner 2026-12-29): a new quotation for this company, in the CEO look. */
+    onNewQuotation: (companyId: Long) -> Unit = {},
     onOpen: (CeoArea) -> Unit,
 ) {
+    // The "+" for a new quotation or sale (owner 2026-12-29), the same jobs as the Staff home's "+".
+    val showPlus = session.user.showsCeoPlus()
+    var quickOpen by remember { mutableStateOf(false) }
+    if (quickOpen) {
+        CeoQuickSheet(
+            session.user,
+            onDismiss = { quickOpen = false },
+            onNewQuotation = { id -> quickOpen = false; onNewQuotation(id) },
+            onNewSale = { quickOpen = false; onOpen(CeoArea.NewSale) },
+        )
+    }
+    val onPlus: (() -> Unit)? = if (showPlus) ({ quickOpen = true }) else null
     // Clean top (owner 2026-12-10): no title, no profile / settings icons; both stay in the More tab.
     PageColumn(session, stringResource(R.string.ceo_title), stringResource(R.string.ceo_subtitle), { onOpen(CeoArea.Profile) }, { onOpen(CeoArea.Settings) }, photo, showHeader = false) {
         Loadable(load, onSignedOut, saved = saved) { home ->
             // No company chips on the Command Center home (owner 2026-12-10): every tile is for all companies.
-            Column {
-                CeoBody(home, session.user, onOpen)
+            Box(Modifier.fillMaxSize()) {
+                CeoBody(home, session.user, onOpen, onPlus)
+                // Phone: the "+" floats at the bottom right, just above the glass bar (the home has no top bar).
+                if (onPlus != null && !com.zamzamint.ims.ui.desktop.isDesktop()) {
+                    CeoPlusButton(
+                        onPlus,
+                        Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = LocalBarSpace.current + 14.dp),
+                    )
+                }
             }
         }
     }
@@ -275,9 +303,9 @@ fun CompanyPicker(options: List<CompanyOption>, selected: Long?) {
 }
 
 @Composable
-private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
+private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit, onPlus: (() -> Unit)?) {
     // Desktop (DESKTOP-WEB-PLAN.md): the tiles at a fixed size beside the home's figures.
-    if (com.zamzamint.ims.ui.desktop.isDesktop()) return CeoDeskBody(home, user, onOpen)
+    if (com.zamzamint.ims.ui.desktop.isDesktop()) return CeoDeskBody(home, user, onOpen, onPlus)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBarSpace.current)) {
         CeoTiles(home, onOpen)
         // Below the four tiles only "More work" (owner 2026-12-10): no health card, no "Today's work",
@@ -305,7 +333,8 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
             // Document Scanner under E-mail / New investor / Feed (owner 2026-12-13), highlighted.
             com.zamzamint.ims.ui.pages.DocumentScannerHomeCard(onOpen = { onOpen(CeoArea.Scanner) })
         }
-        Spacer(Modifier.height(24.dp))
+        // Room so the last card scrolls clear of the floating "+".
+        Spacer(Modifier.height(if (onPlus != null) 84.dp else 24.dp))
     }
 }
 
@@ -316,7 +345,7 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
  * business health and what is waiting. "More work" and the scanner sit under the tiles.
  */
 @Composable
-private fun CeoDeskBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit) {
+private fun CeoDeskBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen: (CeoArea) -> Unit, onPlus: (() -> Unit)?) {
     val wide = com.zamzamint.ims.ui.desktop.deskSplitFits()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The tile block is about 2.74 tile widths tall: size it from the window's height so all of it
@@ -340,13 +369,13 @@ private fun CeoDeskBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onO
                         CeoDeskMoreWork(user, onOpen)
                     }
                     Column(Modifier.width(sideWidth).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        CeoDeskFigures(home, onOpen, columns = 2)
+                        CeoDeskFigures(home, onOpen, columns = 2, onPlus = onPlus)
                     }
                 }
             } else {
                 Column(Modifier.widthIn(max = 760.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.width(tilesWidth).align(Alignment.CenterHorizontally)) { CeoTiles(home, onOpen) }
-                    CeoDeskFigures(home, onOpen, columns = 2)
+                    CeoDeskFigures(home, onOpen, columns = 2, onPlus = onPlus)
                     CeoDeskMoreWork(user, onOpen)
                 }
             }
@@ -357,11 +386,18 @@ private fun CeoDeskBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onO
 
 /** The desktop home's side column: title, the four tile figures, business health, waiting work. */
 @Composable
-private fun CeoDeskFigures(home: CeoHome, onOpen: (CeoArea) -> Unit, columns: Int) {
+private fun CeoDeskFigures(home: CeoHome, onOpen: (CeoArea) -> Unit, columns: Int, onPlus: (() -> Unit)? = null) {
     val soon = stringResource(R.string.soon)
-    Column(Modifier.padding(horizontal = 4.dp)) {
-        Text(stringResource(R.string.ceo_title), style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 2)
-        Text(stringResource(R.string.ceo_subtitle), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.ceo_title), style = MaterialTheme.typography.headlineSmall, color = Ims.Ink, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+            Text(stringResource(R.string.ceo_subtitle), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1)
+        }
+        // Desktop: the "+" (owner 2026-12-29) next to the title, as on the Staff desktop home.
+        if (onPlus != null) {
+            Spacer(Modifier.width(12.dp))
+            CeoPlusButton(onPlus, Modifier.handCursor(), size = 48.dp)
+        }
     }
     val cards: List<@Composable (Modifier) -> Unit> = listOf(
         { m ->

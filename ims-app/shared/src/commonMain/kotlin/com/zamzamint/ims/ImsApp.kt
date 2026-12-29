@@ -864,7 +864,11 @@ fun ImsApp() {
                 val titles = mapOf(
                     CeoArea.Warehouse to stringResource(R.string.tile_warehouse),
                 )
-                CeoHomeScreen(s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut, photo = myPhoto, saved = { repo.savedCeoHome(s) }) { area ->
+                CeoHomeScreen(
+                    s, load = { repo.ceoHome(s).also { pending = it.officePending } }, onSignedOut = ::signedOut, photo = myPhoto, saved = { repo.savedCeoHome(s) },
+                    // The CEO "+" (owner 2026-12-29): the one quotation form in the CEO look, with the battery QR scan.
+                    onNewQuotation = { cId -> nav.navigate("ceo/quotation-new/$cId") },
+                ) { area ->
                     when (area) {
                         CeoArea.Settings -> nav.goTab(Routes.More, Routes.Ceo)
                         CeoArea.Profile -> nav.navigate(Routes.Profile)
@@ -888,6 +892,7 @@ fun ImsApp() {
                         CeoArea.Accounts -> nav.navigate(Routes.Accounts)
 
                         CeoArea.Quotations -> nav.navigate(Routes.CeoQuotations)
+                        CeoArea.NewSale -> nav.navigate(Routes.QuickSale)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -1541,7 +1546,7 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            // Quick sale from the Staff home "+" (owner 2026-12-27); its New quotation opens the one quotation form.
+            // Quick sale from the Staff home "+" (owner 2026-12-27) and the CEO home "+" (owner 2026-12-29).
             composable(Routes.QuickSale) {
                 val s = session ?: return@composable
                 QuickSaleScreen(

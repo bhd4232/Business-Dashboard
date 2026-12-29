@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Added
+- ZamZam One: a "+" on the CEO Executive Command Center, for a new quotation or a new sale, the same two jobs as the Staff home's "+". On a phone it floats at the bottom right, just above the bottom bar, so the home's clean top and the four tiles stay as they are; on a computer it sits next to the page title. New quotation opens the quotation form in the CEO look (asking first which company, when there is more than one); New sale opens the sale form. Both scan each lithium battery's QR code. It shows only to people who may make a quotation or a sale. (বাংলা: CEO-র Executive Command Center-এ একটা "+" এসেছে, নতুন কোটেশন বা নতুন বিক্রির জন্য, Staff হোমের "+"-এর মতোই। ফোনে নিচের বারের ঠিক উপরে ডান কোণে থাকে, কম্পিউটারে শিরোনামের পাশে। দুই ফর্মেই লিথিয়াম ব্যাটারির QR scan করা যায়।)
+
 ### Fixed
 - ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
 

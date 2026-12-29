@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-29 — "+" on the CEO Executive Command Center
+
+Reason: the owner said on 2026-12-29 (Bangla) that the Staff home's "+" (new quotation / new sale, with the battery QR scan made for Noor Solar) is missing from the CEO Executive Command Center, and asked where and how it is easiest to bring it.
+
+- `ims-app/.../ui/pages/CeoQuickSheet.kt` (new): `CeoPlusButton` (the glass bar's soft dark pill with a lime "+") and `CeoQuickSheet` (CEO look): New quotation, New sale, each by permission; New quotation asks "Which company?" first when the person has more than one quotation company.
+- `ui/home/HomeScreens.kt`: `CeoHomeScreen` shows the "+" by the Staff rule (`canQuickSell`). Phone: floating at the bottom right above the glass bar (the home has no top bar since 2026-12-10; tiles, hub and cards do not move; extra room at the end so the last card scrolls clear). Desktop: next to the "Executive Command Center" title. New `CeoArea.NewSale`.
+- `ImsApp.kt`: New quotation → `ceo/quotation-new/{company}` (the one quotation form in the CEO look, with the battery scan); New sale → `quick/sale` (the one sale form; still the Staff look — a CEO look for it is a question for the owner).
+- `data/Repository.kt`: the sample CEO gets its two sample companies as quotation companies, as a real CEO does since 2026-12-28, so sample mode shows the company step.
+- No server change, no new strings (the Staff "+" texts, "Back" and "Which company?" are reused).
+- বাংলায়: CEO-র Executive Command Center-এ এখন "+" আছে। ফোনে নিচে ডান কোণে, কম্পিউটারে শিরোনামের পাশে। চাপলে নতুন কোটেশন বা নতুন বিক্রি; কোটেশনে একাধিক কোম্পানি থাকলে আগে কোম্পানি বেছে নিতে হয়। দুই ফর্মেই লিথিয়াম ব্যাটারির QR scan আছে।
+
+Verification: app `:shared:webAppDevelopment` builds; in sample mode at 390 × 844 and 1440 × 900 (Chromium): the "+" shows above the bar / next to the title, opens the sheet, New quotation → Which company? → the CEO-look quotation form. `:shared:compileAndroidMain :shared:testAndroidHostTest` pass. Not checked on a real phone or APK.
+
+Commit status: `feature/ims-app-ceo-plus` (not on `main`; needs the owner's approval).
+
 ## 2026-12-28 — ZamZam One web: no more silent white screen
 
 Reason: the owner said on 2026-12-28 that the web app showed "a blank white screen".

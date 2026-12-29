@@ -22,6 +22,7 @@ In short: the CEO **sees** every quotation at a glance (to whom, phone, referenc
 - Below the tiles, before "More work", a **Quotations card** (a door, like the Warehouse → Selling door): white Bento card, lime badge with a thin line icon (`CeoIcons.ReceiptLong`), title "Quotations", one line of figures: **"12 open · ৳4.5L sold this month"**, chevron. Tap → CEO Quotations page.
 - When the CEO Accounts Center (`feature/ims-app-accounts`) lands, the order under the tiles is: **Accounts card → Quotations card → More work → Document Scanner**. Both cards are full-width rows, so they stack without touching the tiles.
 - Shown only when the person may open quotations (`crm.view` or `quotations.access`, §5) — the server sends `quotations: null` otherwise and the card is hidden.
+- **"+" (owner 2026-12-29):** a floating "+" at the bottom right of the home (above the glass bar; next to the title on a desktop) opens New quotation (this form in the CEO look, "Which company?" first when there are several) and New sale, the same two jobs as the Staff home's "+" (`ui/pages/CeoQuickSheet.kt`).
 
 ## 4. The CEO Quotations page (one company at a time)
 
