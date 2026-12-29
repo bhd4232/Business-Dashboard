@@ -6,6 +6,8 @@ use App\Models\Company;
 use App\Models\GeneratedVideo;
 use App\Models\User;
 use App\Services\AuditLogService;
+use Closure;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md §7.4 / Phase 5 — the Video
@@ -153,6 +155,23 @@ class VideoGovernanceService
         $remaining = $this->remainingThisMonth($company, $user);
 
         return $remaining !== null && $requested > $remaining;
+    }
+
+    /**
+     * Run $create only while the user is under the cap, one request at a time
+     * for that user, so two requests at once cannot both pass the check.
+     *
+     * @param  Closure(): GeneratedVideo  $create
+     * @return GeneratedVideo|null null when the cap is used up
+     */
+    public function createWithinCap(Company $company, ?User $user, Closure $create): ?GeneratedVideo
+    {
+        if ($user === null || $this->monthlyCapForRole($company, $user->effectiveRole()) === 0) {
+            return $create();
+        }
+
+        return Cache::lock("ai-video-cap:{$company->getKey()}:{$user->getKey()}", 30)
+            ->block(10, fn (): ?GeneratedVideo => $this->wouldExceedCap($company, $user) ? null : $create());
     }
 
     /**

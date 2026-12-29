@@ -8,6 +8,7 @@
 
 ### Changed
 
+- The monthly AI image and video allowance can no longer be passed by sending two requests at once.
 - AI pictures and videos that are waiting for a reviewer, or were rejected, can no longer be used through Select From Media, the video-reference pool or "use again".
 - Voice notes are written out with OpenAI's newer gpt-transcribe model (whisper-1 is switched off on 26 Feb 2027); custom speech servers keep their model.
 - AI videos: Stability AI stopped its video service in July 2025 and can no longer be chosen; square video is offered only where the provider can make it.

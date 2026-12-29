@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: monthly allowance
+
+Reason: item 2.6 of `docs/ai-tools-update-plan.md`: the cap was checked, then the row was created, so parallel requests could both pass.
+
+- `ImageGovernanceService::createWithinCap()` and `VideoGovernanceService::createWithinCap()` re-check and create under a per-user cache lock (only when a cap is set).
+- The image page's allowance messages on the regenerate path are now translated.
+
+Verification: image and video governance, both generation pages, translation and info tip tests: 178 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: review gate
 
 Reason: item 2.3 of `docs/ai-tools-update-plan.md`: an image or video that needed approval could still be used before approval.

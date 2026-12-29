@@ -111,6 +111,21 @@ class ImageGovernanceServiceTest extends TestCase
         $this->assertTrue($service->wouldExceedCap($company, $staff, 8));
     }
 
+    public function test_the_cap_is_checked_again_when_the_generation_is_created(): void
+    {
+        $service = app(ImageGovernanceService::class);
+        $service->save($this->company, ['monthly_caps' => ['sales_staff' => 2], 'review_roles' => []]);
+        $company = $this->company->fresh();
+        $staff = $this->user('sales_staff');
+
+        $first = $service->createWithinCap($company, $staff, 2, fn (): GeneratedImage => $this->generation($staff, ['variations_requested' => 2]));
+        $second = $service->createWithinCap($company, $staff, 1, fn (): GeneratedImage => $this->generation($staff));
+
+        $this->assertNotNull($first);
+        $this->assertNull($second);
+        $this->assertSame(2, $service->imagesUsedThisMonth($company, $staff));
+    }
+
     public function test_usage_summary_breaks_down_by_user_and_provider(): void
     {
         $a = $this->user('manager');

@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\AiTools;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Jobs\GenerateImageJob;
+use App\Models\Company;
 use App\Models\GeneratedImage;
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\ImageGeneration\GeneratedImageAttacher;
@@ -449,13 +451,7 @@ class ImageGeneration extends Page
         $governance = app(ImageGovernanceService::class);
 
         if ($user !== null && $governance->wouldExceedCap($company, $user, $variations)) {
-            $remaining = $governance->remainingThisMonth($company, $user);
-
-            throw ValidationException::withMessages([
-                'data.variations' => $remaining === 0
-                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
-                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
-            ]);
+            throw ValidationException::withMessages(['data.variations' => $this->allowanceMessage($company, $user)]);
         }
 
         $finalPrompt = trim((string) $state['prompt']);
@@ -465,7 +461,7 @@ class ImageGeneration extends Page
             ? GeneratedImage::REVIEW_PENDING
             : GeneratedImage::REVIEW_NOT_REQUIRED;
 
-        $record = GeneratedImage::query()->create([
+        $record = $governance->createWithinCap($company, $user, $variations, fn (): GeneratedImage => GeneratedImage::query()->create([
             'user_id' => Auth::id(),
             'tool' => GeneratedImage::TOOL_IMAGE_GENERATION,
             'context' => $context,
@@ -480,7 +476,11 @@ class ImageGeneration extends Page
             'is_video_reference' => $context === 'video_reference',
             'review_status' => $reviewStatus,
             'status' => GeneratedImage::STATUS_QUEUED,
-        ]);
+        ]));
+
+        if ($record === null) {
+            throw ValidationException::withMessages(['data.variations' => $this->allowanceMessage($company, $user)]);
+        }
 
         app(AuditLogService::class)->record('ai_image.generated', $record, null, [
             'prompt' => $finalPrompt,
@@ -916,13 +916,7 @@ class ImageGeneration extends Page
             : max(1, min((int) ($this->data['variations'] ?? 1), GeneratedImage::MAX_VARIATIONS));
 
         if ($user !== null && $governance->wouldExceedCap($company, $user, $variations)) {
-            $remaining = $governance->remainingThisMonth($company, $user);
-
-            throw ValidationException::withMessages([
-                'data.variations' => $remaining === 0
-                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
-                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
-            ]);
+            throw ValidationException::withMessages(['data.variations' => $this->allowanceMessage($company, $user)]);
         }
 
         // Dehydrate the form: this persists the upload through
@@ -980,6 +974,24 @@ class ImageGeneration extends Page
         };
     }
 
+    private function allowanceMessage(Company $company, User $user): string
+    {
+        $remaining = app(ImageGovernanceService::class)->remainingThisMonth($company, $user);
+
+        return $remaining === 0
+            ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
+            : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]);
+    }
+
+    private function notifyAllowanceReached(Company $company, User $user): void
+    {
+        Notification::make()
+            ->title(__('Monthly image allowance reached'))
+            ->body($this->allowanceMessage($company, $user))
+            ->warning()
+            ->send();
+    }
+
     /** Normalize a FileUpload's dehydrated state (string or [id => path]) to a path. */
     protected function storedReferencePath(mixed $value): ?string
     {
@@ -1017,13 +1029,7 @@ class ImageGeneration extends Page
         $variations = max(1, min($variations, GeneratedImage::MAX_VARIATIONS));
 
         if ($user !== null && $governance->wouldExceedCap($company, $user, $variations)) {
-            $remaining = $governance->remainingThisMonth($company, $user);
-
-            Notification::make()
-                ->title(__('Monthly image allowance reached'))
-                ->body($remaining === 0 ? 'It resets on the 1st.' : "You have {$remaining} left this month.")
-                ->warning()
-                ->send();
+            $this->notifyAllowanceReached($company, $user);
 
             return;
         }
@@ -1068,7 +1074,9 @@ class ImageGeneration extends Page
             ? GeneratedImage::REVIEW_PENDING
             : GeneratedImage::REVIEW_NOT_REQUIRED;
 
-        $record = GeneratedImage::query()->create([
+        $count = $operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? 1 : max(1, $variations);
+
+        $record = app(ImageGovernanceService::class)->createWithinCap($company, $user, $count, fn (): GeneratedImage => GeneratedImage::query()->create([
             'user_id' => Auth::id(),
             'tool' => GeneratedImage::TOOL_IMAGE_GENERATION,
             'context' => array_key_exists($context, GeneratedImage::CONTEXTS) ? $context : 'general',
@@ -1080,10 +1088,16 @@ class ImageGeneration extends Page
             'api_format' => $profile['api_format'],
             'model' => $profile['model'],
             'aspect_ratio' => $aspectRatio ?: GeneratedImage::DEFAULT_ASPECT_RATIO,
-            'variations_requested' => $operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? 1 : max(1, $variations),
+            'variations_requested' => $count,
             'review_status' => $reviewStatus,
             'status' => GeneratedImage::STATUS_QUEUED,
-        ]);
+        ]));
+
+        if ($record === null) {
+            $this->notifyAllowanceReached($company, $user);
+
+            return;
+        }
 
         app(AuditLogService::class)->record('ai_image.'.$operation, $record, null, array_filter([
             'prompt' => $prompt ?: null,

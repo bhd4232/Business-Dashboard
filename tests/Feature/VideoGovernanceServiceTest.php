@@ -104,6 +104,18 @@ class VideoGovernanceServiceTest extends TestCase
         $this->assertTrue($service->wouldExceedCap($this->company, $staff));
     }
 
+    public function test_the_cap_is_checked_again_when_the_video_is_created(): void
+    {
+        $service = app(VideoGovernanceService::class);
+        $service->save($this->company, ['monthly_caps' => ['sales_staff' => 1]]);
+        $company = $this->company->fresh();
+        $staff = $this->user('sales_staff');
+
+        $this->assertNotNull($service->createWithinCap($company, $staff, fn (): GeneratedVideo => $this->video($staff)));
+        $this->assertNull($service->createWithinCap($company, $staff, fn (): GeneratedVideo => $this->video($staff)));
+        $this->assertSame(1, $service->videosUsedThisMonth($company, $staff));
+    }
+
     public function test_super_admin_is_never_capped_or_reviewed(): void
     {
         $service = app(VideoGovernanceService::class);

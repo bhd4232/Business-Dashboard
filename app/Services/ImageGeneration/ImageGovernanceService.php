@@ -6,6 +6,8 @@ use App\Models\Company;
 use App\Models\GeneratedImage;
 use App\Models\User;
 use App\Services\AuditLogService;
+use Closure;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 11_AI_TOOL_MENU_IMAGE_GENERATION_PLAN.md §11 Phase 5 — the Image
@@ -151,6 +153,23 @@ class ImageGovernanceService
         $remaining = $this->remainingThisMonth($company, $user);
 
         return $remaining !== null && $requested > $remaining;
+    }
+
+    /**
+     * Run $create only while the user is under the cap, one request at a time
+     * for that user, so two requests at once cannot both pass the check.
+     *
+     * @param  Closure(): GeneratedImage  $create
+     * @return GeneratedImage|null null when the cap would be exceeded
+     */
+    public function createWithinCap(Company $company, ?User $user, int $requested, Closure $create): ?GeneratedImage
+    {
+        if ($user === null || $this->monthlyCapForRole($company, $user->effectiveRole()) === 0) {
+            return $create();
+        }
+
+        return Cache::lock("ai-image-cap:{$company->getKey()}:{$user->getKey()}", 30)
+            ->block(10, fn (): ?GeneratedImage => $this->wouldExceedCap($company, $user, $requested) ? null : $create());
     }
 
     /**

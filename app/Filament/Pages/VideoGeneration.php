@@ -383,6 +383,15 @@ class VideoGeneration extends Page
             ->all();
     }
 
+    private function notifyAllowanceUsed(): void
+    {
+        Notification::make()
+            ->title(__('Monthly video allowance used'))
+            ->body(__('You have used your monthly video allowance for this company. It resets on the 1st.'))
+            ->danger()
+            ->send();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -523,11 +532,7 @@ class VideoGeneration extends Page
         // Checked before the form is dehydrated, so a blocked request never
         // stores its uploaded starting image.
         if ($user !== null && $governance->wouldExceedCap($company, $user)) {
-            Notification::make()
-                ->title(__('Monthly video allowance used'))
-                ->body(__('You have used your monthly video allowance for this company. It resets on the 1st.'))
-                ->danger()
-                ->send();
+            $this->notifyAllowanceUsed();
 
             return;
         }
@@ -571,7 +576,7 @@ class VideoGeneration extends Page
         $prompt = trim((string) $state['prompt']);
         $originalPrompt = trim((string) ($state['original_prompt'] ?? ''));
 
-        $record = GeneratedVideo::query()->create([
+        $record = $governance->createWithinCap($company, $user, fn (): GeneratedVideo => GeneratedVideo::query()->create([
             'user_id' => Auth::id(),
             'tool' => GeneratedVideo::TOOL_VIDEO_GENERATION,
             'context' => $context,
@@ -588,7 +593,13 @@ class VideoGeneration extends Page
             'duration_preset' => $durationPreset,
             'review_status' => $reviewStatus,
             'status' => GeneratedVideo::STATUS_QUEUED,
-        ]);
+        ]));
+
+        if ($record === null) {
+            $this->notifyAllowanceUsed();
+
+            return;
+        }
 
         app(AuditLogService::class)->record('ai_video.generated', $record, null, [
             'prompt' => $prompt,
