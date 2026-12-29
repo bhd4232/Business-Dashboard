@@ -6,6 +6,7 @@ use App\Filament\Clusters\Settings;
 use App\Filament\Resources\EmailLogs\Pages\ListEmailLogs;
 use App\Models\EmailLog;
 use App\Services\EmailLogService;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -114,7 +115,7 @@ class EmailLogResource extends Resource
                     ->html()
                     ->wrap()
                     ->hiddenFrom('md'),
-                TextColumn::make('created_at')->label(__('Time'))->dateTime('d M, H:i')->sortable()->visibleFrom('md'),
+                TextColumn::make('created_at')->label(__('Time'))->dateTime()->sortable()->visibleFrom('md'),
                 TextColumn::make('recipient')->label(__('To'))->searchable()->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label(__('Result'))
@@ -164,7 +165,7 @@ class EmailLogResource extends Resource
         };
 
         return '<div class="space-y-1" style="min-width: 14rem">'
-            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([$record->created_at?->localFormat('d M, H:i'), $record->recipient, self::kindLabels()[$record->kind] ?? $record->kind])->filter()->implode(' · ')).'</div>'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([LocalTime::dateTime($record->created_at), $record->recipient, self::kindLabels()[$record->kind] ?? $record->kind])->filter()->implode(' · ')).'</div>'
             .'<div class="font-semibold '.$color.'">'.e(self::statusLabels()[$record->status] ?? $record->status).'</div>'
             .(filled($why = self::why($record)) ? '<div class="whitespace-normal text-sm">'.e($why).'</div>' : '')
             .'</div>';
@@ -175,7 +176,7 @@ class EmailLogResource extends Resource
      * bounce or a spam-folder delivery happens later, and is only reported back when Amazon SES tracking is on
      * (CRM → Emails → Amazon SES). Shown above the table, here and on the Logs tab.
      */
-    public static function logNotice(): ?string
+    public static function logAbout(): string
     {
         return __('Sent means the mail server accepted the message, not that the inbox received it. With tracking switched on (Settings → Email → Amazon SES) a message later turns into Delivered, Bounced or Marked as spam; until then bounces and spam-folder delivery are not tracked.');
     }

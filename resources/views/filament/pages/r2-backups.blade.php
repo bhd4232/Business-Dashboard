@@ -233,7 +233,7 @@
                 <li>{{ __('Only the backup folder is counted. "When the bucket is full" means every kind has reached its keep limit (Backups page / backup.offsite.keep).') }}</li>
                 <li>{{ __('Operations counted: what this app does when it uploads, trims and tests backups. Manual and before-restore copies are not planned for.') }}</li>
                 <li>
-                    {{ __('Prices as of :date.', ['date' => $price['as_of']]) }}
+                    {{ __('Prices as of :date.', ['date' => \App\Support\LocalTime::date(\Carbon\Carbon::parse($price['as_of'], \App\Support\LocalTime::zone()))]) }}
                     <a href="{{ $price['url'] }}" target="_blank" rel="noopener" class="underline">{{ __('Check Cloudflare\'s price list') }}</a>.
                     {{ __('If it changed, update config/backup.php (r2.pricing) or the BACKUP_R2_PRICE_* settings.') }}
                 </li>

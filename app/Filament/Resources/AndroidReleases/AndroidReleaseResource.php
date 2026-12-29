@@ -4,8 +4,11 @@ namespace App\Filament\Resources\AndroidReleases;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Resources\AndroidReleases\Pages\ListAndroidReleases;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\AndroidRelease;
 use App\Services\AndroidReleaseService;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -76,6 +79,26 @@ class AndroidReleaseResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (AndroidRelease $record): array => [
+                    'title' => __('Version').' '.$record->version_name,
+                    'sub' => __('Version code').' '.$record->version_code,
+                    'badge' => match ($record->status) {
+                        AndroidRelease::STATUS_PUBLISHED => __('Published'),
+                        AndroidRelease::STATUS_RETIRED => __('Retired'),
+                        default => __('Draft'),
+                    },
+                    'badgeColor' => match ($record->status) {
+                        AndroidRelease::STATUS_PUBLISHED => 'success',
+                        AndroidRelease::STATUS_RETIRED => 'warning',
+                        default => 'gray',
+                    },
+                    'body' => filled($record->release_notes) ? \Illuminate\Support\Str::limit($record->release_notes, 90) : null,
+                    'meta' => [
+                        BanglaDigits::numberFormat($record->apk_size / 1048576, 1).' MB',
+                        $record->source === AndroidRelease::SOURCE_CI ? 'CI' : __('Manual upload'),
+                    ],
+                    'note' => LocalTime::dateTime($record->published_at ?? $record->created_at),
+                ]),
                 TextColumn::make('version_name')
                     ->label(__('Version'))
                     ->description(fn (AndroidRelease $record): ?string => filled($record->release_notes) ? \Illuminate\Support\Str::limit($record->release_notes, 70) : null)
@@ -97,7 +120,7 @@ class AndroidReleaseResource extends Resource
                     }),
                 TextColumn::make('apk_size')
                     ->label(__('Size'))
-                    ->formatStateUsing(fn (int $state): string => number_format($state / 1048576, 1).' MB'),
+                    ->formatStateUsing(fn (int $state): string => BanglaDigits::numberFormat($state / 1048576, 1).' MB'),
                 TextColumn::make('source')
                     ->label(__('From'))
                     ->formatStateUsing(fn (string $state): string => $state === AndroidRelease::SOURCE_CI ? 'CI' : __('Manual upload'))

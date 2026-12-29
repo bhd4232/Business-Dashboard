@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 153–166: backups, releases, logs and documentation
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), last settings pages. Release and log lists were desktop tables on a phone, several screen times were 24-hour or English-month, the release notes page was English, and two menu tabs had the same Bangla name.
+
+- Phone cards: Android releases, iPhone releases, deployment errors, mobile crash reports, documentation articles. The Logs page tabs whose table has a phone card now get the card layout (`resources/views/livewire/log-table.blade.php`; test added).
+- Release notes: headings, type names, dates and empty states translated; dates in the local style. `ReleaseNotesTest` expects the local date.
+- Times in the local 12-hour style: email/SMS log, trash notes (channels, knowledge, FAQ, quick replies), agent versions, SMS balance check, supplier pairing code, order history, vouchers, agreement templates.
+- Email log explanation is an ⓘ (warnings on SMS and courier logs stay visible, with Bangla digits). Encryption warning badge wraps. R2 price date in the local style. Audit log names for 9 more record types.
+- Nothing was hidden or removed.
+
+Verification: 1297 related tests passed, then 433 and 249 for the log changes; `npm run build`; screenshots and digit scan at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 144–152: email, delivery and portal settings
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). Some figures were still in English digits and the investor portal address line carried an instruction in grey text.

@@ -2,13 +2,14 @@
     @php($releaseState = $this->releaseState())
     @php($release = $releaseState['installed'])
     @php($availableRelease = $releaseState['available'])
+    @php($releaseDate = fn (?string $date): string => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date) === 1 ? \App\Support\LocalTime::date(\Carbon\Carbon::parse($date, \App\Support\LocalTime::zone())) : (filled($date) ? (string) $date : __('date not available')))
 
     <div class="space-y-6">
         @if ($releaseState['update_available'] && $availableRelease)
             <x-filament::section
                 icon="heroicon-o-arrow-up-circle"
                 icon-color="warning"
-                :heading="\App\Support\InfoTip::heading('Update available: v'.$availableRelease['version'], __('The newer deployment is ready, but this user has not activated it. Only Upgrade App acknowledges the release and reloads the client.'))"
+                :heading="\App\Support\InfoTip::heading(__('Update available: v:version', ['version' => $availableRelease['version']]), __('The newer deployment is ready, but this user has not activated it. Only Upgrade App acknowledges the release and reloads the client.'))"
             >
                 <x-slot name="afterHeader">
                     <x-filament::badge color="warning" icon="heroicon-m-bell-alert">
@@ -38,12 +39,12 @@
         <x-filament::section
             icon="heroicon-o-rocket-launch"
             icon-color="primary"
-            :heading="\App\Support\InfoTip::heading('Installed version: v'.$release['version'], __('Release History below is limited to the version this user has acknowledged.'))"
-            :description="'Released '.($release['date'] ?? 'date not available').($release['short_commit'] ? ' - Commit '.$release['short_commit'] : '')"
+            :heading="\App\Support\InfoTip::heading(__('Installed version: v:version', ['version' => $release['version']]), __('Release History below is limited to the version this user has acknowledged.'))"
+            :description="__('Released :date', ['date' => $releaseDate($release['date'] ?? null)]).($release['short_commit'] ? ' - '.__('Commit :commit', ['commit' => $release['short_commit']]) : '')"
         >
             <x-slot name="afterHeader">
                 <x-filament::badge color="primary" icon="heroicon-m-tag">
-                    {{ $release['type_label'] }}
+                    {{ __($release['type_label']) }}
                 </x-filament::badge>
             </x-slot>
 
@@ -74,7 +75,7 @@
                                     v{{ $entry['version'] }}
                                 </h3>
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                    {{ $entry['date'] }} - {{ $entry['release_type'] }}
+                                    {{ $releaseDate($entry['date']) }} - {{ __($entry['release_type']) }}
                                 </p>
                             </div>
                         </header>
@@ -96,8 +97,8 @@
                     </article>
                 @empty
                     <x-filament::empty-state
-                        heading="No release notes published"
-                        description="Published release notes will appear here."
+                        heading="{{ __('No release notes published') }}"
+                        description="{{ __('Published release notes will appear here.') }}"
                         icon="heroicon-o-document-text"
                     />
                 @endforelse
@@ -118,7 +119,7 @@
                                     v{{ $entry['version'] }}
                                 </h3>
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                    {{ $entry['date'] }}
+                                    {{ $releaseDate($entry['date']) }}
                                 </p>
                             </header>
 
@@ -139,8 +140,8 @@
                         </article>
                     @empty
                         <x-filament::empty-state
-                            heading="No technical notes published"
-                            description="Technical release notes will appear here."
+                            heading="{{ __('No technical notes published') }}"
+                            description="{{ __('Technical release notes will appear here.') }}"
                             icon="heroicon-o-wrench-screwdriver"
                         />
                     @endforelse

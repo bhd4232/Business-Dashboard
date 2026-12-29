@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AndroidReleases\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\AndroidReleases\AndroidReleaseResource;
 use App\Services\AndroidReleaseService;
 use App\Support\AndroidReleaseUploadToken;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 class ListAndroidReleases extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = AndroidReleaseResource::class;
 
     public function getHeading(): string|Htmlable

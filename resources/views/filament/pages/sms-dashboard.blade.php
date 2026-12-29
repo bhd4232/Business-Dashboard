@@ -61,7 +61,7 @@
                         @if ($lowBalance !== null && (float) $balance['balance'] < $lowBalance)
                             <p class="text-sm font-medium text-danger-600 dark:text-danger-400">{{ __('The balance is below your alert level of :amount. Recharge soon so messages keep going out.', ['amount' => $money($lowBalance)]) }}</p>
                         @endif
-                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Checked :time', ['time' => \Illuminate\Support\Carbon::parse($balance['checked_at'])->localFormat('d M, H:i')]) }}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Checked :time', ['time' => \App\Support\LocalTime::dateTime(\Illuminate\Support\Carbon::parse($balance['checked_at']))]) }}</p>
                     @else
                         <p class="text-sm font-medium text-danger-600 dark:text-danger-400">{{ $balance['message'] }}</p>
                         @if (filled($balance['raw'] ?? null))

@@ -10,6 +10,7 @@ use App\Filament\Resources\AgreementTemplates\Pages\ListAgreementTemplates;
 use App\Filament\Resources\AgreementTemplates\Pages\TrashedAgreementTemplates;
 use App\Models\AgreementTemplate;
 use App\Services\AgreementService;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -131,7 +132,7 @@ class AgreementTemplateResource extends Resource
                     ->badge()
                     ->state(fn (AgreementTemplate $record): string => $record->isPublished() ? __('Published') : __('Draft'))
                     ->color(fn (AgreementTemplate $record): string => $record->isPublished() ? 'success' : 'warning')
-                    ->description(fn (AgreementTemplate $record): ?string => $record->published_at?->format('d M Y H:i')),
+                    ->description(fn (AgreementTemplate $record): ?string => $record->published_at ? LocalTime::dateTime($record->published_at) : null),
                 TextColumn::make('acceptances_count')->label(__('Accepted by'))->counts('acceptances'),
                 ViewColumn::make('phone_card')
                     ->view('filament.agreement-templates.list-card')

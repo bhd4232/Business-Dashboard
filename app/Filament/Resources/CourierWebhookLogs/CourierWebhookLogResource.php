@@ -146,8 +146,8 @@ class CourierWebhookLogResource extends Resource
 
         return $stuck > 0
             ? __(':count courier callback(s) have waited more than :minutes minutes. The queue worker does not seem to be running (see docs/deployment.md) — start it, or press Process now on each one.', [
-                'count' => $stuck,
-                'minutes' => self::STUCK_AFTER_MINUTES,
+                'count' => BanglaDigits::number($stuck),
+                'minutes' => BanglaDigits::number(self::STUCK_AFTER_MINUTES),
             ])
             : null;
     }

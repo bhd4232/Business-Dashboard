@@ -48,6 +48,6 @@
     @endif
 
     @if ($channel->trashed())
-        <div class="zz-channel-card-meta">{{ __('Moved to trash at') }} {{ $channel->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-channel-card-meta">{{ __('Moved to trash at') }} {{ \App\Support\LocalTime::dateTime($channel->deleted_at) }}</div>
     @endif
 </div>

@@ -154,7 +154,7 @@
                                 @endif
                             </p>
                             <p class="zz-agent-version-meta">
-                                {{ $version->published_at?->localFormat('d M Y, H:i') }}
+                                {{ \App\Support\LocalTime::dateTime($version->published_at) }}
                                 · {{ __(\App\Support\Lang::map(\App\Models\AiInstructionVersion::SOURCES)[$version->source] ?? $version->source) }}
                                 @if ($version->publisher) · {{ $version->publisher->name }} @endif
                                 @if ($version->change_note) · {{ $version->change_note }} @endif

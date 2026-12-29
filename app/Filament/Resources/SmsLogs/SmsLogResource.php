@@ -8,6 +8,8 @@ use App\Models\SmsLog;
 use App\Services\CompanyContext;
 use App\Services\SmsLogService;
 use App\Services\StorefrontNotificationService;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -104,7 +106,7 @@ class SmsLogResource extends Resource
                     ->html()
                     ->wrap()
                     ->hiddenFrom('md'),
-                TextColumn::make('created_at')->label(__('Time'))->dateTime('d M, H:i')->sortable()->visibleFrom('md'),
+                TextColumn::make('created_at')->label(__('Time'))->dateTime()->sortable()->visibleFrom('md'),
                 TextColumn::make('phone')->label(__('Phone'))->placeholder('-')->searchable()->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label(__('Result'))
@@ -153,7 +155,7 @@ class SmsLogResource extends Resource
         };
 
         return '<div class="space-y-1" style="min-width: 14rem">'
-            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([$record->created_at?->localFormat('d M, H:i'), $record->phone, self::kindLabels()[$record->kind] ?? $record->kind])->filter()->implode(' · ')).'</div>'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([LocalTime::dateTime($record->created_at), $record->phone, self::kindLabels()[$record->kind] ?? $record->kind])->filter()->implode(' · ')).'</div>'
             .'<div class="font-semibold '.$color.'">'.e(self::statusLabels()[$record->status] ?? $record->status).'</div>'
             .(filled($why = self::why($record)) ? '<div class="whitespace-normal text-sm">'.e($why).'</div>' : '')
             .'</div>';
@@ -190,8 +192,8 @@ class SmsLogResource extends Resource
 
         return $stuck > 0
             ? __(':count SMS have waited more than :minutes minutes. The queue worker does not seem to be running (see docs/deployment.md), so nothing is sent. Start it and they go out.', [
-                'count' => $stuck,
-                'minutes' => SmsLogService::STUCK_AFTER_MINUTES,
+                'count' => BanglaDigits::number($stuck),
+                'minutes' => BanglaDigits::number(SmsLogService::STUCK_AFTER_MINUTES),
             ])
             : null;
     }

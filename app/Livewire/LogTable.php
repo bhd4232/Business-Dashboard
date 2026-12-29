@@ -80,6 +80,8 @@ class LogTable extends Component implements HasActions, HasSchemas, HasTable
 
         return view('livewire.log-table', [
             'notice' => method_exists($resource, 'logNotice') ? $resource::logNotice() : null,
+            // What the log means: behind an ⓘ, unlike a warning.
+            'about' => method_exists($resource, 'logAbout') ? $resource::logAbout() : null,
         ]);
     }
 }

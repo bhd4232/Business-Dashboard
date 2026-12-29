@@ -85,7 +85,7 @@ class ReleaseNotesTest extends TestCase
             ->assertSee('v'.$latest['version'])
             ->assertSee('Installed version')
             ->assertSee($latest['type_label'])
-            ->assertSee('Released '.$latest['date'])
+            ->assertSee('Released '.\App\Support\LocalTime::date(\Carbon\Carbon::parse($latest['date'], \App\Support\LocalTime::zone())))
             ->assertSee('Noor Solar Energy')
             ->assertSee('Technical Notes')
             ->assertSee('Added `three` as a production dependency')

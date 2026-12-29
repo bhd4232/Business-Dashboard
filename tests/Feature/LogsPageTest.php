@@ -83,6 +83,20 @@ class LogsPageTest extends TestCase
         Livewire::test(LogTable::class, ['log' => 'deploy_errors'])->assertSee('It broke');
     }
 
+    /** A tab whose table has a phone card needs the card layout class, or the card is squeezed beside the desktop columns. */
+    public function test_a_log_with_a_phone_card_uses_the_card_layout(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+
+        foreach (['audit', 'courier_status', 'courier_webhooks', 'meta_events', 'deploy_errors', 'mobile_crashes'] as $key) {
+            Livewire::test(LogTable::class, ['log' => $key])->assertSeeHtml('zz-card-list-page');
+        }
+
+        foreach (['sms', 'email'] as $key) {
+            Livewire::test(LogTable::class, ['log' => $key])->assertDontSeeHtml('zz-card-list-page');
+        }
+    }
+
     public function test_a_log_the_user_may_not_open_is_not_a_tab_and_cannot_be_embedded(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'sales_staff', 'is_active' => true]));

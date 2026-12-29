@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 153–166: phone cards for releases, logs and documentation)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 119–133: phone cards on company/user/role/audit lists; `app/Support/AuditLabels.php`; `AdminMenu::OPENED_FROM` marks the parent tab)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 119–125: phone cards on company/user/role/audit lists; `app/Support/AuditLabels.php`; `tests/Feature/SettingsListsPhoneTest.php`)
 > Last checked: 2026-12-27 (Bangla form errors: `app/Support/FieldErrors.php`, `lang/bn/validation.php`)

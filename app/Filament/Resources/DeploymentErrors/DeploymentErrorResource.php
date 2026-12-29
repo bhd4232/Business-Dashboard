@@ -5,8 +5,10 @@ namespace App\Filament\Resources\DeploymentErrors;
 use App\Filament\Clusters\Settings;
 use App\Filament\Resources\DeploymentErrors\Pages\ListDeploymentErrors;
 use App\Filament\Resources\DeploymentErrors\Pages\ViewDeploymentError;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\DeploymentError;
 use App\Support\ClipboardCopy;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -108,6 +110,11 @@ class DeploymentErrorResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (DeploymentError $record): array => [
+                    'title' => $record->source,
+                    'body' => \Illuminate\Support\Str::limit((string) $record->message, 140),
+                    'note' => LocalTime::dateTime($record->occurred_at),
+                ]),
                 TextColumn::make('occurred_at')->label(__('Occurred'))->dateTime()->sortable(),
                 TextColumn::make('source')->label(__('Deploy Step'))->searchable()->badge()->color('danger'),
                 TextColumn::make('message')->limit(60),
