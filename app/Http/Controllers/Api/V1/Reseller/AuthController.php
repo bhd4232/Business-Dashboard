@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Reseller;
 
 use App\Models\Customer;
 use App\Services\CustomerAccountService;
+use App\Services\ResellerTeamService;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
 use App\Support\StorefrontApi\Phone;
@@ -28,10 +29,15 @@ class AuthController extends ResellerApiController
             return response()->json(['ok' => false, 'error' => 'too_many_attempts', 'retry_after' => $exception->retryAfter], 429);
         }
 
-        // As on the portal: only the right password learns that an application is still waiting; anyone else
-        // (an ordinary customer, a rejected or switched off login) gets the wrong-password answer.
+        // As on the portal: only the right password learns that an application is still waiting or was turned down;
+        // anyone else (an ordinary customer, a switched off login) gets the wrong-password answer.
         if ($customer?->is_active && $customer->reseller_status === 'pending' && ! $customer->isResellerStaff()) {
             return response()->json(['ok' => false, 'error' => 'application_pending'], 403);
+        }
+
+        // ERP main (2026-12-23): a turned-down applicant learns why, and may apply again (POST apply/again).
+        if ($customer?->is_active && $customer->reseller_status === 'rejected' && ! $customer->isResellerStaff()) {
+            return response()->json(['ok' => false, 'error' => 'application_rejected', 'reason' => filled($customer->reseller_rejection_reason) ? (string) $customer->reseller_rejection_reason : null], 403);
         }
 
         if (! $customer?->is_active || ! $customer->actingReseller()) {
@@ -54,6 +60,8 @@ class AuthController extends ResellerApiController
             'store_url' => $reseller->resellerStoreUrl(),
             'role' => $this->isStaff($request) ? 'staff' : 'owner',
             'unread' => $login->unreadNotifications()->count(),
+            // Whether the Referral team page has something for the owner (the program is on, or they lead a team).
+            'team' => ! $this->isStaff($request) && ($reseller->hasLeaderRate() || ResellerTeamService::enabledFor($reseller)),
         ]]);
     }
 

@@ -9,13 +9,17 @@ use App\Http\Controllers\Api\V1\Reseller\AccountController as ResellerAccountCon
 use App\Http\Controllers\Api\V1\Reseller\AlertController as ResellerAlertController;
 use App\Http\Controllers\Api\V1\Reseller\AuthController as ResellerAuthController;
 use App\Http\Controllers\Api\V1\Reseller\CouponController as ResellerCouponController;
+use App\Http\Controllers\Api\V1\Reseller\CustomerController as ResellerCustomerController;
 use App\Http\Controllers\Api\V1\Reseller\FraudCheckController as ResellerFraudCheckController;
 use App\Http\Controllers\Api\V1\Reseller\MoneyController as ResellerMoneyController;
 use App\Http\Controllers\Api\V1\Reseller\OrderController as ResellerOrderController;
 use App\Http\Controllers\Api\V1\Reseller\OrderEditController as ResellerOrderEditController;
+use App\Http\Controllers\Api\V1\Reseller\OrderImportController as ResellerOrderImportController;
 use App\Http\Controllers\Api\V1\Reseller\ProductController as ResellerProductController;
 use App\Http\Controllers\Api\V1\Reseller\ReportController as ResellerReportController;
+use App\Http\Controllers\Api\V1\Reseller\SelfServiceController as ResellerSelfServiceController;
 use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
+use App\Http\Controllers\Api\V1\Reseller\ReferralTeamController as ResellerReferralTeamController;
 use App\Http\Controllers\Api\V1\Reseller\TeamController as ResellerTeamController;
 use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
 use App\Http\Controllers\Api\V1\Store\StoreController;
@@ -89,6 +93,7 @@ use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RequireResellerModule;
 use App\Http\Middleware\ResolveCompanyFromApiKey;
 use App\Http\Middleware\ResolveStorxStore;
+use App\Http\Controllers\Api\V1\Store\StorxDomainController;
 use App\Http\Middleware\SetStorefrontApiLocale;
 use App\Models\CompanyApiKey;
 use App\Services\SupportChat\SupportSurface;
@@ -756,7 +761,9 @@ Route::prefix('v1/reseller')
         // Signed out: sign-in, applying, and a forgotten password.
         Route::middleware(['throttle:storefront-auth', RequireResellerModule::class])->group(function (): void {
             Route::post('login', [ResellerAuthController::class, 'login']);
+            Route::get('apply/terms', [ResellerAccountController::class, 'terms']);
             Route::post('apply', [ResellerAccountController::class, 'apply']);
+            Route::post('apply/again', [ResellerAccountController::class, 'applyAgain']);
             Route::post('password/forgot', [ResellerAccountController::class, 'forgotPassword']);
             Route::post('password/reset', [ResellerAccountController::class, 'resetPassword']);
         });
@@ -768,15 +775,27 @@ Route::prefix('v1/reseller')
             Route::get('orders', [ResellerOrderController::class, 'index']);
             Route::post('orders', [ResellerOrderController::class, 'store']);
             Route::post('orders/quote', [ResellerOrderController::class, 'quote']);
+            Route::get('orders/import/template', [ResellerOrderImportController::class, 'template']);
+            Route::post('orders/import', [ResellerOrderImportController::class, 'import'])->middleware('throttle:10,1');
             Route::get('orders/{number}', [ResellerOrderController::class, 'show']);
             Route::get('orders/{number}/edit', [ResellerOrderEditController::class, 'edit']);
             Route::patch('orders/{number}', [ResellerOrderEditController::class, 'update']);
             Route::post('orders/{number}/quote', [ResellerOrderEditController::class, 'quoteEdit']);
+            Route::post('orders/{number}/payment', [ResellerOrderController::class, 'pay'])->middleware('throttle:20,1');
+            Route::post('orders/{number}/payment/finish', [ResellerOrderController::class, 'finishPayment'])->middleware('throttle:30,1');
             Route::get('orders/{number}/invoice', [ResellerOrderEditController::class, 'invoice']);
             Route::get('order-options', [ResellerOrderController::class, 'options']);
             Route::post('fraud-check', ResellerFraudCheckController::class);
             Route::get('alerts', [ResellerAlertController::class, 'index']);
             Route::post('alerts/read', [ResellerAlertController::class, 'read']);
+            Route::post('password', [ResellerSelfServiceController::class, 'password'])->middleware('throttle:10,1');
+            Route::get('customers', [ResellerCustomerController::class, 'customers']);
+            Route::get('incomplete-orders', [ResellerCustomerController::class, 'incomplete']);
+            Route::post('incomplete-orders/{record}/contacted', [ResellerCustomerController::class, 'contacted'])->whereNumber('record');
+            Route::post('incomplete-orders/{record}/order', [ResellerCustomerController::class, 'order'])->whereNumber('record');
+            Route::get('help', [ResellerCustomerController::class, 'help']);
+            // The reseller portal's support chat (19_SUPPORT_CHAT_PLAN.md), same surface and thread as the portal.
+            Route::middleware('throttle:60,1')->group(fn () => SupportChatController::routes(SupportSurface::RESELLER, 'api.reseller.chat.'));
         });
 
         // Prices and money: the owner only.
@@ -786,17 +805,30 @@ Route::prefix('v1/reseller')
             Route::post('withdrawals', [ResellerMoneyController::class, 'withdraw']);
             Route::get('products', [ResellerProductController::class, 'index']);
             Route::patch('products/{product}', [ResellerProductController::class, 'update'])->whereNumber('product');
+            Route::post('products/prices', [ResellerProductController::class, 'prices']);
+            Route::get('products/{product}/photos', [ResellerProductController::class, 'photos'])->whereNumber('product');
             Route::get('store', [ResellerStoreSetupController::class, 'show']);
             Route::patch('store', [ResellerStoreSetupController::class, 'update']);
             Route::get('store/label', [ResellerStoreSetupController::class, 'checkLabel']);
             Route::post('store/name', [ResellerStoreSetupController::class, 'name']);
             Route::post('store/logo', [ResellerStoreSetupController::class, 'logo']);
             Route::delete('store/logo', [ResellerStoreSetupController::class, 'removeLogo']);
+            Route::post('store/banner', [ResellerStoreSetupController::class, 'banner']);
+            Route::delete('store/banner', [ResellerStoreSetupController::class, 'removeBanner']);
+            Route::get('store/domain', [ResellerStoreSetupController::class, 'domain']);
+            Route::patch('store/domain', [ResellerStoreSetupController::class, 'saveDomain'])->middleware('throttle:20,1');
+            Route::post('store/domain/check', [ResellerStoreSetupController::class, 'checkDomain'])->middleware('throttle:10,1');
+            Route::get('store/pages', [ResellerStoreSetupController::class, 'pages']);
+            Route::post('store/pages', [ResellerStoreSetupController::class, 'savePage'])->middleware('throttle:30,1');
+            Route::patch('store/pages/{page}', [ResellerStoreSetupController::class, 'savePage'])->whereNumber('page');
+            Route::delete('store/pages/{page}', [ResellerStoreSetupController::class, 'deletePage'])->whereNumber('page');
             Route::get('reports', [ResellerReportController::class, 'show']);
             Route::get('stock', [ResellerReportController::class, 'stock']);
             Route::get('expenses', [ResellerReportController::class, 'expenses']);
             Route::post('expenses', [ResellerReportController::class, 'addExpense']);
             Route::delete('expenses/{expense}', [ResellerReportController::class, 'deleteExpense'])->whereNumber('expense');
+            Route::get('referral-team', [ResellerReferralTeamController::class, 'show']);
+            Route::post('referral-team/apply', [ResellerReferralTeamController::class, 'apply'])->middleware('throttle:10,1');
             Route::get('team', [ResellerTeamController::class, 'index']);
             Route::post('team', [ResellerTeamController::class, 'store']);
             Route::patch('team/{member}', [ResellerTeamController::class, 'update'])->whereNumber('member');
@@ -805,6 +837,17 @@ Route::prefix('v1/reseller')
             Route::post('coupons', [ResellerCouponController::class, 'store']);
             Route::patch('coupons/{coupon}', [ResellerCouponController::class, 'update'])->whereNumber('coupon');
             Route::delete('coupons/{coupon}', [ResellerCouponController::class, 'destroy'])->whereNumber('coupon');
+            Route::get('profile', [ResellerSelfServiceController::class, 'profile']);
+            Route::patch('profile', [ResellerSelfServiceController::class, 'updateProfile']);
+            Route::get('payout-accounts', [ResellerSelfServiceController::class, 'payoutAccounts']);
+            Route::post('payout-accounts', [ResellerSelfServiceController::class, 'addPayoutAccount']);
+            Route::patch('payout-accounts/{account}', [ResellerSelfServiceController::class, 'changePayoutAccount'])->whereNumber('account');
+            Route::post('payout-accounts/{account}/default', [ResellerSelfServiceController::class, 'defaultPayoutAccount'])->whereNumber('account');
+            Route::delete('payout-accounts/{account}', [ResellerSelfServiceController::class, 'removePayoutAccount'])->whereNumber('account');
+            Route::get('vouchers', [ResellerSelfServiceController::class, 'vouchers']);
+            Route::get('vouchers/{voucher}/pdf', [ResellerSelfServiceController::class, 'voucherPdf'])->whereNumber('voucher');
+            Route::get('statement/file', [ResellerSelfServiceController::class, 'statement']);
+            Route::get('reviews', [ResellerCustomerController::class, 'reviews']);
         });
     });
 
@@ -815,6 +858,15 @@ Route::prefix('v1/reseller')
 | Called by the StorX server with the reseller panel's key, never by a
 | browser. See docs/api/store-api.md.
 */
+// StorX own domains (docs/api/store-api.md "Own domains"): which store a host is (StorX key), and the server's
+// certificate question (no key: it only says yes or no about one name).
+Route::prefix('v1/storx')->middleware(['throttle:store-api', ForceJsonResponse::class])->group(function (): void {
+    Route::get('by-domain/{host}', [StorxDomainController::class, 'byDomain'])
+        ->middleware([ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL])
+        ->where('host', '[A-Za-z0-9.-]{1,255}');
+    Route::get('tls-ask', [StorxDomainController::class, 'tlsAsk'])->middleware('throttle:120,1');
+});
+
 Route::prefix('v1/stores/{label}')
     ->middleware(['throttle:store-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL, SetStorefrontApiLocale::class, ResolveStorxStore::class])
     ->group(function (): void {
@@ -822,6 +874,7 @@ Route::prefix('v1/stores/{label}')
         Route::get('products', [StoreController::class, 'products']);
         Route::get('products/{slug}', [StoreController::class, 'product']);
         Route::get('pages/{page}', [StoreController::class, 'page']);
+        Route::get('sitemap', [StoreController::class, 'sitemap']);
         Route::post('quote', [StoreCheckoutController::class, 'quote']);
         Route::post('checkout', [StoreCheckoutController::class, 'place']);
         Route::post('payments/{payment}/finalize', [StoreCheckoutController::class, 'finalizePayment']);

@@ -11975,5 +11975,7 @@
     "A product": "A product",
     "The validity date cannot be in the past.": "The validity date cannot be in the past.",
     "The discount is more than the total.": "The discount is more than the total.",
-    "This quotation is :status and cannot become a sale.": "This quotation is :status and cannot become a sale."
+    "This quotation is :status and cannot become a sale.": "This quotation is :status and cannot become a sale.",
+    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links to the address before lead to the new one (only the one before).": "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links to the address before lead to the new one (only the one before).",
+    "The banner could not be saved. Please try again.": "The banner could not be saved. Please try again."
 }

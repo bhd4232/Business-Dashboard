@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Reseller;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\ResellerBalanceVoucher;
 use App\Services\CompanyContext;
@@ -38,6 +39,15 @@ class ResellerBalanceVoucherPdfController extends Controller
 
         abort_unless((int) $voucher->customer_id === (int) $reseller->getKey(), 404);
 
+        return response(self::pdf($voucher, $reseller, $company), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="voucher-'.$voucher->voucher_number.'.pdf"',
+        ]);
+    }
+
+    /** The voucher drawn as a PDF: here and in the StorX panel's API. The caller has checked that it is the reseller's own. */
+    public static function pdf(ResellerBalanceVoucher $voucher, Customer $reseller, Company $company): string
+    {
         $voucher->loadMissing('order');
 
         $html = view('reseller.balance-voucher-pdf', [
@@ -47,11 +57,6 @@ class ResellerBalanceVoucherPdfController extends Controller
             'currency' => $company->currency ?: 'BDT',
         ])->render();
 
-        $pdf = BanglaPdf::render($html, (string) $voucher->voucher_number);
-
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="voucher-'.$voucher->voucher_number.'.pdf"',
-        ]);
+        return BanglaPdf::render($html, (string) $voucher->voucher_number);
     }
 }

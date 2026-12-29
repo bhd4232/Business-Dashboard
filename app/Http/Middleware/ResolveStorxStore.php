@@ -31,7 +31,20 @@ class ResolveStorxStore
             : null;
 
         if (! $reseller) {
-            return response()->json(['ok' => false, 'error' => 'store_not_found'], 404);
+            // The address the store corrected away from: StorX sends the visitor on to the new one.
+            $moved = $company?->reseller_module_enabled && $company->storefrontSetting
+                ? Customer::query()
+                    ->where('company_id', $company->getKey())
+                    ->where('storx_previous_label', (string) $request->route('label'))
+                    ->whereNotNull('storx_label')
+                    ->where('reseller_status', 'approved')
+                    ->where('is_active', true)
+                    ->value('storx_label')
+                : null;
+
+            return $moved
+                ? response()->json(['ok' => false, 'error' => 'store_moved', 'label' => $moved], 404)
+                : response()->json(['ok' => false, 'error' => 'store_not_found'], 404);
         }
 
         $request->attributes->set('store_reseller', $reseller);

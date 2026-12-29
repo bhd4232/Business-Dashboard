@@ -41,8 +41,9 @@ final class StorxStoreAddress
         }
 
         // Deleted resellers keep theirs: an old link must never open somebody else's store.
+        // An address a store was corrected away from still leads to that store, so it is taken too.
         $taken = Customer::withoutGlobalScopes()
-            ->where('storx_label', $label)
+            ->where(fn ($query) => $query->where('storx_label', $label)->orWhere('storx_previous_label', $label))
             ->when($for, fn ($query) => $query->whereKeyNot($for->getKey()))
             ->exists();
 

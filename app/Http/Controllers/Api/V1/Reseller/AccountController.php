@@ -8,8 +8,12 @@ use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
 use App\Services\ResellerApplicationService;
+use App\Services\ResellerReferralService;
 use App\Services\StorefrontCustomerActivityService;
 use App\Services\StorefrontNotificationService;
+use App\Support\LoginClient;
+use App\Support\LoginThrottled;
+use App\Support\ResellerTerms;
 use App\Support\StorefrontApi\Phone;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -36,8 +40,27 @@ class AccountController extends ResellerApiController
         protected CustomerAccountService $accounts,
     ) {}
 
+    /**
+     * The terms an applicant agrees to (ERP main, 2026-12-24), and whether the team leader program is on. The team terms
+     * come only for a code that belongs to a leader; codes are looked up at most 60 times a minute per visitor.
+     */
+    public function terms(Request $request, ResellerReferralService $referrals): JsonResponse
+    {
+        $data = $request->validate(['code' => ['nullable', 'string', 'max:255'], 'client_ip' => ['nullable', 'ip']]);
+        $company = $this->context->company();
+        $program = $referrals->enabled($company);
+        $leader = $program && filled($data['code'] ?? null) ? $this->leader($data['code'], $data['client_ip'] ?? $request->ip()) : null;
+
+        return response()->json(['data' => [
+            'reseller' => ResellerTerms::reseller($company, $this->setting()),
+            'team_program' => $program,
+            'code_found' => $leader !== null,
+            'team' => $leader ? ResellerTerms::team($this->setting()) : null,
+        ]]);
+    }
+
     /** The whole form each time; "code" is added once the phone has been sent one. */
-    public function apply(Request $request, ResellerApplicationService $applications): JsonResponse
+    public function apply(Request $request, ResellerApplicationService $applications, ResellerReferralService $referrals): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -46,10 +69,26 @@ class AccountController extends ResellerApiController
             'note' => ['nullable', 'string', 'max:1000'],
             'password' => ['required', 'string', 'max:200', Password::default()],
             'code' => ['nullable', 'digits:6'],
-        ]);
+            // One tick for the terms (and the team terms, when a leader's code is given), as on the portal's form.
+            'terms' => ['accepted'],
+            'referral_code' => ['nullable', 'string', 'max:255'],
+        ], ['terms.accepted' => __('Agree to the terms and conditions to apply.')]);
         $data['phone'] = Phone::normalize($data['phone']);
 
-        return $this->once($request, 'apply', function () use ($data, $applications): array {
+        // A leader's code joins that team, only while the program is on (off by default). An unknown code is said at once.
+        $leader = null;
+
+        if ($referrals->enabled($this->context->company()) && filled($data['referral_code'] ?? null)) {
+            $leader = $this->leader($data['referral_code'], $request->input('client_ip') ?: $request->ip());
+
+            if (! $leader) {
+                return response()->json(['message' => __('This referral code was not found. Correct it or leave the box empty.'), 'errors' => [
+                    'referral_code' => [__('This referral code was not found. Correct it or leave the box empty.')],
+                ]], 422);
+            }
+        }
+
+        return $this->once($request, 'apply', function () use ($data, $applications, $referrals, $leader): array {
             $this->provePhone($data['phone'], $data['code'] ?? null);
 
             // Staff switched this reseller off: proving the phone neither switches them back on nor sets a password.
@@ -59,9 +98,50 @@ class AccountController extends ResellerApiController
                 throw ValidationException::withMessages(['phone' => __('This reseller account is switched off. Please contact the store.')]);
             }
 
+            $customer = $applications->submit($data, function (Customer $customer) use ($leader, $referrals): void {
+                if ($leader) {
+                    // As the portal's form: a new record has no company yet, and attach() checks it is the leader's.
+                    $customer->company_id ??= $leader->company_id;
+                    $referrals->attach($customer, $leader, ResellerReferralService::SOURCE_CODE);
+                }
+            });
+
             // "approved": the owner of the number already was a reseller, and now has a new password.
-            return ['status' => $applications->submit($data)->reseller_status];
+            return ['status' => $customer->reseller_status];
         }, 'phone-'.sha1($data['phone']));
+    }
+
+    /**
+     * A turned-down applicant applies again (ERP main: they may sign in, see the reason and ask again). Proven with the
+     * password, through the same login check and lockout as sign-in; anyone else gets the wrong-password answer.
+     */
+    public function applyAgain(Request $request, ResellerApplicationService $applications): JsonResponse
+    {
+        $data = $request->validate([
+            'identifier' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'max:200'],
+            'business_name' => ['required', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        try {
+            $customer = $this->accounts->attemptLogin(Phone::identifier($data['identifier']), $data['password'], LoginClient::fromApiRequest($request));
+        } catch (LoginThrottled $exception) {
+            return $this->fail('too_many_attempts', 429, ['retry_after' => $exception->retryAfter]);
+        }
+
+        if (! $customer || ! $applications->applyAgain($customer, $data['business_name'], $data['note'] ?? null)) {
+            return $this->fail('invalid_credentials', 422);
+        }
+
+        return response()->json(['data' => ['status' => 'pending']]);
+    }
+
+    /** The leader behind a code, looked up a limited number of times per visitor so codes cannot be tried one after another. */
+    protected function leader(string $code, ?string $ip): ?Customer
+    {
+        return RateLimiter::attempt('reseller-api:referral-lookup:'.$this->context->id().':'.($ip ?? 'none'), 60, fn (): Customer|false => app(ResellerReferralService::class)
+            ->leaderFor($this->context->company(), $code) ?? false) ?: null;
     }
 
     /** Texts a reset code. The answer is the same whether or not a reseller has that phone. */

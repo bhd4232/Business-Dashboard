@@ -1,5 +1,91 @@
 # Update Notes
 
+## 2026-12-29 — StorX: own domains (behind the company switch)
+
+Reason: the own-domain plan (portal `docs/06-OWN-DOMAIN-PLAN.md`), built switched off; the owner decides who gets it and any fee before turning it on.
+
+- New `App\Support\ResellerOwnDomain` (the portal's domain rules, moved out of My Store, which uses it; StorX store lookup), `ResellerDomainDnsChecker::pointsToHost()`, `Api\V1\Store\StorxDomainController`.
+- API: `GET/PATCH store/domain`, `POST store/domain/check` (owner); `GET /api/v1/storx/by-domain/{host}` (StorX key); `GET /api/v1/storx/tls-ask?domain=` (no key, 200/404); `domain` on `GET /api/v1/stores/{label}`; checkout return addresses may be on the live domain. No migration (the portal's columns).
+- One field for both: a domain serves whichever server it points at. While `reseller_custom_domains_enabled` is off, nothing is answered.
+- New env `STORX_DOMAIN_TARGET` (empty by default): the host resellers point their domain at, for a server behind Cloudflare's proxy, which can not take a CNAME to a proxied record of another account.
+- Tests: new `StorxOwnDomainApiTest` (3: off by default; portal rules, live only once it points at the StorX address; down when switched off). `ResellerCustomDomainTest`, `ResellerSubdomainSetupCheckTest`, `StorxStoreApiTest` still pass.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-29 — StorX panel: referral team
+
+Reason: the owner asked (2026-12-28) for the team leader's page in the StorX panel; it stays hidden while the program is off (default).
+
+- API (owner only): `GET referral-team`, `POST referral-team/apply`. New `Api\V1\Reseller\ReferralTeamController`, using `ResellerTeamLeaderService` and `ResellerTeamOverviewService` unchanged. No migration.
+- Known gap: the StorX join link (`app.<STORX_DOMAIN>/apply?code=`) does not record a click, so `funnel.clicks` counts only the portal's link.
+- Tests: new `StorxReferralTeamApiTest` (3: leader sees only their team and no member phone; a member applies by the rules, once; with the program off only a leader sees it).
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-29 — StorX panel: online advance
+
+Reason: the owner's rule (2026-10-14) offers the store's gateway for an advance; the StorX panel had only send-money numbers and the balance.
+
+- API: `payment_method_id: "online"` with `return_url` on `POST orders` and `PATCH orders/{number}`; new `POST orders/{number}/payment` (send again) and `POST orders/{number}/payment/finish` (back from the gateway); `online` on `order-options`; `can_pay`, `pay_url` on an order. `return_url` must be `https://app.<STORX_DOMAIN>` (no query).
+- `ResellerOwnCourierService::returningTo()` changes only the return address for that call; the portal's own return page is unchanged. No migration.
+- Tests: new `StorxOnlineAdvanceApiTest` (3; the gateway faked). `ResellerOnlineAdvancePaymentTest` and `ResellerApiTest` still pass.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel: support chat
+
+Reason: the owner asked (2026-12-28) for the support chat in the StorX panel, using only what the ERP has.
+
+- `SupportChatController::routes(SupportSurface::RESELLER)` is also inside the reseller API (any login), and `owner()` reads the StorX token's login there. No new chat rules: the surface, knowledge, limits, AI switch and phone number are the portal's.
+- Tests: new `StorxSupportChatApiTest` (2: off until switched on; own thread only, same as the portal's, no outside call without the AI). `SupportChatTest` still passes.
+- Not done: a chat for visitors of a reseller's StorX store. The website surface speaks as the company's own shop, which a reseller's customer must not see.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX store: banner, own pages, tracking ids, corrected address
+
+Reason: the owner asked (2026-12-28) for these on the StorX stores.
+
+- Panel API: `POST/DELETE store/banner`, `ga` and `meta_pixel` on `PATCH store`, `GET/POST store/pages`, `PATCH/DELETE store/pages/{id}`. Store API: `tracking` and `pages` on `GET /`, own pages on `GET pages/{slug}`, `store_moved` for an old address., and `GET sitemap` (own pages; products only once resellers can write their own text).
+- **Migration** `2026_12_28_100000_add_storx_previous_label_to_customers` (one nullable unique column; `down()` removes it). Filled by `Customer::booted()` when `storx_label` changes; the admin's reseller form says links to the address before now lead to the new one.
+- Shared rules: `ResellerStorePage::slugProblem()/slugMessage()` (moved from the Store pages page), `ResellerPixels::valid()` (now public).
+- Tests: 3 new in `StorxStoreApiTest` (script-like ids and SVG refused; another reseller's page 404; old address moves, stays taken, ends when switched back or switched off). StorX and store page tests: 30 passed.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel API: customers, unfinished orders, reviews, help, products, CSV
+
+Reason: the owner asked (2026-12-28) for these portal features in the StorX panel.
+
+- New `Api\V1\Reseller\CustomerController` and `OrderImportController`; `ProductController::prices()` and `photos()`. 11 routes, see `docs/api/reseller-api.md`.
+- Moved out of pages so both use one rule: `ResellerCatalogService::setFromSuggested()` (was the Products page's "suggested + %"), `ResellerProductPhotosController::zip()`, `Dashboard::trainingLinksOf()` and `announcementOf()`.
+- Tests: new `StorxCustomersApiTest` (4), `StorxProductToolsApiTest` (2), `StorxOrderImportApiTest` (2): another reseller's records are refused, a double tap makes one order. All reseller and StorX tests: 849 passed.
+- Note: StorX stores do not record unfinished checkouts yet, so the list shows those from the present reseller stores only.
+- No migration. Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel API: own account
+
+Reason: the owner asked (2026-12-28) for profile, password, saved payout accounts, vouchers and statement download in the StorX panel.
+
+- New `app/Services/ResellerProfileService.php`: the profile and password rules that were inside the portal's `Profile` page; the page now uses it.
+- `PayoutAccounts::change()` (was inline in the page's edit action), `ResellerBalanceVoucherPdfController::pdf()` and `Statement::csv()/pdf()` (were inside the download handlers), so the API reuses them.
+- New `Api\V1\Reseller\SelfServiceController` and 10 routes (see `docs/api/reseller-api.md` "Own account").
+- Tests: new `tests/Feature/StorxSelfServiceApiTest.php` (7), including another reseller's account and voucher being 404 and staff being refused; the portal's own page tests pass unchanged.
+- No migration. Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel API: terms, team code, turned-down applicants
+
+Reason: the owner asked (2026-12-28) that StorX follows the reseller rules of ERP `main` it lacked.
+
+- `AccountController`: `GET apply/terms`, `terms` and `referral_code` on `POST apply`, "switched off stays off" after the code, `POST apply/again`. `AuthController::login()`: a turned-down applicant with the right password gets 403 `application_rejected` with the reason.
+- `ResellerApplicationService::applyAgain()` is the one rule for applying again; the portal's dashboard action uses it too.
+- Paying a new zero-condition order from the balance and the team price already went through the shared services; now covered by tests.
+- Tests: `tests/Feature/StorxResellerRulesApiTest.php` (8), `ResellerAccountApiTest` sends the tick.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX portal branch: the release branch merged in
+
+Reason: `feature/storx-reseller-api-release` appeared while this branch was being made; the owner asked for it to be merged in when it did.
+
+- This branch had merged `origin/main` itself first. Where both merges resolved the same conflict, the release branch's version is kept (it adds `StorxTeamPriceTest`, the team share in the store cart and the staff-cost rules); the terms, team code and apply-again work of this branch is kept on top.
+- A switched-off reseller applying is refused on `phone` (422), as on the release branch.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX API brought up to date with `main` (ready to test, not released)
 
 Reason: the owner asked for the StorX branch to be merged with `main` (v2.193.1), tested on Linux and reported, without releasing it.

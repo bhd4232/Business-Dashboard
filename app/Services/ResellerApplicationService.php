@@ -60,4 +60,24 @@ class ResellerApplicationService
 
         return $customer;
     }
+
+    /**
+     * A turned-down applicant asks again (ERP main, 2026-12-23: a rejected reseller signs in, sees the reason and applies
+     * again). The application goes back to pending, like a new one; the reason is cleared by Customer::saving(). Used by
+     * the portal's dashboard and the StorX panel. False when this person is not a rejected, switched-on applicant.
+     */
+    public function applyAgain(Customer $customer, string $businessName, ?string $note): bool
+    {
+        if ($customer->reseller_status !== 'rejected' || ! $customer->is_active) {
+            return false;
+        }
+
+        $customer->update([
+            'reseller_status' => 'pending',
+            'business_name' => $businessName,
+            'reseller_note' => $note,
+        ]);
+
+        return true;
+    }
 }

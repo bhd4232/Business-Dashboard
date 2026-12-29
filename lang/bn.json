@@ -11975,5 +11975,7 @@
     "A product": "একটি পণ্য",
     "The validity date cannot be in the past.": "মেয়াদের তারিখ আজকের আগের হতে পারবে না।",
     "The discount is more than the total.": "ছাড় মোট দামের চেয়ে বেশি।",
-    "This quotation is :status and cannot become a sale.": "এই কোটেশনটি :status, তাই এটি বিক্রিতে নেওয়া যাবে না।"
+    "This quotation is :status and cannot become a sale.": "এই কোটেশনটি :status, তাই এটি বিক্রিতে নেওয়া যাবে না।",
+    "The reseller chose the store name and address once and cannot change them. Change the address only to correct a mistake: links to the address before lead to the new one (only the one before).": "রিসেলার দোকানের নাম আর ঠিকানা একবারই বেছে নিয়েছেন, বদলাতে পারেন না। ঠিকানা শুধু ভুল ঠিক করতে বদলান: আগের ঠিকানার লিংক নতুনটায় নিয়ে যাবে (শুধু ঠিক আগেরটা)।",
+    "The banner could not be saved. Please try again.": "ব্যানার সেভ করা যায়নি। আবার চেষ্টা করুন।"
 }

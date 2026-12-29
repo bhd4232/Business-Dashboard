@@ -2,16 +2,18 @@
 
 The public store of one reseller at `{label}.storx.cc`. The StorX app's **server** calls it; a browser never does. Base: `/api/v1/stores/{label}`. Key: *Reseller panel (StorX)*, as in [reseller-api.md](reseller-api.md). `X-Locale: bn|en` picks the language.
 
-Unknown label, reseller not approved, module off or another company's key: 404 `store_not_found`.
+Unknown label, reseller not approved, module off or another company's key: 404 `store_not_found`. The address a store was corrected away from (`storx_previous_label`, one step back only): 404 `store_moved` with `label`, the store's address now; StorX sends the visitor there with a permanent redirect.
 
 **Never in an answer:** the reseller's cost, wholesale prices, stock numbers (except how many are left when a cart asks for more), the company's name or phone.
 
 | Call | Answer |
 |---|---|
-| `GET /` | `label, name, tagline, about, brand, logo, banner, phone, whatsapp, email, address, facebook, ready, cash_on_delivery, categories[{slug,name,image,count}]`. `ready` false: open, but keep it out of search engines |
+| `GET /` | `label, name, tagline, about, brand, logo, banner, phone, whatsapp, email, address, facebook, ready, cash_on_delivery, categories[{slug,name,image,count}], tracking{ga, meta, consent_required}, pages[{title,slug}]`. `tracking` holds ids only, each of its own shape or null; StorX writes the script, and waits for the visitor's yes when `consent_required`. `pages`: the reseller's own published pages. `ready` false: open, but keep it out of search engines |
 | `GET products?q&category&page` | `data[card], total, page, pages`, 24 a page, newest first |
 | `GET products/{slug}` | A card plus `images, summary, description_html` (sanitised), `specs[{label,value}], options[{id,name,price,in_stock,image}], own_text, related[card]` |
 | `GET pages/{about,privacy,contact}` | `title, paragraphs[]` |
+| `GET pages/{slug}` | One of the reseller's own published pages: `title, paragraphs[]` (plain text, show it as text), `own: true` |
+| `GET sitemap` | `data[{slug, updated_at}]`: products in the reseller's own words (none yet), `pages[{slug, updated_at}]`: own published pages |
 | `POST quote` | See below |
 | `POST checkout` | See below |
 | `POST payments/{payment}/finalize` | `ref, trx_id` from the return address. `{status: placed, number, token}`, or 422 `payment_not_completed`. Safe to repeat |
@@ -38,3 +40,14 @@ Checkout takes the same plus `name, phone, email, address, note, payment_method,
 `return_url` and `cancel_url` must be on `https://{label}.{STORX_DOMAIN}` (`http://{label}.localhost` while developing). `payment` and `ref` are added to the return address.
 
 Limits (`store-api`): 6,000 a minute per key; 60 a minute per `client_ip` for calls that are not GET.
+
+## Own domains
+
+Off unless the company turns on own domains for resellers (Reseller Settings, `reseller_custom_domains_enabled`). The reseller saves a domain in the StorX panel (`PATCH /api/v1/reseller/store/domain`, the portal's rules: `App\Support\ResellerOwnDomain::problem()`), points it at `target` (the server's `STORX_DOMAIN_TARGET`, else their StorX address; a CNAME, or an A record with the same IP address) and checks it (`POST store/domain/check`). It is the same field as the portal's own domain, so a domain serves whichever server it points at.
+
+- `GET /` answers `domain`: the live own domain, or null. The panel then treats it as the store's main address.
+- `GET /api/v1/storx/by-domain/{host}` (StorX key) → `label`, `domain` of the store whose live own domain `host` is (with or without `www.`), in that key's company. 404 `store_not_found` otherwise.
+- `GET /api/v1/storx/tls-ask?domain=` (no key): 200 for a live own domain of a StorX store, 404 otherwise. For the server's on-demand certificates (Caddy `on_demand_tls { ask … }`).
+- Checkout `return_url`/`cancel_url` may be on the live own domain too.
+- It goes down at once when the company turns it off, the reseller is switched off or the domain is changed.
+

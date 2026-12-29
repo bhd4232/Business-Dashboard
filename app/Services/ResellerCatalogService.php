@@ -98,6 +98,54 @@ class ResellerCatalogService
         $pick->update(['variant_prices' => $save === [] ? null : $save]);
     }
 
+    /**
+     * Sets the reseller's price to the suggested price + $percent, never below what they pay (each priced variation
+     * of a variable product). False when the product is not in their store or has nothing to price from: the
+     * portal's "Set price = suggested + %" and the StorX panel's many-at-once.
+     */
+    public function setFromSuggested(Customer $reseller, Product $product, float $percent): bool
+    {
+        $pick = $this->pick($reseller, $product);
+
+        if (! $pick?->is_active) {
+            return false;
+        }
+
+        $rate = ResellerBuyingRate::for($reseller);
+
+        if ($product->has_variants) {
+            $prices = [];
+
+            foreach ($product->variants->where('is_active', true) as $variant) {
+                $cost = $variant->resellerCost($rate);
+                $suggested = $variant->resellerSuggestedPrice();
+
+                // A variation with no suggested price has nothing to add the percent to.
+                if ($cost !== null && $suggested !== null) {
+                    $prices[$variant->getKey()] = max(round($suggested * (1 + $percent / 100), 2), $cost);
+                }
+            }
+
+            if ($prices === []) {
+                return false;
+            }
+
+            $pick->update(['variant_prices' => $prices]);
+
+            return true;
+        }
+
+        $base = ResellerPricing::basePrice($product, $rate);
+
+        if ($base === null) {
+            return false;
+        }
+
+        $pick->update(['price' => max(round($product->resellerSuggestedPrice() * (1 + $percent / 100), 2), $base)]);
+
+        return true;
+    }
+
     protected function requirePick(Customer $reseller, Product $product): ResellerProduct
     {
         return $this->pick($reseller, $product)

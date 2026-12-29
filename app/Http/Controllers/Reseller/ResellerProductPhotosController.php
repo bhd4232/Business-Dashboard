@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Reseller;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Services\CompanyContext;
@@ -41,26 +42,38 @@ class ResellerProductPhotosController extends Controller
         // Only what the reseller's product list offers: a hidden or draft product's photos stay private.
         abort_unless($product->is_active && $product->status === Product::STATUS_AVAILABLE, 404);
 
-        $storage = app(CompanyStorageService::class);
+        $tempZip = self::zip($product, $company);
+        abort_if($tempZip === null, 404);
+
+        $filename = Str::slug($product->name ?: $product->sku).'-photos.zip';
+
+        return response()->streamDownload(function () use ($tempZip): void {
+            readfile($tempZip);
+            @unlink($tempZip);
+        }, $filename, ['Content-Type' => 'application/zip']);
+    }
+
+    /**
+     * The product's own photos (featured, gallery, variations) in a zip in a temporary file, or null when none can be
+     * read. The caller sends the file and deletes it. Used here and by the StorX panel's API.
+     */
+    public static function zip(Product $product, Company $company): ?string
+    {
         $paths = $product->allImagePaths();
 
-        abort_if($paths === [], 404);
+        if ($paths === []) {
+            return null;
+        }
 
+        $storage = app(CompanyStorageService::class);
         $tempZip = tempnam(sys_get_temp_dir(), 'reseller-photos-');
-
         $zip = new ZipArchive;
         abort_unless($zip->open($tempZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true, 500);
-
         $added = 0;
 
         foreach ($paths as $index => $path) {
             $location = $storage->locatePublic($path, $company);
-
-            if ($location === null) {
-                continue;
-            }
-
-            $contents = Storage::disk($location['disk'])->get($location['path']);
+            $contents = $location ? Storage::disk($location['disk'])->get($location['path']) : null;
 
             if ($contents === null) {
                 continue;
@@ -75,14 +88,10 @@ class ResellerProductPhotosController extends Controller
 
         if ($added === 0) {
             @unlink($tempZip);
-            abort(404);
+
+            return null;
         }
 
-        $filename = Str::slug($product->name ?: $product->sku).'-photos.zip';
-
-        return response()->streamDownload(function () use ($tempZip): void {
-            readfile($tempZip);
-            @unlink($tempZip);
-        }, $filename, ['Content-Type' => 'application/zip']);
+        return $tempZip;
     }
 }

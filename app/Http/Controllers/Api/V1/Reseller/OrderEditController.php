@@ -101,7 +101,7 @@ class OrderEditController extends OrderController
         $reseller = $this->reseller($request);
         $order = $this->order($request, $number);
 
-        return $this->once($request, 'order-edit-'.$order->getKey(), fn (): array => $this->apiErrors(fn (): array => [
+        return $this->once($request, 'order-edit-'.$order->getKey(), fn (): array => $this->apiErrors(fn (): array => $this->returningToPanel($data, fn (): array => [
             'number' => $this->placement->updateOrder(
                 $reseller,
                 $order,
@@ -111,7 +111,7 @@ class OrderEditController extends OrderController
                 $this->payment($data),
                 $data['method'],
             )->order_number,
-        ]));
+        ] + $this->onlinePage($order->fresh()))));
     }
 
     /** The invoice as a whole page: the same one the portal prints, in the reseller's name and with their customer's prices. */

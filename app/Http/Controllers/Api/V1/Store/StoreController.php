@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ResellerStorePage;
 use App\Models\StorefrontPaymentMethod;
 use App\Services\CompanyContext;
 use App\Services\ResellerStoreCatalog;
 use App\Services\StorefrontCheckoutService;
 use App\Support\BanglishSearch;
+use App\Support\ResellerOwnDomain;
+use App\Support\ResellerPixels;
 use App\Support\ResellerStorePages;
 use App\Support\ResellerStoreSetup;
 use App\Support\StorefrontApi\Media;
@@ -36,6 +39,8 @@ class StoreController extends Controller
 
         return response()->json(['data' => [
             'label' => $reseller->storx_label,
+            // The store's own verified domain while the company allows it: the store's main address then.
+            'domain' => ResellerOwnDomain::liveFor($reseller),
             'name' => $details['store'],
             'tagline' => trim((string) $reseller->reseller_welcome_text) ?: null,
             'about' => trim((string) $reseller->reseller_about) ?: null,
@@ -52,6 +57,17 @@ class StoreController extends Controller
             'cash_on_delivery' => $this->checkout->activePaymentMethods($company->storefrontSetting)
                 ->contains(fn (StorefrontPaymentMethod $method): bool => $method->type === StorefrontPaymentMethod::TYPE_COD),
             'categories' => $this->catalog->categories($reseller, $company),
+            // Only the ids, each checked against its own shape: StorX writes the script, never the reseller.
+            'tracking' => [
+                'ga' => ResellerPixels::valid(strtoupper((string) $reseller->reseller_ga_measurement_id), ResellerPixels::GA4),
+                'meta' => ResellerPixels::valid($reseller->reseller_meta_pixel_id, ResellerPixels::META),
+                // The company asks visitors first (Settings > Meta tracking): StorX waits for a yes.
+                'consent_required' => (bool) $company->storefrontSetting?->meta_consent_required,
+            ],
+            // The reseller's own published pages, for the footer: plain text, shown at /pages/{slug}.
+            'pages' => ResellerStorePage::query()->forReseller($reseller)->where('is_published', true)
+                ->orderBy('sort_order')->orderBy('id')->limit(20)->get(['title', 'slug'])
+                ->map(fn (ResellerStorePage $page): array => ['title' => $page->title, 'slug' => $page->slug])->all(),
         ]]);
     }
 
@@ -90,6 +106,21 @@ class StoreController extends Controller
             : response()->json(['ok' => false, 'error' => 'product_not_found'], 404);
     }
 
+    /**
+     * What may go in the store's sitemap: products in the reseller's own words (none yet: every store shows the
+     * company's text, see `own_text`) and the reseller's own published pages.
+     */
+    public function sitemap(Request $request): JsonResponse
+    {
+        [, $reseller] = $this->store($request);
+
+        return response()->json([
+            'data' => [],
+            'pages' => ResellerStorePage::query()->forReseller($reseller)->where('is_published', true)->orderBy('sort_order')->limit(200)->get(['slug', 'updated_at'])
+                ->map(fn (ResellerStorePage $page): array => ['slug' => $page->slug, 'updated_at' => $page->updated_at?->toIso8601String()])->all(),
+        ]);
+    }
+
     /** About, privacy and contact, in the reseller's own name. */
     public function page(Request $request, string $label, string $page): JsonResponse
     {
@@ -97,7 +128,12 @@ class StoreController extends Controller
         $kind = ResellerStorePages::kindForSlug($page);
 
         if ($kind === null) {
-            return response()->json(['ok' => false, 'error' => 'page_not_found'], 404);
+            // One of the reseller's own pages: plain text paragraphs, no HTML is stored or sent.
+            $own = ResellerStorePage::publishedFor($reseller, $page);
+
+            return $own
+                ? response()->json(['data' => ['title' => $own->title, 'paragraphs' => $own->paragraphs(), 'own' => true]])
+                : response()->json(['ok' => false, 'error' => 'page_not_found'], 404);
         }
 
         return response()->json(['data' => [
