@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\AgreementAcceptance;
 use App\Models\AgreementTemplate;
 use App\Models\AiInstructionVersion;
+use App\Models\AiContentDraft;
 use App\Models\AiUsageLog;
 use App\Models\AttentionItem;
 use App\Models\AuditLog;
@@ -220,7 +221,7 @@ class MultiCompanyIsolationTest extends TestCase
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
             StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, StorefrontBlogComment::class, StorefrontBlogSubscriber::class, StorefrontCaseStudy::class, StorefrontTeamMember::class, StorefrontRedirect::class, StorefrontPortalRequest::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
-            EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class, AiUsageLog::class,
+            EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class, AiUsageLog::class, AiContentDraft::class,
             Lead::class, LeadItem::class, LeadAttachment::class, FormLead::class, StaffSheet::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,

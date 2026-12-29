@@ -2,6 +2,8 @@
 
 ### Added
 
+- Content Creation (AI Tools): AI writes drafts of social posts, product descriptions, ad text and SMS offers from a product's real details and your notes. You edit and approve each one, can then make a picture of the product, and open the new-ad form filled from it (the ad is created paused). Nothing is posted or spent by itself. It has its own key under Settings → Integrations → AI Integration → Content Creation and the permission "AI Tools: Content Creation" (no built-in role but Super Admin has it).
+- A shop-wide writing style (language and brand voice) under Settings → Integrations → AI Integration → Writing style, followed by Content Creation, the Ad Assistant and the landing page builder. Nothing changes until it is set.
 - AI images: remove backgrounds with OpenAI GPT Image 2.6 or Google Gemini Nano Banana 3, and change a photo from a prompt with Google Gemini.
 - AI videos: Google Gemini (Omni) as a video provider — 5 or 10 second clips from a starting image, landscape or story.
 - AI settings pages warn under a model field when the provider has switched that model off (or will within 90 days) and name the model to use instead.

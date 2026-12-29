@@ -2244,6 +2244,14 @@ Do not leave business-critical behavior only in code or conversation history.
 
 - **Order lines for variable products (2026-12-12).** The order form's Items section has **Add several variations** (pick a variable product, a quantity per variation). The invoice and the order summary card (PDF, picture, WhatsApp text) show a variable product ordered in 2+ variations as the product once with a row per variation (`App\Support\OrderItemGroups`).
 
+### AI Content Creation (2026-12-29)
+
+- **AI Tools → Content Creation** (`App\Filament\Resources\AiContentDrafts\AiContentDraftResource`, model `AiContentDraft`, soft-deleted): drafts of social posts, product descriptions, ad text and SMS offers. Permission `ai_tools.content_creation` (Gate rule in `AppServiceProvider`); no built-in role but Super Admin holds it.
+- **Writing** (`App\Services\Ai\ContentWriter`, own AI settings tool `content_creation`, no legacy key): only the product's real details and the person's notes are given to the model; prices come from the product.
+- **Steps, each pressed by a person:** approve → make a picture (`ProductImageDrafter`, review rules apply, nothing attached) → create a paused ad (`CreateMetaAdCampaign?draftId=`). Editing a text removes its approval.
+- **Writing style** (`App\Services\Ai\AiWritingStyle`, `ai_tools.writing_style`): language and brand voice appended to the content, ad assistant and landing page prompts; empty means unchanged.
+- Verify: `php artisan test --filter='ContentCreation|AiToolMenu'`.
+
 ### AI tools: shared rules (2026-12-29)
 
 - **Every text AI feature calls `App\Services\Crm\AiLlmClient`** (Anthropic Messages or any OpenAI-compatible Chat Completions). Check the returned `problem` (`cut_off` / `refused`) before using the text; `AiLlmClient::problemMessage()` is the sentence to show. It adds room for models that think first and refuses a switched-off model with its replacement.

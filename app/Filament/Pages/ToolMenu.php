@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\AiTools;
+use App\Filament\Resources\AiContentDrafts\AiContentDraftResource;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -42,8 +43,7 @@ class ToolMenu extends Page
      *   never sees a built tool's card.
      * - `page`: the Filament page class a card links to. `null` renders the
      *   card as a disabled "Coming soon" tile (shown to everyone who can
-     *   reach the hub). Image Generation and Video Generation are both live;
-     *   `content_creation` keeps `null` until its own planning pass.
+     *   reach the hub).
      *
      * @var array<string, array{label: string, description: string, icon: string, permission: string, page: class-string|null}>
      */
@@ -67,7 +67,7 @@ class ToolMenu extends Page
             'description' => 'Draft captions, product descriptions, and campaign copy in your brand voice.',
             'icon' => 'heroicon-o-document-text',
             'permission' => 'ai_tools.content_creation',
-            'page' => null,
+            'page' => AiContentDraftResource::class,
         ],
     ];
 

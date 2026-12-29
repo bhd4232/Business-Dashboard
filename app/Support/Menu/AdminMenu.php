@@ -231,6 +231,7 @@ final class AdminMenu
                 new MenuTab('Ads', [Pages\MetaAdsDashboard::class, Pages\CreateMetaAdCampaign::class]),
                 new MenuTab('AI images', [Pages\ImageGeneration::class, Pages\ImageLibrary::class, Pages\ImageGovernance::class]),
                 new MenuTab('AI videos', [Pages\VideoGeneration::class, Pages\VideoLibrary::class, Pages\VideoGovernance::class]),
+                new MenuTab('AI content', [Resources\AiContentDrafts\AiContentDraftResource::class]),
                 new MenuTab('Ad assistant', [Pages\MetaAdsAiAssistant::class]),
                 new MenuTab('Ad Accounts', [Resources\MetaAdAccounts\MetaAdAccountResource::class], more: true),
                 new MenuTab('Events Manager', [Pages\MetaEventsManager::class], more: true),

@@ -16,6 +16,7 @@ use App\Models\SmsLog;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\Ai\AiConnectionCheck;
+use App\Services\Ai\AiWritingStyle;
 use App\Services\Crm\AiSettingsService;
 use App\Services\Crm\AiVoiceTranscriber;
 use App\Services\PayStationClient;
@@ -152,6 +153,7 @@ class Integrations extends Page
         // fail validation on first save with no visible reason otherwise.
         $this->form->fill([
             ...$this->aiToolFillState($aiSettings, $company),
+            ...$this->writingStyleFillState($company),
             'site_setting_id' => $setting?->getKey(),
             'woocommerce_base_url' => $setting?->woocommerce_base_url,
             'woocommerce_credentials' => $setting?->woocommerce_credentials ?? [],
@@ -406,6 +408,17 @@ class Integrations extends Page
         }
 
         return $fill;
+    }
+
+    /** @return array<string, string> the shop's writing style for AI-written marketing text */
+    protected function writingStyleFillState(Company $company): array
+    {
+        $style = app(AiWritingStyle::class)->settings($company);
+
+        return [
+            'ai_writing_language' => $style['language'] ?: 'default',
+            'ai_writing_brand_voice' => $style['brand_voice'],
+        ];
     }
 
     /**
@@ -1425,6 +1438,27 @@ class Integrations extends Page
                                                     ->infoTip(__('After this many "Fill with AI" uses in a day the button stops until tomorrow, so a busy day cannot overspend your key or your free plan.')),
                                             ])
                                             ->columns(2),
+                                        Tab::make(__('Content Creation'))
+                                            ->icon(Heroicon::OutlinedDocumentText)
+                                            ->schema($this->aiToolFields('ai_content_creation_', __('Enable AI for writing content'), false))
+                                            ->columns(2),
+                                        Tab::make(__('Writing style'))
+                                            ->icon(Heroicon::OutlinedPencilSquare)
+                                            ->schema([
+                                                InfoTip::note(__('How AI-written marketing text should read. Content Creation, the Ad Assistant and the Landing Page Builder follow it. Leave both as they are to keep each tool as it is now.')),
+                                                Select::make('ai_writing_language')
+                                                    ->label(__('Language'))
+                                                    ->options(['default' => __('As each tool does now')] + array_map(__(...), AiWritingStyle::LANGUAGES))
+                                                    ->selectablePlaceholder(false)
+                                                    ->native(false),
+                                                Textarea::make('ai_writing_brand_voice')
+                                                    ->label(__('Brand voice'))
+                                                    ->rows(4)
+                                                    ->maxLength(AiWritingStyle::MAX_BRAND_VOICE)
+                                                    ->columnSpanFull()
+                                                    ->infoTip(__('For example: warm and simple, polite to the customer, no hard selling.')),
+                                            ])
+                                            ->columns(2),
                                     ]),
                             ]),
 
@@ -1981,6 +2015,8 @@ class Integrations extends Page
                     'voice_api_key' => $state["{$prefix}voice_api_key"] ?? null,
                 ]);
             }
+
+            app(AiWritingStyle::class)->save($company, $state['ai_writing_language'] ?? null, $state['ai_writing_brand_voice'] ?? null);
         }
 
         $active = $this->activeSetting();

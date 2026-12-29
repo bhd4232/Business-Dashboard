@@ -50,9 +50,9 @@ usage limit resets, do not ask each time."
 - [x] 2.11 Landing page and ad recommendation generation run in the background
 
 ### Phase 3 — automation
-- [ ] 3.1 Brand voice and ad copy language settings
-- [ ] 3.2 "Content Creation" tool (menu says "Coming soon" today)
-- [ ] 3.3 Product to marketing, one step at a time with approval (never publishes or spends)
+- [x] 3.1 Brand voice and ad copy language settings
+- [x] 3.2 "Content Creation" tool (menu says "Coming soon" today)
+- [x] 3.3 Product to marketing, one step at a time with approval (never publishes or spends)
 - [ ] 3.4 Weekly Meta Ads analysis with notification (off by default)
 - [ ] 3.5 Nightly draft images for products without a photo, into review (off by default)
 
@@ -63,6 +63,9 @@ usage limit resets, do not ask each time."
 
 (Each one is listed in the final report so the owner can change it.)
 
+- Content Creation is the AI text part of `14_AI_TOOL_MENU_CONTENT_CREATION_PLAN.md`, built before that
+  plan's template ad studio. No built-in role but Super Admin may use it (that plan suggests Managers too);
+  a custom role can be given "AI Tools: Content Creation". It has its own AI key and is off until set.
 - A stored provider profile that names a retired model is not switched silently: it stops with a message
   naming the replacement, because price and output differ.
 - Stability AI profiles are kept (with their keys) but cannot be used or newly chosen.

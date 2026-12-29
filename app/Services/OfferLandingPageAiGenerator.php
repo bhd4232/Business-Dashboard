@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Offer;
 use App\Models\OfferItem;
 use App\Services\Ai\AiUsage;
+use App\Services\Ai\AiWritingStyle;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use Illuminate\Support\Str;
@@ -56,9 +57,12 @@ class OfferLandingPageAiGenerator
 
         $blockTypes = implode(', ', array_keys(Offer::BLOCK_TYPES));
 
+        $style = app(AiWritingStyle::class);
+        $language = $company !== null && $style->settings($company)['language'] === AiWritingStyle::LANGUAGE_ENGLISH ? 'English' : 'Bengali';
+
         $system = <<<PROMPT
             You are a Bangladeshi e-commerce copywriter. Based on the product information given,
-            write a landing page's content in Bengali. Respond with a JSON array only — no prose,
+            write a landing page's content in {$language}. Respond with a JSON array only — no prose,
             no markdown code fences, nothing before or after the array.
 
             Each array element is one block: {"id": "b1", "type": "...", "data": {...}}. Valid
@@ -77,7 +81,7 @@ class OfferLandingPageAiGenerator
             Never invent a price, stock quantity, or delivery number of your own — only use what is
             given in the input. Everything else (headlines, USPs, FAQ questions/answers, "how to
             buy" steps) may be written as normal marketing copy.
-            PROMPT;
+            PROMPT.$style->instructions($company);
 
         $result = $client->chat($system, [
             ['role' => 'user', 'content' => json_encode(['offer_title' => $offer->title, 'products' => $productContext], JSON_UNESCAPED_UNICODE)],

@@ -33,6 +33,7 @@ class AiBudget
         AiUsage::AD_ASSISTANT => AiSettingsService::TOOL_AD_ASSISTANT,
         AiUsage::LANDING_PAGE => AiSettingsService::TOOL_LANDING_PAGE,
         AiUsage::ORDER_AUTOFILL => AiSettingsService::TOOL_ORDER_AUTOFILL,
+        AiUsage::CONTENT => AiSettingsService::TOOL_CONTENT,
     ];
 
     /** @return array{monthly_budget_usd: float, block_over_budget: bool, input_cost_per_million: float, output_cost_per_million: float} */

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Ads;
+use App\Models\AiContentDraft;
 use App\Models\MetaAdAccount;
 use App\Models\MetaAdProposal;
 use App\Models\Product;
@@ -22,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 use Throwable;
@@ -61,6 +63,9 @@ class CreateMetaAdCampaign extends Page
     #[Url]
     public ?int $proposalId = null;
 
+    #[Url]
+    public ?int $draftId = null;
+
     public function getPageClasses(): array
     {
         return [...parent::getPageClasses(), 'zz-mac-page'];
@@ -78,17 +83,22 @@ class CreateMetaAdCampaign extends Page
 
     public function mount(): void
     {
-        $this->form->fill([
+        $defaults = [
             'account_id' => $this->accounts()->first()?->getKey(),
             'age_min' => 18,
             'age_max' => 65,
             'gender' => 'all',
             'call_to_action' => 'SHOP_NOW',
-        ]);
+        ];
+        $this->form->fill($defaults);
 
         $proposal = $this->proposal();
 
         if (! $proposal) {
+            if ($draft = $this->approvedDraft()) {
+                $this->form->fill([...$defaults, ...$this->fromDraft($draft)]);
+            }
+
             return;
         }
 
@@ -105,6 +115,32 @@ class CreateMetaAdCampaign extends Page
             'description_text' => $proposal->description_text,
             'call_to_action' => $proposal->call_to_action ?: 'SHOP_NOW',
         ]);
+    }
+
+    /** The approved Content Creation text this page was opened from, if any. */
+    private function approvedDraft(): ?AiContentDraft
+    {
+        if (! $this->draftId || ! (Auth::user()?->hasPermission('ai_tools.content_creation') ?? false)) {
+            return null;
+        }
+
+        return AiContentDraft::query()
+            ->where('status', AiContentDraft::STATUS_APPROVED)
+            ->with('product')
+            ->find($this->draftId);
+    }
+
+    /** @return array<string, mixed> what the draft fills in; the person still checks every field before creating */
+    private function fromDraft(AiContentDraft $draft): array
+    {
+        $product = $draft->product !== null && filled($draft->product->image) && ! $draft->product->trashed() ? $draft->product : null;
+
+        return [
+            'campaign_name' => $draft->product?->name ? "{$draft->product->name} Campaign" : null,
+            'product_id' => $product?->getKey(),
+            'headline' => $draft->headline ?: ($product ? Str::limit((string) $product->name, 40, '') : null),
+            'primary_text' => Str::limit($draft->content, 2000, ''),
+        ];
     }
 
     /** The company-scoped draft proposal this page was opened from, if any. */

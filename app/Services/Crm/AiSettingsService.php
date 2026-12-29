@@ -44,12 +44,15 @@ class AiSettingsService
 
     public const TOOL_ORDER_AUTOFILL = 'order_autofill';
 
+    public const TOOL_CONTENT = 'content_creation';
+
     /** @var array<string, string> */
     public const TOOLS = [
         self::TOOL_MESSAGING => 'Auto Messaging (Inbox AI Reply)',
         self::TOOL_AD_ASSISTANT => 'Ad Assistant (Meta Ads)',
         self::TOOL_LANDING_PAGE => 'Landing Page Builder (Offer Pages)',
         self::TOOL_ORDER_AUTOFILL => 'Order Form AI Fill',
+        self::TOOL_CONTENT => 'Content Creation',
     ];
 
     /**
@@ -58,7 +61,7 @@ class AiSettingsService
      *
      * @var list<string>
      */
-    public const NO_LEGACY_FALLBACK = [self::TOOL_ORDER_AUTOFILL];
+    public const NO_LEGACY_FALLBACK = [self::TOOL_ORDER_AUTOFILL, self::TOOL_CONTENT];
 
     public const DEFAULTS = [
         'enabled' => false,

@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\Ai\AiUsage;
+use App\Services\Ai\AiWritingStyle;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use App\Support\MoneyFormatter;
@@ -238,7 +239,7 @@ NON-NEGOTIABLE RULES:
 4. Your suggested daily_budget and duration_days are a starting point only — the app enforces the account's own configured min/max, so don't worry about exact limits, just propose something reasonable.
 5. If nothing in stock is realistically worth advertising (e.g. everything is near-zero margin or dead stock), call report_no_candidates instead of forcing a recommendation.
 6. You MUST finish by calling submit_recommendation or report_no_candidates — never answer with plain text.
-PROMPT;
+PROMPT.app(AiWritingStyle::class)->instructions($account->company);
     }
 
     protected function toolDefinitions(): array

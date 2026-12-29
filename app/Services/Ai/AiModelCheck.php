@@ -88,6 +88,7 @@ class AiModelCheck
             AiSettingsService::TOOL_AD_ASSISTANT => __('Ad Assistant'),
             AiSettingsService::TOOL_LANDING_PAGE => __('Landing Page Builder'),
             AiSettingsService::TOOL_ORDER_AUTOFILL => __('Order Form AI Fill'),
+            AiSettingsService::TOOL_CONTENT => __('Content Creation'),
         ];
         $connections = [];
 

@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: Content Creation, writing style, product to ad
+
+Reason: items 3.1–3.3 of `docs/ai-tools-update-plan.md`.
+
+- New table `ai_content_drafts` (`App\Models\AiContentDraft`, soft-deleted, Trash page) and column `generated_images.for_product_id`.
+- AI Tools → Content Creation (`App\Filament\Resources\AiContentDrafts`): "Write drafts" (`App\Services\Ai\ContentWriter`) uses only the product's real name, description and price plus the person's notes. Each draft is edited and approved by a person; a changed text needs approval again.
+- Next steps, one press each: **Make a picture** (`App\Services\Ai\ProductImageDrafter`: from the product photo when a provider can, with the image allowance, budget and review rules; needs `ai_tools.image_generation`; nothing is attached by itself) and **Create ad** (opens New Meta Ad Campaign filled from the draft; the campaign is created paused; needs `marketing.create` and a product photo).
+- Own AI settings ("Content Creation" tab; never borrows the old shared key) and a "Writing style" tab (`App\Services\Ai\AiWritingStyle`, `ai_tools.writing_style`), also followed by the Ad Assistant and the landing page builder.
+- The template ad studio of `14_AI_TOOL_MENU_CONTENT_CREATION_PLAN.md` (Phases 1–3) is still not built; this is that plan's AI copy part.
+
+Important files: `app/Services/Ai/`, `app/Filament/Resources/AiContentDrafts/`, `app/Filament/Pages/Integrations.php`, `app/Filament/Pages/CreateMetaAdCampaign.php`, `tests/Feature/ContentCreationTest.php`.
+
+Verification: `ContentCreationTest` (6); content, menu, settings, Trash, isolation, info-tip and parity tests 273 passed. Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: landing page and ad ideas run in the background
 
 Reason: item 2.11 of `docs/ai-tools-update-plan.md`; both waited on the web request for several slow AI calls.

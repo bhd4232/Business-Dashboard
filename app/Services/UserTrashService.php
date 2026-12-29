@@ -57,6 +57,7 @@ class UserTrashService
         'feed_posts' => ['created_by'],
         'fraud_checks' => ['checked_by'],
         'fund_transfers' => ['approved_by', 'requested_by'],
+        'ai_content_drafts' => ['approved_by', 'user_id'],
         'generated_images' => ['reviewed_by', 'user_id'],
         'generated_videos' => ['reviewed_by', 'user_id'],
         // Who made an iPhone web app build live (owner 2026-12-16), like android_releases.
