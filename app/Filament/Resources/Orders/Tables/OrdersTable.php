@@ -19,6 +19,8 @@ use App\Services\CourierService;
 use App\Services\CustomerRiskService;
 use App\Services\DuplicateOrderService;
 use App\Services\OrderStatusWorkflowService;
+use App\Services\ReportService;
+use App\Support\Lang;
 use App\Support\PhoneLinks;
 use App\Support\TableRowFacts;
 use App\Support\TypeToConfirmDelete;
@@ -39,6 +41,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\IconPosition;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -49,7 +52,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
-use App\Support\Lang;
 
 class OrdersTable
 {
@@ -265,6 +267,16 @@ class OrdersTable
                     ->label(__('Delivery'))
                     ->options(Order::translated(Order::DELIVERY_STATUSES)),
 
+                Filter::make('website_pending')
+                    ->label(__('Website orders to confirm'))
+                    ->query(fn (Builder $query): Builder => ReportService::whereStorefrontPending($query))
+                    ->toggle(),
+
+                Filter::make('not_booked')
+                    ->label(__('Not booked yet'))
+                    ->query(fn (Builder $query): Builder => OrderListData::whereNotBooked($query))
+                    ->toggle(),
+
                 SelectFilter::make('delivery_method')
                     ->label(__('How it is delivered'))
                     ->options(fn (): array => collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
@@ -304,10 +316,10 @@ class OrdersTable
                     ->query(fn (Builder $query, array $data): Builder => self::applyPeriod($query, $data['value'] ?? null)),
             ])
             // Three buttons next to the search box, as in the design: Delivery, Source and Date narrow the list in one
-            // tap. They set the same filters the Filters menu holds, so both always agree.
+            // tap. They set the same filters the Filters menu holds, so both always agree. How an order is delivered
+            // is one of "More filters".
             ->headerActions([
                 self::quickFilter('delivery_status', __('Delivery'), Order::translated(Order::DELIVERY_STATUSES)),
-                self::quickFilter('delivery_method', __('Method'), collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
                 self::quickFilter('source', __('Source'), Order::translated(Order::SOURCES)),
                 self::quickFilter('order_period', __('Date'), self::periodOptions()),
             ])
@@ -531,32 +543,37 @@ class OrdersTable
                         ->modalSubmitActionLabel(__('Move to trash'))
                         ->successNotificationTitle(__('Selected orders moved to trash')),
                 ]),
-                Action::make('trash')
-                    ->label(__('Trash'))
-                    ->icon('heroicon-o-trash')
-                    ->color('gray')
-                    ->badge(fn (): ?string => ($count = self::trashedOrdersQuery()->count()) > 0 ? (string) $count : null)
-                    ->authorize(fn (): bool => self::canManageTrash())
-                    ->visible(fn (): bool => self::canManageTrash())
-                    ->modalHeading(__('Trashed orders'))
-                    ->modalIcon('heroicon-o-trash')
-                    ->modalDescription(fn (): string => self::trashModalDescription())
-                    ->modalWidth(Width::FiveExtraLarge)
-                    // Deleting every trashed order is final, so it asks for their number first (owner request 2026-11-01).
-                    ->schema(fn (): array => [
-                        SchemaLivewire::make(OrderTrashTable::class)
-                            ->key('orderTrashTable'),
-                        ...TypeToConfirmDelete::countFields(),
-                    ])
-                    ->requiresConfirmation()
-                    ->modalSubmitAction(fn (Action $action): Action => $action
-                        ->label(__('Delete permanently'))
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->disabled(fn (): bool => self::trashedOrdersQuery()->doesntExist()))
-                    ->modalCancelActionLabel(__('Close'))
-                    ->action(fn (): int => self::permanentlyDeleteTrashedOrders()),
             ]);
+    }
+
+    /** The Trash of the list: a button among the page's own, under its ⋯ (ListOrders). */
+    public static function trashAction(): Action
+    {
+        return Action::make('trash')
+            ->label(__('Trash'))
+            ->icon('heroicon-o-trash')
+            ->color('gray')
+            ->badge(fn (): ?string => ($count = self::trashedOrdersQuery()->count()) > 0 ? (string) $count : null)
+            ->authorize(fn (): bool => self::canManageTrash())
+            ->visible(fn (): bool => self::canManageTrash())
+            ->modalHeading(__('Trashed orders'))
+            ->modalIcon('heroicon-o-trash')
+            ->modalDescription(fn (): string => self::trashModalDescription())
+            ->modalWidth(Width::FiveExtraLarge)
+            // Deleting every trashed order is final, so it asks for their number first (owner request 2026-11-01).
+            ->schema(fn (): array => [
+                SchemaLivewire::make(OrderTrashTable::class)
+                    ->key('orderTrashTable'),
+                ...TypeToConfirmDelete::countFields(),
+            ])
+            ->requiresConfirmation()
+            ->modalSubmitAction(fn (Action $action): Action => $action
+                ->label(__('Delete permanently'))
+                ->icon('heroicon-o-trash')
+                ->color('danger')
+                ->disabled(fn (): bool => self::trashedOrdersQuery()->doesntExist()))
+            ->modalCancelActionLabel(__('Close'))
+            ->action(fn (): int => self::permanentlyDeleteTrashedOrders());
     }
 
     /** The choices of the Date button. */

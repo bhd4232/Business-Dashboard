@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Ims;
 
+use App\Filament\Ims\Office\Resources\ProjectUpdates\Pages\ListProjectUpdates;
 use App\Http\Middleware\SetImsOfficeLocale;
 use App\Ims\Office\OfficeFigures;
 use App\Models\Investment;
 use App\Models\InvestorGroupMember;
 use Carbon\CarbonImmutable;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -58,10 +61,17 @@ class OfficeHomeTest extends TestCase
             ->assertSee('ims-quick-actions-office', false)
             ->assertSeeInOrder([__('Confirm money'), __('KYC'), __('Payouts'), __('Support')]);
 
-        // Lists stack into cards on phones instead of scrolling sideways.
+        // The investor list draws its own phone card, so it is not stacked as well
+        // (every record used to show twice on a phone).
+        $this->newInvestor();
         $this->get($this->imsUrl('office/investments/investors'))
             ->assertOk()
-            ->assertSee('fi-ta-table-stacked-on-mobile', false);
+            ->assertSee('fi-ta-cell-phone-card', false)
+            ->assertDontSee('fi-ta-table-stacked-on-mobile', false);
+
+        // Every other list stacks into cards on phones instead of scrolling sideways.
+        Filament::setCurrentPanel(Filament::getPanel('office'));
+        $this->assertTrue(Livewire::test(ListProjectUpdates::class)->instance()->getTable()->isStackedOnMobile());
     }
 
     public function test_the_home_speaks_bangla(): void

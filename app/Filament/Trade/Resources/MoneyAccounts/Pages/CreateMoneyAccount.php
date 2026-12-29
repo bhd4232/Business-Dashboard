@@ -10,6 +10,11 @@ class CreateMoneyAccount extends CreateRecord
 {
     protected static string $resource = MoneyAccountResource::class;
 
+    public function getTitle(): string
+    {
+        return __('New account');
+    }
+
     protected static bool $canCreateAnother = false;
 
     /** Only the manual kinds; the balance starts at the opening money (Account::syncCurrentBalance()); shared with the app (TradeMoneyAccountService). */

@@ -147,14 +147,14 @@
                     <x-filament::icon icon="heroicon-o-archive-box-x-mark" class="mt-0.5 h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
                     <div class="min-w-0 flex-1">
                         <p class="flex items-center gap-1.5 font-semibold">{{ __('Out of stock in your store') }} <x-info-tip :text="__('Buyers cannot order these now. They come back by themselves when stock arrives.')" /></p>
-                        <p class="break-words">{{ implode(', ', array_slice($soldOut, 0, 5)) }}@if (count($soldOut) > 5), {{ __(':count more', ['count' => count($soldOut) - 5]) }}@endif</p>
+                        <p class="break-words">{{ implode(', ', array_slice($soldOut, 0, 5)) }}@if (count($soldOut) > 5), {{ __(':count more', ['count' => \App\Support\BanglaDigits::number(count($soldOut) - 5)]) }}@endif</p>
                     </div>
                 </aside>
             @endif
 
             {{-- The first things to set up, until all are done --}}
             @if ($stepsDone < count($firstSteps))
-                <x-filament::section :heading="__('Get started')" :description="__(':done of :total steps done', ['done' => $stepsDone, 'total' => count($firstSteps)])" data-reseller-first-steps>
+                <x-filament::section :heading="__('Get started')" :description="__(':done of :total steps done', ['done' => \App\Support\BanglaDigits::number($stepsDone), 'total' => \App\Support\BanglaDigits::number(count($firstSteps))])" data-reseller-first-steps>
                     <div class="mb-4 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="{{ count($firstSteps) }}" aria-valuenow="{{ $stepsDone }}">
                         <div class="h-full rounded-full bg-primary-500" style="width: {{ round($stepsDone / count($firstSteps) * 100) }}%"></div>
                     </div>
@@ -235,7 +235,7 @@
                                         <div class="truncate text-sm font-semibold">
                                             {{ $summary['name'] }}
                                             @if ($summary['more'] > 0)
-                                                <span class="font-normal text-gray-500 dark:text-gray-400">+{{ $summary['more'] }}</span>
+                                                <span class="font-normal text-gray-500 dark:text-gray-400">+{{ \App\Support\BanglaDigits::number($summary['more']) }}</span>
                                             @endif
                                         </div>
                                         <div class="truncate text-xs text-gray-500 dark:text-gray-400">
@@ -276,7 +276,7 @@
                                         <span class="flex h-9 w-9 items-center justify-center rounded-lg {{ $tones[$stageIcons[$stage][1]] }}">
                                             <x-filament::icon :icon="$stageIcons[$stage][0]" class="h-5 w-5" />
                                         </span>
-                                        <span class="text-2xl font-bold">{{ $count }}</span>
+                                        <span class="text-2xl font-bold">{{ \App\Support\BanglaDigits::number($count) }}</span>
                                     </div>
                                     <div class="mt-2 text-xs font-medium text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400">{{ __(Order::WORKFLOW_STAGES[$stage]) }}</div>
                                 </a>
@@ -289,7 +289,7 @@
                             @foreach ($pipeline['closed'] as $stage => $count)
                                 <a href="{{ Orders::getUrl(['stage' => $stage]) }}" class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 font-medium text-gray-600 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20">
                                     {{ __(Order::WORKFLOW_STAGES[$stage]) }}
-                                    <span class="font-bold">{{ $count }}</span>
+                                    <span class="font-bold">{{ \App\Support\BanglaDigits::number($count) }}</span>
                                 </a>
                             @endforeach
                         </div>
@@ -344,7 +344,7 @@
                                 @endif
                                 <div class="min-w-0 flex-1">
                                     <div class="truncate text-sm font-semibold">{{ $seller['name'] }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $seller['pieces'] === 1 ? __(':count piece', ['count' => 1]) : __(':count pieces', ['count' => $seller['pieces']]) }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $seller['pieces'] === 1 ? __(':count piece', ['count' => \App\Support\BanglaDigits::number(1)]) : __(':count pieces', ['count' => \App\Support\BanglaDigits::number($seller['pieces'])]) }}</div>
                                 </div>
                             </li>
                         @endforeach

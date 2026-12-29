@@ -23,7 +23,7 @@
             <div class="trade-stepper">
                 <button type="button" class="trade-round-btn" wire:click="step(-1)" aria-label="{{ __('Back') }}"><x-filament::icon icon="heroicon-m-chevron-left" class="h-5 w-5" /></button>
                 @if ($mode === 'day')
-                    <input type="date" class="trade-date-input" wire:model.live="date" max="{{ now()->toDateString() }}" aria-label="{{ __('Date') }}">
+                    <div class="trade-date-field">{{ $this->dateForm }}</div>
                 @else
                     <strong class="trade-month">{{ ImsNumbers::digits($month['start']->translatedFormat('F Y')) }}</strong>
                 @endif

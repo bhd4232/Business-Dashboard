@@ -9,7 +9,7 @@
 <div class="zz-pv zz-pd-facts">
     <div class="zz-pd-fact">
         <span>{{ __('Amount') }}</span>
-        <b>{{ $sign }} {{ MoneyFormatter::currency((float) $ledger->amount, 'BDT') }}</b>
+        <b>{{ $sign }} {{ MoneyFormatter::screenCurrency((float) $ledger->amount, 'BDT') }}</b>
         <small>{{ __(TransactionLedger::DIRECTIONS[$ledger->direction] ?? $ledger->direction) }}</small>
     </div>
     <div class="zz-pd-fact">
@@ -19,7 +19,7 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Date') }}</span>
-        <b>{{ $ledger->transaction_date?->format('d M Y') ?: '—' }}</b>
+        <b>{{ \App\Support\LocalTime::date($ledger->transaction_date, '—') }}</b>
         <small>{{ __('Transaction date') }}</small>
     </div>
     <div class="zz-pd-fact">

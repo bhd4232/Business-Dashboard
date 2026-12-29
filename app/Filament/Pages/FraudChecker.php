@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Courier;
 use App\Filament\Concerns\ChecksCourierFraud;
 use App\Services\CompanyContext;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -54,6 +56,11 @@ class FraudChecker extends Page
     public function getTitle(): string
     {
         return __('Fraud Checker');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(__('Fraud Checker'), __('Checks the delivery history of this number on your connected couriers (Pathao, Steadfast, RedX).'));
     }
 
     public function showsStoreData(): bool

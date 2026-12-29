@@ -11,6 +11,7 @@ use App\Models\KnowledgeDocument;
 use App\Models\Product;
 use App\Models\PushDevice;
 use App\Models\User;
+use App\Support\BanglaDigits;
 
 /**
  * The steps that make the AI inbox ready for real customers, each worked out
@@ -55,7 +56,7 @@ class AiSetupChecklistService
             [
                 'key' => 'products',
                 'done' => $activeProducts > 0 && $withPhoto === $activeProducts,
-                'detail' => $activeProducts > 0 ? __(':with of :total products have a photo', ['with' => $withPhoto, 'total' => $activeProducts]) : null,
+                'detail' => $activeProducts > 0 ? __(':with of :total products have a photo', ['with' => BanglaDigits::number($withPhoto), 'total' => BanglaDigits::number($activeProducts)]) : null,
             ],
             [
                 'key' => 'delivery',
@@ -65,7 +66,7 @@ class AiSetupChecklistService
             [
                 'key' => 'answers',
                 'done' => $answers > 0,
-                'detail' => $answers > 0 ? __(':count saved answers and documents', ['count' => $answers]) : null,
+                'detail' => $answers > 0 ? __(':count saved answers and documents', ['count' => BanglaDigits::number($answers)]) : null,
             ],
             [
                 'key' => 'alerts',

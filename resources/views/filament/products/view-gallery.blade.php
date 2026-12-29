@@ -7,7 +7,7 @@
         <h3 class="zz-pd-h">
             <x-filament::icon icon="heroicon-o-photo" class="zz-pd-hi" />
             {{ __('Product media') }}
-            <span class="zz-pd-count">{{ count($d['gallery']) }}</span>
+            <span class="zz-pd-count">{{ \App\Support\BanglaDigits::localize((string) count($d['gallery'])) }}</span>
         </h3>
         <div class="zz-pd-gallery">
             @foreach ($d['gallery'] as $image)

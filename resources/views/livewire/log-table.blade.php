@@ -5,5 +5,12 @@
         </div>
     @endif
 
-    {{ $this->table }}
+    @if (filled($about))
+        <div class="flex justify-end"><x-info-tip :text="$about" /></div>
+    @endif
+
+    {{-- On a phone each row is a card, where the log has one (the table is inside the Logs page, so the class is here). --}}
+    <div @class(['zz-card-list-page' => $this->getTable()->getColumn('phone_card') !== null])>
+        {{ $this->table }}
+    </div>
 </div>

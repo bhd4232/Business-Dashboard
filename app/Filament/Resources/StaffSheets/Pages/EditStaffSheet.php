@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\StaffSheets\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\StaffSheets\StaffSheetResource;
 use App\Models\StaffSheet;
 use App\Services\StaffSheetConflictException;
 use App\Services\StaffSheetService;
+use App\Support\ListHeaderActions;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\Auth;
  */
 class EditStaffSheet extends EditRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = StaffSheetResource::class;
 
     protected function mutateFormDataBeforeFill(array $data): array
@@ -94,34 +98,37 @@ class EditStaffSheet extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('addColumn')
-                ->label(__('Add column'))
-                ->icon(Heroicon::OutlinedViewColumns)
-                ->color('gray')
-                ->requiresConfirmation()
-                ->modalDescription(__('A blank column is added at the end. Changes you have not saved yet are lost, so save first.'))
-                ->action(function (): void {
-                    /** @var StaffSheet $sheet */
-                    $sheet = $this->getRecord();
-                    $grid = is_array($sheet->data) ? $sheet->data : ['data' => []];
-                    $cells = StaffSheetResource::cellCount($sheet);
-                    $columns = array_values((array) ($grid['columns'] ?? []));
-                    $columns = array_pad($columns, $cells, ['title' => '', 'width' => 110, 'type' => 'text']);
-                    $columns[] = ['title' => '', 'width' => 110, 'type' => 'text'];
-                    $grid['columns'] = $columns;
-                    $grid['data'] = array_map(fn ($row): array => array_pad(array_values((array) $row), $cells + 1, ''), (array) ($grid['data'] ?? []));
+            $this->getStickySaveFormAction(),
+            ListHeaderActions::menu([
+                Action::make('addColumn')
+                    ->label(__('Add column'))
+                    ->icon(Heroicon::OutlinedViewColumns)
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('A blank column is added at the end. Changes you have not saved yet are lost, so save first.'))
+                    ->action(function (): void {
+                        /** @var StaffSheet $sheet */
+                        $sheet = $this->getRecord();
+                        $grid = is_array($sheet->data) ? $sheet->data : ['data' => []];
+                        $cells = StaffSheetResource::cellCount($sheet);
+                        $columns = array_values((array) ($grid['columns'] ?? []));
+                        $columns = array_pad($columns, $cells, ['title' => '', 'width' => 110, 'type' => 'text']);
+                        $columns[] = ['title' => '', 'width' => 110, 'type' => 'text'];
+                        $grid['columns'] = $columns;
+                        $grid['data'] = array_map(fn ($row): array => array_pad(array_values((array) $row), $cells + 1, ''), (array) ($grid['data'] ?? []));
 
-                    try {
-                        app(StaffSheetService::class)->save($sheet, ['data' => $grid], (string) ($this->data['base_updated_at'] ?? ''), Auth::user());
-                    } catch (StaffSheetConflictException $exception) {
-                        Notification::make()->title($exception->getMessage())->danger()->persistent()->send();
+                        try {
+                            app(StaffSheetService::class)->save($sheet, ['data' => $grid], (string) ($this->data['base_updated_at'] ?? ''), Auth::user());
+                        } catch (StaffSheetConflictException $exception) {
+                            Notification::make()->title($exception->getMessage())->danger()->persistent()->send();
 
-                        return;
-                    }
+                            return;
+                        }
 
-                    $this->redirect(StaffSheetResource::getUrl('edit', ['record' => $sheet]));
-                }),
-            DeleteAction::make(),
+                        $this->redirect(StaffSheetResource::getUrl('edit', ['record' => $sheet]));
+                    }),
+                DeleteAction::make(),
+            ]),
         ];
     }
 }

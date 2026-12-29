@@ -164,6 +164,7 @@ class InvestorResource extends Resource
                     TextInput::make('representative_nid')->label(__('Representative NID / passport number'))->required()->maxLength(40),
                     TextInput::make('representative_phone')->label(__('Representative phone'))->tel()->required()->maxLength(40),
                 ])->columns(['default' => 1, 'md' => 2]),
+            // A new investor starts with the optional parts closed (owner 2026-12-27); an existing one shows what it holds.
             Section::make(__('Nominees'))
                 ->icon('heroicon-o-users')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -171,7 +172,7 @@ class InvestorResource extends Resource
                 ->hidden($isCompany)
                 ->schema([
                     NomineesRelationManager::nomineesRepeater(optional: true)->hiddenLabel()->columnSpanFull(),
-                ])->collapsible(),
+                ])->collapsed(fn (?Investor $record): bool => $record === null),
             Section::make(__('Security Documents'))
                 ->icon('heroicon-o-shield-check')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -181,7 +182,7 @@ class InvestorResource extends Resource
                         ->label(__('Stamp No.'))
                         ->infoTip(__('Serial number of the Tk 100 stamp — separate them with commas if there are several.')),
                     TextInput::make('cheque_number')->label(__('Cheque No.')),
-                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
+                ])->columns(['default' => 1, 'md' => 2])->collapsed(fn (?Investor $record): bool => $record === null),
             Section::make(__('Paper copies'))
                 ->icon('heroicon-o-document-arrow-up')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
@@ -206,7 +207,7 @@ class InvestorResource extends Resource
                             default => true,
                         }))
                     ->values()->all())
-                ->columns(2)->collapsible(),
+                ->columns(2)->collapsed(fn (?Investor $record): bool => $record === null),
         ]);
     }
 

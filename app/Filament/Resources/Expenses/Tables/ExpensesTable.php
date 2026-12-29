@@ -25,7 +25,7 @@ class ExpensesTable
                     ->label(__('Expense'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Expense $record): string => trim(($record->expense_date?->format('d M Y') ?? '').' · '.($record->reference ?: __('No reference')))),
+                    ->description(fn (Expense $record): string => trim(\App\Support\LocalTime::date($record->expense_date).' · '.($record->reference ?: __('No reference')))),
 
                 TextColumn::make('category.name')
                     ->label(__('Category'))
@@ -37,7 +37,7 @@ class ExpensesTable
                     ->label(__('Supplier'))
                     ->searchable()
                     ->placeholder('—')
-                    ->description(fn (Expense $record): string => $record->supplier_cost_type ? (Expense::SUPPLIER_COST_TYPES[$record->supplier_cost_type] ?? $record->supplier_cost_type) : __('No supplier cost')),
+                    ->description(fn (Expense $record): string => $record->supplier_cost_type ? __(Expense::SUPPLIER_COST_TYPES[$record->supplier_cost_type] ?? $record->supplier_cost_type) : __('No supplier cost')),
 
                 TextColumn::make('amount')
                     ->label(__('Amount'))

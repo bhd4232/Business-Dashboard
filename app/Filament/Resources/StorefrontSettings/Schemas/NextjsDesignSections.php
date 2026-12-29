@@ -213,7 +213,7 @@ final class NextjsDesignSections
             ->key('home_builder')
             ->columnSpanFull()
             ->headerActions([self::loadStarterLayoutAction(), self::fillCategoryDetailsAction()])
-            ->infoTip(__('Add, remove and reorder the sections of the home page. Hero banners are managed under Site → Hero Slides, flash-sale / trending / new-arrival products under Site → Offers (Collection), prices and stock come from the catalog. Leave a title blank to use the website\'s default heading.'))
+            ->infoTip(__('Add, remove and reorder the sections of the home page. Hero banners are managed under Website → Pages & banners → Hero Slides, flash-sale / trending / new-arrival products under Website → Offers (Collection), prices and stock come from the catalog. Leave a title blank to use the website\'s default heading.'))
             ->schema([
                 Builder::make('home_sections')
                     ->label(__('Home page sections'))
@@ -345,7 +345,7 @@ final class NextjsDesignSections
                     ->title(__('Starter footer loaded'))
                     ->body($footer['skipped'] === []
                         ? __('Check the sections, then press Save changes.')
-                        : __('Check the sections, then press Save changes. Not added, because no published page has that name: :links. Create the pages under Site → Pages, then add them to the footer.', ['links' => implode(', ', $footer['skipped'])]))
+                        : __('Check the sections, then press Save changes. Not added, because no published page has that name: :links. Create the pages under Website → Pages & banners → Pages, then add them to the footer.', ['links' => implode(', ', $footer['skipped'])]))
                     ->send();
             });
     }
@@ -425,7 +425,7 @@ final class NextjsDesignSections
                 ->numeric()->minValue(2)->maxValue(20)->default(5),
             Toggle::make('show_dots')->label(__('Show the dots'))->default(true),
             Toggle::make('show_arrows')->label(__('Show the arrows'))->default(false),
-            InfoTip::note(__('The banners are Site → Hero Slides. Use "Show on" there to choose which site a slide appears on.')),
+            InfoTip::note(__('The banners are Website → Pages & banners → Hero Slides. Use "Show on" there to choose which site a slide appears on.')),
         ])->columns(2);
     }
 

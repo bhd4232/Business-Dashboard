@@ -69,7 +69,7 @@
             <div class="zz-image-gen-history-col">
                 <div class="zz-image-gen-history-heading">
                     <h3>{{ __('Recent generations') }}</h3>
-                    <span>{{ $generations->count() }} {{ __('results') }}</span>
+                    <span>{{ \App\Support\BanglaDigits::localize((string) $generations->count()) }} {{ __('results') }}</span>
                 </div>
 
                 @forelse ($generations as $generation)
@@ -85,9 +85,9 @@
                                     </p>
                                     <p class="zz-image-gen-meta">
                                         {{ __($generation->contextLabel()) }}
-                                        &middot; {{ $generation->aspect_ratio }}
+                                        &middot; {{ \App\Support\BanglaDigits::localize((string) $generation->aspect_ratio) }}
                                         &middot; {{ $generation->provider_label ?: $generation->api_format }}
-                                        &middot; {{ $generation->created_at?->diffForHumans() }}
+                                        &middot; {{ \App\Support\BanglaDigits::localize((string) $generation->created_at?->diffForHumans()) }}
                                     </p>
                                 </div>
 

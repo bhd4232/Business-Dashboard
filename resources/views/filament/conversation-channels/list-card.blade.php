@@ -37,17 +37,17 @@
             'is-warn' => $tone === 'warn',
             'is-bad' => $tone === 'bad',
         ])>{{ __($status) }}</span>
-        <span class="zz-channel-card-chip">{{ __('Conversations') }}: {{ $channel->conversations_count }}</span>
+        <span class="zz-channel-card-chip">{{ __('Conversations') }}: {{ \App\Support\BanglaDigits::number((int) $channel->conversations_count) }}</span>
         @if ($channel->last_webhook_at)
-            <span class="zz-channel-card-chip">{{ __('Last Webhook') }}: {{ $channel->last_webhook_at->diffForHumans() }}</span>
+            <span class="zz-channel-card-chip">{{ __('Last Webhook') }}: {{ \App\Support\BanglaDigits::localize($channel->last_webhook_at->diffForHumans()) }}</span>
         @endif
     </div>
 
     @if ($channel->last_error)
-        <div class="zz-channel-card-error">{{ Str::limit((string) $channel->last_error, 140) }}</div>
+        <div class="zz-channel-card-error">{{ Str::limit(__((string) $channel->last_error), 140) }}</div>
     @endif
 
     @if ($channel->trashed())
-        <div class="zz-channel-card-meta">{{ __('Moved to trash at') }} {{ $channel->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-channel-card-meta">{{ __('Moved to trash at') }} {{ \App\Support\LocalTime::dateTime($channel->deleted_at) }}</div>
     @endif
 </div>

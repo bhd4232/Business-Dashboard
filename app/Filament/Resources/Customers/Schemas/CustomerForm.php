@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Customers\Schemas;
 
+use App\Models\Customer;
 use App\Filament\Forms\Components\CustomerSourceSelect;
 use App\Filament\Forms\Components\CustomerTypeSelect;
 use App\Filament\Forms\Components\EmailInput;
@@ -39,6 +40,11 @@ class CustomerForm
                         Toggle::make('is_active')
                             ->label(__('Active'))
                             ->default(true),
+
+                        // Where a parcel goes: with the name and phone, not in a part of its own at the end.
+                        Textarea::make('address')
+                            ->rows(3)
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
 
@@ -46,6 +52,9 @@ class CustomerForm
                     ->icon('heroicon-o-banknotes')
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer-balance'])
                     ->columnSpanFull()
+                    // A new customer almost always starts at zero, so the part is closed until it is wanted.
+                    ->collapsible()
+                    ->collapsed(fn (?Customer $record): bool => $record === null)
                     ->schema([
                         TextInput::make('opening_balance')
                             ->numeric()
@@ -62,18 +71,6 @@ class CustomerForm
                             ->infoTip(__('Current balance is updated from confirmed, processing, and completed invoices.')),
                     ])
                     ->columns(2),
-
-                Section::make(__('Address'))
-                    ->icon('heroicon-o-map-pin')
-                    ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer-address'])
-                    ->columnSpanFull()
-                    ->collapsible()
-                    ->persistCollapsed()
-                    ->schema([
-                        Textarea::make('address')
-                            ->rows(3)
-                            ->columnSpanFull(),
-                    ]),
             ]);
     }
 }

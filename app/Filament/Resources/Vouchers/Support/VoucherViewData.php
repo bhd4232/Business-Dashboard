@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Vouchers\Support;
 
+use App\Models\CustomerPayment;
 use App\Models\Voucher;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 
 /**
@@ -58,17 +60,17 @@ class VoucherViewData
             'expenseCategory' => $voucher->expenseCategory?->name,
             'fundSource' => $voucher->fundSource?->name,
             'orders' => $voucher->orders->pluck('order_number')->filter()->values()->all(),
-            'paymentMethod' => $voucher->payment_method ? ucfirst((string) $voucher->payment_method) : null,
+            'paymentMethod' => $voucher->payment_method ? __(CustomerPayment::METHODS[$voucher->payment_method] ?? ucfirst((string) $voucher->payment_method)) : null,
             'confirmation' => $voucher->confirmation_source
                 ? __(Voucher::CONFIRMATION_SOURCES[$voucher->confirmation_source] ?? $voucher->confirmation_source)
                 : null,
             'transactionId' => $voucher->transaction_id,
-            'date' => $voucher->created_at?->localFormat('d M Y, H:i'),
+            'date' => ($voucher->created_at ? LocalTime::dateTime($voucher->created_at) : null),
             'submitter' => $voucher->submitter?->name,
             'verifier' => $voucher->verifier?->name,
-            'verifierAt' => $voucher->verified_at?->localFormat('d M Y, H:i'),
+            'verifierAt' => ($voucher->verified_at ? LocalTime::dateTime($voucher->verified_at) : null),
             'approver' => $voucher->approver?->name,
-            'approverAt' => $voucher->approved_at?->localFormat('d M Y, H:i'),
+            'approverAt' => ($voucher->approved_at ? LocalTime::dateTime($voucher->approved_at) : null),
             'rejectionReason' => $voucher->rejection_reason,
             'purpose' => trim((string) $voucher->purpose),
             'remarks' => trim((string) $voucher->remarks),

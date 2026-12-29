@@ -25,7 +25,7 @@
                         <span class="zz-tl-dot"><x-filament::icon :icon="$icons[$entry['kind'] ?? 'edit'] ?? 'heroicon-o-pencil-square'" class="zz-tl-ic" /></span>
                         <div class="zz-tl-body">
                             <p>{{ $entry['text'] }}</p>
-                            <time>{{ $entry['at']?->format('h:i A') }}</time>
+                            <time>{{ $entry['at']?->localFormat('h:i A') }}</time>
                         </div>
                     </li>
                 @endforeach

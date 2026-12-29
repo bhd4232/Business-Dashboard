@@ -6,6 +6,7 @@ use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CourierBookings\Pages\ListCourierBookings;
 use App\Filament\Resources\CourierBookings\Pages\ViewCourierBooking;
 use App\Filament\Resources\Orders\Actions\CourierBookingFeedback;
+use App\Filament\Resources\Orders\OrderResource;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Services\CourierManager;
@@ -41,9 +42,17 @@ class CourierBookingResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $recordTitleAttribute = 'tracking_id';
+
+    public static function getModelLabel(): string
+    {
+        return __('courier booking');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('courier bookings');
+    }
 
     public static function table(Table $table): Table
     {
@@ -55,24 +64,26 @@ class CourierBookingResource extends Resource
     {
         return $schema->columns(1)->components([
             View::make('filament.courier-bookings.view-head')->columnSpanFull(),
-            View::make('filament.courier-bookings.view-facts')->columnSpanFull(),
 
             Section::make(__('Booking'))
                 ->icon('heroicon-o-clipboard-document-check')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    TextEntry::make('tracking_id'),
-                    TextEntry::make('provider_reference')->label(__('Consignment ID')),
-                    TextEntry::make('provider.name')->label(__('Provider')),
-                    TextEntry::make('order.order_number')->label(__('Invoice')),
-                    TextEntry::make('status')
-                        ->badge()
-                        ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                     TextEntry::make('recipient_name'),
-                    TextEntry::make('recipient_phone'),
+                    TextEntry::make('recipient_phone')
+                        ->url(fn (CourierBooking $record): ?string => $record->recipient_phone ? 'tel:'.$record->recipient_phone : null),
                     TextEntry::make('recipient_address'),
-                    TextEntry::make('cod_amount')->moneyWithoutTrailingZeroes('BDT'),
+                    TextEntry::make('order.order_number')
+                        ->label(__('Invoice'))
+                        ->placeholder(__('No invoice'))
+                        ->color('primary')
+                        ->url(fn (CourierBooking $record): ?string => $record->order && OrderResource::canView($record->order)
+                            ? OrderResource::getUrl('view', ['record' => $record->order])
+                            : null),
+                    TextEntry::make('provider_reference')
+                        ->label(__('Consignment ID'))
+                        ->visible(fn (CourierBooking $record): bool => filled($record->provider_reference)),
                 ])
                 ->columns(2),
 
@@ -90,15 +101,19 @@ class CourierBookingResource extends Resource
                         ->color(fn (?string $state): ?string => $state === null ? null : ((float) $state >= 0 ? 'success' : 'danger')),
                 ])
                 ->columns(4)
-                ->collapsible(),
+                ->collapsible()
+                // Nothing to read until the courier's prices are set up.
+                ->collapsed(fn (CourierBooking $record): bool => $record->delivery_fee_charged === null && $record->delivery_cost === null
+                    && $record->cod_charge_amount === null && $record->margin === null),
 
             Section::make(__('Status Logs'))
                 ->icon('heroicon-o-arrow-path')
-                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-booking-logs'])
                 ->columnSpanFull()
+                ->visible(fn (CourierBooking $record): bool => $record->statusLogs()->exists())
                 ->schema([
                     RepeatableEntry::make('statusLogs')
-                        ->label('')
+                        ->hiddenLabel()
                         ->schema([
                             TextEntry::make('created_at')->dateTime(),
                             TextEntry::make('from_status')
@@ -229,7 +244,7 @@ class CourierBookingResource extends Resource
             ->visible(fn (CourierBooking $record): bool => filled(app(CourierManager::class)->adapter($record->provider)->labelUrl($record)));
     }
 
-    protected static function statusColor(?string $status): string
+    public static function statusColor(?string $status): string
     {
         return match ($status) {
             CourierBooking::STATUS_DELIVERED => 'success',

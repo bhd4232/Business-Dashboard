@@ -148,13 +148,13 @@
                     <div wire:key="version-{{ $version->id }}" class="zz-agent-version">
                         <div class="zz-agent-version-main">
                             <p class="zz-agent-version-title">
-                                {{ __('Version :number', ['number' => $version->id]) }}
+                                {{ __('Version :number', ['number' => \App\Support\BanglaDigits::number($version->id)]) }}
                                 @if ($version->status === 'published')
                                     <x-filament::badge color="success" size="sm" class="ms-1 inline-flex">{{ __('Live') }}</x-filament::badge>
                                 @endif
                             </p>
                             <p class="zz-agent-version-meta">
-                                {{ $version->published_at?->localFormat('d M Y, H:i') }}
+                                {{ \App\Support\LocalTime::dateTime($version->published_at) }}
                                 · {{ __(\App\Support\Lang::map(\App\Models\AiInstructionVersion::SOURCES)[$version->source] ?? $version->source) }}
                                 @if ($version->publisher) · {{ $version->publisher->name }} @endif
                                 @if ($version->change_note) · {{ $version->change_note }} @endif

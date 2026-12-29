@@ -35,6 +35,16 @@ class LeadResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getModelLabel(): string
+    {
+        return __('lead');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('leads');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return LeadForm::configure($schema);

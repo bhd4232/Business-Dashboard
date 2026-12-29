@@ -60,7 +60,7 @@
     @if ($deliveryUrl)
         <p class="text-sm text-gray-500 dark:text-gray-400">
             {{ __('How many emails went out, how much of the free allowance is used and what it costs: see') }}
-            <a href="{{ $deliveryUrl }}" class="zz-use-link text-primary-600 dark:text-primary-400">{{ __('CRM → Emails → Email delivery') }}</a>.
+            <a href="{{ $deliveryUrl }}" class="zz-use-link text-primary-600 dark:text-primary-400">{{ __('Settings → Email → Email delivery') }}</a>.
         </p>
     @endif
 </div>

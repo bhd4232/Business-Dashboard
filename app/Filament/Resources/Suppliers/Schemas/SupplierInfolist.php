@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Suppliers\Schemas;
 
+use App\Filament\Resources\Suppliers\Support\SupplierViewData;
 use App\Models\Supplier;
-use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
@@ -28,8 +28,8 @@ class SupplierInfolist
                     ->visible(fn (Supplier $record): bool => $record->hasConsignmentAccount())
                     ->schema([
                         TextEntry::make('account_balance')
-                            ->label(__('Supplier still gets from us'))
-                            ->state(fn (Supplier $record): float => $record->accountStatement()->balance())
+                            ->label(fn (Supplier $record): string => SupplierViewData::balanceWording($record->accountStatement()->balance()))
+                            ->state(fn (Supplier $record): float => abs($record->accountStatement()->balance()))
                             ->moneyWithoutTrailingZeroes('BDT')
                             ->weight('bold'),
                         TextEntry::make('account_received')

@@ -15,9 +15,9 @@
         >
             <div class="zz-setup-progress">
                 <div>
-                    <b>{{ __(':done of :total steps done', ['done' => $done, 'total' => $total]) }}</b>
+                    <b>{{ __(':done of :total steps done', ['done' => \App\Support\BanglaDigits::number($done), 'total' => \App\Support\BanglaDigits::number($total)]) }}</b>
                 </div>
-                <strong>{{ $percent }}%</strong>
+                <strong>{{ \App\Support\BanglaDigits::number($percent) }}%</strong>
             </div>
             <div class="zz-setup-bar" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100">
                 <span style="width: {{ $percent }}%"></span>
@@ -58,7 +58,7 @@
                         @if ($step['url'])
                             <div class="zz-setup-step-action">
                                 <x-filament::button tag="a" :href="$step['url']" size="sm" :color="$step['done'] ? 'gray' : 'primary'" :outlined="$step['done']">
-                                    {{ $step['done'] ? __('Open') : __('Set up') }}
+                                    {{ $step['done'] ? __('Open action') : __('Set up') }}
                                 </x-filament::button>
                             </div>
                         @endif

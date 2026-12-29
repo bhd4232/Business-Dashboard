@@ -6,7 +6,9 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\ManagesWebsiteContent;
 use App\Filament\Resources\StorefrontBlogSubscribers\Pages\ListStorefrontBlogSubscribers;
 use App\Filament\Resources\StorefrontBlogSubscribers\Pages\TrashedStorefrontBlogSubscribers;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontBlogSubscriber;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -66,6 +68,11 @@ class StorefrontBlogSubscriberResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontBlogSubscriber $record): array => [
+                    'title' => $record->email,
+                    'aside' => LocalTime::date($record->created_at),
+                    'meta' => [$record->locale === 'bn' ? __('Bangla') : __('English')],
+                ]),
                 TextColumn::make('email')
                     ->label(__('E-mail'))
                     ->searchable()

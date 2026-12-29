@@ -33,6 +33,16 @@ class SupplierResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getModelLabel(): string
+    {
+        return __('supplier');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('suppliers');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return SupplierForm::configure($schema);

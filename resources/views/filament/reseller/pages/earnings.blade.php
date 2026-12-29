@@ -8,8 +8,8 @@
 <x-filament-panels::page>
     @include('filament.reseller.partials.stat-grid', ['stats' => array_values(array_filter([
         ['label' => __('Payable'), 'value' => MoneyFormatter::screenCurrency($figures['available'], $currency), 'note' => __('Available to withdraw'), 'color' => 'success'],
-        ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::screenCurrency($figures['pending'], $currency), 'note' => trans_choice(':count order|:count orders', $figures['pending_orders'], ['count' => $figures['pending_orders']])],
-        ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::screenCurrency($figures['in_process'], $currency), 'note' => trans_choice(':count request|:count requests', $figures['in_process_requests'], ['count' => $figures['in_process_requests']])],
+        ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::screenCurrency($figures['pending'], $currency), 'note' => trans_choice(':count order|:count orders', $figures['pending_orders'], ['count' => \App\Support\BanglaDigits::number($figures['pending_orders'])])],
+        ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::screenCurrency($figures['in_process'], $currency), 'note' => trans_choice(':count request|:count requests', $figures['in_process_requests'], ['count' => \App\Support\BanglaDigits::number($figures['in_process_requests'])])],
         ['label' => __('Total withdrawn'), 'value' => MoneyFormatter::screenCurrency($figures['withdrawn'], $currency), 'note' => __('So far')],
         $figures['team'] === null ? null : ['label' => __('Referral team share'), 'value' => MoneyFormatter::screenCurrency($figures['team'], $currency), 'note' => __('Earned so far, part of your balance')],
     ]))])
@@ -29,7 +29,7 @@
                     @foreach ($months as $month)
                         <tr>
                             <td class="font-semibold">{{ $month['month'] }}</td>
-                            <td class="tabular-nums">{{ $month['orders'] }}</td>
+                            <td class="tabular-nums">{{ \App\Support\BanglaDigits::number($month['orders']) }}</td>
                             <td class="tabular-nums">{{ $month['pending'] }}</td>
                             <td class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ $month['payable'] }}</td>
                         </tr>

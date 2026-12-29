@@ -20,6 +20,10 @@ use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
 use App\Support\Lang;
+use App\Filament\Support\PhoneCardColumn;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
+use App\Support\MoneyFormatter;
 
 class StorefrontCartRecordResource extends Resource
 {
@@ -28,6 +32,11 @@ class StorefrontCartRecordResource extends Resource
     public static function getModelLabel(): string
     {
         return __('Incomplete checkout');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Incomplete checkouts');
     }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
@@ -43,6 +52,16 @@ class StorefrontCartRecordResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontCartRecord $record): array => [
+                    'title' => $record->customer_name ?: __('Unknown'),
+                    'phone' => $record->phone,
+                    'badge' => Lang::map(StorefrontCartRecord::STATUSES)[$record->status] ?? ucfirst($record->status),
+                    'meta' => [
+                        LocalTime::dateTime($record->updated_at),
+                        trans_choice(':count product|:count products', $record->itemCount(), ['count' => BanglaDigits::numberFormat($record->itemCount())]),
+                        MoneyFormatter::screenCurrency($record->subtotal),
+                    ],
+                ]),
                 TextColumn::make('updated_at')->label(__('Last activity'))->dateTime()->sortable(),
                 TextColumn::make('customer_name')->label(__('Customer'))->placeholder(__('Unknown'))->searchable(),
                 TextColumn::make('phone')->placeholder('-')->searchable(),
@@ -60,9 +79,9 @@ class StorefrontCartRecordResource extends Resource
                     ->state(fn (StorefrontCartRecord $record): int => $record->itemCount())
                     ->numeric(),
                 TextColumn::make('subtotal')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('reminder_count')->label(__('Reminders'))->numeric()->toggleable(),
-                TextColumn::make('recoveredOrder.order_number')->label(__('Order'))->placeholder('-')->searchable(),
-                TextColumn::make('recovered_at')->label(__('Recovered'))->dateTime()->placeholder('-')->sortable()->toggleable(),
+                TextColumn::make('reminder_count')->toggleable(isToggledHiddenByDefault: true)->label(__('Reminders'))->numeric(),
+                TextColumn::make('recoveredOrder.order_number')->toggleable(isToggledHiddenByDefault: true)->label(__('Order'))->placeholder('-')->searchable(),
+                TextColumn::make('recovered_at')->toggleable(isToggledHiddenByDefault: true)->label(__('Recovered'))->dateTime()->placeholder('-')->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')->options(Lang::map(StorefrontCartRecord::STATUSES)),

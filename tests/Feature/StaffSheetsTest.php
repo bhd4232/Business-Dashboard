@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\StaffSheets\Pages\CreateStaffSheet;
 use App\Filament\Resources\StaffSheets\Pages\EditStaffSheet;
 use App\Filament\Resources\StaffSheets\Pages\ListStaffSheets;
+use App\Filament\Resources\StaffSheets\Pages\TrashedStaffSheets;
 use App\Filament\Resources\StaffSheets\StaffSheetResource;
 use App\Models\Company;
 use App\Models\StaffSheet;
@@ -170,6 +171,40 @@ class StaffSheetsTest extends TestCase
         $this->assertSame(9, $fresh->row_count);
 
         Livewire::test(ListStaffSheets::class)->assertCanSeeTableRecords([$fresh]);
+    }
+
+    public function test_the_editor_heads_the_rows_with_the_column_names(): void
+    {
+        $sheet = app(StaffSheetService::class)->create('Battery prices', 'price-list', 'team', $this->admin);
+
+        $this->assertSame('Model / Spec', StaffSheetResource::columnTitles($sheet)[0]);
+        $blank = app(StaffSheetService::class)->create('Notes', 'blank', 'team', $this->admin);
+        $this->assertSame(['A', 'B', 'C', 'D', 'E', 'F'], StaffSheetResource::columnTitles($blank));
+
+        $this->actingAs($this->admin);
+        Livewire::test(EditStaffSheet::class, ['record' => $sheet->getKey()])
+            ->assertSee('Model / Spec')
+            ->assertActionExists('saveChanges')
+            ->assertActionExists('addColumn')
+            ->assertActionExists('delete');
+    }
+
+    public function test_the_list_and_its_trash_show_each_sheet_as_a_phone_card(): void
+    {
+        $sheet = app(StaffSheetService::class)->create('Courier charges', 'blank', 'private', $this->admin);
+        $this->actingAs($this->admin);
+        $this->app->setLocale('bn');
+
+        Livewire::test(ListStaffSheets::class)
+            ->assertSee(__(':rows rows × :cols columns', ['rows' => '২০', 'cols' => '৬']))
+            ->assertSee(__('Open action'));
+        $this->assertContains('zz-card-list-page', (new ListStaffSheets)->getPageClasses());
+
+        $sheet->delete();
+        $this->assertContains('zz-card-list-page', (new TrashedStaffSheets)->getPageClasses());
+        Livewire::test(TrashedStaffSheets::class)->assertSee(__('Moved to trash at'))->assertSee('Courier charges');
+
+        $this->app->setLocale('en');
     }
 
     protected function staff(string $role): User

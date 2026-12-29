@@ -10,11 +10,8 @@
         <p class="zz-pd-kicker">{{ $d['category'] }}</p>
         <h2>{{ $d['number'] }}</h2>
         <p class="zz-pd-sub">{{ $d['date'] }} · {{ $d['account'] }}</p>
-        <div class="zz-pd-chips">
-            <span class="zz-pd-chip zz-pd-chip-ok">{{ __('Paid') }}</span>
-            @if ($d['reference'])
-                <span class="zz-pd-chip">{{ $d['reference'] }}</span>
-            @endif
-        </div>
+        @if ($d['reference'])
+            <div class="zz-pd-chips"><span class="zz-pd-chip">{{ $d['reference'] }}</span></div>
+        @endif
     </div>
 </div>

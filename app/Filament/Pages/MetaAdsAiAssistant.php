@@ -7,6 +7,7 @@ use App\Models\MetaAdAccount;
 use App\Models\MetaAdProposal;
 use App\Services\CompanyContext;
 use App\Services\MetaAdsAiAssistantService;
+use App\Support\BanglaDigits;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -129,7 +130,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
 
                     Notification::make()
                         ->title(__('Recommendations ready'))
-                        ->body($proposals->count().' draft proposal(s) — review before launching any of them.')
+                        ->body(BanglaDigits::localize(__(':count draft proposals — review before launching any of them.', ['count' => $proposals->count()])))
                         ->success()
                         ->send();
 
@@ -149,7 +150,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                 TextColumn::make('suggested_budget')
                     ->label(__('Daily Budget'))
                     ->moneyWithoutTrailingZeroes(fn (MetaAdProposal $record): string => $record->account?->currency ?? 'USD'),
-                TextColumn::make('suggested_duration_days')->label(__('Duration (days)'))->placeholder('-'),
+                TextColumn::make('suggested_duration_days')->label(__('Duration (days)'))->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? '-'))->placeholder('-'),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -204,12 +205,12 @@ class MetaAdsAiAssistant extends Page implements HasTable
                     ->iconButton(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->emptyStateHeading($this->selectedAccount() ? 'No recommendations yet' : 'No ad account selected')
+            ->emptyStateHeading($this->selectedAccount() ? __('No recommendations yet') : __('No ad account selected'))
             ->emptyStateDescription($this->selectedAccount()
                 ? ($this->selectedAccount()->aiGuardrailsConfigured()
-                    ? 'Click Generate Recommendations to have the AI look at real stock/margin/sales data.'
-                    : 'Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account first.')
-                : 'Add and select a Meta Ads account to get started.')
+                    ? __('Click Generate Recommendations to have the AI look at real stock/margin/sales data.')
+                    : __('Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account first.'))
+                : __('Add and select a Meta Ads account to get started.'))
             ->emptyStateIcon(Heroicon::OutlinedSparkles);
     }
 

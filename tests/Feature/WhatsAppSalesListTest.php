@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Inbox;
 use App\Filament\Pages\WhatsAppSalesList;
 use App\Models\ChaseMark;
 use App\Models\Company;
@@ -17,6 +18,7 @@ use App\Services\CompanyContext;
 use App\Services\Crm\ChatSalesListService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -158,7 +160,7 @@ class WhatsAppSalesListTest extends TestCase
         Livewire::test(WhatsAppSalesList::class)
             ->assertOk()
             ->assertCanSeeTableRecords([$waiting, $answered])
-            ->filterTable('list', ['segment' => 'waiting'])
+            ->set('activeTab', 'waiting')
             ->assertCanSeeTableRecords([$waiting])
             ->assertCanNotSeeTableRecords([$answered])
             ->assertTableActionHasUrl('call', 'tel:+8801711000001', $waiting)
@@ -181,7 +183,7 @@ class WhatsAppSalesListTest extends TestCase
             ->call('downloadCsv')->assertForbidden();
 
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
-        $page = Livewire::test(WhatsAppSalesList::class)->filterTable('list', ['segment' => 'waiting']);
+        $page = Livewire::test(WhatsAppSalesList::class)->set('activeTab', 'waiting');
 
         ob_start();
         $page->instance()->downloadCsv()->sendContent();
@@ -192,6 +194,94 @@ class WhatsAppSalesListTest extends TestCase
         $this->assertSame('name,phone,last_message,waiting_for_reply,orders,last_order,contacted', ltrim($lines[0], "\xEF\xBB\xBF"));
         $this->assertStringStartsWith("'=cmd,8801711000001,", $lines[1], 'a name typed by a stranger never runs as a formula');
         $this->assertStringContainsString(',yes,1,'.now()->subDays(3)->toDateString().',', $lines[1]);
+    }
+
+    public function test_the_tabs_count_and_split_the_numbers_from_one_read(): void
+    {
+        $this->chat('8801711000001', last: 'incoming');
+        $this->chat('8801711000002', last: 'outgoing');
+        $old = $this->chat('8801711000003', last: 'outgoing');
+        $this->order('01711000003', daysAgo: 200);
+        $done = $this->chat('8801711000004', last: 'incoming');
+        $service = app(ChatSalesListService::class);
+        $service->markContacted($done);
+
+        $this->assertSame(['all' => 3, 'waiting' => 1, 'no_order' => 2, 'old_buyers' => 1, 'contacted' => 1], $service->counts(90, false));
+        $this->assertSame(['all' => 4, 'waiting' => 2, 'no_order' => 3, 'old_buyers' => 1, 'contacted' => 1], $service->counts(90, true));
+        $this->assertSame(0, $service->counts(365, false)['old_buyers']);
+        $this->assertSame([$done->getKey()], $service->contacted($service->query())->pluck('conversations.id')->all());
+        $this->assertSame([$old->getKey()], $this->keys('old_buyers', 90));
+    }
+
+    public function test_contacted_people_have_their_own_tab_and_can_be_listed_with_the_rest(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $open = $this->chat('8801711000001', name: 'Open Person');
+        $done = $this->chat('8801711000002', name: 'Done Person');
+        app(ChatSalesListService::class)->markContacted($done);
+
+        // The badge of the "All" tab: contacted people are not counted until they are asked for.
+        $all = fn (Testable $page): ?string => $page->instance()->getCachedTabs()['all']->getBadge();
+        $page = Livewire::test(WhatsAppSalesList::class);
+        $this->assertSame('1', $all($page));
+        $this->assertSame('2', $all($page->filterTable('include_contacted')));
+        $this->assertSame('1', $all($page->removeTableFilters()));
+        $this->assertNull($all($page->callTableAction('markContacted', $open)));
+        $this->assertSame('1', $all($page->set('activeTab', 'contacted')->callTableAction('undoContacted', $open)->set('activeTab', 'all')));
+        app(ChatSalesListService::class)->unmarkContacted($open);
+
+        Livewire::test(WhatsAppSalesList::class)
+            ->assertCanSeeTableRecords([$open])
+            ->assertCanNotSeeTableRecords([$done])
+            ->filterTable('include_contacted')
+            ->assertCanSeeTableRecords([$open, $done])
+            ->removeTableFilters()
+            ->set('activeTab', 'contacted')
+            ->assertCanSeeTableRecords([$done])
+            ->assertCanNotSeeTableRecords([$open])
+            ->assertTableActionHidden('markContacted', $done)
+            ->callTableAction('undoContacted', $done)
+            ->assertCanNotSeeTableRecords([$done])
+            ->assertSee('Nobody is marked as contacted.');
+
+        $this->assertSame(0, ChaseMark::query()->count());
+    }
+
+    public function test_old_buyers_follow_the_chosen_days_and_search_takes_bangla_digits(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $long = $this->chat('8801711000001', name: 'Long Ago');
+        $this->order('01711000001', daysAgo: 200);
+        $lately = $this->chat('8801711000002', name: 'Lately');
+        $this->order('01711000002', daysAgo: 45);
+
+        Livewire::test(WhatsAppSalesList::class)
+            ->set('activeTab', 'old_buyers')
+            ->assertCanSeeTableRecords([$long])
+            ->assertCanNotSeeTableRecords([$lately])
+            ->filterTable('old', ['days' => 30])
+            ->assertCanSeeTableRecords([$long, $lately])
+            ->searchTable('০১৭১১০০০০০২')
+            ->assertCanSeeTableRecords([$lately])
+            ->assertCanNotSeeTableRecords([$long]);
+    }
+
+    public function test_the_page_is_in_bangla_with_one_row_button(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $chat = $this->chat('8801711000001', name: 'Waiting Person', last: 'incoming');
+        $this->order('01711000001', daysAgo: 3);
+        $this->app->setLocale('bn');
+
+        Livewire::test(WhatsAppSalesList::class)
+            ->assertSee(__('Waiting for our reply'))
+            ->assertSee(__('Never ordered'))
+            ->assertSee('১টি অর্ডার')
+            ->assertTableColumnFormattedStateSet('orders_count', '১', $chat)
+            ->assertSeeHtml('zz-sales-list-card')
+            ->assertTableActionHasUrl('chat', Inbox::getUrl(['conversation' => $chat->getKey(), 'status' => 'all']), $chat);
+
+        $this->app->setLocale('en');
     }
 
     public function test_the_page_needs_crm_view(): void

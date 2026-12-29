@@ -22,7 +22,7 @@
                     </span>
                 </span>
                 @if (! empty($data['url']))
-                    <x-filament::link :href="$data['url']">{{ __('Open') }}</x-filament::link>
+                    <x-filament::link :href="$data['url']">{{ __('Open action') }}</x-filament::link>
                 @endif
             </div>
         @empty

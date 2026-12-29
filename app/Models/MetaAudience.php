@@ -76,7 +76,7 @@ class MetaAudience extends Model
     public function approximateSizeLabel(): string
     {
         if ($this->approximate_count_lower_bound === null && $this->approximate_count_upper_bound === null) {
-            return 'Building…';
+            return __('Building…');
         }
 
         return number_format((int) $this->approximate_count_lower_bound).' - '.number_format((int) $this->approximate_count_upper_bound);

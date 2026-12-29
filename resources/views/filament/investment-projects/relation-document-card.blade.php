@@ -11,6 +11,6 @@
     </div>
     <div class="zz-pr-card-meta">
         <span>{{ __('Uploaded by') }} {{ $record->uploadedBy?->name ?: '—' }}</span>
-        <span>{{ $record->created_at?->format('d M Y') ?: '—' }}</span>
+        <span>{{ $record->created_at?->localFormat('d M Y') ?: '—' }}</span>
     </div>
 </div>

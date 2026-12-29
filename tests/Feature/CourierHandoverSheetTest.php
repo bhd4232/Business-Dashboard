@@ -100,6 +100,17 @@ class CourierHandoverSheetTest extends TestCase
             ->assertDontSee('Rider');
     }
 
+    public function test_the_print_button_sends_the_day_alone_even_when_the_date_picker_adds_a_time(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))->withSession(['current_company_id' => $this->company->id]);
+
+        $page = Livewire::test(CourierHandoverSheet::class)->set('date', '2026-10-19 00:00:00');
+
+        $this->assertStringContainsString('date=2026-10-19&', $page->instance()->printUrl());
+        $page->assertActionVisible('print');
+        $this->get($page->instance()->printUrl())->assertOk();
+    }
+
     public function test_the_print_sheet_needs_a_signed_in_user_and_the_right_company(): void
     {
         $this->get(route('courier.handover-sheet', ['provider' => $this->provider->id]))->assertRedirect();

@@ -30,6 +30,8 @@
     $canCreateManualConversation = $canManage && app(\App\Services\CompanyContext::class)->company() !== null;
     $conversationCompany = $conversation?->company ?? $conversation?->channel?->company;
     $conversationTimezone = \App\Support\LocalTime::zone();
+    $showCompany = app(\App\Services\CompanyContext::class)->company() === null;
+    $activeFilters = (int) ($statusFilter !== 'open') + (int) ($assignedFilter !== 'all') + (int) $unreadOnly;
     $conversationCurrency = $conversationCompany?->currency ?: 'BDT';
     $isExternalConversation = $conversation && in_array($conversation->provider, ['whatsapp', 'messenger'], true);
     // A QR-linked number decides for itself whether a reply may go out, and says why not.
@@ -203,7 +205,7 @@
                 color="danger"
                 icon="heroicon-o-exclamation-triangle"
                 :heading="__('This channel needs attention')"
-                :description="$selectedChannel->last_error"
+                :description="__($selectedChannel->last_error)"
             >
                 @if ($isSuperAdmin)
                     <x-slot:footer>
@@ -227,7 +229,7 @@
         @endif
 
         <div
-            class="grid h-[calc(100dvh-9rem)] min-h-0 grid-cols-1 gap-[5px] transition-[grid-template-columns] duration-200 motion-reduce:transition-none"
+            class="zz-inbox-grid grid h-[calc(100dvh-9rem)] min-h-0 grid-cols-1 gap-[5px] transition-[grid-template-columns] duration-200 motion-reduce:transition-none"
             x-bind:style="conversationGridStyle()"
         >
             <div
@@ -285,55 +287,69 @@
                     </x-slot:afterHeader>
 
                     <div id="inbox-conversations-content" class="flex h-full min-h-0 flex-col gap-[5px]">
-                        <div x-show="! railCollapsed()" class="space-y-[5px]">
-                            <div>
-                                <label for="inbox-search" class="sr-only">{{ __('Search conversations') }}</label>
-                                <x-filament::input.wrapper prefix-icon="heroicon-o-magnifying-glass">
-                                    <x-filament::input
-                                        id="inbox-search"
-                                        x-ref="conversationSearch"
-                                        type="search"
-                                        name="conversation_search"
-                                        wire:model.live.debounce.350ms="search"
-                                        placeholder="{{ __('Search name, phone, or messages…') }}"
-                                        autocomplete="off"
-                                    />
-                                </x-filament::input.wrapper>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-[5px]">
-                                <div>
-                                    <label for="inbox-status" class="mb-1 block text-sm font-medium">{{ __('Status') }}</label>
-                                    <x-filament::input.wrapper>
-                                        <x-filament::input.select
-                                            id="inbox-status"
-                                            name="conversation_status"
-                                            wire:change="setStatusFilter($event.target.value)"
-                                        >
-                                            <option value="open" @selected($statusFilter === 'open')>{{ __('Open chat') }}</option>
-                                            <option value="pending" @selected($statusFilter === 'pending')>{{ __('Pending chat') }}</option>
-                                            <option value="closed" @selected($statusFilter === 'closed')>{{ __('Closed chat') }}</option>
-                                            <option value="all" @selected($statusFilter === 'all')>{{ __('All statuses') }}</option>
-                                        </x-filament::input.select>
+                        <div x-show="! railCollapsed()" class="space-y-[5px]" x-data="{ filtersOpen: false }">
+                            <div class="flex items-center gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <label for="inbox-search" class="sr-only">{{ __('Search conversations') }}</label>
+                                    <x-filament::input.wrapper prefix-icon="heroicon-o-magnifying-glass">
+                                        <x-filament::input
+                                            id="inbox-search"
+                                            x-ref="conversationSearch"
+                                            type="search"
+                                            name="conversation_search"
+                                            wire:model.live.debounce.350ms="search"
+                                            placeholder="{{ __('Search name, phone, or messages…') }}"
+                                            autocomplete="off"
+                                        />
                                     </x-filament::input.wrapper>
                                 </div>
-
-                                <div>
-                                    <label for="inbox-assignment" class="mb-1 block text-sm font-medium">{{ __('Assigned to') }}</label>
-                                    <x-filament::input.wrapper>
-                                        <x-filament::input.select id="inbox-assignment" name="conversation_assignment" wire:model.live="assignedFilter">
-                                            <option value="all">{{ __('Anyone') }}</option>
-                                            <option value="mine">{{ __('Me') }}</option>
-                                            <option value="unassigned">{{ __('Unassigned') }}</option>
-                                        </x-filament::input.select>
-                                    </x-filament::input.wrapper>
-                                </div>
+                                <x-filament::icon-button
+                                    icon="heroicon-o-funnel"
+                                    :color="$activeFilters > 0 ? 'primary' : 'gray'"
+                                    :badge="$activeFilters ?: null"
+                                    :label="__('Filters')"
+                                    :tooltip="__('Filters')"
+                                    aria-controls="inbox-filters"
+                                    x-bind:aria-expanded="filtersOpen.toString()"
+                                    x-on:click="filtersOpen = ! filtersOpen"
+                                />
                             </div>
 
-                            <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                                <x-filament::input.checkbox name="unread_only" wire:model.live="unreadOnly" />
-                                {{ __('Unread only') }}
-                            </label>
+                            <div id="inbox-filters" x-cloak x-show="filtersOpen" class="space-y-[5px]">
+                                <div class="grid grid-cols-2 gap-[5px]">
+                                    <div>
+                                        <label for="inbox-status" class="mb-1 block text-sm font-medium">{{ __('Status') }}</label>
+                                        <x-filament::input.wrapper>
+                                            <x-filament::input.select
+                                                id="inbox-status"
+                                                name="conversation_status"
+                                                wire:change="setStatusFilter($event.target.value)"
+                                            >
+                                                <option value="open" @selected($statusFilter === 'open')>{{ __('Open chat') }}</option>
+                                                <option value="pending" @selected($statusFilter === 'pending')>{{ __('Pending chat') }}</option>
+                                                <option value="closed" @selected($statusFilter === 'closed')>{{ __('Closed chat') }}</option>
+                                                <option value="all" @selected($statusFilter === 'all')>{{ __('All statuses') }}</option>
+                                            </x-filament::input.select>
+                                        </x-filament::input.wrapper>
+                                    </div>
+
+                                    <div>
+                                        <label for="inbox-assignment" class="mb-1 block text-sm font-medium">{{ __('Assigned to') }}</label>
+                                        <x-filament::input.wrapper>
+                                            <x-filament::input.select id="inbox-assignment" name="conversation_assignment" wire:model.live="assignedFilter">
+                                                <option value="all">{{ __('Anyone') }}</option>
+                                                <option value="mine">{{ __('Me') }}</option>
+                                                <option value="unassigned">{{ __('Unassigned') }}</option>
+                                            </x-filament::input.select>
+                                        </x-filament::input.wrapper>
+                                    </div>
+                                </div>
+
+                                <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                                    <x-filament::input.checkbox name="unread_only" wire:model.live="unreadOnly" />
+                                    {{ __('Unread only') }}
+                                </label>
+                            </div>
 
                             @if ($showManualForm && $canCreateManualConversation)
                                 <form id="manual-conversation-form" wire:submit="createManualConversation">
@@ -433,9 +449,9 @@
                                                                 <time
                                                                     class="shrink-0 text-xs opacity-70"
                                                                     datetime="{{ $itemLastMessageAt->toIso8601String() }}"
-                                                                    title="{{ $itemLastMessageAt->format('d M Y, H:i T') }}"
+                                                                    title="{{ \App\Support\LocalTime::dateTime($itemLastMessageAt) }}"
                                                                 >
-                                                                    {{ $itemLastMessageAt->diffForHumans(short: true) }}
+                                                                    {{ \App\Support\BanglaDigits::localize($itemLastMessageAt->diffForHumans(short: true)) }}
                                                                 </time>
                                                             @endif
                                                         </span>
@@ -453,10 +469,12 @@
                                                             <x-filament::badge color="gray" size="sm">
                                                                 {{ $item->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$item->provider] ?? ucfirst($item->provider)) }}
                                                             </x-filament::badge>
-                                                            <x-filament::badge :color="$statusColors[$item->status] ?? 'gray'" size="sm">
-                                                                {{ $statusLabel($item->status) }}
-                                                            </x-filament::badge>
-                                                            @if ($channelId === null && $itemCompany)
+                                                            @if ($statusFilter === 'all')
+                                                                <x-filament::badge :color="$statusColors[$item->status] ?? 'gray'" size="sm">
+                                                                    {{ $statusLabel($item->status) }}
+                                                                </x-filament::badge>
+                                                            @endif
+                                                            @if ($showCompany && $channelId === null && $itemCompany)
                                                                 <x-filament::badge color="info" size="sm">
                                                                     {{ $itemCompany->name }}
                                                                 </x-filament::badge>
@@ -554,7 +572,7 @@
                                 </x-filament::badge>
                                 @if ($isExternalConversation)
                                     <x-filament::badge :color="$replyWindowOpen ? 'success' : 'danger'">
-                                        {{ $replyWindowOpen ? __(':hours h reply window', ['hours' => $conversation->replyWindowHoursLeft()]) : ($webChannel ? __('Reply from the phone') : __('Reply window closed')) }}
+                                        {{ $replyWindowOpen ? __(':hours h reply window', ['hours' => \App\Support\BanglaDigits::numberFormat($conversation->replyWindowHoursLeft())]) : ($webChannel ? __('Reply from the phone') : __('Reply window closed')) }}
                                     </x-filament::badge>
                                 @endif
                             </div>
@@ -587,7 +605,7 @@
                                             {{ $conversation->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$conversation->provider] ?? ucfirst($conversation->provider)) }}
                                         </dd>
                                     </div>
-                                    @if ($conversationCompany)
+                                    @if ($showCompany && $conversationCompany)
                                         <div class="min-w-0">
                                             <dt class="text-gray-500 dark:text-gray-400">{{ __('Company') }}</dt>
                                             <dd class="truncate font-medium">{{ $conversationCompany->name }}</dd>
@@ -643,7 +661,7 @@
                                             <x-filament::badge :color="$healthColor">{{ $channelStatusLabel }}</x-filament::badge>
                                         </div>
                                         @if ($conversation->channel->last_error)
-                                            <p class="break-words text-sm text-danger-600">{{ $conversation->channel->last_error }}</p>
+                                            <p class="break-words text-sm text-danger-600">{{ __($conversation->channel->last_error) }}</p>
                                         @elseif ($conversation->channel->last_inbound_at)
                                             @php
                                                 $mobileLastInboundAt = $conversation->channel->last_inbound_at->copy()->timezone($conversationTimezone);
@@ -655,7 +673,7 @@
                                                     aria-label="{{ \App\Support\LocalTime::dateTime($mobileLastInboundAt) }}"
                                                     title="{{ \App\Support\LocalTime::dateTime($mobileLastInboundAt) }}"
                                                 >
-                                                    {{ $mobileLastInboundAt->diffForHumans() }}
+                                                    {{ \App\Support\BanglaDigits::localize($mobileLastInboundAt->diffForHumans()) }}
                                                 </time>
                                             </p>
                                         @endif
@@ -719,7 +737,7 @@
                                     $nextAt = $next?->sent_at?->copy()->timezone($conversationTimezone);
                                     $showDay = ! $previousAt || ! $messageAt->isSameDay($previousAt);
                                     $dayEndsAfterThis = ! $nextAt || ! $messageAt->isSameDay($nextAt);
-                                    $messageDayLabel = $messageAt->isToday() ? __('Today') : ($messageAt->isYesterday() ? __('Yesterday') : $messageAt->format('d M Y'));
+                                    $messageDayLabel = $messageAt->isToday() ? __('Today') : ($messageAt->isYesterday() ? __('Yesterday') : \App\Support\LocalTime::date($messageAt));
                                     $isNote = $message->type === 'note';
                                     $groupedWithPrevious = ! $showDay && $previous && ! $isNote && $previous->type !== 'note' && $previous->direction === $message->direction;
                                     $groupedWithNext = ! $dayEndsAfterThis && $next && ! $isNote && $next->type !== 'note' && $next->direction === $message->direction;
@@ -876,7 +894,7 @@
                                                     aria-label="{{ \App\Support\LocalTime::dateTime($messageAt) }}"
                                                     title="{{ \App\Support\LocalTime::dateTime($messageAt) }}"
                                                 >
-                                                    {{ $messageAt->format('H:i') }}
+                                                    {{ \App\Support\LocalTime::time($messageAt) }}
                                                 </time>
                                                 @if ($message->direction === 'outgoing')
                                                     @php $tick = $deliveryTick($message->delivery_status); @endphp
@@ -1075,7 +1093,7 @@
                                     @empty
                                         {{-- info-tip:keep (empty state) --}}
                                         <p class="text-sm text-gray-500 dark:text-gray-400">
-                                            {{ __('No quick replies saved yet. Add some from CRM → Quick Replies.') }}
+                                            {{ __('No quick replies saved yet. Add some from Settings → Chat & AI → Quick Replies.') }}
                                         </p>
                                     @endforelse
                                 </x-filament::fieldset>
@@ -1107,10 +1125,11 @@
                                     ></textarea>
                                 </x-filament::input.wrapper>
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <p id="reply-help" class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ __('Enter to send · Shift+Enter for a new line') }}
-                                    </p>
-                                    <div class="flex items-center gap-2">
+                                    <span class="hidden sm:inline-flex">
+                                        <x-info-tip :text="__('Enter to send · Shift+Enter for a new line')" />
+                                        <span id="reply-help" class="sr-only">{{ __('Enter to send · Shift+Enter for a new line') }}</span>
+                                    </span>
+                                    <div class="ms-auto flex items-center gap-2">
                                         @if ($composerMode === 'reply' && $replyWindowOpen)
                                             <x-filament::icon-button
                                                 icon="heroicon-o-shopping-bag"
@@ -1193,13 +1212,7 @@
                                         <dd class="font-medium">{{ $conversation->contact_phone }}</dd>
                                     </div>
                                 @endif
-                                <div>
-                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('Channel') }}</dt>
-                                    <dd class="font-medium">
-                                        {{ $conversation->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$conversation->provider] ?? ucfirst($conversation->provider)) }}
-                                    </dd>
-                                </div>
-                                @if ($conversationCompany)
+                                @if ($showCompany && $conversationCompany)
                                     <div>
                                         <dt class="text-gray-500 dark:text-gray-400">{{ __('Company') }}</dt>
                                         <dd class="font-medium">{{ $conversationCompany->name }}</dd>
@@ -1221,41 +1234,41 @@
                                     <dd class="font-medium">{{ $conversation->assignedUser?->name ?: __('Unassigned') }}</dd>
                                 </div>
                             </dl>
+
+                            @if ($canManage)
+                                <div class="mt-3 space-y-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                                    <div class="flex flex-wrap gap-2">
+                                        @if ($conversation->assigned_to === auth()->id())
+                                            <x-filament::button size="sm" color="gray" outlined wire:click="unassignConversation">
+                                                {{ __('Unassign') }}
+                                            </x-filament::button>
+                                        @else
+                                            <x-filament::button size="sm" icon="heroicon-o-user-plus" wire:click="assignToMe">
+                                                {{ __('Assign to me') }}
+                                            </x-filament::button>
+                                        @endif
+                                        <x-filament::button size="sm" color="gray" outlined wire:click="markConversationUnread">
+                                            {{ __('Mark unread') }}
+                                        </x-filament::button>
+                                    </div>
+                                    <h3 class="text-sm font-semibold">{{ __('Conversation state') }}</h3>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach (\App\Models\Conversation::STATUSES as $key => $label)
+                                            <x-filament::button
+                                                size="sm"
+                                                :color="$conversation->status === $key ? ($statusColors[$key] ?? 'primary') : 'gray'"
+                                                :outlined="$conversation->status !== $key"
+                                                wire:click="setConversationStatus('{{ $key }}')"
+                                            >
+                                                {{ $statusLabel($key) }}
+                                            </x-filament::button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </x-filament::section>
 
                         @if ($canManage)
-                            <x-filament::section compact icon="heroicon-o-user-plus" :heading="__('Assignment')">
-                                <div class="flex flex-wrap gap-2">
-                                    @if ($conversation->assigned_to === auth()->id())
-                                        <x-filament::button color="gray" outlined wire:click="unassignConversation">
-                                            {{ __('Unassign') }}
-                                        </x-filament::button>
-                                    @else
-                                        <x-filament::button icon="heroicon-o-user-plus" wire:click="assignToMe">
-                                            {{ __('Assign to me') }}
-                                        </x-filament::button>
-                                    @endif
-                                    <x-filament::button color="gray" outlined wire:click="markConversationUnread">
-                                        {{ __('Mark unread') }}
-                                    </x-filament::button>
-                                </div>
-                            </x-filament::section>
-
-                            <x-filament::section compact icon="heroicon-o-adjustments-horizontal" :heading="__('Conversation state')">
-                                <div class="flex flex-wrap gap-2">
-                                    @foreach (\App\Models\Conversation::STATUSES as $key => $label)
-                                        <x-filament::button
-                                            size="sm"
-                                            :color="$conversation->status === $key ? ($statusColors[$key] ?? 'primary') : 'gray'"
-                                            :outlined="$conversation->status !== $key"
-                                            wire:click="setConversationStatus('{{ $key }}')"
-                                        >
-                                            {{ __($label) }}
-                                        </x-filament::button>
-                                    @endforeach
-                                </div>
-                            </x-filament::section>
-
                             <x-filament::section
                                 compact
                                 icon="heroicon-o-sparkles"
@@ -1272,13 +1285,13 @@
                                 icon="heroicon-o-signal"
                                 :heading="__('Channel health')"
                                 :description="$channelStatusLabel"
+                                collapsible
+                                :collapsed="$healthColor === 'success'"
+                                :collapse-id="'conversation-channel-health-'.$conversation->getKey()"
                             >
                                 <div class="space-y-3">
-                                    <x-filament::badge :color="$healthColor">
-                                        {{ $channelStatusLabel }}
-                                    </x-filament::badge>
                                     @if ($conversation->channel->last_error)
-                                        <p class="text-sm text-danger-600" role="alert">{{ $conversation->channel->last_error }}</p>
+                                        <p class="text-sm text-danger-600" role="alert">{{ __($conversation->channel->last_error) }}</p>
                                     @elseif ($conversation->channel->last_inbound_at)
                                         @php
                                             $lastInboundAt = $conversation->channel->last_inbound_at->copy()->timezone($conversationTimezone);
@@ -1290,7 +1303,7 @@
                                                 aria-label="{{ \App\Support\LocalTime::dateTime($lastInboundAt) }}"
                                                 title="{{ \App\Support\LocalTime::dateTime($lastInboundAt) }}"
                                             >
-                                                {{ $lastInboundAt->diffForHumans() }}
+                                                {{ \App\Support\BanglaDigits::localize($lastInboundAt->diffForHumans()) }}
                                             </time>
                                         </p>
                                     @endif

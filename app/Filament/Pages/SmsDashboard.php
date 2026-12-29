@@ -10,10 +10,12 @@ use App\Services\SmsBalanceService;
 use App\Services\SmsTemplateService;
 use App\Services\SmsUsageService;
 use App\Services\StorefrontNotificationService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 
@@ -51,6 +53,14 @@ class SmsDashboard extends Page
     public function getTitle(): string
     {
         return __('SMS Dashboard');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('SMS Dashboard'),
+            __('Counts come from this system\'s SMS log. "Sent" means the gateway accepted the message; BulkSMSBD does not report whether the phone received it.'),
+        );
     }
 
     public static function canAccess(): bool
@@ -128,7 +138,7 @@ class SmsDashboard extends Page
             'rechargeUrl' => $setting !== null ? $balances->rechargeUrl($setting) : null,
             'notice' => SmsLogResource::logNotice(),
             'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
-            'integrationsUrl' => Integrations::getUrl(),
+            'integrationsUrl' => Integrations::getUrl(['service' => 'sms']),
             'logsUrl' => Logs::canAccess() ? Logs::getUrl(['tab' => 'sms']) : null,
         ];
     }

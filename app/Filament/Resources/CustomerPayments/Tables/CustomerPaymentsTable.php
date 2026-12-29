@@ -32,8 +32,7 @@ class CustomerPaymentsTable
                 TextColumn::make('account.name')
                     ->label(__('Account'))
                     ->searchable()
-                    ->sortable()
-                    ->description(fn (CustomerPayment $record): string => __(Lang::map(CustomerPayment::METHODS)[$record->method] ?? $record->method)),
+                    ->sortable(),
 
                 TextColumn::make('payment_date')
                     ->label(__('Date'))
@@ -63,7 +62,7 @@ class CustomerPaymentsTable
                 SelectFilter::make('method')->label(__('Method'))->options(Lang::map(CustomerPayment::METHODS)),
             ])
             ->recordActions([
-                ViewAction::make()->button()->color('primary'),
+                ViewAction::make()->button()->color('gray'),
                 ActionGroup::make([
                     EditAction::make()->visible(fn (CustomerPayment $record): bool => \App\Filament\Resources\CustomerPayments\CustomerPaymentResource::canEdit($record)),
                 ])

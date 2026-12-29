@@ -7,11 +7,11 @@ use App\Filament\Concerns\HasGuardedNavigationBadge;
 use App\Filament\Forms\Components\FundSourceSelect;
 use App\Filament\Resources\ResellerPayoutRequests\Pages\ListResellerPayoutRequests;
 use App\Filament\Resources\Resellers\ResellerResource;
+use App\Filament\Resources\Vouchers\VoucherResource;
 use App\Models\ExpenseCategory;
 use App\Models\FundSource;
 use App\Models\ResellerPayoutRequest;
 use App\Models\Voucher;
-use App\Filament\Resources\Vouchers\VoucherResource;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\ResellerPayoutService;
@@ -92,7 +92,7 @@ class ResellerPayoutRequestResource extends Resource
                     ->formatStateUsing(fn ($state, ResellerPayoutRequest $record): ?string => $state ?: $record->reseller?->name)
                     ->description(fn (ResellerPayoutRequest $record): ?string => $record->reseller?->phone)
                     ->searchable(),
-                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
+                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->sortable(),
                 TextColumn::make('method')
                     ->label(__('Payment method'))
                     ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerPayoutRequest::METHODS)[$state] ?? (string) $state)),

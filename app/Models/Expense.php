@@ -63,13 +63,13 @@ class Expense extends Model
 
             if ($expense->exists && $expense->isDirty('expense_number')) {
                 throw ValidationException::withMessages([
-                    'expense_number' => 'Expense number is generated automatically and cannot be changed.',
+                    'expense_number' => __('Expense number is generated automatically and cannot be changed.'),
                 ]);
             }
 
             if ((float) $expense->amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Expense amount must be greater than zero.',
+                    'amount' => __('Expense amount must be greater than zero.'),
                 ]);
             }
 

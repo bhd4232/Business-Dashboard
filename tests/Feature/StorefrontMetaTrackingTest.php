@@ -273,7 +273,7 @@ class StorefrontMetaTrackingTest extends TestCase
         $this->actingAs($user)
             ->withSession(['current_company_id' => $company->getKey(), 'current_company_selection_explicit' => true])
             ->get('/admin/storefront/storefront-meta-events')
-            ->assertRedirect(Integrations::getUrl());
+            ->assertRedirect(Integrations::getUrl(['service' => 'meta']));
 
         $this->get(Integrations::getUrl())
             ->assertOk()

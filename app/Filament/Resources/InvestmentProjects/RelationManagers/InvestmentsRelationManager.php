@@ -9,6 +9,7 @@ use App\Models\Investor;
 use App\Services\Investment\InvestmentLedgerService;
 use App\Support\GuardedDelete;
 use App\Support\ImsPanelLinks;
+use App\Support\Lang;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -24,13 +25,18 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 class InvestmentsRelationManager extends RelationManager
 {
     use HasTrashView;
 
     protected static string $relationship = 'investments';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Investments');
+    }
 
     public function isReadOnly(): bool
     {

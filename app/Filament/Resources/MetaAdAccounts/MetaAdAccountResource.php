@@ -12,6 +12,7 @@ use App\Models\Company;
 use App\Models\MetaAdAccount;
 use App\Services\CompanyContext;
 use App\Services\MetaMarketingApiClient;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -202,7 +203,7 @@ class MetaAdAccountResource extends Resource
                             $min = $get('ai_daily_budget_min');
 
                             if (filled($min) && filled($value) && (float) $value < (float) $min) {
-                                $fail('The Max Daily Budget must be greater than or equal to the Min Daily Budget.');
+                                $fail(__('The Max Daily Budget must be greater than or equal to the Min Daily Budget.'));
                             }
                         })
                         ->infoTip(__('Required for the AI assistant to generate recommendations for this account.')),
@@ -253,6 +254,7 @@ class MetaAdAccountResource extends Resource
                 TextColumn::make('sync_failure_count')
                     ->label(__('Sync failures'))
                     ->badge()
+                    ->formatStateUsing(fn (?int $state): string => BanglaDigits::number($state ?? 0))
                     ->color(fn (?int $state): string => ($state ?? 0) > 0 ? 'danger' : 'success')
                     ->tooltip(fn (MetaAdAccount $record): ?string => $record->last_sync_error)
                     ->toggleable(),

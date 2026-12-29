@@ -6,6 +6,8 @@ use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\CourierWebhookLog;
+use App\Support\BanglaDigits;
+use App\Support\ModuleGuard;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -15,8 +17,6 @@ use Illuminate\Support\Facades\Schema;
 class CourierHealthWidget extends StatsOverviewWidget
 {
     use GuardsWidgetRendering;
-
-    protected ?string $heading = 'Courier Health';
 
     protected static ?int $sort = 2;
 
@@ -41,7 +41,16 @@ class CourierHealthWidget extends StatsOverviewWidget
         ];
     }
 
-    protected function getStats(): array
+    protected function getHeading(): ?string
+    {
+        return __('Courier Health');
+    }
+
+    /** The courier dashboard shows only what needs a look; the home dashboard shows all four. */
+    public bool $problemsOnly = false;
+
+    /** @return array{active: int, stale: int, failedWebhooks: int, failingProviders: int} */
+    protected static function counts(): array
     {
         $active = CourierBooking::query()
             ->whereIn('status', CourierBooking::ACTIVE_STATUSES)
@@ -62,19 +71,45 @@ class CourierHealthWidget extends StatsOverviewWidget
             ->where('sync_failure_count', '>', 0)
             ->count();
 
-        return [
-            Stat::make('Active Deliveries', $active)
+        return compact('active', 'stale', 'failedWebhooks', 'failingProviders');
+    }
+
+    public static function hasProblems(): bool
+    {
+        return static::canView() && ModuleGuard::run('admin.courier.health', function (): bool {
+            $counts = static::counts();
+
+            return $counts['stale'] + $counts['failedWebhooks'] + $counts['failingProviders'] > 0;
+        }, false);
+    }
+
+    protected function getStats(): array
+    {
+        ['active' => $active, 'stale' => $stale, 'failedWebhooks' => $failedWebhooks, 'failingProviders' => $failingProviders] = static::counts();
+
+        $stats = [
+            Stat::make(__('Active Deliveries'), BanglaDigits::number($active))
                 ->icon(Heroicon::OutlinedTruck)
                 ->color('info'),
-            Stat::make('Stale Bookings', $stale)
+            Stat::make(__('Stale Bookings'), BanglaDigits::number($stale))
                 ->icon(Heroicon::OutlinedClock)
                 ->color($stale > 0 ? 'warning' : 'success'),
-            Stat::make('Failed Webhooks (24h)', $failedWebhooks)
+            Stat::make(__('Failed Webhooks (24h)'), BanglaDigits::number($failedWebhooks))
                 ->icon(Heroicon::OutlinedBolt)
                 ->color($failedWebhooks > 0 ? 'danger' : 'success'),
-            Stat::make('Providers With Sync Errors', $failingProviders)
+            Stat::make(__('Providers With Sync Errors'), BanglaDigits::number($failingProviders))
                 ->icon(Heroicon::OutlinedSignal)
                 ->color($failingProviders > 0 ? 'danger' : 'success'),
         ];
+
+        if (! $this->problemsOnly) {
+            return $stats;
+        }
+
+        return array_values(array_filter([
+            $stale > 0 ? $stats[1] : null,
+            $failedWebhooks > 0 ? $stats[2] : null,
+            $failingProviders > 0 ? $stats[3] : null,
+        ]));
     }
 }

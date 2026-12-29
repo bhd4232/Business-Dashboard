@@ -13,11 +13,11 @@
         </div>
         <span class="zz-pr-card-chip">{{ InvestmentRecordResource::statusLabel($investment->status) }}</span>
     </div>
-    <div class="zz-pr-card-money">{{ MoneyFormatter::currency((float) $investment->amount, 'BDT') }}</div>
+    <div class="zz-pr-card-money">{{ MoneyFormatter::screenCurrency((float) $investment->amount, 'BDT') }}</div>
     <div class="zz-pr-card-meta">
-        <span>{{ $investment->invested_at?->format('d M Y') ?: '—' }}</span>
+        <span>{{ $investment->invested_at?->localFormat('d M Y') ?: '—' }}</span>
         @if ($investment->withdrawn_at)
-            <span>{{ __('Withdrawn on') }} {{ $investment->withdrawn_at->format('d M Y') }}</span>
+            <span>{{ __('Withdrawn on') }} {{ $investment->withdrawn_at->localFormat('d M Y') }}</span>
         @endif
     </div>
 </div>

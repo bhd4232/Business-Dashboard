@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -42,7 +44,7 @@ abstract class TrashedRecords extends ListRecords
     public static function linkAction(string $resource): Action
     {
         return Action::make('trash')
-            ->label(fn (): string => __('Trash (:count)', ['count' => $resource::getEloquentQuery()->onlyTrashed()->count()]))
+            ->label(fn (): string => __('Trash (:count)', ['count' => BanglaDigits::localize((string) $resource::getEloquentQuery()->onlyTrashed()->count())]))
             ->icon(Heroicon::OutlinedTrash)
             ->color('gray')
             ->visible(fn (): bool => $resource::hasPage('trash') && $resource::canViewAny() && ($resource::canRestoreAny() || $resource::canForceDeleteAny()))
@@ -100,6 +102,16 @@ abstract class TrashedRecords extends ListRecords
     protected function getFooterWidgets(): array
     {
         return [];
+    }
+
+    /** A list with phone cards keeps them in its Trash, where Restore and Delete permanently sit under the card. */
+    public function getPageClasses(): array
+    {
+        $list = (static::getResource()::getPages()['index'] ?? null)?->getPage();
+
+        return $list !== null && in_array(HasCardListPage::class, class_uses_recursive($list), true)
+            ? [...parent::getPageClasses(), 'zz-list-page', 'zz-card-list-page']
+            : parent::getPageClasses();
     }
 
     public function table(Table $table): Table

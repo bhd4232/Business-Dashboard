@@ -64,12 +64,12 @@ class FraudCheckReport
             $ratio < $threshold => [
                 'key' => 'risky',
                 'label' => __('Risky'),
-                'description' => __('Success rate is below your :threshold% review threshold.', ['threshold' => $threshold]),
+                'description' => __('Success rate is below your :threshold% review threshold.', ['threshold' => MoneyFormatter::screenNumber($threshold)]),
             ],
             default => [
                 'key' => 'safe',
                 'label' => __('Safe'),
-                'description' => __('Success rate meets your :threshold% review threshold.', ['threshold' => $threshold]),
+                'description' => __('Success rate meets your :threshold% review threshold.', ['threshold' => MoneyFormatter::screenNumber($threshold)]),
             ],
         };
     }

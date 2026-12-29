@@ -17,7 +17,7 @@
     </div>
     <div class="zz-reseller-rel-card-meta">
         <span>{{ __('Delivered orders') }}: {{ BanglaDigits::number($record->delivered_orders_count) }}</span>
-        <span>{{ __('Purchases') }}: {{ MoneyFormatter::currency((float) $record->company_part + (float) $record->leader_part) }}</span>
-        <span>{{ __('Leader\'s share') }}: {{ MoneyFormatter::currency((float) $record->leader_part) }}</span>
+        <span>{{ __('Purchases') }}: {{ MoneyFormatter::screenCurrency((float) $record->company_part + (float) $record->leader_part) }}</span>
+        <span>{{ __('Leader\'s share') }}: {{ MoneyFormatter::screenCurrency((float) $record->leader_part) }}</span>
     </div>
 </div>

@@ -15,12 +15,12 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Created') }}</span>
-        <b>{{ $category->created_at?->format('d M Y') ?: '—' }}</b>
-        <small>{{ $category->created_at?->format('H:i') ?: '—' }}</small>
+        <b>{{ \App\Support\LocalTime::date($category->created_at, '—') }}</b>
+        <small>{{ \App\Support\LocalTime::time($category->created_at, '—') }}</small>
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Updated') }}</span>
-        <b>{{ $category->updated_at?->format('d M Y') ?: '—' }}</b>
-        <small>{{ $category->updated_at?->format('H:i') ?: '—' }}</small>
+        <b>{{ \App\Support\LocalTime::date($category->updated_at, '—') }}</b>
+        <small>{{ \App\Support\LocalTime::time($category->updated_at, '—') }}</small>
     </div>
 </div>

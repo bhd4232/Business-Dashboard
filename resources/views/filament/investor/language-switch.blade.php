@@ -1,7 +1,7 @@
-{{-- English / বাংলা switch: the sidebar footer, and above the sign-in forms ($simple). --}}
+{{-- বাংলা / English switch: the sidebar footer, and above the sign-in forms ($simple). --}}
 @php
     $current = app()->getLocale();
-    $languages = ['en' => 'English', 'bn' => 'বাংলা'];
+    $languages = ['bn' => 'বাংলা', 'en' => 'English'];
 @endphp
 
 <nav

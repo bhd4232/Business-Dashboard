@@ -6,7 +6,7 @@
 <x-filament-panels::page class="zz-delivery-page">
     @if (! $this->hasSite())
         <x-filament::section>
-            <p class="text-sm">{{ __('This company has no site yet. Add one in Site → Storefront Settings; the email account belongs to a site.') }}</p>
+            <p class="text-sm">{{ __('This company has no site yet. Add one in Website → More → Site Theme; the email account belongs to a site.') }}</p>
         </x-filament::section>
     @else
         @php
@@ -87,7 +87,7 @@
                             <p class="font-medium">{{ __('Bounces and complaints') }}</p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">
                                 @if ($provider->reportsBack)
-                                    {{ $trackingOn ? __('Reported back by Amazon SES, so the Email Log shows Delivered, Bounced and Marked as spam.') : __('Amazon SES can report them back. Turn tracking on in CRM → Emails → Amazon SES.') }}
+                                    {{ $trackingOn ? __('Reported back by Amazon SES, so the Email Log shows Delivered, Bounced and Marked as spam.') : __('Amazon SES can report them back. Turn tracking on in Settings → Email → Amazon SES.') }}
                                 @else
                                     {{ __('This service does not report them back to the dashboard.') }}
                                 @endif
@@ -98,7 +98,7 @@
                     <li class="flex items-start justify-between gap-3 py-3 last:pb-0">
                         <div class="min-w-0">
                             <p class="font-medium">{{ __('Blocked addresses') }}</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $provider->isAmazonSes() ? __('Amazon SES keeps a suppression list; manage it in CRM → Emails → Amazon SES.') : __('Managed in your provider\'s own dashboard.') }}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $provider->isAmazonSes() ? __('Amazon SES keeps a suppression list; manage it in Settings → Email → Amazon SES.') : __('Managed in your provider\'s own dashboard.') }}</p>
                         </div>
                         @if ($provider->isAmazonSes() && $sesUrl)
                             <x-filament::button tag="a" :href="$sesUrl" color="gray" size="sm">{{ __('Open Amazon SES') }}</x-filament::button>

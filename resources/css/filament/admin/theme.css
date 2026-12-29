@@ -871,6 +871,32 @@
     padding-inline: 5px;
 }
 
+/* A conversation row uses the whole width, however short its name and preview are. */
+.zz-inbox .zz-inbox-conversation-card {
+    display: flex;
+}
+
+.zz-inbox .zz-inbox-conversation-card > span {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+/* Phones and tablets: the workspace ends above the bottom bar, and an open chat
+   gives the section tabs' room to the messages. */
+@media (max-width: 63.999rem) {
+    .fi-page:has(.zz-section-tabs) .zz-inbox .zz-inbox-grid {
+        height: calc(100dvh - 260px - env(safe-area-inset-bottom));
+    }
+
+    body:has(.zz-inbox-thread-panel) .fi-page .zz-section-tabs {
+        display: none;
+    }
+
+    body .fi-page:has(.zz-inbox-thread-panel) .zz-inbox .zz-inbox-grid {
+        height: calc(100dvh - 192px - env(safe-area-inset-bottom));
+    }
+}
+
 .zz-inbox-composer .fi-input-wrp-prefix > .fi-icon {
     width: 15px;
     height: 15px;
@@ -990,112 +1016,6 @@
     display: flex !important;
 }
 
-.zz-sidebar-menu-parent {
-    gap: 0.125rem;
-}
-
-.zz-sidebar-menu-parent > .fi-sidebar-item-btn {
-    cursor: pointer;
-}
-
-.zz-sidebar-menu-parent > .fi-sidebar-item-btn:hover,
-.zz-sidebar-menu-parent > .fi-sidebar-item-btn:focus-visible,
-.zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn {
-    background: var(--gray-100);
-}
-
-.dark .zz-sidebar-menu-parent > .fi-sidebar-item-btn:hover,
-.dark .zz-sidebar-menu-parent > .fi-sidebar-item-btn:focus-visible,
-.dark .zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn {
-    background: color-mix(in oklab, white 5%, transparent);
-}
-
-.zz-sidebar-menu-parent > .fi-sidebar-item-btn::after {
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-inline: auto 0.2rem;
-    border-inline-end: 1.5px solid currentColor;
-    border-block-end: 1.5px solid currentColor;
-    color: var(--gray-400);
-    content: '';
-    transform: rotate(45deg);
-    transition: transform 180ms ease;
-}
-
-.zz-sidebar-menu-parent.zz-sidebar-submenu-open > .fi-sidebar-item-btn::after {
-    transform: rotate(225deg);
-}
-
-.zz-sidebar-menu-parent > .fi-sidebar-sub-group-items {
-    display: none;
-    gap: 0.125rem;
-    padding-block: 0.125rem 0.25rem;
-    padding-inline-start: 0.75rem;
-}
-
-html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent > .fi-sidebar-sub-group-items {
-    display: flex;
-}
-
-.zz-sidebar-menu-parent.zz-sidebar-submenu-open > .fi-sidebar-sub-group-items,
-html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-sub-group-items {
-    display: flex;
-}
-
-.zz-sidebar-menu-parent > .fi-sidebar-sub-group-items > .fi-sidebar-item > .fi-sidebar-item-btn {
-    min-height: 2rem;
-    padding-block: 0.375rem;
-}
-
-/* The injected SVG replaces Filament's same-size submenu timeline marker. */
-.zz-sidebar-child-icon {
-    flex-shrink: 0;
-}
-
-/*
- * CRM -> Emails (owner request 2026-11-04): a collapsible row inside the module submenu. Filament draws two levels, so
- * the row's pages are siblings of the row (same data-zz-submenu key), indented, and shown only while the row is open.
- * The sidebar script (sidebar-navigation.blade.php) toggles zz-sidebar-submenu-open / zz-sidebar-grandchild-open.
- */
-.zz-sidebar-submenu-toggle > .fi-sidebar-item-btn {
-    cursor: pointer;
-}
-
-.zz-sidebar-submenu-toggle > .fi-sidebar-item-btn::after {
-    width: 0.4rem;
-    height: 0.4rem;
-    margin-inline: auto 0.2rem;
-    border-inline-end: 1.5px solid currentColor;
-    border-block-end: 1.5px solid currentColor;
-    color: var(--gray-400);
-    content: '';
-    flex-shrink: 0;
-    transform: rotate(45deg);
-    transition: transform 180ms ease;
-}
-
-.zz-sidebar-submenu-toggle.zz-sidebar-submenu-open > .fi-sidebar-item-btn::after {
-    transform: rotate(225deg);
-}
-
-.zz-sidebar-grandchild-item:not(.zz-sidebar-grandchild-open) {
-    display: none;
-}
-
-.zz-sidebar-menu-parent > .fi-sidebar-sub-group-items > .zz-sidebar-grandchild-item > .fi-sidebar-item-btn {
-    padding-inline-start: 1.5rem;
-}
-
-.zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
-.zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn > .fi-icon {
-    color: var(--primary-600);
-}
-
-.dark .zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
-.dark .zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn > .fi-icon {
-    color: var(--primary-400);
-}
-
 @media (min-width: 1024px) {
     .fi-main-sidebar {
         transition: width 180ms ease, box-shadow 180ms ease;
@@ -1107,11 +1027,6 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 
     .dark .fi-main-sidebar.fi-sidebar-open {
         box-shadow: 8px 0 24px rgb(0 0 0 / 0.24);
-    }
-
-    .fi-main-sidebar:not(.fi-sidebar-open) .zz-sidebar-menu-parent > .fi-sidebar-item-btn::after,
-    .fi-main-sidebar:not(.fi-sidebar-open) .zz-sidebar-menu-parent > .fi-sidebar-sub-group-items {
-        display: none !important;
     }
 }
 
@@ -1336,7 +1251,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     display: flex;
     flex-direction: column;
     min-height: 540px;
-    height: calc(100dvh - 12rem);
+    height: calc(100dvh - 12rem - var(--zz-tabs-h, 0px));
     color: var(--m-ink);
     font-size: 14px;
     line-height: 1.4;
@@ -2453,7 +2368,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-topbar,
     body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root,
     body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-page-header,
-    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-header {
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-header,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-page .zz-section-tabs {
         display: none;
     }
 
@@ -2511,7 +2427,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 
     /* Leaves room for the app's own bottom bar, so the last rows are never under it. */
     .zz-mail {
-        height: calc(100dvh - 14rem);
+        height: calc(100dvh - 14rem - var(--zz-tabs-h, 0px));
         min-height: 460px;
     }
 
@@ -4424,6 +4340,10 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
    white card around tabs and table is dissolved so each control becomes an item of the page's own grid and can be put in order. */
 @media (max-width: 47.999rem) {
     .zz-list-page .fi-page-content > .fi-grid { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    /* A custom page's table sits straight in the page content, not in a grid: the same row layout applies to it. */
+    .zz-list-page .fi-page-content:has(> .fi-ta) { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    .zz-list-page .fi-page-content:has(> .fi-ta) > :not(.fi-ta) { flex: 0 0 100%; min-width: 0; }
+    .zz-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
     /* Header widgets (Expense/Account category summaries) are a normal section
        above the list; the flex list layout would collapse their grid column. */
     .zz-list-page .fi-page-content > .fi-grid:has(.fi-wi-stats-overview) { display: block; }
@@ -4456,6 +4376,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-list-page .fi-tabs-item .fi-badge { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
     .zz-list-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
     .zz-list-page .fi-ta-content-ctn { order: 6; flex: 0 0 100%; min-width: 0; background: transparent; border: 0; box-shadow: none; }
+    /* an empty list takes the rows' place under the search field and tabs, not a column beside them */
+    .zz-list-page .fi-ta-empty-state { order: 6; flex: 0 0 100%; }
     .zz-list-page .fi-ta-table > tbody { padding: 0.25rem 0 0.75rem; }
     .zz-list-page .fi-pagination { order: 7; flex: 0 0 100%; border: 0; padding: 0.25rem 0 5rem; }
 }
@@ -5253,6 +5175,90 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     color: var(--gray-400);
 }
 
+.zz-more-copy small {
+    display: block;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+/* The sheet's first level: the sidebar's sections as tiles, three to a row. */
+.zz-more-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.zz-more-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-width: 0;
+    min-height: 4.75rem;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--gray-950);
+    text-align: center;
+}
+
+.zz-more-tile b {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.zz-more-tile > .zz-more-badge {
+    position: absolute;
+    top: 0.25rem;
+    inset-inline-end: 0.25rem;
+}
+
+.zz-more-tile:hover,
+.zz-more-tile.is-active {
+    background: var(--gray-50);
+}
+
+.zz-more-tile.is-active {
+    border-color: var(--primary-600);
+}
+
+.dark .zz-more-tile {
+    border-color: rgb(255 255 255 / 0.1);
+    color: var(--gray-100);
+}
+
+.dark .zz-more-tile:hover,
+.dark .zz-more-tile.is-active {
+    background: rgb(255 255 255 / 0.05);
+}
+
+.dark .zz-more-tile.is-active {
+    border-color: var(--primary-400);
+}
+
+.zz-bottom-tab-icon {
+    position: relative;
+}
+
+.zz-bottom-tab-badge {
+    position: absolute;
+    top: -0.25rem;
+    inset-inline-start: 62%;
+    min-width: 1rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background: var(--danger-600);
+    color: #fff;
+    font-size: 0.5625rem;
+    font-weight: 700;
+    line-height: 1rem;
+    text-align: center;
+}
+
 .zz-sheet-enter {
     transition: opacity 160ms ease, transform 160ms ease;
 }
@@ -5879,6 +5885,16 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     .zz-phone-search-overlay {
         display: none !important;
     }
+
+    .zz-phone-search-bar {
+        display: none;
+    }
+}
+
+/* A closed search sheet must not count as an open popup: the panel ignores its keyboard shortcuts (Ctrl+K, Ctrl+S)
+   while any element marked as a popup has a display of its own other than "none". */
+.zz-phone-search-overlay[hidden] .zz-phone-search-bar {
+    display: none;
 }
 
 .zz-desktop-language-switch {
@@ -6914,6 +6930,15 @@ body:has(.zz-ov-dock) .fi-main-ctn {
         width: 100%;
         height: auto;
         aspect-ratio: 4 / 3;
+    }
+
+    /* No picture: a small mark with the initial or icon, not a full-width empty box. */
+    .zz-pd-media.is-missing-image {
+        width: 3.5rem;
+        height: 3.5rem;
+        aspect-ratio: 1;
+        font-size: 1.25rem;
+        font-weight: 700;
     }
 
     .zz-pd-id h2 {
@@ -8764,13 +8789,6 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     font-weight: 600;
 }
 
-.zz-courier-media {
-    align-content: center;
-    justify-content: center;
-    background: var(--pv-soft);
-    color: var(--pv-softink);
-}
-
 /* Courier providers pilot: desktop table, phone provider cards. */
 .fi-resource-courier-providers.zz-list-page .zz-provider-card-cell,
 .fi-resource-courier-providers.zz-list-page .fi-ta-cell-phone-card,
@@ -9071,44 +9089,50 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     font-weight: 600;
 }
 
-/* Leads pilot: desktop table, phone lead cards. */
-.fi-resource-leads.zz-list-page .zz-lead-card-cell,
-.fi-resource-leads.zz-list-page .fi-ta-cell-phone-card,
-.fi-resource-leads.zz-list-page .fi-ta-header-cell-phone-card {
+/* Leads and unfinished website forms: desktop table, phone lead cards. */
+:is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .zz-lead-card-cell,
+:is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-cell-phone-card,
+:is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-header-cell-phone-card {
     display: none;
 }
 
 @media (max-width: 767px) {
-    .fi-resource-leads.zz-list-page .fi-ta-table thead {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-table thead {
         display: none;
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row {
         display: block;
         padding: 0.75rem;
         border-bottom: 1px solid var(--ol-line2);
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > td {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > td {
         display: none;
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > .zz-lead-card-cell,
-    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .zz-lead-card-cell,
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
         display: block;
         padding: 0;
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
         display: block;
         padding-top: 0.625rem;
         border-top: 1px solid var(--ol-line2);
     }
 
-    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
         justify-content: flex-end;
         flex-wrap: wrap;
         gap: 0.375rem;
+    }
+
+    /* Filament lays a cell's content in a flex row: without this the card is only as wide as its longest line. */
+    :is(.fi-resource-leads, .fi-resource-form-leads).zz-list-page .zz-lead-card {
+        flex: 1;
+        min-width: 0;
     }
 }
 
@@ -9226,231 +9250,6 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     justify-content: center;
     background: var(--pv-soft);
     color: var(--pv-softink);
-}
-
-/* Broadcasts pilot: desktop table, phone broadcast cards. */
-.fi-resource-broadcasts.zz-list-page .zz-broadcast-card-cell,
-.fi-resource-broadcasts.zz-list-page .fi-ta-cell-phone-card,
-.fi-resource-broadcasts.zz-list-page .fi-ta-header-cell-phone-card {
-    display: none;
-}
-
-@media (max-width: 767px) {
-    .fi-resource-broadcasts.zz-list-page .fi-ta-table thead {
-        display: none;
-    }
-
-    .fi-resource-broadcasts.zz-list-page .fi-ta-row {
-        display: block;
-        padding: 0.75rem;
-        border-bottom: 1px solid var(--ol-line2);
-    }
-
-    .fi-resource-broadcasts.zz-list-page .fi-ta-row > td {
-        display: none;
-    }
-
-    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .zz-broadcast-card-cell,
-    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
-        display: block;
-        padding: 0;
-    }
-
-    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
-        display: block;
-        padding-top: 0.625rem;
-        border-top: 1px solid var(--ol-line2);
-    }
-
-    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        gap: 0.375rem;
-    }
-}
-
-/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
-.fi-resource-broadcasts.zz-list-page .zz-ol-card-label {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    line-height: 1.2;
-}
-
-.zz-broadcast-card {
-    display: grid;
-    gap: 0.375rem;
-    min-width: 0;
-}
-
-.zz-broadcast-card-top {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-}
-
-.zz-broadcast-card-identity {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-    gap: 0.125rem;
-}
-
-.zz-broadcast-card-identity b {
-    overflow: hidden;
-    color: var(--ol-ink);
-    font-size: 0.9375rem;
-    font-weight: 750;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.zz-broadcast-card-identity span {
-    overflow: hidden;
-    color: var(--ol-muted);
-    font-size: 0.75rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.zz-broadcast-card-status {
-    flex: none;
-    padding: 0.1875rem 0.5rem;
-    border-radius: 999px;
-    background: var(--ol-chip);
-    color: var(--ol-chipink);
-    font-size: 0.6875rem;
-    font-weight: 650;
-    white-space: nowrap;
-}
-
-.zz-broadcast-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
-.zz-broadcast-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
-.zz-broadcast-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
-.zz-broadcast-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
-
-.zz-broadcast-card-party {
-    color: var(--ol-ink2);
-    font-size: 0.75rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.zz-broadcast-card-party span + span {
-    color: var(--ol-muted);
-    font-weight: 400;
-}
-
-.zz-broadcast-card-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-}
-
-.zz-broadcast-card-chip {
-    padding: 0.1875rem 0.5rem;
-    border-radius: 999px;
-    background: var(--ol-chip);
-    color: var(--ol-chipink);
-    font-size: 0.6875rem;
-    font-weight: 600;
-}
-
-.zz-broadcast-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
-.zz-broadcast-card-chip.is-bad { background: var(--ol-badbg); color: var(--ol-badink); }
-
-.zz-broadcast-card-money {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-}
-
-.zz-broadcast-card-money b {
-    color: var(--ol-ink);
-    font-size: 1rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-
-.zz-broadcast-card-money span {
-    color: var(--ol-muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
-}
-
-.fi-resource-broadcasts .fi-ta-row > .fi-ta-cell-phone-card {
-    display: none;
-}
-
-@media (max-width: 767px) {
-    .fi-resource-broadcasts .fi-ta-table thead {
-        display: none;
-    }
-
-    .fi-resource-broadcasts .fi-ta-row {
-        display: block;
-        padding: 0.75rem;
-        border-bottom: 1px solid var(--ol-line2);
-    }
-
-    .fi-resource-broadcasts .fi-ta-row > td {
-        display: none;
-    }
-
-    .fi-resource-broadcasts .fi-ta-row > .fi-ta-cell-phone-card {
-        display: block;
-        padding: 0;
-    }
-}
-
-.zz-broadcast-recipient-card {
-    display: grid;
-    gap: 0.375rem;
-}
-
-.zz-broadcast-recipient-top {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-}
-
-.zz-broadcast-recipient-top > div {
-    display: grid;
-    flex: 1;
-    gap: 0.125rem;
-}
-
-.zz-broadcast-recipient-top b {
-    color: var(--ol-ink);
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
-.zz-broadcast-recipient-top small {
-    color: var(--ol-muted);
-    font-size: 0.75rem;
-}
-
-.zz-broadcast-recipient-status {
-    padding: 0.1875rem 0.5rem;
-    border-radius: 999px;
-    background: var(--ol-chip);
-    color: var(--ol-chipink);
-    font-size: 0.6875rem;
-    font-weight: 650;
-}
-
-.zz-broadcast-recipient-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    color: var(--ol-muted);
-    font-size: 0.75rem;
-}
-
-.zz-broadcast-recipient-error {
-    color: var(--ol-badink);
-    font-size: 0.75rem;
 }
 
 /* Accounts pilot: desktop table, phone account cards. */
@@ -11082,6 +10881,15 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     justify-content: center;
     background: var(--pv-soft);
     color: var(--pv-softink);
+}
+
+.zz-payment-head-amount {
+    flex: none;
+    color: var(--pv-heading);
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .zz-payment-note-heading {
@@ -19688,6 +19496,16 @@ a.zz-ai-tool-card:hover {
     color: var(--pv-softink);
 }
 
+/* A record without a picture (every view head with its own kind of media box, `zz-pd-media zz-…`): on a phone its
+   icon or initial stays a small square beside the name, not a tall empty block. A product keeps its large picture. */
+@media (max-width: 767px) {
+    .zz-pd-head:has(> .zz-pd-media[class*=" zz-"]:not(:has(img))) { display: flex; align-items: center; }
+    .zz-pd-head > .zz-pd-media[class*=" zz-"]:not(:has(img)) { width: 3.5rem; height: 3.5rem; aspect-ratio: auto; }
+}
+
+/* Stock desk: room under a card's text for its week line. */
+.zz-stock-desk-page .fi-wi-stats-overview-stat:has(.fi-wi-stats-overview-stat-chart) { padding-bottom: 3rem; }
+
 .zz-stock-movement-page .zz-movement-impact {
     font-variant-numeric: tabular-nums;
 }
@@ -22532,12 +22350,6 @@ a.zz-ai-tool-card:hover {
     gap: 1rem;
 }
 
-.zz-attention-page .fi-ta-ctn {
-    border-top: 1px solid var(--ol-line);
-    border-radius: 1rem;
-    box-shadow: none;
-}
-
 .zz-attention-page .fi-ta-cell-phone-card,
 .zz-attention-page .fi-ta-header-cell-phone-card {
     display: none;
@@ -22561,24 +22373,6 @@ a.zz-ai-tool-card:hover {
     align-items: flex-start;
     gap: 0.75rem;
     min-width: 0;
-}
-
-.zz-attention-avatar {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 999px;
-    background: var(--primary-50);
-    color: var(--primary-700);
-    font-size: 0.75rem;
-    font-weight: 750;
-}
-
-.dark .zz-attention-avatar {
-    background: color-mix(in oklab, var(--primary-500) 20%, transparent);
-    color: var(--primary-200);
 }
 
 .zz-attention-identity {
@@ -22752,472 +22546,104 @@ a.zz-ai-tool-card:hover {
     }
 }
 
-/* To chase pilot: compact filter controls and two-line outreach rows with
-   card-like phone items. The data and every action stay on the same service. */
-.zz-chase-page .fi-page-content {
-    gap: 1rem;
-}
-
-.zz-chase-desk {
-    display: grid;
-    gap: 1rem;
-}
-
-.zz-chase-filter-grid {
-    display: grid;
-    gap: 1rem;
-}
-
-@media (min-width: 48rem) {
-    .zz-chase-filter-grid {
-        grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
-        align-items: start;
-    }
-}
-
-.zz-chase-field,
-.zz-chase-show {
-    display: grid;
-    gap: 0.375rem;
-    min-width: 0;
-}
-
-.zz-chase-field > span,
-.zz-chase-label {
-    color: var(--gray-700);
-    font-size: 0.8125rem;
-    font-weight: 650;
-}
-
-.dark .zz-chase-field > span,
-.dark .zz-chase-label {
-    color: var(--gray-200);
-}
-
-.zz-chase-checks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
-}
-
-.zz-chase-check {
-    display: inline-flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    color: var(--gray-700);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-}
-
-.dark .zz-chase-check {
-    color: var(--gray-200);
-}
-
-.zz-chase-list {
-    display: grid;
-}
-
-.zz-chase-row {
-    display: grid;
-    grid-template-areas:
-        'person'
-        'context'
-        'actions';
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-    padding-block: 0.75rem;
-    border-top: 1px solid var(--gray-200);
-}
-
-.dark .zz-chase-row {
-    border-color: rgb(255 255 255 / 0.1);
-}
-
-.zz-chase-row:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-
-.zz-chase-person {
-    display: flex;
-    grid-area: person;
-    min-width: 0;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.zz-chase-avatar {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 999px;
-    background: var(--primary-50);
-    color: var(--primary-700);
-    font-size: 0.75rem;
-    font-weight: 750;
-}
-
-.dark .zz-chase-avatar {
-    background: color-mix(in oklab, var(--primary-500) 20%, transparent);
-    color: var(--primary-200);
-}
-
-.zz-chase-identity {
-    display: grid;
-    min-width: 0;
-    gap: 0.25rem;
-}
-
-.zz-chase-name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.5rem;
-    min-width: 0;
-}
-
-.zz-chase-name b {
-    color: var(--gray-950);
-    font-size: 0.9375rem;
-    font-weight: 750;
-    line-height: 1.25rem;
-    overflow-wrap: anywhere;
-}
-
-.dark .zz-chase-name b {
-    color: var(--gray-50);
-}
-
-.zz-chase-name span {
-    color: var(--gray-500);
-    font-size: 0.75rem;
-    line-height: 1rem;
-}
-
-.dark .zz-chase-name span {
-    color: var(--gray-400);
-}
-
-.zz-chase-sources {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-}
-
-.zz-chase-source {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.0625rem 0.4375rem;
-    border-radius: 999px;
-    background: var(--gray-100);
-    color: var(--gray-700);
-    font-size: 0.6875rem;
-    font-weight: 650;
-    line-height: 1rem;
-}
-
-.dark .zz-chase-source {
-    background: rgb(255 255 255 / 0.08);
-    color: var(--gray-300);
-}
-
-.zz-chase-source.is-cart {
-    background: var(--warning-50);
-    color: var(--warning-700);
-}
-
-.dark .zz-chase-source.is-cart {
-    background: color-mix(in oklab, var(--warning-500) 18%, transparent);
-    color: var(--warning-300);
-}
-
-.zz-chase-source.is-checkout {
-    background: var(--info-50);
-    color: var(--info-700);
-}
-
-.dark .zz-chase-source.is-checkout {
-    background: color-mix(in oklab, var(--info-500) 18%, transparent);
-    color: var(--info-300);
-}
-
-.zz-chase-context {
-    display: flex;
-    grid-area: context;
-    flex-wrap: wrap;
-    min-width: 0;
-    gap: 0.125rem 0.375rem;
-    color: var(--gray-500);
-    font-size: 0.75rem;
-    line-height: 1.125rem;
-}
-
-.dark .zz-chase-context {
-    color: var(--gray-400);
-}
-
-.zz-chase-contacted {
-    color: var(--success-600);
-    font-weight: 650;
-}
-
-.dark .zz-chase-contacted {
-    color: var(--success-400);
-}
-
-.zz-chase-actions {
-    display: flex;
-    grid-area: actions;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-}
-
-.zz-chase-contact-action {
-    display: inline-flex;
-}
-
-@media (min-width: 64rem) {
-    .zz-chase-row {
-        grid-template-areas:
-            'person actions'
-            'context actions';
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 1rem;
-    }
-
-    .zz-chase-actions {
-        align-self: center;
-        justify-content: flex-end;
-    }
-}
-
+/* To chase: a list with tabs for where people stopped; card-only phones. */
+.zz-chase-page .fi-page-content { gap: 1rem; }
+.zz-chase-page .fi-ta-cell-phone-card,
+.zz-chase-page .fi-ta-header-cell-phone-card { display: none; }
+.zz-chase-card { display: grid; width: 100%; min-width: 0; gap: 0.5rem; white-space: normal; }
+.zz-chase-card-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
+.zz-chase-card-identity { display: grid; flex: 1; min-width: 0; gap: 0.125rem; justify-items: start; }
+.zz-chase-card-identity b { color: var(--gray-950); font-size: 0.9375rem; font-weight: 750; overflow-wrap: anywhere; }
+.dark .zz-chase-card-identity b { color: var(--gray-50); }
+.zz-chase-card-identity a { color: var(--gray-500); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; }
+.dark .zz-chase-card-identity a { color: var(--gray-400); }
+.zz-chase-card-time { flex: none; color: var(--gray-500); font-size: 0.75rem; white-space: nowrap; }
+.dark .zz-chase-card-time { color: var(--gray-400); }
+.zz-chase-card-detail { color: var(--gray-600); font-size: 0.8125rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.dark .zz-chase-card-detail { color: var(--gray-300); }
+.zz-chase-card-sources { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.zz-chase-card-contacted { color: var(--success-600); font-size: 0.75rem; font-weight: 650; }
+.dark .zz-chase-card-contacted { color: var(--success-400); }
 @media (max-width: 47.9375rem) {
-    .zz-chase-row {
-        padding: 0.75rem;
-        border: 1px solid var(--gray-200);
-        border-radius: 0.75rem;
-    }
-
-    .dark .zz-chase-row {
-        border-color: rgb(255 255 255 / 0.1);
-    }
-
-    .zz-chase-row + .zz-chase-row {
-        margin-top: 0.5rem;
-    }
-
-    .zz-chase-actions > .fi-btn {
-        flex: 1;
-    }
-
-    .zz-chase-contact-action {
-        flex: 1 0 100%;
-    }
-
-    .zz-chase-contact-action .fi-btn {
-        width: 100%;
-    }
+    .zz-chase-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
+    .zz-chase-page .fi-ta-table { width: 100%; min-width: 0; table-layout: fixed; }
+    .zz-chase-page .fi-ta-table tbody { grid-template-columns: minmax(0, 1fr); }
+    .zz-chase-page .fi-ta-table thead { display: none; }
+    .zz-chase-page .fi-ta-row { display: block; width: 100%; max-width: 100%; padding: 0.75rem; border-bottom: 1px solid var(--ol-line2); }
+    .zz-chase-page .fi-ta-row > td { display: none; }
+    .zz-chase-page .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
+    .zz-chase-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--ol-line2); }
+    .zz-chase-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
 }
 
-/* Unanswered questions pilot: compact two-line rows and card-only phones. */
-.zz-unanswered-page .fi-page-content {
-    gap: 1rem;
+/* A redesigned list page on a phone: each row is one card (x-record-card) with its buttons under it. */
+.zz-card-list-page .fi-page-content { gap: 1rem; }
+.zz-card-list-page .fi-ta-cell-phone-card,
+.zz-card-list-page .fi-ta-header-cell-phone-card { display: none; }
+/* Bulk stock update: on a phone the New Stock box stays under each product's card. */
+@media (max-width: 47.9375rem) {
+    .zz-card-list-page.zz-bulk-stock-page .fi-ta-row > .fi-ta-cell-new-stock { display: block; padding: 0.625rem 0 0; }
+}
+.zz-rcard { display: grid; width: 100%; min-width: 0; gap: 0.5rem; white-space: normal; }
+.zz-rcard-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
+.zz-rcard-image { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.5rem; object-fit: cover; background: rgb(0 0 0 / 0.05); }
+.zz-rcard-identity { display: grid; flex: 1; min-width: 0; gap: 0.125rem; justify-items: start; }
+.zz-rcard-identity b { color: var(--gray-950); font-size: 0.9375rem; font-weight: 750; overflow-wrap: anywhere; }
+.dark .zz-rcard-identity b { color: var(--gray-50); }
+.zz-rcard-identity a,
+.zz-rcard-identity span { color: var(--gray-500); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.zz-rcard-identity a,
+.zz-rcard-identity .zz-rcard-call { text-decoration: underline; text-underline-offset: 2px; }
+.dark .zz-rcard-identity a,
+.dark .zz-rcard-identity span { color: var(--gray-400); }
+.zz-rcard-aside { display: grid; flex: none; justify-items: end; gap: 0.25rem; color: var(--gray-500); font-size: 0.75rem; white-space: nowrap; }
+.dark .zz-rcard-aside { color: var(--gray-400); }
+.zz-rcard-body { color: var(--gray-900); font-size: 0.875rem; font-weight: 600; line-height: 1.375rem; overflow-wrap: anywhere; }
+.dark .zz-rcard-body { color: var(--gray-100); }
+.zz-rcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; color: var(--gray-600); font-size: 0.8125rem; }
+.dark .zz-rcard-meta { color: var(--gray-300); }
+.zz-rcard-note { color: var(--gray-500); font-size: 0.75rem; line-height: 1.125rem; overflow-wrap: anywhere; }
+.dark .zz-rcard-note { color: var(--gray-400); }
+@media (max-width: 47.9375rem) {
+    /* The search box and the filter button share one row on a phone. */
+    .zz-card-list-page .fi-ta-search-field { flex-basis: 12rem; }
+    .zz-card-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
+    .zz-card-list-page .fi-ta-table { width: 100%; min-width: 0; table-layout: fixed; }
+    .zz-card-list-page .fi-ta-table tbody { grid-template-columns: minmax(0, 1fr); }
+    .zz-card-list-page .fi-ta-table thead { display: none; }
+    .zz-card-list-page .fi-ta-row { display: block; width: 100%; max-width: 100%; padding: 0.75rem; border-bottom: 1px solid var(--ol-line2); }
+    .zz-card-list-page .fi-ta-row > td { display: none; }
+    .zz-card-list-page .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
+    .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-reorder-handle) { display: block; padding: 0 0 0.375rem; }
+    .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions > *) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--ol-line2); }
+    .zz-card-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
 }
 
-.zz-unanswered-page .fi-ta-ctn {
-    border-top: 1px solid var(--ol-line);
-    border-radius: 1rem;
-    box-shadow: none;
-}
-
-.zz-unanswered-page .fi-ta-cell-phone-card,
-.zz-unanswered-page .fi-ta-header-cell-phone-card {
-    display: none;
-}
-
-.zz-unanswered-page .fi-ta-cell-question .fi-ta-text-description {
-    max-width: 38rem;
-    line-height: 1.25rem;
-}
-
-.zz-unanswered-card {
-    display: grid;
+/* The money cards fill their row and wrap: the table cell does not, so a long line pushed the status off the card
+   and a short one left the card at half width. */
+.zz-account-card,
+.zz-ledger-card,
+.zz-expense-card,
+.zz-expense-category-card,
+.zz-voucher-card,
+.zz-scan-card {
     width: 100%;
-    min-width: 0;
-    gap: 0.625rem;
+    grid-template-columns: minmax(0, 1fr);
     white-space: normal;
 }
 
-.zz-unanswered-head {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-}
+/* A card list on a page that is not a list page has no list palette: give its cards a divider of their own. */
+.zz-card-list-page:not(.zz-list-page) { --ol-line2: rgb(0 0 0 / 0.08); }
+.dark .zz-card-list-page:not(.zz-list-page) { --ol-line2: rgb(255 255 255 / 0.09); }
 
-.zz-unanswered-avatar {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 999px;
-    background: var(--primary-50);
-    color: var(--primary-700);
-    font-size: 0.75rem;
-    font-weight: 750;
-}
-
-.dark .zz-unanswered-avatar {
-    background: color-mix(in oklab, var(--primary-500) 20%, transparent);
-    color: var(--primary-200);
-}
-
-.zz-unanswered-identity {
-    display: grid;
-    min-width: 0;
-    gap: 0.125rem;
-}
-
-.zz-unanswered-identity b {
-    color: var(--gray-950);
-    font-size: 0.9375rem;
-    font-weight: 750;
-    line-height: 1.25rem;
-    overflow-wrap: anywhere;
-}
-
-.dark .zz-unanswered-identity b {
-    color: var(--gray-50);
-}
-
-.zz-unanswered-identity span {
-    color: var(--gray-500);
-    font-size: 0.75rem;
-    line-height: 1rem;
-}
-
-.dark .zz-unanswered-identity span {
-    color: var(--gray-400);
-}
-
-.zz-unanswered-question {
-    display: grid;
-    min-width: 0;
-    gap: 0.125rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--gray-200);
-    border-radius: 0.625rem;
-    background: var(--gray-50);
-}
-
-.dark .zz-unanswered-question {
-    border-color: rgb(255 255 255 / 0.1);
-    background: rgb(255 255 255 / 0.04);
-}
-
-.zz-unanswered-question span,
-.zz-unanswered-note span {
-    color: var(--gray-500);
-    font-size: 0.6875rem;
-    font-weight: 650;
-    line-height: 1rem;
-}
-
-.dark .zz-unanswered-question span,
-.dark .zz-unanswered-note span {
-    color: var(--gray-400);
-}
-
-.zz-unanswered-question b {
-    color: var(--gray-900);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    overflow-wrap: anywhere;
-}
-
-.dark .zz-unanswered-question b {
-    color: var(--gray-100);
-}
-
-.zz-unanswered-note {
-    display: grid;
-    min-width: 0;
-    gap: 0.125rem;
-}
-
-.zz-unanswered-note p {
-    color: var(--gray-500);
-    font-size: 0.75rem;
-    line-height: 1.125rem;
-    overflow-wrap: anywhere;
-}
-
-.dark .zz-unanswered-note p {
-    color: var(--gray-400);
-}
-
-@media (max-width: 47.9375rem) {
-    .zz-unanswered-page .fi-ta-table {
-        width: 100%;
-        min-width: 0;
-        table-layout: fixed;
-    }
-
-    .zz-unanswered-page .fi-ta-table tbody {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .zz-unanswered-page .fi-ta-table thead {
-        display: none;
-    }
-
-    .zz-unanswered-page .fi-ta-row {
-        display: block;
-        width: 100%;
-        max-width: 100%;
-        padding: 0.75rem;
-        border-bottom: 1px solid var(--ol-line2);
-    }
-
-    .zz-unanswered-page .fi-ta-row > td {
-        display: none;
-    }
-
-    .zz-unanswered-page .fi-ta-row > .fi-ta-cell-phone-card {
-        display: block;
-        padding: 0;
-    }
-
-    .zz-unanswered-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
-        display: block;
-        padding-top: 0.625rem;
-        border-top: 1px solid var(--ol-line2);
-    }
-
-    .zz-unanswered-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        gap: 0.375rem;
-    }
-}
-
-@media (max-width: 47.9375rem) {
-    .zz-unanswered-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
-        justify-content: flex-start;
-    }
-
-    .zz-unanswered-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > .fi-btn:first-child {
-        flex: 1 0 100%;
-    }
-
-    .zz-unanswered-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > .fi-btn:nth-child(2) {
-        flex: 1;
-    }
+/* Staff sheet rows: the column name sits inside each box only where the header row is not drawn (a narrow screen),
+   and a row takes less height there. */
+.zz-sheet-grid .fi-input-wrp-prefix { width: 6.5rem; flex: none; overflow: hidden; }
+.zz-sheet-grid .fi-input-wrp-prefix .fi-input-wrp-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zz-sheet-grid > table > tbody > tr { gap: 0.5rem; padding: 0.75rem; }
+@container (min-width: 36rem) {
+    .zz-sheet-grid .fi-input-wrp-prefix { display: none; }
+    .zz-sheet-grid > table > tbody > tr { gap: 0; padding: 0; }
 }
 
 /* AI Inbox Report pilot: compact period/KPI surface with card-only channels
@@ -24263,13 +23689,10 @@ a.zz-ai-tool-card:hover {
 
 /* Sales follow-ups pilot: compact due rows and card-only phones. */
 .zz-sales-followups-page .fi-page-content { gap: 1rem; }
-.zz-sales-followups-page .fi-ta-ctn { border-top: 1px solid var(--ol-line); border-radius: 1rem; box-shadow: none; }
 .zz-sales-followups-page .fi-ta-cell-phone-card,
 .zz-sales-followups-page .fi-ta-header-cell-phone-card { display: none; }
 .zz-sales-followup-card { display: grid; width: 100%; min-width: 0; gap: 0.5rem; white-space: normal; }
 .zz-sales-followup-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
-.zz-sales-followup-avatar { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; background: var(--primary-50); color: var(--primary-700); font-size: 0.75rem; font-weight: 750; }
-.dark .zz-sales-followup-avatar { background: color-mix(in oklab, var(--primary-500) 20%, transparent); color: var(--primary-200); }
 .zz-sales-followup-identity { display: grid; flex: 1; min-width: 0; gap: 0.125rem; }
 .zz-sales-followup-identity b { color: var(--gray-950); font-size: 0.9375rem; font-weight: 750; overflow-wrap: anywhere; }
 .dark .zz-sales-followup-identity b { color: var(--gray-50); }
@@ -24294,7 +23717,6 @@ a.zz-ai-tool-card:hover {
     .zz-sales-followups-page .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
     .zz-sales-followups-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--ol-line2); }
     .zz-sales-followups-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
-    .zz-sales-followups-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
 }
 
 @media (min-width: 48rem) and (max-width: 63.9375rem) {
@@ -24488,7 +23910,7 @@ a.zz-ai-tool-card:hover {
 .zz-list-page .fi-ta-filters-dropdown { order: 3; }
 
 @media (max-width: 767px) {
-    .zz-list-page .zz-investor-picker { order: 2; flex: 1 1 100%; }
+    .zz-list-page .zz-investor-picker { order: 2; flex: 1 1 40%; min-width: 0; }
 }
 
 /* Investors list: the filter button goes to the right end, next to the column picker (owner request 2026-11-24). */
@@ -24498,27 +23920,160 @@ a.zz-ai-tool-card:hover {
 
 @media (max-width: 767px) {
     .fi-resource-investors.zz-list-page .fi-ta-filters-dropdown { order: 3; margin-left: 0; margin-right: 0; }
+    /* The search box keeps its own row above the two pickers. */
+    .fi-resource-investors.zz-list-page .fi-ta-search-field { flex: 1 1 100%; }
 }
 
-/* CRM → WhatsApp sales list (owner request 2026-12-24): the four row buttons, each with an icon, sit two by two, and in
-   one row only when the table is wide enough for it (about 1230px of table). In one row on a phone the shared list rules
-   above do not let them wrap, so the last button was cut off. */
-.zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-items: stretch; gap: 0.375rem; }
-.zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > * + * { margin-left: 0; }
-.zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > .fi-btn { justify-content: center; }
+/* CRM → WhatsApp sales list: a list with tabs; card-only phones. */
+.zz-sales-list-page .fi-page-content { gap: 1rem; }
+.zz-sales-list-page .fi-ta-cell-phone-card,
+.zz-sales-list-page .fi-ta-header-cell-phone-card { display: none; }
+.zz-sales-list-card { display: grid; width: 100%; min-width: 0; gap: 0.5rem; white-space: normal; }
+.zz-sales-list-card-head { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
+.zz-sales-list-card-identity { display: grid; flex: 1; min-width: 0; gap: 0.125rem; justify-items: start; }
+.zz-sales-list-card-identity b { color: var(--gray-950); font-size: 0.9375rem; font-weight: 750; overflow-wrap: anywhere; }
+.dark .zz-sales-list-card-identity b { color: var(--gray-50); }
+.zz-sales-list-card-identity a { color: var(--gray-500); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; }
+.dark .zz-sales-list-card-identity a { color: var(--gray-400); }
+.zz-sales-list-card-time { flex: none; color: var(--gray-500); font-size: 0.75rem; white-space: nowrap; }
+.dark .zz-sales-list-card-time { color: var(--gray-400); }
+.zz-sales-list-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; color: var(--gray-600); font-size: 0.8125rem; }
+.dark .zz-sales-list-card-meta { color: var(--gray-300); }
+.zz-sales-list-card-contacted { color: var(--success-600); font-size: 0.75rem; font-weight: 650; }
+.dark .zz-sales-list-card-contacted { color: var(--success-400); }
+@media (max-width: 47.9375rem) {
+    .zz-sales-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
+    .zz-sales-list-page .fi-ta-table { width: 100%; min-width: 0; table-layout: fixed; }
+    .zz-sales-list-page .fi-ta-table tbody { grid-template-columns: minmax(0, 1fr); }
+    .zz-sales-list-page .fi-ta-table thead { display: none; }
+    .zz-sales-list-page .fi-ta-row { display: block; width: 100%; max-width: 100%; padding: 0.75rem; border-bottom: 1px solid var(--ol-line2); }
+    .zz-sales-list-page .fi-ta-row > td { display: none; }
+    .zz-sales-list-page .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
+    .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--ol-line2); }
+    .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
+}
 
-@media (min-width: 48rem) {
-    .zz-sales-list-page .fi-ta-content-ctn { container: zz-sales-list / inline-size; }
+/* The section tabs under a page title (App\Support\Menu\AdminMenu). They keep one look on every page, also on the pages
+   that restyle their own tabs, so they are never taken for a filter; the second row (a tab with more than one page)
+   sits under the first. */
+.zz-section-tabs { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.fi-page .zz-section-tabs .fi-tabs { display: flex; max-width: 100%; margin: 0; gap: 0.25rem; overflow-x: auto; justify-content: flex-start; padding: 0.375rem; border: 0; border-radius: 0.75rem; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.08); scrollbar-width: none; }
+.dark .fi-page .zz-section-tabs .fi-tabs { background: var(--gray-900); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1); }
+.fi-page .zz-section-tabs .fi-tabs-item { flex: none; height: 2.25rem; padding: 0 0.75rem; gap: 0.5rem; border: 0; border-radius: 0.5rem; background: transparent; font-size: 0.875rem; font-weight: 500; box-shadow: none; }
+.fi-page .zz-section-tabs .fi-tabs-item:hover { background: var(--gray-50); }
+.fi-page .zz-section-tabs .fi-tabs-item.fi-active { background: var(--primary-50); font-weight: 600; }
+.dark .fi-page .zz-section-tabs .fi-tabs-item:hover,
+.dark .fi-page .zz-section-tabs .fi-tabs-item.fi-active { background: rgb(255 255 255 / 0.06); }
+.fi-page .zz-section-tabs .fi-tabs-item .fi-tabs-item-label { color: var(--gray-600); font-weight: inherit; }
+.fi-page .zz-section-tabs .fi-tabs-item.fi-active .fi-tabs-item-label { color: var(--primary-700); }
+.dark .fi-page .zz-section-tabs .fi-tabs-item .fi-tabs-item-label { color: var(--gray-400); }
+.dark .fi-page .zz-section-tabs .fi-tabs-item.fi-active .fi-tabs-item-label { color: var(--primary-400); }
+.fi-page .zz-section-tabs .fi-tabs-item .fi-badge.fi-color { min-width: 1.5rem; padding: 0.125rem 0.375rem; border-radius: 0.375rem; background: var(--color-50); color: var(--text); font-size: 0.75rem; font-weight: 600; }
+.dark .fi-page .zz-section-tabs .fi-tabs-item .fi-badge.fi-color { background: rgb(255 255 255 / 0.08); color: var(--dark-text); }
 
-    @container zz-sales-list (min-width: 80rem) {
-        .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { display: flex; }
+/* The pages that fill the screen (chat inbox, mail) leave room for the tabs. */
+.fi-page:has(.zz-section-tabs) { --zz-tabs-h: 4rem; }
+.fi-page:has(.zz-section-tabs) .zz-inbox-grid { height: calc(100dvh - 9rem - var(--zz-tabs-h)); }
+
+/* The menu entry that is open now stands out: a light fill, a ring and a soft shadow in the company's colour (owner
+   request 2026-12-26). The sidebar, the tabs under a page title, the phone bar and its Menu sheet. */
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-page .zz-section-tabs .fi-tabs-item.fi-active,
+.fi-sc-tabs.zz-form-tabs > .fi-tabs .fi-tabs-item.fi-active,
+.zz-bottom-tab.is-active .zz-bottom-tab-icon,
+.zz-more-tile.is-active,
+.zz-more-row.is-active {
+    background: var(--primary-50);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-500) 65%, transparent), 0 2px 8px color-mix(in oklab, var(--primary-500) 30%, transparent);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    font-weight: 700;
+}
+
+/* A wider chip on the phone bar, so the ring has room around the icon. */
+.zz-bottom-tab-icon {
+    width: 2.5rem;
+}
+
+.dark .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.dark .fi-page .zz-section-tabs .fi-tabs-item.fi-active,
+.dark .fi-sc-tabs.zz-form-tabs > .fi-tabs .fi-tabs-item.fi-active,
+.dark .zz-bottom-tab.is-active .zz-bottom-tab-icon,
+.dark .zz-more-tile.is-active,
+.dark .zz-more-row.is-active {
+    background: color-mix(in oklab, var(--primary-500) 16%, transparent);
+}
+
+/* The tabs of a long form (product form): from the left, onto a second row on a phone so none is off screen. */
+.fi-sc-tabs.zz-form-tabs > .fi-tabs { flex-wrap: wrap; justify-content: flex-start; align-self: flex-start; width: fit-content; max-width: 100%; margin-inline: 0; overflow: visible; }
+
+/* A form card without a title keeps the same space above its first field as below its last. */
+.zz-pf-card > .fi-section:not(:has(> .fi-section-header)) > .fi-section-content-ctn > .fi-section-content { padding-top: 1rem; }
+
+/* Integrations: the cards first, a card opens that one service (menu redesign, 2026-12-26). The tab bar is left as the
+   open service's name only, so it still follows when a mistake elsewhere makes Filament switch the tab. */
+.zz-integrations.is-cards .zz-integration-tabs { display: none; }
+.zz-integrations.is-service .zz-integration-tabs > .fi-tabs .fi-tabs-item:not(.fi-active),
+.zz-integrations.is-service .zz-integration-tabs > .fi-tabs > .fi-dropdown { display: none !important; }
+
+/* Order form: item rows stack on a narrow screen with quantity and price side by side, and the values shown in the
+   "More options" heading are quieter than its name (below it on a phone). */
+@container (max-width: 575px) {
+    .zz-pf-items .fi-fo-table-repeater > table > tbody > tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 0.875rem; }
+    .zz-pf-items .fi-fo-table-repeater > table > tbody > tr > td:first-child { grid-column: 1 / -1; }
+    .zz-pf-items .fi-fo-table-repeater > table > tbody > tr > td:last-child { align-self: end; justify-self: end; }
+}
+.zz-pf-more-sum { margin-inline-start: 0.5rem; font-weight: 400; color: var(--gray-500); }
+@media (max-width: 639px) { .zz-pf-more-sum { display: block; margin-inline-start: 0; } }
+
+/* A list with no tab strip above it (Trash pages) is a whole card: give it its top edge back. */
+.zz-list-page:not(:has(.fi-sc-tabs)) .fi-ta-ctn {
+    border-top: 1px solid var(--ol-line);
+    border-radius: 1rem;
+}
+
+/* A filter button with nothing filtered shows no "0" badge (page-by-page redesign). */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn,
+[data-active-filters='0'] .fi-btn-badge-ctn {
+    display: none;
+}
+
+/* Lead view head: on a phone the placeholder icon took a third of the screen, so it is left out there. */
+@media (max-width: 767px) {
+    .zz-pd-media.zz-lead-media {
+        display: none;
     }
 }
 
-@media (max-width: 47.999rem) {
-    .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .zz-sales-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > .fi-btn { min-height: 2.75rem; white-space: normal; }
-    /* The reply status wraps rather than being cut on a narrow phone. */
-    .zz-sales-list-page .fi-ta-cell .fi-badge,
-    .zz-sales-list-page .fi-ta-cell .fi-badge-label { overflow: visible; white-space: normal; }
+.zz-pd-head .zz-pd-sub a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
+
+.zz-pd-facts .zz-pd-fact b.zz-pd-fact-bad {
+    color: var(--danger-600);
+}
+
+/* SMS dashboard: two cards side by side on a phone, the balance with its buttons across both. */
+.zz-sms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem;
+}
+
+@media (max-width: 40rem) {
+    .zz-sms-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .zz-sms-grid > .zz-sms-balance {
+        grid-column: 1 / -1;
+    }
+}
+
+/* A badge that carries a whole sentence wraps on a phone instead of running off the card. */
+.zz-wrap-badge, .zz-wrap-badge * { min-width: 0; max-width: 100%; }
+.zz-wrap-badge .fi-badge, .zz-wrap-badge .fi-badge * { white-space: normal; overflow: visible; text-align: start; overflow-wrap: anywhere; }

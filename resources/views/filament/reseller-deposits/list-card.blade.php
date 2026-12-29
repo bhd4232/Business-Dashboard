@@ -1,4 +1,5 @@
 @php
+    use App\Support\LocalTime;
     use App\Models\ResellerDepositEntry;
     use App\Support\MoneyFormatter;
 
@@ -11,12 +12,12 @@
             <b>{{ $record->reseller?->business_name ?: ($record->reseller?->name ?: '—') }}</b>
             <span>{{ $record->reseller?->phone ?: '—' }}</span>
         </div>
-        <b class="zz-deposit-card-amount {{ $negative ? 'is-negative' : 'is-positive' }}">{{ MoneyFormatter::currency((float) $record->amount) }}</b>
+        <b class="zz-deposit-card-amount {{ $negative ? 'is-negative' : 'is-positive' }}">{{ MoneyFormatter::screenCurrency((float) $record->amount) }}</b>
     </div>
 
     <div class="zz-deposit-card-meta">
         <span class="zz-deposit-card-chip">{{ __(ResellerDepositEntry::TYPES[$record->type] ?? $record->type) }}</span>
-        <span class="zz-deposit-card-date">{{ $record->created_at?->format('d M Y H:i') }}</span>
+        <span class="zz-deposit-card-date">{{ $record->created_at ? LocalTime::dateTime($record->created_at) : '—' }}</span>
     </div>
 
     @if ($record->order?->order_number)

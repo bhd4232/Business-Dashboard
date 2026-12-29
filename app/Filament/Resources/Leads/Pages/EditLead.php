@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Leads\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Leads\LeadResource;
+use App\Support\ListHeaderActions;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -17,8 +18,10 @@ class EditLead extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ViewAction::make()->color('gray'),
-            DeleteAction::make(),
+            ListHeaderActions::menu([
+                ViewAction::make(),
+                DeleteAction::make(),
+            ]),
             $this->getStickySaveFormAction(),
         ];
     }

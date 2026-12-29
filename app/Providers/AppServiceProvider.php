@@ -51,8 +51,8 @@ use App\Models\Product;
 use App\Models\ProjectCostItem;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectReport;
-use App\Models\ProjectUpdate;
 use App\Models\ProjectSettlement;
+use App\Models\ProjectUpdate;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\QuickReply;
@@ -64,11 +64,11 @@ use App\Models\StockMovement;
 use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogSubscriber;
 use App\Models\StorefrontCaseStudy;
+use App\Models\StorefrontPage;
 use App\Models\StorefrontPortalRequest;
 use App\Models\StorefrontRedirect;
-use App\Models\StorefrontTeamMember;
-use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
+use App\Models\StorefrontTeamMember;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TransactionLedger;
@@ -389,8 +389,10 @@ class AppServiceProvider extends ServiceProvider
             $table->defaultSort(fn (Builder $query): string => DefaultTableSort::column($query), 'desc');
             // IMS on phones (IMS-V2/DESIGN.md §6.2): every list is a stack of
             // cards with labels instead of a table that scrolls sideways. The
-            // Trade Portal is phone first too.
-            $table->stackedOnMobile(fn (): bool => in_array(Filament::getCurrentPanel()?->getId(), ['office', 'investor', 'trade'], true));
+            // Trade Portal is phone first too. A table that draws its own phone card
+            // (a phone_card column) is left alone, or every record shows twice.
+            $table->stackedOnMobile(fn (): bool => in_array(Filament::getCurrentPanel()?->getId(), ['office', 'investor', 'trade'], true)
+                && $table->getColumn('phone_card') === null);
         });
 
         // A date the screens print by hand: Carbon's format() is always English, localFormat() follows the admin's
@@ -409,6 +411,10 @@ class AppServiceProvider extends ServiceProvider
             $table->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
                 ->defaultDateTimeDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateTimeFormat()))
                 ->defaultTimeDisplayFormat(fn (): string => \App\Support\LocalTime::timeFormat());
+
+            // The filter button carries how many filters are on, so the theme can hide its badge while none is.
+            $table->filtersTriggerAction(fn (\Filament\Actions\Action $action): \Filament\Actions\Action => $action
+                ->extraAttributes(fn (): array => ['data-active-filters' => $table->getActiveFiltersCount()], merge: true));
         });
         \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema): void {
             $schema->defaultDateDisplayFormat(fn (): string => \App\Support\LocalTime::filamentFormat(\App\Support\LocalTime::dateFormat()))
@@ -432,11 +438,21 @@ class AppServiceProvider extends ServiceProvider
         // lang/bn.json stays English, so this never hides a label. AdminSidebarBanglaTest-style key checks
         // are in AutoLabelTranslationTest.
         \Filament\Forms\Components\Field::configureUsing(fn (\Filament\Forms\Components\Field $field) => $field->translateLabel());
+        // An empty field says "choose", "enter" or "add" by its kind on a Bangla screen.
+        \Filament\Forms\Components\Field::configureUsing(fn (\Filament\Forms\Components\Field $field) => $field->validationMessages(\App\Support\FieldErrors::messages()));
         \Filament\Infolists\Components\Entry::configureUsing(fn (\Filament\Infolists\Components\Entry $entry) => $entry->translateLabel());
         \Filament\Tables\Columns\Column::configureUsing(fn (\Filament\Tables\Columns\Column $column) => $column->translateLabel());
         \Filament\Tables\Filters\BaseFilter::configureUsing(fn (\Filament\Tables\Filters\BaseFilter $filter) => $filter->translateLabel());
         // An action's label built from its name ("Generate woocommerce webhook secret") is translated the same way.
         \Filament\Actions\Action::configureUsing(fn (\Filament\Actions\Action $action) => $action->translateLabel());
+        // A table that is not told what its records are called takes the model's name ("No order costs", "New order
+        // cost"): that name is translated too. A resource or relation manager that sets its own name still wins.
+        \Filament\Tables\Table::configureUsing(function (\Filament\Tables\Table $table): void {
+            $name = fn (): ?string => ($model = $table->getModel()) ? \Filament\Support\get_model_label($model) : null;
+
+            $table->modelLabel(fn (): ?string => ($one = $name()) ? __($one) : null);
+            $table->pluralModelLabel(fn (): ?string => ($one = $name()) ? __(\Illuminate\Support\Str::plural($one)) : null);
+        });
 
         // Every FileUpload gets a label-row "Remove" action so an image whose
         // preview is stuck loading (slow/failing media URL, offline webview)
@@ -445,6 +461,11 @@ class AppServiceProvider extends ServiceProvider
         // A Closure (not a shared Action instance) so each field gets its own.
         FileUpload::configureUsing(function (FileUpload $upload): void {
             $upload->hintAction(fn () => FileUploadClearAction::make());
+            // The upload widget has no Bangla of its own, so the drop area's words come from the app. A field that
+            // sets its own placeholder keeps it.
+            $upload->placeholder(fn (): ?string => app()->getLocale() === 'bn'
+                ? e(__('Drag a file here or')).' <span class="filepond--label-action">'.e(__('Choose a file')).'</span>'
+                : null);
         });
 
         $this->configureCloudStorage();

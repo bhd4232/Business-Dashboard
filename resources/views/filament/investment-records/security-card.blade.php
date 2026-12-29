@@ -22,7 +22,7 @@
     </div>
 
     @if (filled($instrument->cheque_amount))
-        <div class="zz-pr-card-money">{{ MoneyFormatter::currency((float) $instrument->cheque_amount, 'BDT') }}</div>
+        <div class="zz-pr-card-money">{{ MoneyFormatter::screenCurrency((float) $instrument->cheque_amount, 'BDT') }}</div>
     @endif
 
     <div class="zz-pr-card-meta">

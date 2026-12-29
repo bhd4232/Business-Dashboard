@@ -1,5 +1,7 @@
 @php
+    use App\Support\BanglaDigits;
     use App\Support\CompanyMedia;
+    use App\Support\LocalTime;
     use App\Support\StorefrontCategoryIcons;
     use Illuminate\Support\Str;
 
@@ -28,8 +30,8 @@
         @endif
         <div class="zz-pd-chips">
             <span class="zz-pd-chip zz-pd-chip-{{ $category->is_active ? 'ok' : 'bad' }}">{{ $category->is_active ? __('Active') : __('Inactive') }}</span>
-            <span class="zz-pd-chip">{{ __('Products') }} {{ $category->products_count }}</span>
-            <span class="zz-pd-chip">{{ __('Created') }} {{ $category->created_at?->format('d M Y') ?: '—' }}</span>
+            <span class="zz-pd-chip">{{ __('Products') }} {{ BanglaDigits::numberFormat($category->products_count) }}</span>
+            <span class="zz-pd-chip">{{ __('Created') }} {{ LocalTime::date($category->created_at, '—') }}</span>
         </div>
     </div>
 </div>

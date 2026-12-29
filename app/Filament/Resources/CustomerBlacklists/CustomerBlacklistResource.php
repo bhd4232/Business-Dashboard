@@ -19,6 +19,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
@@ -49,12 +50,12 @@ class CustomerBlacklistResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make(__('Blacklist Entry'))->columnSpanFull()->schema([
-                Select::make('company_id')->relationship('company', 'name')->placeholder(__('All companies (global)')),
                 TextInput::make('phone')->tel()->maxLength(40)->infoTip(__('Provide at least one customer identifier.')),
                 TextInput::make('email')->email()->maxLength(255),
                 TextInput::make('ip_address')->label(__('IP address'))->maxLength(45),
                 Textarea::make('address')->rows(3),
                 Textarea::make('reason')->required()->rows(3),
+                Select::make('company_id')->relationship('company', 'name')->placeholder(__('All companies (global)')),
                 Toggle::make('is_active')->default(true),
             ])->columns(2),
         ]);
@@ -65,14 +66,18 @@ class CustomerBlacklistResource extends Resource
         return $table->columns([
             TextColumn::make('company.name')->label(__('Scope'))->placeholder(__('All Companies')),
             TextColumn::make('phone')->searchable()->placeholder('-'),
-            TextColumn::make('email')->searchable()->placeholder('-')->toggleable(),
-            TextColumn::make('ip_address')->label(__('IP address'))->searchable()->placeholder('-')->toggleable(),
-            TextColumn::make('address')->limit(40)->placeholder('-'),
+            TextColumn::make('email')->toggleable(isToggledHiddenByDefault: true)->searchable()->placeholder('-'),
+            TextColumn::make('ip_address')->toggleable(isToggledHiddenByDefault: true)->label(__('IP address'))->searchable()->placeholder('-'),
+            TextColumn::make('address')->toggleable(isToggledHiddenByDefault: true)->limit(40)->placeholder('-'),
             TextColumn::make('reason')->limit(50),
             IconColumn::make('is_active')->boolean(),
-            TextColumn::make('creator.name')->label(__('Added By'))->placeholder(__('System')),
+            TextColumn::make('creator.name')->toggleable(isToggledHiddenByDefault: true)->label(__('Added By'))->placeholder(__('System')),
             TextColumn::make('created_at')->dateTime()->sortable(),
-        ])->recordActions([EditAction::make()]);
+            ViewColumn::make('phone_card')
+                ->view('filament.customer-risk.blacklist-card')
+                ->label('')
+                ->hiddenFrom('md'),
+        ])->recordActions([EditAction::make()->button()->color('gray')]);
     }
 
     public static function canViewAny(): bool

@@ -18,6 +18,6 @@
             <span>{{ __('Payments go here') }}</span>
         @endif
         <span>{{ $record->source === 'portal' ? __('Portal') : __('Office') }}</span>
-        <span>{{ $record->created_at?->format('d M Y') ?: '—' }}</span>
+        <span>{{ $record->created_at?->localFormat('d M Y') ?: '—' }}</span>
     </div>
 </div>

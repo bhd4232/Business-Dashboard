@@ -4,11 +4,13 @@ namespace App\Filament\Resources\Customers\Tables;
 
 use App\Models\Customer;
 use App\Models\CustomerRiskProfile;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\ViewColumn;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -67,7 +69,7 @@ class CustomersTable
                     ->label(__('Risk'))
                     ->badge()
                     ->placeholder(__('Not checked'))
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state ?? ''] ?? 'Not checked')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state ?? ''] ?? __('Not checked'))
                     ->color(fn (?string $state): string => match ($state) {
                         'low' => 'success', 'medium' => 'warning', 'high', 'blacklisted' => 'danger', default => 'gray',
                     }),
@@ -115,8 +117,11 @@ class CustomersTable
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->button()->color('gray'),
+                ActionGroup::make([EditAction::make()])
+                    ->icon(Heroicon::EllipsisHorizontal)
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

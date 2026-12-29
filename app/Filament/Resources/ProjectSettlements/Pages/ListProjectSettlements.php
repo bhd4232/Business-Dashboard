@@ -34,7 +34,7 @@ class ListProjectSettlements extends ListRecords
                 ->modalDescription(__('Every project whose period is over and that is not settled yet is listed. Type the net profit of each one you want to settle now (blank = later). Each is settled on the day its period ended.'))
                 ->schema(fn (): array => $service()->candidates()->map(
                     fn ($project) => TextInput::make('profit_'.$project->id)
-                        ->label(($project->group?->group_code ? $project->group->group_code.' · P'.$project->sequence_in_group : $project->name).' · '.$project->start_date?->format('d M Y').' → '.$project->end_date?->format('d M Y'))
+                        ->label(($project->group?->group_code ? $project->group->group_code.' · P'.$project->sequence_in_group : $project->name).' · '.\App\Support\LocalTime::date($project->start_date).' → '.\App\Support\LocalTime::date($project->end_date))
                         ->numeric()->minValue(0)->prefix('৳')
                         ->default(fn () => app(\App\Services\Investment\ProfitShareReportService::class)->settlementInputs($project)['net'] ?? null)
                         ->readOnly(fn (): bool => $project->profitReport !== null)

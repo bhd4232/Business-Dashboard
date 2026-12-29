@@ -184,7 +184,7 @@
                             $trackUrl = rescue(fn () => app(\App\Services\CourierManager::class)->adapter($booking->provider)->trackingUrl($booking), null, false);
                         @endphp
                         @if (filled($trackUrl))
-                            <div><span>{{ __('Tracking link') }}</span><b>@include('filament.orders.copy-value', ['text' => $trackUrl, 'tip' => __('Copy tracking link'), 'icon' => 'link', 'label' => __('Copy tracking link')]) <a href="{{ $trackUrl }}" target="_blank" rel="noopener" class="zz-ol-linkopen">{{ __('Open') }}</a></b></div>
+                            <div><span>{{ __('Tracking link') }}</span><b>@include('filament.orders.copy-value', ['text' => $trackUrl, 'tip' => __('Copy tracking link'), 'icon' => 'link', 'label' => __('Copy tracking link')]) <a href="{{ $trackUrl }}" target="_blank" rel="noopener" class="zz-ol-linkopen">{{ __('Open action') }}</a></b></div>
                         @endif
                     @endif
                     <div><span>{{ __('COD') }}</span><b>{{ $money($booking?->cod_amount ?? $order->courierCodAmount()) }}</b></div>
@@ -201,7 +201,7 @@
 
         {{-- items --}}
         <div class="zz-ov-card">
-            <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-ov-i zz-ov-sm" />{{ __('Items') }} · {{ $items->count() }}</h3>
+            <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-ov-i zz-ov-sm" />{{ __('Items') }} · {{ \App\Support\BanglaDigits::number($items->count()) }}</h3>
             @foreach ($items as $item)
                 <div class="zz-ov-item">
                     @if ($imageUrl = $item->imageUrl())

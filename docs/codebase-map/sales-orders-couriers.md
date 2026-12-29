@@ -1,5 +1,15 @@
 # Sales, Orders & Couriers
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (risk lists have phone cards in `filament/customer-risk/`; `CustomerRiskEvent` has `customer()`)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (scan pages share `filament/courier-scan/scanner.blade.php`; handover sheet fields are a Filament form, print is a page action)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier status, return, webhook and settlement lists have phone cards in `views/filament/courier-logs/` and `courier-payments/`)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier booking view has no facts row; extra actions under the header menu)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier pages are menu tabs; courier dashboard simplified)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer payment view no longer has a facts row)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (quotation form order, delete under the header menu)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (customer list row actions, form sections)
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (order list Trash is a page action under ⋯; order page button row)
 > Last checked: 2026-12-27, branch `claude/inspiring-cannon-e8db84` (battery codes per unit: `order_items.serial_numbers` (JSON) set by the app's sale form and copied from a quotation; `App\Support\UnitSerials` cleans them, finds lithium products and refuses a code already sold; `OfficeOrdersController::store` accepts `items.*.serial_numbers`, `createOptions` adds `needs_serial`)
+> Last checked: 2026-12-27 (order form layout in `Orders/Schemas/OrderForm.php`: items as a table repeater, Delivery and closed "More options" sections, header card on edit only; `OrderFormData::productLabel()`)
 > Last checked: 2026-12-25 (duplicate orders: `DuplicateOrderService`, columns `orders.duplicate_checked_at` / `duplicate_checked_by`, tab `ListOrders::TAB_DUPLICATES`, action `notDuplicate`, `filament/orders/warnings.blade.php`; the same transaction ID twice: `PaymentTransactionCheckService`)
 > Last checked: 2026-12-24 (whose order it is: `OrderBuyerService`; column `orders.delivery_address`, `Order::deliveryAddress()` / `deliveryName()` / `buyerEmail()`)
 > Last checked: 2026-12-24 (courier lot count and lot stickers)
@@ -156,11 +166,11 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | `app/Filament/Pages/ScanParcels.php` | Warehouse barcode scanning station for packing and dispatch verification; takes an invoice number, a courier parcel ID or a tracking code. |
 | `app/Support/ScannedOrder.php` | The order behind a scanned code (both scan stations): invoice number, else the booking's tracking code / parcel ID. Lot sticker barcodes hold `Order::parcelBarcodeValue()`; the invoice keeps the invoice number. |
 | `app/Filament/Pages/CourierHandoverSheet.php` | Generates and prints daily carrier parcel handover sheets. |
-| `app/Filament/Pages/CourierMerchantDashboard.php` | Performance dashboard analyzing courier delivery rates, delays, and costs. |
+| `app/Filament/Pages/CourierMerchantDashboard.php` | Courier dashboard: booking state cards, balances, delivery performance, recent returns, recent consignments (phone card `filament/courier-dashboard/consignment-card`). The other courier pages are its menu tabs. |
 | `app/Filament/Pages/CourierPaymentHistory.php` | Tracks COD payment disbursements and settlement reconciliations from couriers. |
 | `app/Filament/Pages/CustomerRiskSettings.php` | Settings page for configuring risk scoring deduction weights and thresholds. |
-| `app/Filament/Widgets/CourierHealthWidget.php` | Dashboard widget showing active bookings, delivered rates, and return percentages. |
-| `app/Filament/Widgets/CustomerRiskOverview.php` | Widget summarizing low, medium, and high-risk customer breakdowns. |
+| `app/Filament/Widgets/CourierHealthWidget.php` | Courier figures: active deliveries, stale bookings, failed webhooks, sync errors. Above the courier dashboard only the ones that need a look (`problemsOnly`, `hasProblems()`). |
+| `app/Filament/Widgets/CustomerRiskOverview.php` | Risk figures above the risk profiles list (high risk, blacklisted, pending reviews). |
 | `app/Filament/Widgets/CustomerRiskAlerts.php` | Alerts staff to orders placed by high-risk or blacklisted customers. |
 | `app/Filament/Widgets/CustomerDueNotifications.php` | Highlights customers with overdue credit balances. |
 | `app/Filament/Concerns/ChecksCourierFraud.php` | Reusable trait adding fraud check badges and actions to customer and order forms. |

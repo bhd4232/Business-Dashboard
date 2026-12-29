@@ -69,7 +69,7 @@ class EmailLogService
             self::REASON_UNREACHABLE => __('The mail server could not be reached.'),
             self::REASON_INVALID_ADDRESS => __('The email address is not valid.'),
             self::REASON_SEND_ERROR => __('The mail server could not send the message.'),
-            self::REASON_TRACKING_BROKEN => __('The email tracking set in Amazon SES is missing. Open CRM → Emails → Amazon SES and turn tracking off and on again.'),
+            self::REASON_TRACKING_BROKEN => __('The email tracking set in Amazon SES is missing. Open Settings → Email → Amazon SES and turn tracking off and on again.'),
             self::REASON_BOUNCE_PERMANENT => __('The address does not exist or refuses mail (hard bounce). Amazon SES stops sending to it.'),
             self::REASON_BOUNCE_TRANSIENT => __('The recipient\'s mailbox could not take it for now (soft bounce): a full mailbox or a mail server that is down.'),
             self::REASON_BOUNCE_UNDETERMINED => __('The message bounced and Amazon SES could not tell why.'),

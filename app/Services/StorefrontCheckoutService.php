@@ -298,7 +298,7 @@ class StorefrontCheckoutService
     public function assertOnlinePaymentAvailable(StorefrontSetting $setting, string $message): void
     {
         if (! $this->gateways->isConfigured($setting)) {
-            throw ValidationException::withMessages(['payment' => $message.' No active online payment gateway is available right now.']);
+            throw ValidationException::withMessages(['payment' => $message.' '.__('No active online payment gateway is available right now.')]);
         }
     }
 

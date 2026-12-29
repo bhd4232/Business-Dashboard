@@ -9,10 +9,18 @@ use App\Models\AttentionItem;
 use App\Models\Conversation;
 use App\Services\Crm\AttentionQueueService;
 use App\Services\Crm\ConversationModeService;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
+use App\Support\Lang;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Pages\Page;
+use Filament\Resources\Concerns\HasTabs;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
@@ -23,7 +31,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use App\Support\Lang;
+use Livewire\Attributes\Url;
 
 /**
  * Chats the AI handed to the team, with how long each waited for a person
@@ -33,6 +41,7 @@ use App\Support\Lang;
 class NeedsAttention extends Page implements HasTable
 {
     use HasGuardedNavigationBadge;
+    use HasTabs;
     use InteractsWithTable;
 
     protected static ?string $cluster = Crm::class;
@@ -41,7 +50,8 @@ class NeedsAttention extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
 
-    protected string $view = 'filament.pages.needs-attention';
+    #[Url(as: 'tab')]
+    public ?string $activeTab = null;
 
     public static function getNavigationLabel(): string
     {
@@ -88,6 +98,76 @@ class NeedsAttention extends Page implements HasTable
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
+
+        $this->loadDefaultActiveTab();
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            $this->getTabsContentComponent(),
+            EmbeddedTable::make(),
+        ]);
+    }
+
+    /** What is waiting, what is late, what is mine; the finished ones are a tab away. */
+    public function getTabs(): array
+    {
+        // Counted when the tabs are drawn, not when they are made, so a row just closed is already left out.
+        return [
+            'open' => Tab::make(__('Waiting'))
+                ->badge(fn (): string => BanglaDigits::number(AttentionItem::query()->open()->count()))
+                ->badgeColor('warning')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNull('resolved_at')),
+            'late' => Tab::make(__('Late'))
+                ->badge(fn (): ?string => ($late = self::late(AttentionItem::query()->open())->count()) > 0 ? BanglaDigits::number($late) : null)
+                ->badgeColor('danger')
+                ->modifyQueryUsing(fn (Builder $query): Builder => self::late($query->whereNull('resolved_at'))),
+            'mine' => Tab::make(__('Given to me'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNull('resolved_at')
+                    ->where(fn (Builder $any): Builder => $any
+                        ->whereHas('conversation', fn (Builder $q): Builder => $q->where('assigned_to', auth()->id()))
+                        ->orWhereHas('lead', fn (Builder $q): Builder => $q->where('assigned_to', auth()->id())))),
+            'done' => Tab::make(__('Done'))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('resolved_at')),
+            'all' => Tab::make(__('All')),
+        ];
+    }
+
+    /** No first reply yet and the response target has passed. */
+    private static function late(Builder $query): Builder
+    {
+        return $query->whereNull('first_response_at')->whereNotNull('due_at')->where('due_at', '<', now());
+    }
+
+    /** "১ ঘণ্টা ৩৫ মিনিট": how long the customer waited for a person, or has been waiting. */
+    public static function waitText(AttentionItem $record): string
+    {
+        $minutes = $record->waitMinutes();
+        $digits = fn (int $number): string => BanglaDigits::localize((string) $number);
+
+        if ($minutes >= 2880) {
+            return __(':days days', ['days' => $digits(intdiv($minutes, 1440))]);
+        }
+
+        if ($minutes < 60) {
+            return __(':minutes min', ['minutes' => $digits($minutes)]);
+        }
+
+        return $minutes % 60 === 0
+            ? $digits(intdiv($minutes, 60)).' '.__('hours')
+            : __(':hours h :minutes min', ['hours' => $digits(intdiv($minutes, 60)), 'minutes' => $digits($minutes % 60)]);
+    }
+
+    /** The time alone for today, date and time for an older item. */
+    public static function openedText(AttentionItem $record): string
+    {
+        return LocalTime::todayOrDateTime($record->opened_at, '—');
+    }
+
+    public static function handlerName(AttentionItem $record): ?string
+    {
+        return $record->conversation?->assignedUser?->name ?? $record->lead?->assignedUser?->name;
     }
 
     protected function canManage(): bool
@@ -98,7 +178,8 @@ class NeedsAttention extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(AttentionItem::query()->with(['conversation.assignedUser', 'lead', 'firstResponder', 'resolver']))
+            ->query(AttentionItem::query()->with(['conversation.assignedUser', 'lead.assignedUser', 'firstResponder', 'resolver']))
+            ->modifyQueryUsing($this->modifyQueryWithActiveTab(...))
             ->defaultSort('opened_at', 'desc')
             ->poll('15s')
             ->columns([
@@ -108,29 +189,32 @@ class NeedsAttention extends Page implements HasTable
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $any): Builder => $any
                         ->whereHas('conversation', fn (Builder $q): Builder => $q->where('contact_name', 'like', "%{$search}%"))
                         ->orWhereHas('lead', fn (Builder $q): Builder => $q->where('name', 'like', "%{$search}%"))))
-                    ->description(fn (AttentionItem $record): string => __('Opened :time', ['time' => $record->opened_at?->format('d M, H:i') ?? '—'])),
+                    ->description(fn (AttentionItem $record): string => __('Opened :time', ['time' => self::openedText($record)])),
 
                 TextColumn::make('reason')->label(__('Reason'))
                     ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : '')
                     ->description(fn (AttentionItem $record): ?string => $record->note)
                     ->wrap(),
 
+                // Red while late, green once a person answered; who answered sits under it.
                 TextColumn::make('waiting')->label(__('Waited'))
-                    ->state(fn (AttentionItem $record): string => __(':minutes min', ['minutes' => $record->waitMinutes()]))
+                    ->state(fn (AttentionItem $record): string => self::waitText($record))
                     ->badge()
                     ->color(fn (AttentionItem $record): string => match (true) {
                         $record->isOverdue() => 'danger',
                         $record->first_response_at !== null => 'success',
                         default => 'gray',
                     })
-                    ->description(fn (AttentionItem $record): ?string => $record->isOverdue() ? __('Late') : null),
+                    ->description(fn (AttentionItem $record): ?string => match (true) {
+                        $record->isOverdue() => __('Late'),
+                        $record->firstResponder !== null => __('Answered by :name', ['name' => $record->firstResponder->name]),
+                        default => null,
+                    }),
 
-                TextColumn::make('first_response_at')->label(__('First reply'))->dateTime('d M, H:i')->placeholder('—')
-                    ->description(fn (AttentionItem $record): ?string => $record->firstResponder?->name)
+                TextColumn::make('handler')->label(__('Handled by'))
+                    ->state(fn (AttentionItem $record): ?string => self::handlerName($record))
+                    ->placeholder('—')
                     ->visibleFrom('lg'),
-
-                TextColumn::make('conversation.assignedUser.name')->label(__('Handled by'))->placeholder('—')
-                    ->visibleFrom('xl'),
 
                 TextColumn::make('outcome')->label(__('Outcome'))->badge()->placeholder(__('Still open'))
                     ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(AttentionItem::OUTCOMES)[$state] ?? $state) : '')
@@ -138,9 +222,13 @@ class NeedsAttention extends Page implements HasTable
                         'answered' => 'success',
                         'never_answered' => 'danger',
                         default => 'gray',
-                    }),
+                    })
+                    // An open item has no outcome yet: the column is for the finished ones.
+                    ->visible(fn (): bool => in_array($this->activeTab, ['done', 'all'], true)),
 
-                TextColumn::make('resolved_at')->label(__('Closed'))->dateTime()->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('resolved_at')->label(__('Closed'))->dateTime()->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visible(fn (): bool => in_array($this->activeTab, ['done', 'all'], true)),
 
                 ViewColumn::make('phone_card')
                     ->view('filament.needs-attention.card')
@@ -149,52 +237,45 @@ class NeedsAttention extends Page implements HasTable
                     ->extraAttributes(['class' => 'zz-attention-card-cell']),
             ])
             ->filters([
-                SelectFilter::make('state')->label(__('Show'))
-                    ->options(['open' => __('Needs attention'), 'done' => __('Done')])
-                    ->default('open')
-                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
-                        'open' => $query->whereNull('resolved_at'),
-                        'done' => $query->whereNotNull('resolved_at'),
-                        default => $query,
-                    }),
                 SelectFilter::make('reason')->label(__('Reason'))
                     ->options(collect(Conversation::HANDOVER_REASONS)->map(fn (string $label): string => __($label))->all()),
                 SelectFilter::make('outcome')->label(__('Outcome'))
                     ->options(collect(AttentionItem::OUTCOMES)->map(fn (string $label): string => __($label))->all()),
+                // Also the finished items that were late (the "Late" tab holds only those still waiting).
                 Filter::make('late')->label(__('Late only'))->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereNull('first_response_at')->whereNotNull('due_at')
                         ->where(fn (Builder $q): Builder => $q->whereColumn('due_at', '<', 'resolved_at')
                             ->orWhere(fn (Builder $open): Builder => $open->whereNull('resolved_at')->where('due_at', '<', now())))),
-                Filter::make('mine')->label(__('Given to me'))->toggle()
-                    ->query(fn (Builder $query): Builder => $query->where(fn (Builder $any): Builder => $any
-                        ->whereHas('conversation', fn (Builder $q): Builder => $q->where('assigned_to', auth()->id()))
-                        ->orWhereHas('lead', fn (Builder $q): Builder => $q->where('assigned_to', auth()->id())))),
             ])
             ->recordActions([
                 Action::make('inbox')->label(__('Open inbox'))->icon(Heroicon::OutlinedChatBubbleLeftRight)
                     ->button()
-                    ->color('primary')
+                    ->color('gray')
                     ->visible(fn (AttentionItem $record): bool => $record->conversation_id !== null)
                     ->url(fn (AttentionItem $record): ?string => $record->conversation_id
                         ? Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])
                         : null),
                 Action::make('lead')->label(__('Open lead'))->icon(Heroicon::OutlinedUser)
                     ->button()
-                    ->color('primary')
+                    ->color('gray')
                     ->visible(fn (AttentionItem $record): bool => $record->lead_id !== null && LeadResource::canViewAny())
                     ->url(fn (AttentionItem $record): ?string => $record->lead_id ? LeadResource::getUrl('view', ['record' => $record->lead_id]) : null),
-                Action::make('claim')->label(__('Claim'))->icon(Heroicon::OutlinedHandRaised)
-                    ->iconButton()
+                ActionGroup::make([
+                    Action::make('claim')->label(__('Claim'))->icon(Heroicon::OutlinedHandRaised)
+                        ->visible(fn (AttentionItem $record): bool => $this->canManage() && $record->resolved_at === null
+                            && $record->conversation !== null && (int) $record->conversation->assigned_to !== (int) auth()->id())
+                        ->action(fn (AttentionItem $record) => $this->claim($record)),
+                    Action::make('done')->label(__('Done'))->icon(Heroicon::OutlinedCheck)
+                        ->color('success')
+                        ->visible(fn (AttentionItem $record): bool => $this->canManage() && $record->resolved_at === null)
+                        ->action(fn (AttentionItem $record) => $this->markDone($record)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
                     ->color('gray')
-                    ->visible(fn (AttentionItem $record): bool => $this->canManage() && $record->resolved_at === null
-                        && $record->conversation !== null && (int) $record->conversation->assigned_to !== (int) auth()->id())
-                    ->action(fn (AttentionItem $record) => $this->claim($record)),
-                Action::make('done')->label(__('Done'))->icon(Heroicon::OutlinedCheck)
-                    ->iconButton()
-                    ->color('success')
-                    ->visible(fn (AttentionItem $record): bool => $this->canManage() && $record->resolved_at === null)
-                    ->action(fn (AttentionItem $record) => $this->markDone($record)),
-            ]);
+                    ->iconButton(),
+            ])
+            ->emptyStateIcon(Heroicon::OutlinedCheckCircle)
+            ->emptyStateHeading(__('Nothing is waiting'));
     }
 
     public function claim(AttentionItem $item): void

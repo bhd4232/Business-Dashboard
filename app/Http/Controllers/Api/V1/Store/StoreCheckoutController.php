@@ -300,7 +300,7 @@ class StoreCheckoutController extends Controller
         $ours = in_array($host, array_filter([StorxStoreAddress::host($reseller->storx_label), ResellerOwnDomain::liveFor($reseller)]), true);
 
         if (! $local && ! ($scheme === 'https' && $ours && ! isset($parts['port']) && ! isset($parts['user']))) {
-            throw ValidationException::withMessages([$field => 'The URL must be https and on this store\'s own StorX address.']);
+            throw ValidationException::withMessages([$field => __('The URL must be https and on this store\'s own StorX address.')]);
         }
 
         return $url;

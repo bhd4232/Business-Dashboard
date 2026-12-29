@@ -1,7 +1,5 @@
 <script>
     (() => {
-        const menuSelector = '.zz-sidebar-menu-parent';
-        const triggerSelector = ':scope > .fi-sidebar-item-btn';
         const navigation = window.ZamZamSidebarNavigation ?? {};
 
         const setupHoverExpansion = () => {
@@ -40,43 +38,6 @@
             }
         };
 
-        const hydrateChildIcons = () => {
-            const parser = new DOMParser();
-
-            document.querySelectorAll('.zz-sidebar-child-item[data-zz-sidebar-icon]').forEach((item) => {
-                const button = item.querySelector(':scope > .fi-sidebar-item-btn');
-
-                if (! button || button.querySelector(':scope > .zz-sidebar-child-icon')) {
-                    return;
-                }
-
-                try {
-                    const iconDocument = parser.parseFromString(
-                        window.atob(item.dataset.zzSidebarIcon),
-                        'image/svg+xml',
-                    );
-                    const icon = iconDocument.documentElement;
-
-                    if (icon.nodeName.toLowerCase() !== 'svg') {
-                        return;
-                    }
-
-                    const renderedIcon = document.importNode(icon, true);
-                    const groupedBorder = button.querySelector(':scope > .fi-sidebar-item-grouped-border');
-
-                    if (groupedBorder) {
-                        groupedBorder.replaceWith(renderedIcon);
-
-                        return;
-                    }
-
-                    button.prepend(renderedIcon);
-                } catch {
-                    // Keep Filament's original submenu marker if SVG hydration fails.
-                }
-            });
-        };
-
         const revealSidebar = () => {
             const sidebar = document.querySelector('.fi-main-sidebar');
 
@@ -94,128 +55,16 @@
             }
         };
 
-        const setOpen = (menu, open) => {
-            menu.classList.toggle('zz-sidebar-submenu-open', open);
-
-            const trigger = menu.querySelector(triggerSelector);
-            trigger?.setAttribute('aria-expanded', open ? 'true' : 'false');
-        };
-
-        // A submenu row (CRM -> Emails) and its pages are siblings in the sidebar list; the pages carry the same
-        // data-zz-submenu key as the row and are shown only while the row is open.
-        const submenuToggleSelector = '.zz-sidebar-submenu-toggle';
-
-        const setSubmenuOpen = (toggle, open) => {
-            toggle.classList.toggle('zz-sidebar-submenu-open', open);
-            toggle.querySelector(':scope > .fi-sidebar-item-btn')?.setAttribute('aria-expanded', open ? 'true' : 'false');
-
-            document
-                .querySelectorAll(`.zz-sidebar-grandchild-item[data-zz-submenu="${toggle.dataset.zzSubmenu}"]`)
-                .forEach((page) => page.classList.toggle('zz-sidebar-grandchild-open', open));
-        };
-
-        const prepareSubmenus = () => {
-            document.querySelectorAll(submenuToggleSelector).forEach((toggle) => {
-                const trigger = toggle.querySelector(':scope > .fi-sidebar-item-btn');
-
-                if (! trigger) {
-                    return;
-                }
-
-                trigger.setAttribute('role', 'button');
-                trigger.setAttribute('tabindex', '0');
-                setSubmenuOpen(toggle, toggle.classList.contains('zz-sidebar-submenu-open'));
-            });
-        };
-
-        const prepareMenus = () => {
+        const prepare = () => {
             revealSidebar();
-            hydrateChildIcons();
             setupHoverExpansion();
-            document.documentElement.classList.add('zz-sidebar-navigation-ready');
-
-            prepareSubmenus();
-
-            const menus = document.querySelectorAll(menuSelector);
-            const activeMenu = document.querySelector(`${menuSelector}.zz-sidebar-route-active`);
-
-            menus.forEach((menu) => {
-                const trigger = menu.querySelector(triggerSelector);
-
-                if (! trigger) {
-                    return;
-                }
-
-                trigger.setAttribute('role', 'button');
-                trigger.setAttribute('tabindex', '0');
-                trigger.setAttribute('aria-label', `Toggle ${menu.dataset.zzSidebarMenu} submenu`);
-                setOpen(menu, menu === activeMenu);
-            });
         };
 
-        const toggleMenu = (menu) => {
-            const shouldOpen = ! menu.classList.contains('zz-sidebar-submenu-open');
-
-            document.querySelectorAll(menuSelector).forEach((candidate) => {
-                setOpen(candidate, shouldOpen && candidate === menu);
-            });
-        };
-
-        const toggleSubmenu = (toggle) => setSubmenuOpen(toggle, ! toggle.classList.contains('zz-sidebar-submenu-open'));
-
-        navigation.prepare = prepareMenus;
-        navigation.toggle = toggleMenu;
-        navigation.toggleSubmenu = toggleSubmenu;
+        navigation.prepare = prepare;
         window.ZamZamSidebarNavigation = navigation;
 
         if (! navigation.listenersAttached) {
             navigation.listenersAttached = true;
-
-            document.addEventListener('click', (event) => {
-                const trigger = event.target.closest('.fi-sidebar-item-btn');
-                const menu = trigger?.parentElement;
-
-                if (menu?.matches(submenuToggleSelector)) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    window.ZamZamSidebarNavigation.toggleSubmenu(menu);
-
-                    return;
-                }
-
-                if (! menu?.matches(menuSelector)) {
-                    return;
-                }
-
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                window.ZamZamSidebarNavigation.toggle(menu);
-            }, true);
-
-            document.addEventListener('keydown', (event) => {
-                if (! ['Enter', ' '].includes(event.key)) {
-                    return;
-                }
-
-                const trigger = event.target.closest('.fi-sidebar-item-btn');
-                const menu = trigger?.parentElement;
-
-                if (menu?.matches(submenuToggleSelector)) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    window.ZamZamSidebarNavigation.toggleSubmenu(menu);
-
-                    return;
-                }
-
-                if (! menu?.matches(menuSelector)) {
-                    return;
-                }
-
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                window.ZamZamSidebarNavigation.toggle(menu);
-            }, true);
 
             document.addEventListener('livewire:navigated', () => {
                 window.requestAnimationFrame(() => {
@@ -236,7 +85,7 @@
             }
 
             window.requestAnimationFrame(() => {
-                prepareMenus();
+                prepare();
             });
         };
 

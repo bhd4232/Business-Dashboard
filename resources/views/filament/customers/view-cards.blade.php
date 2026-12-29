@@ -47,7 +47,7 @@
             <div class="zz-cv-ratios">
                 @foreach ([['Success Ratio', 'success', 'ok'], ['Return Ratio', 'return', 'warn'], ['Cancel Ratio', 'cancel', 'bad']] as [$label, $key, $tone])
                     <div class="zz-cv-ratio">
-                        <div><span>{{ __($label) }}</span><b>{{ rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($risk[$key], 2), '0'), '.') }}%</b></div>
+                        <div><span>{{ __($label) }}</span><b>{{ \App\Support\BanglaDigits::localize(rtrim(rtrim(number_format((float) $risk[$key], 2), '0'), '.')) }}%</b></div>
                         <div class="zz-cv-bar"><i class="zz-cv-bar-{{ $tone }}" style="width: {{ max(0, min(100, $risk[$key])) }}%"></i></div>
                     </div>
                 @endforeach

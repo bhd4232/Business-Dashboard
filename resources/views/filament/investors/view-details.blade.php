@@ -23,7 +23,7 @@
                 <div><dt>{{ __('TIN number') }}</dt><dd>{{ $investor->tin_number ?: '—' }}</dd></div>
             @else
                 <div><dt>{{ __('Guardian') }}</dt><dd>{{ $investor->guardian_name ?: '—' }}</dd></div>
-                <div><dt>{{ __('Date of birth') }}</dt><dd>{{ $investor->date_of_birth?->format('d M Y') ?: '—' }}</dd></div>
+                <div><dt>{{ __('Date of birth') }}</dt><dd>{{ $investor->date_of_birth?->localFormat('d M Y') ?: '—' }}</dd></div>
             @endif
             <div><dt>{{ __('Phone') }}</dt><dd>{{ $investor->phone ?: '—' }}</dd></div>
             <div><dt>{{ __('WhatsApp number') }}</dt><dd>{{ $investor->whatsapp_number ?: '—' }}</dd></div>
@@ -83,7 +83,7 @@
                 @foreach ($jointInvestments as $joint)
                     <div>
                         <dt>{{ $joint->project?->project_code ?: $joint->project?->name }}</dt>
-                        <dd>{{ __('Main investor') }}: {{ $joint->investor?->name }} · {{ \App\Support\MoneyFormatter::currency((float) $joint->amount, 'BDT') }}</dd>
+                        <dd>{{ __('Main investor') }}: {{ $joint->investor?->name }} · {{ \App\Support\MoneyFormatter::screenCurrency((float) $joint->amount, 'BDT') }}</dd>
                     </div>
                 @endforeach
             </dl>

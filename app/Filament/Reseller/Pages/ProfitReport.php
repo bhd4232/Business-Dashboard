@@ -4,6 +4,7 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Services\ResellerShopReportService;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -62,7 +63,7 @@ class ProfitReport extends Page
                 'net_profit' => MoneyFormatter::screenCurrency($figures['net_profit'], $currency),
                 'delivered' => $figures['delivered'],
                 'returned' => $figures['returned'],
-                'return_rate' => $figures['return_rate'] === null ? '—' : $figures['return_rate'].'%',
+                'return_rate' => $figures['return_rate'] === null ? '—' : BanglaDigits::number($figures['return_rate']).'%',
             ];
         })->values()->all();
     }

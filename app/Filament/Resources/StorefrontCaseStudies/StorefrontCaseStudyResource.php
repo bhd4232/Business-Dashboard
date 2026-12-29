@@ -9,7 +9,9 @@ use App\Filament\Resources\StorefrontCaseStudies\Pages\CreateStorefrontCaseStudy
 use App\Filament\Resources\StorefrontCaseStudies\Pages\EditStorefrontCaseStudy;
 use App\Filament\Resources\StorefrontCaseStudies\Pages\ListStorefrontCaseStudies;
 use App\Filament\Resources\StorefrontCaseStudies\Pages\TrashedStorefrontCaseStudies;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontCaseStudy;
+use App\Support\BanglaDigits;
 use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -191,6 +193,14 @@ class StorefrontCaseStudyResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontCaseStudy $record): array => [
+                    'title' => $record->name,
+                    'sub' => $record->machine_model,
+                    'badge' => Lang::map(StorefrontCaseStudy::STATUSES)[$record->status] ?? $record->status,
+                    'badgeColor' => $record->status === 'published' ? 'success' : 'gray',
+                    'aside' => $record->rating ? '★ '.BanglaDigits::numberFormat($record->rating) : null,
+                    'body' => $record->headline,
+                ]),
                 TextColumn::make('name')
                     ->label(__('Customer name'))
                     ->searchable(['name', 'customer_company', 'machine_model'])
@@ -202,6 +212,7 @@ class StorefrontCaseStudyResource extends Resource
                     ->toggleable(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))

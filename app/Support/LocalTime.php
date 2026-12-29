@@ -67,6 +67,16 @@ final class LocalTime
         return $value === null ? $empty : BanglaDigits::formatDate($value->copy()->setTimezone(self::zone()), self::timeFormat());
     }
 
+    /** The time alone for a moment today, date and time otherwise: for lists of recent and coming things. */
+    public static function todayOrDateTime(?CarbonInterface $value, string $empty = ''): string
+    {
+        if ($value === null) {
+            return $empty;
+        }
+
+        return $value->copy()->setTimezone(self::zone())->isSameDay(self::now()) ? self::time($value) : self::dateTime($value);
+    }
+
     /**
      * A format for Filament's own date display, in the admin's language: Bangla writes the day without a leading zero
      * and the full month name (as BanglaDigits::formatDate() does), English keeps the configured format.

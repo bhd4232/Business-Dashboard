@@ -17,8 +17,8 @@
     @endif
     <div class="zz-pd-fact {{ $d['isLowStock'] ? 'is-low' : '' }}">
         <span>{{ __('Stock') }}</span>
-        <b>{{ $d['stock'] }}</b>
-        <small>{{ __('Reorder at :count', ['count' => $d['reorderLevel']]) }}</small>
+        <b>{{ \App\Support\BanglaDigits::localize((string) $d['stock']) }}</b>
+        <small>{{ __('Reorder at :count', ['count' => \App\Support\BanglaDigits::localize((string) $d['reorderLevel'])]) }}</small>
     </div>
     @if ($d['canSeeCost'])
     <div class="zz-pd-fact">

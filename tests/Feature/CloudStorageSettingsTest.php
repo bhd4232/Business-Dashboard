@@ -74,7 +74,7 @@ class CloudStorageSettingsTest extends TestCase
             $component->assertActionExists(
                 TestAction::make($actionName)->schemaComponent($field, 'form'),
                 fn (Action $action): bool => $action->isIconButton()
-                    && $action->getIcon() === Heroicon::OutlinedInformationCircle
+                    && $action->getIcon() === Heroicon::OutlinedQuestionMarkCircle
                     && str_starts_with($action->getLabel(), 'Help for ')
                     && filled($action->getTooltip()),
             );

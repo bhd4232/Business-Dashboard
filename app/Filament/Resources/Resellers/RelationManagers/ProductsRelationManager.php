@@ -7,6 +7,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Read-only: which products this reseller picked for their storefront.
@@ -19,6 +20,11 @@ class ProductsRelationManager extends RelationManager
     protected static string $relationship = 'resellerCatalog';
 
     protected static ?string $title = 'Store Products';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Store Products');
+    }
 
     public function table(Table $table): Table
     {

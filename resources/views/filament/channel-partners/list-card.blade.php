@@ -20,17 +20,17 @@
         @else
             <span class="zz-partner-card-chip is-warn">{{ __('NID missing') }}</span>
         @endif
-        <span class="zz-partner-card-chip">{{ $record->investors_count }} {{ __('investors') }}</span>
+        <span class="zz-partner-card-chip">{{ \App\Support\BanglaDigits::numberFormat($record->investors_count) }} {{ __('investors') }}</span>
     </div>
 
     <div class="zz-partner-card-metrics">
         <div>
             <span>{{ __('Commission earned') }}</span>
-            <b>{{ MoneyFormatter::currency((float) $record->payouts_sum_amount, 'BDT') }}</b>
+            <b>{{ MoneyFormatter::screenCurrency((float) $record->payouts_sum_amount, 'BDT') }}</b>
         </div>
         <div>
             <span>{{ __('Commission due') }}</span>
-            <b @class(['is-due' => $due > 0])>{{ MoneyFormatter::currency($due, 'BDT') }}</b>
+            <b @class(['is-due' => $due > 0])>{{ MoneyFormatter::screenCurrency($due, 'BDT') }}</b>
         </div>
     </div>
 </div>

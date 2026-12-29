@@ -1,6 +1,8 @@
 @php
     use App\Filament\Resources\StockPools\StockPoolResource;
     use App\Models\Product;
+    use App\Support\BanglaDigits;
+    use App\Support\LocalTime;
 
     $pool = $record;
     $members = StockPoolResource::memberProducts($pool)
@@ -37,11 +39,11 @@
     </div>
 
     <div class="zz-pool-card-bottom">
-        <span>{{ __('Linked products') }} <b>{{ $members->count() }}</b></span>
-        <span>{{ __('Live shared stock') }} <strong>{{ (int) $pool->sourceProduct?->stock }}</strong></span>
+        <span>{{ __('Linked products') }} <b>{{ BanglaDigits::numberFormat($members->count()) }}</b></span>
+        <span>{{ __('Live shared stock') }} <strong>{{ BanglaDigits::numberFormat((int) $pool->sourceProduct?->stock) }}</strong></span>
     </div>
 
     @if ($pool->trashed())
-        <div class="zz-pool-card-trash">{{ __('Moved to trash at') }} {{ $pool->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-pool-card-trash">{{ __('Moved to trash at') }} {{ LocalTime::dateTime($pool->deleted_at) }}</div>
     @endif
 </div>

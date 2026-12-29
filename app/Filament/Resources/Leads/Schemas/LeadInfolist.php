@@ -9,7 +9,6 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use App\Support\Lang;
 
 class LeadInfolist
 {
@@ -20,44 +19,6 @@ class LeadInfolist
             ->components([
                 View::make('filament.leads.view-head')->columnSpanFull(),
                 View::make('filament.leads.view-facts')->columnSpanFull(),
-
-                Section::make(__('Lead'))
-                    ->columnSpanFull()
-                    ->schema([
-                        TextEntry::make('name'),
-                        TextEntry::make('phone'),
-                        TextEntry::make('email')->placeholder('-'),
-                        TextEntry::make('source')
-                            ->badge()
-                            ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::SOURCES)[$state] ?? (string) $state),
-                        TextEntry::make('status')
-                            ->badge()
-                            ->color(fn (string $state): string => match ($state) {
-                                'new' => 'gray',
-                                'contacted' => 'warning',
-                                'quoted' => 'info',
-                                'won' => 'success',
-                                'lost' => 'danger',
-                                default => 'gray',
-                            })
-                            ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::STATUSES)[$state] ?? (string) $state),
-                        TextEntry::make('estimated_value')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-                        TextEntry::make('assignedUser.name')->label(__('Assigned To'))->placeholder('-'),
-                        TextEntry::make('next_follow_up_at')
-                            ->label(__('Next Follow-up'))
-                            ->dateTime()
-                            ->placeholder('-')
-                            ->color(fn ($state) => $state?->isPast() ? 'danger' : null),
-                        // Outreach (Log contact): when someone last reached the buyer, and the calls not answered since.
-                        TextEntry::make('last_contacted_at')
-                            ->label(__('Last reached'))
-                            ->dateTime()
-                            ->placeholder(__('Not yet')),
-                        TextEntry::make('contact_attempts')
-                            ->label(__('Unanswered attempts'))
-                            ->placeholder('0'),
-                    ])
-                    ->columns(2),
 
                 // What a buyer sent through a connected website's quote form (the Next.js site).
                 Section::make(__('Website request'))
@@ -121,7 +82,9 @@ class LeadInfolist
                     ])
                     ->columns(2),
 
+                // Only once the lead has become a customer or an order: two "Not converted" lines say nothing.
                 Section::make(__('Conversion'))
+                    ->visible(fn (?Lead $record): bool => filled($record?->converted_customer_id) || filled($record?->converted_order_id))
                     ->icon('heroicon-o-arrow-path')
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
@@ -137,7 +100,7 @@ class LeadInfolist
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('interest')->label(__('Interested In'))->placeholder('-'),
-                        TextEntry::make('note')->placeholder('-'),
+                        TextEntry::make('note')->label(__('Note'))->placeholder('-'),
                         TextEntry::make('creator.name')->label(__('Created By'))->placeholder('-'),
                         TextEntry::make('created_at')->dateTime(),
                     ])

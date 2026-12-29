@@ -9,7 +9,9 @@ use App\Filament\Resources\StorefrontProjects\Pages\CreateStorefrontProject;
 use App\Filament\Resources\StorefrontProjects\Pages\EditStorefrontProject;
 use App\Filament\Resources\StorefrontProjects\Pages\ListStorefrontProjects;
 use App\Filament\Resources\StorefrontProjects\Pages\TrashedStorefrontProjects;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontProject;
+use App\Support\CompanyMedia;
 use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -185,6 +187,12 @@ class StorefrontProjectResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontProject $record): array => [
+                    'title' => $record->title,
+                    'image' => CompanyMedia::filamentPublicUrl($record->thumbnail ?: $record->image, $record),
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                    'meta' => [$record->client_name, $record->location, $record->capacity],
+                ]),
                 TextColumn::make('title')
                     ->label(__('Title'))
                     ->searchable()

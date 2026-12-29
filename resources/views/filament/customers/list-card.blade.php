@@ -3,7 +3,7 @@
     use App\Models\CustomerRiskProfile;
     $balance = (float) $record->current_balance;
     $risk = $record->riskProfile?->risk_level;
-    $riskLabel = $risk ? (CustomerRiskProfile::LEVELS[$risk] ?? __('Not checked')) : __('Not checked');
+    $riskLabel = __($risk ? (CustomerRiskProfile::LEVELS[$risk] ?? 'Not checked') : 'Not checked');
     $riskTone = match ($risk) {
         CustomerRiskProfile::LEVEL_LOW => 'ok',
         CustomerRiskProfile::LEVEL_MEDIUM => 'warn',

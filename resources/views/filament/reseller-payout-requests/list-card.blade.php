@@ -1,4 +1,5 @@
 @php
+    use App\Support\LocalTime;
     use App\Models\ResellerPayoutRequest;
     use App\Support\MoneyFormatter;
 
@@ -16,13 +17,13 @@
             <b>{{ $record->reseller?->business_name ?: ($record->reseller?->name ?: '—') }}</b>
             <span>{{ $record->reseller?->phone ?: '—' }}</span>
         </div>
-        <b class="zz-payout-card-amount">{{ MoneyFormatter::currency((float) $record->amount) }}</b>
+        <b class="zz-payout-card-amount">{{ MoneyFormatter::screenCurrency((float) $record->amount) }}</b>
     </div>
 
     <div class="zz-payout-card-meta">
         <span class="zz-payout-card-status zz-payout-card-status-{{ $tone }}">{{ __(ResellerPayoutRequest::STATUSES[$record->status] ?? $record->status) }}</span>
         <span class="zz-payout-card-chip">{{ __(ResellerPayoutRequest::METHODS[$record->method] ?? $record->method) }}</span>
-        <span class="zz-payout-card-date">{{ $record->created_at?->format('d M Y H:i') }}</span>
+        <span class="zz-payout-card-date">{{ $record->created_at ? LocalTime::dateTime($record->created_at) : '—' }}</span>
     </div>
 
     <p class="zz-payout-card-account">{{ $record->account_details }}</p>

@@ -75,7 +75,7 @@ trait SnoozesEmail
         }
 
         $this->undo = [
-            'message' => __(':count snoozed until :time', ['count' => $snoozed, 'time' => $until->translatedFormat('D, M j, g:i A')]),
+            'message' => __(':count snoozed until :time', ['count' => $snoozed, 'time' => $until->localFormat('D, M j, g:i A')]),
             'moves' => [],
             'snoozed' => $ids,
         ];

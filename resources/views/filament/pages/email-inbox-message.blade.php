@@ -98,8 +98,8 @@
                 @endif
 
                 <dl class="zz-mail-details">
-                    <div><dt>{{ __('From') }}</dt><dd>{{ $addresses([['address' => $message->from_address, 'name' => $message->from_name]]) }}</dd></div>
-                    <div><dt>{{ __('To') }}</dt><dd>{{ $addresses($message->to_addresses) ?: '—' }}</dd></div>
+                    <div><dt>{{ __('From (sender)') }}</dt><dd>{{ $addresses([['address' => $message->from_address, 'name' => $message->from_name]]) }}</dd></div>
+                    <div><dt>{{ __('To (recipient)') }}</dt><dd>{{ $addresses($message->to_addresses) ?: '—' }}</dd></div>
                     @if (! empty($message->cc_addresses))<div><dt>{{ __('Cc') }}</dt><dd>{{ $addresses($message->cc_addresses) }}</dd></div>@endif
                     @if (! empty($message->bcc_addresses))<div><dt>{{ __('Bcc') }}</dt><dd>{{ $addresses($message->bcc_addresses) }}</dd></div>@endif
                     @if (! empty($message->reply_to_addresses))<div><dt>{{ __('Reply-To') }}</dt><dd>{{ $addresses($message->reply_to_addresses) }}</dd></div>@endif

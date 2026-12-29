@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CourierBookings\Tables;
 
 use App\Filament\Resources\CourierBookings\CourierBookingResource;
 use App\Models\CourierBooking;
+use App\Support\MoneyFormatter;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -23,34 +24,39 @@ class CourierBookingsTable
             ->columns([
                 TextColumn::make('tracking_id')
                     ->label(__('Tracking id'))
-                    ->searchable()
+                    ->searchable(['tracking_id', 'provider_reference'])
                     ->sortable()
-                    ->description(fn (CourierBooking $record): string => trim(($record->booked_at?->format('d M Y') ?? '').' · '.($record->provider_reference ?: __('No consignment ID')))),
+                    ->description(fn (CourierBooking $record): string => implode(' · ', array_filter([
+                        $record->booked_at?->localFormat('d M Y, h:i A'),
+                        $record->provider_reference,
+                    ]))),
+
+                TextColumn::make('recipient_name')
+                    ->label(__('Recipient'))
+                    ->searchable(['recipient_name', 'recipient_phone'])
+                    ->placeholder(__('No recipient'))
+                    ->description(fn (CourierBooking $record): ?string => $record->recipient_phone),
 
                 TextColumn::make('order.order_number')
                     ->label(__('Invoice'))
                     ->searchable()
                     ->sortable()
-                    ->placeholder('—')
-                    ->description(fn (CourierBooking $record): string => $record->recipient_name ?: __('No recipient')),
-
-                TextColumn::make('provider.name')
-                    ->label(__('Provider'))
-                    ->placeholder('—')
-                    ->description(fn (CourierBooking $record): string => $record->recipient_phone ?: '—'),
+                    ->placeholder(__('No invoice'))
+                    ->description(fn (CourierBooking $record): ?string => $record->provider?->name),
 
                 TextColumn::make('cod_amount')
                     ->label(__('Cod amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
-                    ->description(fn (CourierBooking $record): string => __('Margin :amount', ['amount' => \App\Support\MoneyFormatter::currency((float) ($record->margin ?? 0), 'BDT')])),
+                    ->description(fn (CourierBooking $record): ?string => $record->margin === null ? null
+                        : __('Margin :amount', ['amount' => MoneyFormatter::screenCurrency((float) $record->margin)])),
 
+                // The date is under the tracking ID; its own column is there for whoever wants to sort by it.
                 TextColumn::make('booked_at')
                     ->label(__('Booked at'))
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime()
                     ->sortable()
-                    ->visibleFrom('lg')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('status')
                     ->label(__('Status'))
@@ -77,7 +83,7 @@ class CourierBookingsTable
                     ->relationship('provider', 'name'),
             ])
             ->recordActions([
-                ViewAction::make()->button()->color('primary'),
+                ViewAction::make()->button()->color('gray'),
                 ActionGroup::make([
                     CourierBookingResource::statusAction(),
                     CourierBookingResource::syncSteadfastAction(),

@@ -139,7 +139,7 @@
                     </div>
                     <ul class="trade-list">
                         @foreach ($lowStock['products'] as $product)
-                            <li><span>{{ $product['name'] }}</span><strong class="trade-out">{{ __(':stock left', ['stock' => ImsNumbers::digits(ImsNumbers::lakh($product['stock'], 0))]) }}</strong></li>
+                            <li><span>{{ $product['name'] }}</span><strong class="trade-out">{{ $product['stock'] <= 0 ? __('Out of stock') : __(':count in stock', ['count' => ImsNumbers::digits(ImsNumbers::lakh($product['stock'], 0))]) }}</strong></li>
                         @endforeach
                     </ul>
                 </section>

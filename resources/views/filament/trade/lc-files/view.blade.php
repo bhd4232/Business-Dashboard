@@ -84,7 +84,7 @@
                             {{ $scan->label ?: $scan->filename }}
                             <small>{{ collect([__('LC scan'), $scan->uploader?->name, $date($scan->created_at)])->filter()->implode(' · ') }}</small>
                         </span>
-                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="route('filament.trade.lc-files.scan', ['lcFile' => $file, 'attachment' => $scan->getKey()])" target="_blank">{{ __('Open') }}</x-filament::button>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="route('filament.trade.lc-files.scan', ['lcFile' => $file, 'attachment' => $scan->getKey()])" target="_blank">{{ __('Open action') }}</x-filament::button>
                     </li>
                 @endforeach
                 @foreach ($journeyPapers as $paper)
@@ -93,7 +93,7 @@
                             {{ $paper->label ?: $paper->filename }}
                             <small>{{ collect([\App\Models\PurchaseAttachment::kindLabel($paper->kind), $paper->uploader?->name, $date($paper->created_at)])->filter()->implode(' · ') }}</small>
                         </span>
-                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="route('purchases.papers', ['purchase' => $purchase, 'attachment' => $paper->getKey()])" target="_blank">{{ __('Open') }}</x-filament::button>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="route('purchases.papers', ['purchase' => $purchase, 'attachment' => $paper->getKey()])" target="_blank">{{ __('Open action') }}</x-filament::button>
                     </li>
                 @endforeach
             </ul>

@@ -15,9 +15,9 @@
             <div><dt>{{ __('Status') }}</dt><dd>{{ PayoutBatch::statusLabel($batch->status) }}</dd></div>
             <div><dt>{{ __('Fund source') }}</dt><dd>{{ $batch->fundSource?->name ?: __('None — no voucher is booked') }}</dd></div>
             <div><dt>{{ __('Made by') }}</dt><dd>{{ $batch->creator?->name ?: '—' }}</dd></div>
-            <div><dt>{{ __('Made on') }}</dt><dd>{{ $batch->created_at?->format('d M Y H:i') ?: '—' }}</dd></div>
+            <div><dt>{{ __('Made on') }}</dt><dd>{{ $batch->created_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) ?: '—' }}</dd></div>
             <div><dt>{{ __('Approved by') }}</dt><dd>{{ $batch->approver?->name ?: '—' }}</dd></div>
-            <div><dt>{{ __('Approved on') }}</dt><dd>{{ $batch->approved_at?->format('d M Y H:i') ?: '—' }}</dd></div>
+            <div><dt>{{ __('Approved on') }}</dt><dd>{{ $batch->approved_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) ?: '—' }}</dd></div>
         </dl>
     </section>
 
@@ -27,7 +27,7 @@
             {{ __('Payment') }}
         </h3>
         <dl class="zz-pd-kv">
-            <div><dt>{{ __('Payment list made on') }}</dt><dd>{{ $batch->exported_at?->format('d M Y H:i') ?: '—' }}</dd></div>
+            <div><dt>{{ __('Payment list made on') }}</dt><dd>{{ $batch->exported_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) ?: '—' }}</dd></div>
             <div><dt>{{ __('File SHA-256') }}</dt><dd>{{ $batch->export_sha256 ?: '—' }}</dd></div>
             <div><dt>{{ __('Bank reference') }}</dt><dd>{{ $batch->bank_reference ?: '—' }}</dd></div>
             <div><dt>{{ __('Recorded paid by') }}</dt><dd>{{ $batch->completer?->name ?: '—' }}</dd></div>

@@ -29,6 +29,8 @@ use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use App\Support\Lang;
+use App\Filament\Support\PhoneCardColumn;
+use App\Support\MoneyFormatter;
 
 class StorefrontPaymentResource extends Resource
 {
@@ -44,10 +46,29 @@ class StorefrontPaymentResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'invoice_id';
 
+    public static function getModelLabel(): string
+    {
+        return __('storefront payment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('storefront payments');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontPayment $record): array => [
+                    'title' => $record->order?->order_number ?: __('No order yet'),
+                    'sub' => static::customerLine($record),
+                    'badge' => static::statusLabel($record),
+                    'badgeColor' => static::statusColor($record),
+                    'aside' => MoneyFormatter::screenCurrency($record->amount),
+                    'meta' => [static::gatewayLabel($record->gateway, $record), $record->transaction_id, static::storeLine($record)],
+                    'note' => static::problem($record),
+                ]),
                 TextColumn::make('order.order_number')
                     ->label(__('Order'))
                     ->searchable()
@@ -62,37 +83,24 @@ class StorefrontPaymentResource extends Resource
                     ->state(fn (StorefrontPayment $record): ?string => static::storeLine($record))
                     ->placeholder(__('Main store')),
                 TextColumn::make('purpose')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE => 'Checkout advance',
-                        StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY => 'New customer delivery',
-                        StorefrontPayment::PURPOSE_PREORDER_ADVANCE => 'Pre-order advance',
+                        StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE => __('Checkout advance'),
+                        StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY => __('New customer delivery'),
+                        StorefrontPayment::PURPOSE_PREORDER_ADVANCE => __('Pre-order advance'),
                         StorefrontPayment::PURPOSE_RESELLER_ADVANCE => __('Reseller advance (own courier)'),
-                        default => 'Order payment',
+                        default => __('Order payment'),
                     }),
                 TextColumn::make('gateway')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
-                    ->formatStateUsing(function (string $state, StorefrontPayment $record): string {
-                        // 'manual_bkash'/'manual_nagad' are legacy literal
-                        // gateway values from before payment methods became
-                        // dashboard-managed (StorefrontPaymentMethod) — kept
-                        // here so historical rows still display correctly.
-                        // New manual payments use the generic 'manual'
-                        // gateway with the channel's own name via the
-                        // paymentMethod relation.
-                        return match ($state) {
-                            'manual' => $record->paymentMethod?->name ?? 'Manual',
-                            'manual_bkash' => 'bKash (Manual)',
-                            'manual_nagad' => 'Nagad (Manual)',
-                            'zinipay' => __('ZiniPay'),
-                            'paystation' => __('PayStation'),
-                            default => ucfirst($state),
-                        };
-                    }),
+                    ->formatStateUsing(fn (string $state, StorefrontPayment $record): string => static::gatewayLabel($state, $record)),
                 TextColumn::make('amount')
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
                 TextColumn::make('payment_method')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Method / sender')),
                 TextColumn::make('transaction_id')
                     ->label(__('Transaction ID'))
@@ -105,15 +113,8 @@ class StorefrontPaymentResource extends Resource
                     ->wrap(),
                 TextColumn::make('status')
                     ->badge()
-                    ->state(fn (StorefrontPayment $record): string => static::needsOrder($record) && $record->status === StorefrontPayment::STATUS_COMPLETED
-                        ? __('Paid, no order')
-                        : (string) (Lang::map(StorefrontPayment::STATUSES)[$record->status] ?? $record->status))
-                    ->color(fn (StorefrontPayment $record): string => match (true) {
-                        static::needsOrder($record) && $record->status === StorefrontPayment::STATUS_COMPLETED => 'danger',
-                        $record->status === StorefrontPayment::STATUS_COMPLETED => 'success',
-                        $record->status === StorefrontPayment::STATUS_FAILED => 'danger',
-                        default => 'warning',
-                    }),
+                    ->state(fn (StorefrontPayment $record): string => static::statusLabel($record))
+                    ->color(fn (StorefrontPayment $record): string => static::statusColor($record)),
                 TextColumn::make('problem')
                     ->label(__('Problem'))
                     ->state(fn (StorefrontPayment $record): ?string => static::problem($record))
@@ -273,6 +274,40 @@ class StorefrontPaymentResource extends Resource
     {
         return $record->order_id === null
             && in_array($record->purpose, [StorefrontPayment::PURPOSE_CHECKOUT_ADVANCE, StorefrontPayment::PURPOSE_NEW_CUSTOMER_DELIVERY], true);
+    }
+
+    /**
+     * 'manual_bkash' / 'manual_nagad' are old literal gateway values from before payment methods were managed in the
+     * dashboard (StorefrontPaymentMethod), kept so old rows still read well. New manual payments use the generic
+     * 'manual' gateway with the channel's own name.
+     */
+    public static function gatewayLabel(string $gateway, StorefrontPayment $record): string
+    {
+        return match ($gateway) {
+            'manual' => $record->paymentMethod?->name ?? __('Manual'),
+            'manual_bkash' => __('bKash (Manual)'),
+            'manual_nagad' => __('Nagad (Manual)'),
+            'zinipay' => __('ZiniPay'),
+            'paystation' => __('PayStation'),
+            default => ucfirst($gateway),
+        };
+    }
+
+    public static function statusLabel(StorefrontPayment $record): string
+    {
+        return static::needsOrder($record) && $record->status === StorefrontPayment::STATUS_COMPLETED
+            ? __('Paid, no order')
+            : (string) (Lang::map(StorefrontPayment::STATUSES)[$record->status] ?? $record->status);
+    }
+
+    public static function statusColor(StorefrontPayment $record): string
+    {
+        return match (true) {
+            static::needsOrder($record) && $record->status === StorefrontPayment::STATUS_COMPLETED => 'danger',
+            $record->status === StorefrontPayment::STATUS_COMPLETED => 'success',
+            $record->status === StorefrontPayment::STATUS_FAILED => 'danger',
+            default => 'warning',
+        };
     }
 
     /** Who paid: from the saved checkout while there is no order, else from the order. */

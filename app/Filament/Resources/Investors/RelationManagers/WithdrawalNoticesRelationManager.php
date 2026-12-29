@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * 60-day written exit notices (v3 P2.4, deed clauses 5-6). Tracking only —
@@ -24,6 +25,11 @@ class WithdrawalNoticesRelationManager extends RelationManager
     protected static string $relationship = 'withdrawalNotices';
 
     protected static ?string $title = 'Withdrawal Notices';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Withdrawal Notices');
+    }
 
     public function form(Schema $schema): Schema
     {

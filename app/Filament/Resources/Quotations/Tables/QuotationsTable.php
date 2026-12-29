@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Quotations\Tables;
 
 use App\Models\Quotation;
 use App\Services\Crm\LeadConversionService;
+use App\Support\BanglaDigits;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -28,7 +29,7 @@ class QuotationsTable
                     ->label(__('Quotation'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Quotation $record): string => trim(($record->created_at?->localFormat('d M Y') ?? '').' · '.trans_choice(':count item|:count items', (int) $record->items_count, ['count' => (int) $record->items_count]))),
+                    ->description(fn (Quotation $record): string => trim(($record->created_at?->localFormat('d M Y') ?? '').' · '.trans_choice(':count item|:count items', (int) $record->items_count, ['count' => BanglaDigits::number((int) $record->items_count)]))),
 
                 TextColumn::make('party')
                     ->label(__('Customer'))
@@ -64,7 +65,7 @@ class QuotationsTable
 
                         $days = (int) today()->diffInDays($record->valid_until, false);
 
-                        return $days < 0 ? __('Expired') : __(':count days left', ['count' => $days]);
+                        return $days < 0 ? __('Expired') : __(':count days left', ['count' => BanglaDigits::number($days)]);
                     }),
 
                 TextColumn::make('total_amount')
@@ -101,6 +102,7 @@ class QuotationsTable
             ->recordActions([
                 EditAction::make()
                     ->button()
+                    ->color('gray')
                     ->label(__('Edit')),
 
                 ActionGroup::make([

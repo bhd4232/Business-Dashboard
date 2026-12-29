@@ -8,6 +8,7 @@ use App\Models\ProjectCostItem;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyMedia;
 use App\Support\ImsPanelLinks;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -26,13 +27,18 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 class CostItemsRelationManager extends RelationManager
 {
     use HasTrashView;
 
     protected static string $relationship = 'costItems';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Cost Items');
+    }
 
     public function isReadOnly(): bool
     {

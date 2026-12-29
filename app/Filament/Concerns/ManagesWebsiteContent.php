@@ -3,6 +3,7 @@
 namespace App\Filament\Concerns;
 
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
 use App\Support\CompanyMedia;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -18,14 +19,13 @@ use Illuminate\Support\Facades\Schema;
 /**
  * What the screens of the website's content lists share (testimonials, FAQ, figures, certificates, partners, projects,
  * blog posts; Noor Solar move, step 5): who may open, change and delete them, the company field of an "all companies"
- * view, the Active switch and sort order, the picture upload, and the sidebar group (Site → Website content).
+ * view, the Active switch and sort order, and the picture upload.
  *
  * The same people as the other Site screens (hero slides, pages): whoever manages settings opens, adds and edits; only
  * a Super Admin deletes, restores and deletes permanently. The Trash of the resource follows the delete rule.
  */
 trait ManagesWebsiteContent
 {
-    use InWebsiteContentMenu;
     use OptimizesUploadedImages;
     use SelectableFromMediaHub;
     use TrashFollowsDelete;
@@ -178,6 +178,7 @@ trait ManagesWebsiteContent
     {
         return TextColumn::make('sort_order')
             ->label(__('Sort order'))
+            ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
             ->sortable();
     }
 

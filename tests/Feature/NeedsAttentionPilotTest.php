@@ -78,14 +78,14 @@ class NeedsAttentionPilotTest extends TestCase
             ->assertSeeHtml('zz-attention-page')
             ->assertSeeHtml('zz-attention-card')
             ->assertSeeHtml('zz-attention-wait')
-            ->assertSeeHtml('fi-grid');
+            ->assertSeeHtml('fi-sc-tabs');
     }
 
     public function test_needs_attention_labels_and_heading_info_work_in_bangla(): void
     {
         $company = $this->company();
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
-        $this->item($company);
+        $item = $this->item($company);
 
         $this->app->setLocale('bn');
 
@@ -94,20 +94,42 @@ class NeedsAttentionPilotTest extends TestCase
             ->assertSee(__('Needs attention'))
             ->assertSee(__('Customer'))
             ->assertSee(__('Reason'))
-            ->assertSee(__('First reply'))
-            ->assertSee(__('Still open'))
-            ->assertSee(__('Opened :time', ['time' => now()->subMinutes(12)->format('d M, H:i')]), escape: false);
+            ->assertSee(__('Late'))
+            // The wait and the opening time are written in Bangla, not "12 min" and "07:23 PM".
+            ->assertSee('১২ মিনিট')
+            ->assertSee(__('Opened :time', ['time' => NeedsAttention::openedText($item)]), escape: false);
 
         $this->app->setLocale('en');
     }
 
+    public function test_the_tabs_split_the_queue_and_an_open_item_has_no_outcome_column(): void
+    {
+        $company = $this->company();
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin);
+        $late = $this->item($company, 'complaint');
+        $mine = $this->item($company, 'refund');
+        $mine->update(['due_at' => now()->addHour()]);
+        $mine->conversation->update(['assigned_to' => $admin->getKey()]);
+        $done = $this->item($company, 'angry');
+        $done->update(['resolved_at' => now(), 'outcome' => 'answered']);
+
+        Livewire::test(NeedsAttention::class)
+            ->assertCanSeeTableRecords([$late, $mine])
+            ->assertCanNotSeeTableRecords([$done])
+            ->assertTableColumnHidden('outcome')
+            ->set('activeTab', 'late')->assertCanSeeTableRecords([$late])->assertCanNotSeeTableRecords([$mine, $done])
+            ->set('activeTab', 'mine')->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$late, $done])
+            ->set('activeTab', 'done')->assertCanSeeTableRecords([$done])->assertCanNotSeeTableRecords([$late, $mine])
+            ->assertTableColumnVisible('outcome')
+            ->set('activeTab', 'all')->assertCanSeeTableRecords([$late, $mine, $done]);
+    }
+
     public function test_needs_attention_layout_is_scoped_to_its_page(): void
     {
-        $view = File::get(resource_path('views/filament/pages/needs-attention.blade.php'));
         $card = File::get(resource_path('views/filament/needs-attention/card.blade.php'));
         $theme = File::get(resource_path('css/filament/admin/theme.css'));
 
-        $this->assertStringContainsString('<div class="fi-grid">', $view);
         $this->assertStringContainsString('zz-attention-card', $card);
         $this->assertStringContainsString('zz-attention-wait', $card);
         $this->assertStringContainsString('.zz-attention-page .fi-ta-cell-phone-card,', $theme);

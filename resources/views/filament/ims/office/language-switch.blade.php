@@ -1,7 +1,7 @@
-{{-- The office's English / বাংলা switch: the top bar, the sign-in page ($simple) and, on small phones, the menu drawer ($drawer). --}}
+{{-- The office's বাংলা / English switch: the top bar, the sign-in page ($simple) and, on small phones, the menu drawer ($drawer). --}}
 @php
     $current = app()->getLocale();
-    $languages = ['en' => 'English', 'bn' => 'বাংলা'];
+    $languages = ['bn' => 'বাংলা', 'en' => 'English'];
 @endphp
 
 <nav

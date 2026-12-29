@@ -34,6 +34,7 @@ use App\Models\StorefrontTestimonial;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CompanyContext;
+use App\Support\Menu\AdminMenu;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -509,27 +510,24 @@ class WebsiteContentListsFormTest extends TestCase
     }
 
     #[DataProvider('resources')]
-    public function test_the_screens_sit_under_one_website_content_group_of_the_site_menu(string $resource): void
+    public function test_the_screens_are_in_the_content_tab_of_the_website_section(string $resource): void
     {
         $this->assertSame(Storefront::class, $resource::getCluster());
-        $this->assertSame(__('Website Content'), $resource::clusterSubmenu());
+        [$section, $tab] = AdminMenu::locate($resource);
+        $this->assertSame(['website', 'Content'], [$section->key, $tab->label]);
         $this->assertTrue($resource::hasPage('trash'));
     }
 
-    public function test_the_site_menu_has_one_website_content_row_followed_by_the_seven_screens(): void
+    public function test_the_content_tab_starts_with_the_seven_screens_in_order(): void
     {
-        $labels = array_map(
+        $labels = array_values(array_map(
             fn (NavigationItem $item): string => $item->getLabel(),
-            array_values(Storefront::getNavigationItems()[0]->getChildItems()),
-        );
-
-        $this->assertSame(1, count(array_keys($labels, __('Website Content'), true)), 'one group row, not one row per list');
-
-        $row = array_search(__('Website Content'), $labels, true);
+            AdminMenu::tabItems(AdminMenu::locate(StorefrontFaqResource::class)[1]),
+        ));
 
         $this->assertSame(
             [__('Blog posts'), __('Projects'), __('Testimonials'), __('FAQ'), __('Statistics'), __('Certificates'), __('Partners')],
-            array_slice($labels, $row + 1, 7),
+            array_slice($labels, 0, 7),
         );
     }
 

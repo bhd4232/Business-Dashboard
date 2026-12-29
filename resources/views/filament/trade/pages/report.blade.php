@@ -13,14 +13,8 @@
 <x-filament-panels::page>
     <div class="trade-toolbar">
         <div class="trade-stepper">
-            @if ($kind === 'day')
-                <input type="date" class="trade-date-input" wire:model.live="from" max="{{ now()->toDateString() }}" aria-label="{{ __('Date') }}">
-            @elseif ($kind === 'month')
-                <input type="month" class="trade-date-input" wire:model.live="from" max="{{ now()->format('Y-m') }}" aria-label="{{ __('Month') }}">
-            @elseif ($kind === 'range')
-                <input type="date" class="trade-date-input" wire:model.live="from" aria-label="{{ __('From') }}">
-                <span>–</span>
-                <input type="date" class="trade-date-input" wire:model.live="to" aria-label="{{ __('To') }}">
+            @if (in_array($kind, ['day', 'month', 'range'], true))
+                <div @class(['trade-date-field', 'trade-date-field-range' => $kind === 'range'])>{{ $this->periodForm }}</div>
             @else
                 <span class="trade-card-note">{{ $report['period'] }}</span>
             @endif
@@ -96,7 +90,8 @@
         </div>
     @endif
 
-    @foreach ($report['notes'] as $note)
+    {{-- Figures only: what the columns mean is behind the ⓘ by the title. --}}
+    @foreach ($report['figures'] as $note)
         <p class="trade-card-note">{{ $note }}</p>
     @endforeach
 </x-filament-panels::page>

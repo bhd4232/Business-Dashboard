@@ -3,19 +3,25 @@
 namespace App\Filament\Resources\Accounts\RelationManagers;
 
 use App\Models\TransactionLedger;
+use App\Support\Lang;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use App\Support\Lang;
+use Illuminate\Database\Eloquent\Model;
 
 class LedgersRelationManager extends RelationManager
 {
     protected static string $relationship = 'ledgers';
 
     protected static ?string $title = 'Transaction History';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Transaction History');
+    }
 
     public function table(Table $table): Table
     {
@@ -30,7 +36,7 @@ class LedgersRelationManager extends RelationManager
                     ->formatStateUsing(fn (string $state): string => __(TransactionLedger::DIRECTIONS[$state] ?? $state))
                     ->color(fn (string $state): string => $state === 'in' ? 'success' : 'danger'),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('note')->limit(50)->placeholder('-'),
+                TextColumn::make('note')->formatStateUsing(fn (?string $state): ?string => TransactionLedger::noteForScreen($state))->limit(50)->placeholder('-'),
                 TextColumn::make('reference_type')->label(__('Reference'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reference_id')->label(__('Reference ID'))->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('phone_card')

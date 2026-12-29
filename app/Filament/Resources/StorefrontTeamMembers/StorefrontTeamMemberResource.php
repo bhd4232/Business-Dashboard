@@ -9,7 +9,9 @@ use App\Filament\Resources\StorefrontTeamMembers\Pages\CreateStorefrontTeamMembe
 use App\Filament\Resources\StorefrontTeamMembers\Pages\EditStorefrontTeamMember;
 use App\Filament\Resources\StorefrontTeamMembers\Pages\ListStorefrontTeamMembers;
 use App\Filament\Resources\StorefrontTeamMembers\Pages\TrashedStorefrontTeamMembers;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontTeamMember;
+use App\Support\CompanyMedia;
 use App\Support\StorefrontApi\Media;
 use BackedEnum;
 use Closure;
@@ -105,6 +107,12 @@ class StorefrontTeamMemberResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontTeamMember $record): array => [
+                    'title' => $record->name ?: $record->role,
+                    'sub' => $record->name ? $record->role : null,
+                    'image' => CompanyMedia::filamentPublicUrl($record->photo, $record),
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                ]),
                 ImageColumn::make('photo')
                     ->label(__('Photo'))
                     ->getStateUsing(fn (StorefrontTeamMember $record): ?string => Media::url($record->photo, $record->company))

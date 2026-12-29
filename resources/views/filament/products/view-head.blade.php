@@ -36,7 +36,7 @@
                 <span class="zz-pd-chip zz-pd-chip-ok">{{ __('In stock') }}</span>
             @endif
             @if ($d['hasVariants'])
-                <span class="zz-pd-chip">{{ __(':count variations', ['count' => count($d['variants'])]) }}</span>
+                <span class="zz-pd-chip">{{ __(':count variations', ['count' => \App\Support\BanglaDigits::localize((string) count($d['variants']))]) }}</span>
             @endif
         </div>
     </div>

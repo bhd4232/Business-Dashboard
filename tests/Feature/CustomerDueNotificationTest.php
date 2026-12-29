@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Widgets\HomeSummary;
 use App\Models\Customer;
 use App\Models\User;
 use App\Services\CustomerDueAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Livewire\Livewire;
 use Tests\Concerns\InDefaultCompany;
+use Tests\TestCase;
 
 class CustomerDueNotificationTest extends TestCase
 {
@@ -37,7 +39,7 @@ class CustomerDueNotificationTest extends TestCase
         $this->assertSame('1 customer has ৳ 250 due.', $alerts->message());
     }
 
-    public function test_dashboard_shows_customer_due_notification_widget(): void
+    public function test_the_home_page_shows_the_customer_due_and_who_owes_it(): void
     {
         $admin = User::factory()->create([
             'role' => 'super_admin',
@@ -53,8 +55,12 @@ class CustomerDueNotificationTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin')
             ->assertOk()
-            ->assertSee('Customer Due Notifications')
-            ->assertSee('Dashboard Due Customer')
-            ->assertSee('1 customer has ৳ 320 due.');
+            ->assertSeeLivewire(HomeSummary::class);
+
+        $card = Livewire::actingAs($admin)->test(HomeSummary::class)
+            ->assertSee(['Customer Due', '৳ 320'])
+            ->mountAction('viewCustomerDue');
+
+        $this->assertStringContainsString('Dashboard Due Customer', $card->getMountedActionModalHtml());
     }
 }

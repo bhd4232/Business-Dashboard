@@ -4,6 +4,7 @@ namespace App\Services\Email;
 
 use App\Models\EmailLog;
 use App\Models\StorefrontSetting;
+use App\Support\BanglaDigits;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -99,7 +100,7 @@ class EmailUsageService
         $totals = $this->counts($companyId, $via, $start, $end);
 
         return [
-            'month' => ['label' => $start->translatedFormat('F Y'), 'short' => $start->translatedFormat('M'), 'is_current' => $isCurrent, 'days' => $daysInMonth],
+            'month' => ['label' => BanglaDigits::localize($start->translatedFormat('F Y')), 'short' => $start->translatedFormat('M'), 'is_current' => $isCurrent, 'days' => $daysInMonth],
             'totals' => $totals,
             'last_24h' => $this->counts($companyId, $via, $now->subDay(), $now->addSecond())['sent'],
             'kinds' => $this->kinds($companyId, $via, $start, $end, $totals['sent']),
@@ -165,7 +166,7 @@ class EmailUsageService
             'over_by' => $limit === null ? 0 : max(0, $sent - $limit),
             'percent' => $percent,
             'state' => $state,
-            'resets_on' => $isCurrent ? $nextStart->translatedFormat('M j') : null,
+            'resets_on' => $isCurrent ? BanglaDigits::localize($nextStart->translatedFormat('M j')) : null,
             'resets_in_days' => $isCurrent ? (int) $now->startOfDay()->diffInDays($nextStart) : null,
             'projected' => $projected,
             'projected_over' => $limit !== null && $projected !== null && $projected > $limit,
@@ -229,7 +230,7 @@ class EmailUsageService
 
             $counts = $this->counts($companyId, $via, $start->addDays($first - 1), $start->addDays($last));
             $rows[] = [
-                'range' => $first === $last ? $month.' '.$first : $month.' '.$first.'–'.$last,
+                'range' => BanglaDigits::localize($first === $last ? $month.' '.$first : $month.' '.$first.'–'.$last),
                 'sent' => $counts['sent'],
                 'delivered' => $counts['delivered'],
             ];
@@ -260,7 +261,7 @@ class EmailUsageService
             $limit = $settings['free_limit'];
 
             $rows[] = [
-                'label' => $start->translatedFormat('M Y'),
+                'label' => BanglaDigits::localize($start->translatedFormat('M Y')),
                 'is_current' => $i === 0,
                 'selected' => $i === $monthsBack,
                 'sent' => $counts['sent'],

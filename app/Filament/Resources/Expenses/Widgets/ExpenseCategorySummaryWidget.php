@@ -79,12 +79,12 @@ class ExpenseCategorySummaryWidget extends StatsOverviewWidget implements HasAct
     {
         return $this->drilldownModal(
             Action::make('viewExpenseCategory')
-                ->modalHeading(fn (array $arguments): string => ExpenseCategory::query()->find($arguments['category'] ?? null)?->name ?? 'Expense Category')
+                ->modalHeading(fn (array $arguments): string => ExpenseCategory::query()->find($arguments['category'] ?? null)?->name ?? __('Expense category'))
                 ->modalContent(function (array $arguments) {
                     $category = ExpenseCategory::query()->find($arguments['category'] ?? null);
 
                     if (! $category) {
-                        return $this->drilldownView(collect(), 0, [], 'This category no longer exists.');
+                        return $this->drilldownView(collect(), 0, [], __('This category no longer exists.'));
                     }
 
                     $query = fn () => Expense::query()->where('expense_category_id', $category->getKey());
@@ -98,9 +98,9 @@ class ExpenseCategorySummaryWidget extends StatsOverviewWidget implements HasAct
                             'Note' => fn (Expense $expense): string => $expense->note ?? '—',
                             'Amount' => fn (Expense $expense): string => MoneyFormatter::screenCurrency((float) $expense->amount),
                         ],
-                        emptyMessage: 'No expenses recorded in this category yet.',
+                        emptyMessage: __('No expenses recorded in this category yet.'),
                         seeAllUrl: ExpenseCategoryResource::getUrl('view', ['record' => $category]),
-                        seeAllLabel: 'Open category',
+                        seeAllLabel: __('Open category'),
                     );
                 })
         );

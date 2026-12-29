@@ -70,7 +70,7 @@ class BankStatementImportResource extends Resource
                 TextColumn::make('matched_count')->label(__('Possible matches')),
                 TextColumn::make('created_at')->label(__('Read in on'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state)),
             ])
-            ->recordActions([ViewAction::make()->label(__('Open'))])
+            ->recordActions([ViewAction::make()->label(__('Open action'))])
             ->emptyStateHeading(__('No statement read in yet'))
             ->emptyStateDescription(__('Press "Read a statement" and upload the CSV or Excel file from bKash, Nagad, Rocket or the bank.'));
     }

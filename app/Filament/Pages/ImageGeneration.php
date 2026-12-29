@@ -17,6 +17,8 @@ use App\Services\ImageGeneration\ImageProviderResolver;
 use App\Services\ImageGeneration\ImageProviderSettingsService;
 use App\Services\PromptEnhancement\PromptEnhancementService;
 use App\Support\CompanyMedia;
+use App\Support\InfoTip;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -28,12 +30,11 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Collection;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
-use App\Support\Lang;
 
 /**
  * The Image Generation tool. The prompt form + generation controls live
@@ -94,9 +95,9 @@ class ImageGeneration extends Page
         return __('Image Generation');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Create product shots, ad creatives and offer banners from a prompt.');
+        return InfoTip::heading('Image Generation', __('Create product shots, ad creatives and offer banners from a prompt.'));
     }
 
     public static function getNavigationLabel(): string
@@ -430,8 +431,8 @@ class ImageGeneration extends Page
 
             throw ValidationException::withMessages([
                 'data.variations' => $remaining === 0
-                    ? 'You have used your monthly image allowance for this company. It resets on the 1st.'
-                    : "That would go over your monthly image allowance — you have {$remaining} left this month.",
+                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
+                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
             ]);
         }
 
@@ -898,8 +899,8 @@ class ImageGeneration extends Page
 
             throw ValidationException::withMessages([
                 'data.variations' => $remaining === 0
-                    ? 'You have used your monthly image allowance for this company. It resets on the 1st.'
-                    : "That would go over your monthly image allowance — you have {$remaining} left this month.",
+                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
+                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
             ]);
         }
 

@@ -10,6 +10,7 @@ use App\Services\Investment\InvestmentTargets;
 use App\Services\Investment\PayoutCompletionService;
 use App\Support\CompanyMedia;
 use App\Support\ImsPanelLinks;
+use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -22,15 +23,20 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use App\Support\Lang;
 
 class PayoutsRelationManager extends RelationManager
 {
     protected static string $relationship = 'payouts';
 
     protected static ?string $title = 'Investor Payouts';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Investor Payouts');
+    }
 
     /**
      * `ProjectSettlementResource` has no Edit page by design (settlement
@@ -111,7 +117,7 @@ class PayoutsRelationManager extends RelationManager
                         ->required(fn (Get $get): bool => in_array($get('election'), ['partial_reinvest', 'partial_keep'], true))
                         ->visible(fn (Get $get): bool => in_array($get('election'), ['partial_reinvest', 'partial_keep'], true))
                         // info-tip:keep (live value: the investor total payout)
-                        ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::screenCurrency((float) $record->total_payout)),
+                        ->helperText(fn (SettlementPayout $record): string => __('Total payout: :amount', ['amount' => MoneyFormatter::screenCurrency((float) $record->total_payout)])),
                     Select::make('next_target')
                         ->label(__('Reinvest into (open group)'))
                         ->options(fn (): array => app(InvestmentTargets::class)->options())

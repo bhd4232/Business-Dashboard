@@ -46,6 +46,7 @@ class ViewLcFile extends ViewRecord
     {
         return [
             Action::make('nextStage')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(fn (): string => __('Move to: :stage', ['stage' => LcFile::stageLabel($this->getRecord()->nextStage())]))
                 ->icon('heroicon-o-arrow-right-circle')
                 ->visible(fn (): bool => $this->getRecord()->nextStage() !== null)
@@ -56,6 +57,7 @@ class ViewLcFile extends ViewRecord
                         : $action->halt();
                 }),
             Action::make('landedCost')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Landed cost'))
                 ->icon('heroicon-o-calculator')
                 ->color('gray')

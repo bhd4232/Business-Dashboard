@@ -59,10 +59,10 @@ class TeamMembersRelationManager extends RelationManager
                 TextColumn::make('delivered_orders_count')->label(__('Delivered orders'))->numeric()->sortable(),
                 TextColumn::make('purchases')
                     ->label(__('Purchases'))
-                    ->state(fn (Customer $record): string => MoneyFormatter::currency((float) $record->company_part + (float) $record->leader_part)),
+                    ->state(fn (Customer $record): string => MoneyFormatter::screenCurrency((float) $record->company_part + (float) $record->leader_part)),
                 TextColumn::make('leader_part')
                     ->label(__('Leader\'s share'))
-                    ->state(fn (Customer $record): string => MoneyFormatter::currency((float) $record->leader_part)),
+                    ->state(fn (Customer $record): string => MoneyFormatter::screenCurrency((float) $record->leader_part)),
                 ViewColumn::make('phone_card')
                     ->view('filament.resellers.relation-team-member-card')
                     ->hiddenFrom('md')

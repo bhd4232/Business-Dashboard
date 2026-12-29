@@ -77,7 +77,7 @@ trait SchedulesEmail
             return;
         }
 
-        Notification::make()->title(__('Scheduled for :time', ['time' => $at->translatedFormat('D, M j, g:i A')]))->success()->send();
+        Notification::make()->title(__('Scheduled for :time', ['time' => $at->localFormat('D, M j, g:i A')]))->success()->send();
 
         $this->scheduleCustom = '';
         $this->resetCompose();

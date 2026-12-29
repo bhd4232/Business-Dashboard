@@ -8,7 +8,7 @@
 <div class="zz-pv zz-pd-facts">
     <div class="zz-pd-fact">
         <span>{{ __('Amount') }}</span>
-        <b>{{ MoneyFormatter::currency((float) $payment->amount, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $payment->amount, 'BDT') }}</b>
         <small>{{ __('Paid out') }}</small>
     </div>
     <div class="zz-pd-fact">
@@ -18,7 +18,7 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Date') }}</span>
-        <b>{{ $payment->payment_date?->format('d M Y') ?: '—' }}</b>
+        <b>{{ \App\Support\LocalTime::date($payment->payment_date, '—') }}</b>
         <small>{{ __('Payment date') }}</small>
     </div>
     <div class="zz-pd-fact">

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StockMovements\Tables;
 
 use App\Filament\Resources\StockMovements\StockMovementResource;
 use App\Models\StockMovement;
+use App\Support\BanglaDigits;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -44,9 +45,8 @@ class StockMovementsTable
                 TextColumn::make('signed_quantity')
                     ->label(__('Stock impact'))
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => sprintf('%+d', $state))
-                    ->color(fn (int $state): string => $state < 0 ? 'danger' : 'success')
-                    ->description(fn (StockMovement $record): string => __('Quantity').': '.$record->quantity),
+                    ->formatStateUsing(fn (int $state): string => BanglaDigits::localize(sprintf('%+d', $state)))
+                    ->color(fn (int $state): string => $state < 0 ? 'danger' : 'success'),
 
                 TextColumn::make('reason')
                     ->label(__('Reason'))

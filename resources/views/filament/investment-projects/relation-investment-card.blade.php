@@ -15,15 +15,15 @@
         </div>
         <span class="zz-pr-card-chip">{{ InvestmentRecordResource::statusLabel($investment->status) }}</span>
     </div>
-    <div class="zz-pr-card-money">{{ MoneyFormatter::currency((float) $investment->amount, 'BDT') }}</div>
+    <div class="zz-pr-card-money">{{ MoneyFormatter::screenCurrency((float) $investment->amount, 'BDT') }}</div>
     <div class="zz-pr-card-meta">
         <span>{{ __(Investment::PAYMENT_METHODS[$investment->payment_method] ?? $investment->payment_method) }}</span>
-        <span>{{ $investment->invested_at?->format('d M Y') ?: '—' }}</span>
+        <span>{{ $investment->invested_at?->localFormat('d M Y') ?: '—' }}</span>
         @if ($cheque)
             <span>{{ __('Cheque') }} {{ $cheque }}</span>
         @endif
         @if ($investment->security_instruments_count > 0)
-            <span>{{ __('Security') }} {{ $investment->security_instruments_count }}</span>
+            <span>{{ __('Security') }} {{ \App\Support\BanglaDigits::numberFormat($investment->security_instruments_count) }}</span>
         @endif
     </div>
 </div>

@@ -8,14 +8,13 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
-use Filament\Facades\Filament;
+use App\Support\Menu\AdminMenu;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
- * Phone header universal search. It searches the visible navigation pages and
+ * Phone header universal search. It searches the menu's pages and
  * the three records people reach for most often, without loading a second
  * Livewire component over the page. Results are limited per group; the full
  * list pages remain the place to search deeply.
@@ -66,43 +65,13 @@ class QuickSearchController
     }
 
     /**
+     * The menu's pages, found by their name, section or tab (App\Support\Menu\AdminMenu).
+     *
      * @return Collection<int, array{title: string, url: string, details: string}>
      */
     protected function pages(string $query): Collection
     {
-        $pages = collect();
-
-        foreach (Filament::getNavigation() as $group) {
-            foreach ($group->getItems() as $item) {
-                $this->collectPage($item, $query, $pages);
-            }
-        }
-
-        return $pages
-            ->filter(fn (array $page): bool => $page['url'] !== '')
-            ->unique('url')
-            ->take(8);
-    }
-
-    /**
-     * @param  Collection<int, array{title: string, url: string, details: string}>  $pages
-     */
-    protected function collectPage(mixed $item, string $query, Collection $pages): void
-    {
-        $label = trim(strip_tags((string) $item->getLabel()));
-        $url = (string) ($item->getUrl() ?? '');
-
-        if ($label !== '' && $url !== '' && Str::contains($label, $query, ignoreCase: true)) {
-            $pages->push([
-                'title' => $label,
-                'url' => $url,
-                'details' => __('Page'),
-            ]);
-        }
-
-        foreach ($item->getChildItems() as $child) {
-            $this->collectPage($child, $query, $pages);
-        }
+        return AdminMenu::searchPages($query)->take(8);
     }
 
     /**

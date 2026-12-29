@@ -22,7 +22,7 @@
         <span class="zz-activity-avatar" aria-hidden="true">{{ $initials }}</span>
         <div class="zz-activity-identity">
             <b>{{ $name }}</b>
-            <span>{{ $event->created_at?->format('d M, H:i') ?? '—' }}</span>
+            <span>{{ \App\Support\LocalTime::dateTime($event->created_at, '—') }}</span>
         </div>
         <span class="zz-activity-change">{{ \App\Filament\Pages\ConversationActivity::modeLabel($event->from_mode) }} → {{ \App\Filament\Pages\ConversationActivity::modeLabel($event->to_mode) }}</span>
     </div>
@@ -30,7 +30,7 @@
     <div class="zz-activity-meta">
         <span class="zz-activity-source">{{ __(\App\Models\ConversationModeEvent::SOURCES[$event->source] ?? $event->source) }}</span>
         @if ($event->revert_at)
-            <span>{{ __('Back to AI at') }}: {{ $event->revert_at->format('d M, H:i') }}</span>
+            <span>{{ __('Back to AI at') }}: {{ \App\Support\LocalTime::dateTime($event->revert_at) }}</span>
         @endif
         @if ($event->user)
             <span>{{ __('By') }}: {{ $event->user->name }}</span>
@@ -41,7 +41,7 @@
         <div class="zz-activity-reason">
             <b>{{ __(\App\Models\Conversation::HANDOVER_REASONS[$event->reason] ?? $event->reason) }}</b>
             @if ($event->note)
-                <span>{{ Str::limit($event->note, 160) }}</span>
+                <span>{{ Str::limit(\App\Models\ConversationModeEvent::noteForScreen($event->note), 160) }}</span>
             @endif
         </div>
     @endif

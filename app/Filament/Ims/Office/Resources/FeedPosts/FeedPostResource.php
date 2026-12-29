@@ -102,7 +102,7 @@ class FeedPostResource extends Resource
                 TextColumn::make('published_at')->label(__('Posted on'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state)),
             ])
             ->recordActions([
-                ViewAction::make()->label(__('Open')),
+                ViewAction::make()->label(__('Open action')),
                 Action::make('pin')
                     ->label(fn (FeedPost $record): string => $record->is_pinned ? __('Unpin') : __('Pin'))
                     ->icon('heroicon-o-bookmark')

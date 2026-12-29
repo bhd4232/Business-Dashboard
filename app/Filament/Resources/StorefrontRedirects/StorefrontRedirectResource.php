@@ -8,6 +8,7 @@ use App\Filament\Resources\StorefrontRedirects\Pages\CreateStorefrontRedirect;
 use App\Filament\Resources\StorefrontRedirects\Pages\EditStorefrontRedirect;
 use App\Filament\Resources\StorefrontRedirects\Pages\ListStorefrontRedirects;
 use App\Filament\Resources\StorefrontRedirects\Pages\TrashedStorefrontRedirects;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontRedirect;
 use App\Services\CompanyContext;
 use BackedEnum;
@@ -128,6 +129,13 @@ class StorefrontRedirectResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontRedirect $record): array => [
+                    'title' => $record->source,
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                    'body' => '→ '.$record->destination,
+                    'meta' => [$record->is_permanent ? __('Permanent') : __('Temporary')],
+                    'note' => $record->reason,
+                ]),
                 TextColumn::make('source')
                     ->label(__('Old address'))
                     ->searchable()

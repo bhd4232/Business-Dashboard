@@ -10,6 +10,7 @@ use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerLevel;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
@@ -109,7 +110,7 @@ class ResellerLevelResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label(__('Level'))->searchable()->weight('medium'),
-                TextColumn::make('sort_order')->label(__('Order in lists'))->sortable(),
+                TextColumn::make('sort_order')->label(__('Order in lists'))->formatStateUsing(fn ($state): string => BanglaDigits::number((int) $state))->sortable(),
                 TextColumn::make('return_charge')
                     ->label(__('Return charge'))
                     ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::screenNumber($state))
@@ -121,7 +122,7 @@ class ResellerLevelResource extends Resource
                 TextColumn::make('resellers_count')
                     ->label(__('Resellers'))
                     ->counts('resellers')
-                    ->numeric(),
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number((int) $state)),
                 ViewColumn::make('phone_card')
                     ->view('filament.reseller-levels.list-card')
                     ->label('')

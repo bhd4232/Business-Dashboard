@@ -18,13 +18,14 @@ use App\Services\OrderPopupDraftService;
 use App\Services\OrderStockCheckService;
 use App\Support\CompanySwitcher;
 use App\Support\MailApp;
+use App\Support\Menu\AdminMenu;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\CreateAction;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
-use Filament\Pages\Dashboard;
 use Filament\Resources\Resource;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
@@ -42,8 +43,8 @@ use Throwable;
  * The phone-width bottom bar of the admin panel (owner request 2026-11-01).
  *
  * It takes over from the header's navigation icons below the large
- * breakpoint, where the sidebar is hidden: Dashboard and the company switch on
- * the left, a raised "+" in the middle, Orders and Products on the right.
+ * breakpoint, where the sidebar is hidden: the company switch, then Home,
+ * Inbox, Sales and Menu (every section of App\Support\Menu\AdminMenu), and a "+".
  * The "+" opens a small menu — create an order, add a product, a purchase or
  * an expense — and each choice opens the real create form in a popup, so the
  * form is filled in right where the user is, without leaving the page.
@@ -62,7 +63,7 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
 
     private const PANEL = 'admin';
 
-    /** Which tab is the page being viewed (dashboard / orders / products), fixed when the page loads. */
+    /** Which tab is the page being viewed (dashboard / inbox / orders / more), fixed when the page loads. */
     public string $activeTab = '';
 
     /**
@@ -102,24 +103,9 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
         }
 
         $tabs = [
-            'dashboard' => [
-                'label' => __('Dashboard'),
-                'icon' => 'heroicon-o-home',
-                'url' => Dashboard::getUrl(panel: self::PANEL),
-                'visible' => true,
-            ],
-            'orders' => [
-                'label' => __('Orders'),
-                'icon' => 'heroicon-o-clipboard-document-list',
-                'url' => OrderResource::getUrl('index', panel: self::PANEL),
-                'visible' => OrderResource::canViewAny(),
-            ],
-            'products' => [
-                'label' => __('Products'),
-                'icon' => 'heroicon-o-cube',
-                'url' => ProductResource::getUrl('index', panel: self::PANEL),
-                'visible' => ProductResource::canViewAny(),
-            ],
+            'dashboard' => $this->sectionTab('home', __('Home'), 'heroicon-o-home'),
+            'inbox' => $this->sectionTab('inbox', __('Inbox'), 'heroicon-o-chat-bubble-left-right'),
+            'orders' => $this->sectionTab('sales', __('Sales'), 'heroicon-o-shopping-cart'),
         ];
 
         $quickActions = array_values(array_filter([
@@ -136,6 +122,8 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             'quickActions' => $quickActions,
             ...$this->companyData(),
             'moreGroups' => $this->moreNavigation(),
+            'morePages' => $this->morePages(),
+            'activeSection' => AdminMenu::requestSectionKey(),
         ];
     }
 
@@ -191,97 +179,141 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
     }
 
     /**
-     * Navigation groups for the More sheet, already filtered by Filament's
-     * authorization rules. A group -> page -> child item shape keeps the sheet
-     * useful without turning it into a second sidebar.
+     * One link tab of the bar, for a section of the menu.
+     *
+     * @return array{label: string, icon: string, url: string, badge: string|null, visible: bool}
+     */
+    protected function sectionTab(string $key, string $label, string $icon): array
+    {
+        $section = AdminMenu::section($key);
+        $url = $section ? AdminMenu::sectionUrl($section) : null;
+
+        return [
+            'label' => $label,
+            'icon' => $icon,
+            'url' => (string) $url,
+            'badge' => $section && $key !== 'home' ? $this->badgeOf(AdminMenu::sectionItems($section)) : null,
+            'visible' => $url !== null,
+        ];
+    }
+
+    /** @param  array<NavigationItem>  $items */
+    protected function badgeOf(array $items): ?string
+    {
+        $sum = (int) collect($items)
+            ->map(fn (NavigationItem $item): ?string => $item->getBadge())
+            ->filter(fn (?string $badge): bool => is_numeric($badge))
+            ->sum();
+
+        return $sum > 0 ? (string) $sum : null;
+    }
+
+    /**
+     * The "Menu" sheet: the sidebar's sections, inside each its tabs, inside a tab its pages (the same arrangement as
+     * on a computer, App\Support\Menu\AdminMenu).
      *
      * @return array<int, array<string, mixed>>
      */
     protected function moreNavigation(): array
     {
         $groups = [];
-        $general = [];
-        $generalIndex = 0;
 
-        foreach (filament()->getNavigation() as $groupIndex => $group) {
-            $groupLabel = $this->translated(trim(strip_tags((string) ($group->getLabel() ?: ''))));
-            $groupItems = [];
+        foreach (AdminMenu::sections() as $section) {
+            if ($section->key === 'home') {
+                continue;
+            }
 
-            foreach ($group->getItems() as $item) {
-                $itemLabel = $this->translated(trim(strip_tags((string) $item->getLabel())));
-                $children = $this->navigationItemChildren($item);
+            $entries = [];
+            $all = [];
 
-                // Filament returns one ungrouped navigation list for the admin
-                // panel; its cluster items are the real menu groups (CRM, Sales,
-                // Finance, ...). Promote those items to level 1 instead of
-                // showing one flat "General" list.
-                if ($groupLabel === '' && $children !== []) {
-                    $groups[] = $this->moreGroupData(
-                        key: 'group-'.$groupIndex.'-'.$generalIndex++,
-                        label: $itemLabel,
-                        icon: $this->iconName($item->getIcon(), 'heroicon-o-rectangle-group'),
-                        active: $item->isActive(),
-                        items: $children,
-                    );
+            foreach ($section->tabs as $tab) {
+                $items = AdminMenu::tabItems($tab);
+                $all += $items;
+
+                if ($items === []) {
+                    continue;
+                }
+
+                if (count($items) === 1) {
+                    $entries[] = [...$this->navigationItemData(reset($items)), 'label' => __($tab->label)];
 
                     continue;
                 }
 
-                $itemData = $this->navigationItemData($item);
+                $children = array_values(array_map(fn (NavigationItem $item): array => $this->navigationItemData($item), $items));
+                $badge = $this->badgeOf($items);
 
-                if ($itemData !== null) {
-                    $groupItems[] = $itemData;
-                }
+                $entries[] = [
+                    'label' => __($tab->label),
+                    'icon' => $tab->icon ?? $children[0]['icon'],
+                    'url' => null,
+                    'active' => false,
+                    'badge' => $badge,
+                    'newTab' => false,
+                    'children' => $children,
+                    'search' => mb_strtolower(__($tab->label).' '.implode(' ', array_column($children, 'search'))),
+                ];
             }
 
-            if ($groupLabel !== '' && $groupItems !== []) {
-                $groups[] = $this->moreGroupData(
-                    key: 'group-'.$groupIndex,
-                    label: $groupLabel,
-                    icon: $this->iconName($group->getIcon(), 'heroicon-o-rectangle-group'),
-                    active: $group->isActive(),
-                    items: $groupItems,
-                );
-            } elseif ($groupLabel === '') {
-                $general = [...$general, ...$groupItems];
+            // A company on IMS: the Investors section is one link to the IMS office.
+            if ($section->key === 'investors' && ($office = AdminMenu::imsOfficeItem($section))) {
+                $entries = [$this->navigationItemData($office)];
+                $all = [];
             }
-        }
 
-        if ($general !== []) {
-            array_unshift($groups, $this->moreGroupData(
-                key: 'group-general',
-                label: __('General'),
-                icon: 'heroicon-o-squares-2x2',
-                active: false,
-                items: $general,
-            ));
+            if ($entries === []) {
+                continue;
+            }
+
+            $groups[] = [
+                'key' => $section->key,
+                'label' => __($section->label),
+                'icon' => $section->icon,
+                'badge' => $this->badgeOf($all),
+                'search' => mb_strtolower(__($section->label).' '.implode(' ', array_column($entries, 'search'))),
+                'items' => $entries,
+            ];
         }
 
         return $groups;
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $items
-     * @return array<string, mixed>
+     * Every page in the sheet as one flat list: what typing in its search box shows.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    /** A menu name that the sidebar translates on screen (the sidebar view does it per item) reads the same here. */
-    protected function translated(string $label): string
+    protected function morePages(): array
     {
-        return $label === '' ? $label : __($label);
+        $pages = [];
+
+        foreach (AdminMenu::sections() as $section) {
+            foreach (AdminMenu::sectionItems($section) as $item) {
+                $data = $this->navigationItemData($item);
+                $pages[] = [...$data, 'details' => __($section->label), 'search' => mb_strtolower($data['label'].' '.__($section->label))];
+            }
+        }
+
+        return $pages;
     }
 
-    protected function moreGroupData(string $key, string $label, string $icon, bool $active, array $items): array
+    /**
+     * @return array<string, mixed>
+     */
+    protected function navigationItemData(NavigationItem $item): array
     {
+        $label = __(trim(strip_tags((string) $item->getLabel())));
+        $badge = $item->getBadge();
+
         return [
-            'key' => $key,
             'label' => $label,
-            'icon' => $icon,
-            'active' => $active,
-            'search' => mb_strtolower(implode(' ', array_filter([
-                $label,
-                ...array_map(fn (array $item): string => $item['search'], $items),
-            ]))),
-            'items' => $items,
+            'icon' => $this->iconName($item->getIcon(), 'heroicon-o-document-text'),
+            'url' => (string) $item->getUrl(),
+            'active' => $item->isActive(),
+            'badge' => filled($badge) ? (string) $badge : null,
+            'newTab' => $item->shouldOpenUrlInNewTab(),
+            'children' => [],
+            'search' => mb_strtolower($label),
         ];
     }
 
@@ -300,53 +332,6 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
         }
 
         return $name;
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    protected function navigationItemChildren(mixed $item): array
-    {
-        $children = [];
-
-        foreach ($item->getChildItems() as $child) {
-            $childData = $this->navigationItemData($child);
-
-            if ($childData !== null) {
-                $children[] = $childData;
-            }
-        }
-
-        return $children;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    protected function navigationItemData(mixed $item): ?array
-    {
-        $url = $item->getUrl();
-        $children = $this->navigationItemChildren($item);
-
-        if (blank($url) && $children === []) {
-            return null;
-        }
-
-        $label = $this->translated(trim(strip_tags((string) $item->getLabel())));
-        $badge = $item->getBadge();
-
-        return [
-            'label' => $label,
-            'icon' => $this->iconName($item->getIcon(), 'heroicon-o-document-text'),
-            'url' => blank($url) ? null : (string) $url,
-            'active' => $item->isActive(),
-            'badge' => filled($badge) ? (string) $badge : null,
-            'badgeColor' => filled($badge) ? $item->getBadgeColor($badge) : null,
-            'badgeTooltip' => filled($badge) ? $item->getBadgeTooltip($badge) : null,
-            'newTab' => $item->shouldOpenUrlInNewTab(),
-            'children' => $children,
-            'search' => mb_strtolower($label.' '.implode(' ', array_map(fn (array $child): string => $child['search'], $children))),
-        ];
     }
 
     /**
@@ -395,13 +380,10 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             };
         }
 
-        $isAt = fn (string $url): bool => $current === rtrim($url, '/')
-            || str_starts_with($current, rtrim($url, '/').'/');
-
-        return match (true) {
-            $current === rtrim(Dashboard::getUrl(panel: self::PANEL), '/') => 'dashboard',
-            $isAt(OrderResource::getUrl('index', panel: self::PANEL)) => 'orders',
-            $isAt(ProductResource::getUrl('index', panel: self::PANEL)) => 'products',
+        return match (AdminMenu::requestSectionKey()) {
+            'home' => 'dashboard',
+            'inbox' => 'inbox',
+            'sales' => 'orders',
             default => 'more',
         };
     }

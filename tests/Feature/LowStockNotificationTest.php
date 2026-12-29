@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Filament\Widgets\HomeTodo;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\LowStockAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Livewire\Livewire;
 use Tests\Concerns\InDefaultCompany;
+use Tests\TestCase;
 
 class LowStockNotificationTest extends TestCase
 {
@@ -41,13 +44,13 @@ class LowStockNotificationTest extends TestCase
         $this->assertSame('1 product is at or below its reorder level.', $alerts->message());
     }
 
-    public function test_dashboard_shows_low_stock_notification_widget(): void
+    public function test_the_home_page_lists_low_stock_as_waiting_work(): void
     {
         $admin = User::factory()->create([
             'role' => 'super_admin',
             'is_active' => true,
         ]);
-        Product::query()->create([
+        $low = Product::query()->create([
             'name' => 'Dashboard Low Stock',
             'sku' => 'LOW-DASH-001',
             'price' => 100,
@@ -59,8 +62,15 @@ class LowStockNotificationTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin')
             ->assertOk()
-            ->assertSee('Low Stock Notifications')
-            ->assertSee('Dashboard Low Stock')
-            ->assertSee('1 product is at or below its reorder level.');
+            ->assertSee('Products low on stock');
+
+        $row = HomeTodo::rows()['low_stock'];
+        $this->assertSame('1', $row['count']);
+        parse_str((string) parse_url($row['url'], PHP_URL_QUERY), $query);
+        $this->assertSame(['low_stock'], array_keys($query['filters']));
+
+        Livewire::actingAs($admin)->test(ListProducts::class)
+            ->filterTable('low_stock')
+            ->assertCanSeeTableRecords([$low]);
     }
 }

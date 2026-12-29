@@ -13,6 +13,11 @@ class CreateStockItem extends CreateRecord
 {
     protected static string $resource = StockItemResource::class;
 
+    public function getTitle(): string
+    {
+        return __('New item');
+    }
+
     protected static bool $canCreateAnother = false;
 
     /** The item, then its opening stock as an "opening" movement in the stock ledger. */

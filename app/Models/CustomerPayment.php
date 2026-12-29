@@ -50,7 +50,7 @@ class CustomerPayment extends Model
         static::saving(function (CustomerPayment $payment): void {
             if ((float) $payment->amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Payment amount must be greater than zero.',
+                    'amount' => __('Payment amount must be greater than zero.'),
                 ]);
             }
 

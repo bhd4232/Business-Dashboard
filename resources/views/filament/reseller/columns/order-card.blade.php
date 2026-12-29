@@ -31,7 +31,7 @@
         <div class="min-w-0">
             <div class="text-base font-semibold">#{{ $record->order_number }}</div>
             <div class="text-xs text-gray-500 dark:text-gray-400">
-                {{ $record->order_date?->translatedFormat('j F, Y') }}@if ($own) · {{ __('Own courier') }}@endif
+                {{ ($record->order_date ? \App\Support\BanglaDigits::formatDate($record->order_date, 'j F, Y') : null) }}@if ($own) · {{ __('Own courier') }}@endif
             </div>
         </div>
         <span class="flex-1"></span>
@@ -45,7 +45,7 @@
         <div class="min-w-0">
             <div class="truncate font-semibold">{{ $record->deliveryName() ?? '—' }}</div>
             <div class="truncate text-sm text-gray-500 dark:text-gray-400">
-                {{ $record->customer?->phone ?? '—' }} · {{ trans_choice(':count item|:count items', (int) $record->items_count, ['count' => (int) $record->items_count]) }}
+                {{ $record->customer?->phone ?? '—' }} · {{ trans_choice(':count item|:count items', (int) $record->items_count, ['count' => \App\Support\BanglaDigits::number((int) $record->items_count)]) }}
             </div>
         </div>
         @if ($closed && ! $commission)

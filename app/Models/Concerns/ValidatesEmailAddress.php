@@ -14,7 +14,7 @@ trait ValidatesEmailAddress
         if ($email === '') {
             if ($required) {
                 throw ValidationException::withMessages([
-                    'email' => 'Email address is required.',
+                    'email' => __('Email address is required.'),
                 ]);
             }
 
@@ -25,7 +25,7 @@ trait ValidatesEmailAddress
 
         if (! filter_var($email, FILTER_VALIDATE_EMAIL) || ! preg_match(EmailFormat::PATTERN, $email)) {
             throw ValidationException::withMessages([
-                'email' => EmailFormat::MESSAGE,
+                'email' => __(EmailFormat::MESSAGE),
             ]);
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Filament\Resources\Users\Tables\UsersTable;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -21,7 +22,7 @@ class UserInfolist
                         TextEntry::make('email'),
                         TextEntry::make('role')
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => str($state ?? '')->headline()->toString()),
+                            ->formatStateUsing(fn (?string $state): string => UsersTable::roleName($state)),
                         TextEntry::make('companies.name')
                             ->label(__('Companies'))
                             ->badge()

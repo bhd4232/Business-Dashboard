@@ -38,6 +38,16 @@ class CategoryResource extends Resource
         return __('Categories');
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('category');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('categories');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return CategoryForm::configure($schema);

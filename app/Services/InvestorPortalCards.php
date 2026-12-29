@@ -10,6 +10,7 @@ use App\Models\InvestorGroupMember;
 use App\Models\InvestorPortalAccount;
 use App\Models\SettlementPayout;
 use App\Services\Investment\GroupCycleCalendar;
+use App\Support\ImsNumbers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -171,7 +172,7 @@ class InvestorPortalCards
         }
 
         return $project->group
-            ? trim($project->group->name.' · '.__('Project :number', ['number' => $project->sequence_in_group]))
+            ? trim($project->group->name.' · '.__('Project :number', ['number' => ImsNumbers::digits((string) $project->sequence_in_group)]))
             : $this->portal->projectLabel($project);
     }
 

@@ -64,6 +64,16 @@ class VoucherResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'voucher_number';
 
+    public static function getModelLabel(): string
+    {
+        return __('voucher');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('vouchers');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
@@ -312,7 +322,7 @@ class VoucherResource extends Resource
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label(__('Open'))
+                    ->label(__('Open action'))
                     ->icon('heroicon-o-eye')
                     ->button()
                     ->url(fn (Voucher $record): string => VoucherResource::getUrl('view', ['record' => $record])),
@@ -613,7 +623,7 @@ class VoucherResource extends Resource
 
         if (! $company) {
             throw ValidationException::withMessages([
-                'attachments' => 'Select a company before uploading a voucher attachment.',
+                'attachments' => __('Select a company before uploading a voucher attachment.'),
             ]);
         }
 
@@ -627,7 +637,7 @@ class VoucherResource extends Resource
 
         if (! is_resource($stream)) {
             throw ValidationException::withMessages([
-                'attachments' => 'The voucher attachment could not be read. Please upload it again.',
+                'attachments' => __('The voucher attachment could not be read. Please upload it again.'),
             ]);
         }
 

@@ -20,15 +20,18 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 /**
  * CRM → Unfinished forms (Noor Solar move, step 1b): visitors who typed their phone or e-mail into a form of the website
@@ -93,7 +96,8 @@ class FormLeadResource extends Resource
                     ->label(__('Visitor'))
                     ->state(fn (FormLead $record): string => $record->displayName())
                     ->searchable(['name', 'phone', 'email'])
-                    ->description(fn (FormLead $record): ?string => collect([$record->phone, $record->email])->filter()->implode(' · ') ?: null),
+                    // A visitor with no name is shown by phone or e-mail: that one is not repeated underneath.
+                    ->description(fn (FormLead $record): ?string => collect([$record->phone, $record->email])->filter()->reject(fn (string $value): bool => $value === $record->displayName())->implode(' · ') ?: null),
                 TextColumn::make('form_id')
                     ->label(__('Form'))
                     ->badge()
@@ -111,12 +115,11 @@ class FormLeadResource extends Resource
                         FormLead::STATUS_SPAM => 'danger',
                         default => 'gray',
                     })
-                    ->description(fn (FormLead $record): ?string => $record->known_customer ? __('Already a customer or lead') : null),
-                TextColumn::make('note')
-                    ->label(__('Note'))
-                    ->limit(60)
-                    ->placeholder('—')
-                    ->toggleable(),
+                    // The note sits under the status: most rows have none, so a column of its own was mostly dashes.
+                    ->description(fn (FormLead $record): ?string => collect([
+                        $record->known_customer ? __('Already a customer or lead') : null,
+                        filled($record->note) ? Str::limit($record->note, 60) : null,
+                    ])->filter()->implode(' · ') ?: null),
                 TextColumn::make('page_path')
                     ->label(__('Page'))
                     ->limit(40)
@@ -125,11 +128,17 @@ class FormLeadResource extends Resource
                 TextColumn::make('lead.reference')
                     ->label(__('Lead'))
                     ->placeholder('—')
+                    // Not on the tabs that can never hold a converted row.
+                    ->visible(fn (ListRecords $livewire): bool => ! in_array($livewire->activeTab, ['open', 'contacted', 'dismissed'], true))
                     ->url(fn (FormLead $record): ?string => $record->lead_id && $record->lead && ! $record->lead->trashed() ? LeadResource::getUrl('view', ['record' => $record->lead_id]) : null),
                 TextColumn::make('updated_at')
                     ->label(__('Last activity'))
                     ->since()
                     ->sortable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.form-leads.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('form_id')

@@ -237,7 +237,7 @@ class InvestorDraftResource extends Resource
 
                         return '—';
                     })
-                    ->description(fn (InvestorDraft $record): ?string => (float) $record->investment_amount > 0 ? MoneyFormatter::currency((float) $record->investment_amount, 'BDT') : null),
+                    ->description(fn (InvestorDraft $record): ?string => (float) $record->investment_amount > 0 ? MoneyFormatter::screenCurrency((float) $record->investment_amount, 'BDT') : null),
                 TextColumn::make('source')
                     ->label(__('Imported from'))
                     ->state(fn (InvestorDraft $record): string => InvestorDraft::sourceLabel($record->source))

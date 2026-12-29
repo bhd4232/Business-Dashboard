@@ -23,7 +23,7 @@
     <div class="zz-request-card-meta">
         <span class="zz-request-card-chip">{{ InvestorRequest::typeLabel($record->type) }}</span>
         @if ($record->created_at)
-            <span class="zz-request-card-date">{{ $record->created_at->format('d M Y H:i') }}</span>
+            <span class="zz-request-card-date">{{ $record->created_at->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</span>
         @endif
     </div>
 

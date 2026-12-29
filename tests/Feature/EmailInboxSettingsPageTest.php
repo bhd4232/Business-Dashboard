@@ -231,7 +231,7 @@ class EmailInboxSettingsPageTest extends TestCase
             ->assertSee('info@shop.test')
             ->assertSee('Working')
             ->call('sendTestMail')
-            ->assertNotified('Test mail sent to info@shop.test. It should appear in CRM → Email in a few seconds.');
+            ->assertNotified('Test mail sent to info@shop.test. It should appear in Inbox → Email in a few seconds.');
     }
 
     public function test_the_test_mail_says_why_it_failed_and_a_company_without_a_site_is_told_so(): void

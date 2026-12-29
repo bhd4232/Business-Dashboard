@@ -3,7 +3,7 @@
     <div class="rounded-xl border border-gray-200 dark:border-white/10 p-5 text-center">
         <div class="text-xs uppercase tracking-wide text-gray-500">{{ __('Pairing code') }}</div>
         <div class="mt-2 text-4xl font-black tracking-[0.35em]">{{ $pairing['code'] }}</div>
-        <div class="mt-2 text-xs text-gray-500">{{ __('Valid until :time', ['time' => $pairing['expires_at']->format('H:i')]) }}</div>
+        <div class="mt-2 text-xs text-gray-500">{{ __('Valid until :time', ['time' => \App\Support\LocalTime::time($pairing['expires_at'])]) }}</div>
     </div>
 
     <div>

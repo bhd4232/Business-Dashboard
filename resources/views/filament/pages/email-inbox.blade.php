@@ -143,14 +143,24 @@
                         </button>
                     @endif
 
-                    @foreach ($folders as [$key, $name, $icon, $count])
-                        @php $on = $this->folder === $key && $activeLabel === null; @endphp
-                        <button type="button" class="zz-mail-nav @if ($on) is-on @endif" wire:click="showFolder('{{ $key }}')" wire:key="folder-{{ $key }}" x-on:click="menu = false" @if ($on) aria-current="page" @endif>
-                            <x-filament::icon :icon="$icon" class="zz-mail-i" aria-hidden="true" />
-                            <span class="zz-mail-nav-name">{{ $name }}</span>
-                            @if ($count > 0)<span class="zz-mail-n">{{ $count }}</span>@endif
-                        </button>
-                    @endforeach
+                    {{-- The daily folders are listed; the rest open under More, and it starts open inside one of them. --}}
+                    @php $quietFolders = ['snoozed', 'scheduled', 'spam', 'trash', 'all']; @endphp
+                    <div style="display: contents" x-data="{ more: @js(in_array($this->folder, $quietFolders, true)) }">
+                        @foreach (collect($folders)->sortBy(fn (array $row): int => (int) in_array($row[0], $quietFolders, true)) as [$key, $name, $icon, $count])
+                            @php $on = $this->folder === $key && $activeLabel === null; @endphp
+                            @if ($key === $quietFolders[0])
+                                <button type="button" class="zz-mail-nav" x-on:click="more = ! more" x-bind:aria-expanded="more.toString()" wire:key="folder-more">
+                                    <x-filament::icon icon="heroicon-o-chevron-down" class="zz-mail-i" aria-hidden="true" x-bind:style="more && 'transform: rotate(180deg)'" />
+                                    <span class="zz-mail-nav-name">{{ __('More') }}</span>
+                                </button>
+                            @endif
+                            <button type="button" class="zz-mail-nav @if ($on) is-on @endif" wire:click="showFolder('{{ $key }}')" wire:key="folder-{{ $key }}" x-on:click="menu = false" @if ($on) aria-current="page" @endif @if (in_array($key, $quietFolders, true)) x-show="more" x-cloak @endif>
+                                <x-filament::icon :icon="$icon" class="zz-mail-i" aria-hidden="true" />
+                                <span class="zz-mail-nav-name">{{ $name }}</span>
+                                @if ($count > 0)<span class="zz-mail-n">{{ $count }}</span>@endif
+                            </button>
+                        @endforeach
+                    </div>
 
                     <div class="zz-mail-sec">
                         <span>{{ __('Labels') }}</span>
@@ -190,7 +200,7 @@
                     <div class="zz-mail-status">
                         <b>{{ __('Mailbox status') }}</b>
                         @if ($mailbox->last_received_at)
-                            <span><span class="zz-mail-dot" aria-hidden="true"></span>{{ __('Receiving, last mail :time', ['time' => $mailbox->last_received_at->diffForHumans()]) }}</span>
+                            <span><span class="zz-mail-dot" aria-hidden="true"></span>{{ __('Receiving, last mail :time', ['time' => \App\Support\BanglaDigits::localize($mailbox->last_received_at->diffForHumans())]) }}</span>
                         @else
                             <span><span class="zz-mail-dot zz-mail-dot-idle" aria-hidden="true"></span>{{ __('Waiting for the first email') }}</span>
                         @endif
@@ -247,7 +257,7 @@
                             @if ($inTrash && $canManage && $rows->isNotEmpty())
                                 <button type="button" class="zz-mail-tb zz-mail-danger" wire:click="emptyTrash" wire:confirm="{{ __('Delete everything in Trash for good? This cannot be undone.') }}">{{ __('Empty Trash') }}</button>
                             @endif
-                            <span class="zz-mail-count">{{ $this->hasMore() ? __(':count+ conversations', ['count' => $rows->count()]) : trans_choice(':count conversation|:count conversations', $rows->count()) }}</span>
+                            <span class="zz-mail-count">{{ \App\Support\BanglaDigits::localize($this->hasMore() ? __(':count+ conversations', ['count' => $rows->count()]) : trans_choice(':count conversation|:count conversations', $rows->count())) }}</span>
                         @endif
                     </div>
 
@@ -383,7 +393,7 @@
                             <span class="zz-mail-spacer"></span>
 
                             @php
-                                $statusNames = ['open' => __('Open'), 'pending' => __('Pending'), 'closed' => __('Closed')];
+                                $statusNames = ['open' => __('Open chat'), 'pending' => __('Pending chat'), 'closed' => __('Closed chat')];
                                 $assignee = $thread->assignee;
                             @endphp
                             @if ($canManage)
@@ -471,7 +481,7 @@
                                         </button>
                                     @endif
                                     <button type="button" class="zz-mail-btn zz-mail-btn-quiet" wire:click="composeForward({{ $lastId }})">
-                                        <x-filament::icon icon="heroicon-o-arrow-uturn-right" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />{{ __('Forward') }}
+                                        <x-filament::icon icon="heroicon-o-arrow-uturn-right" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />{{ __('Forward email') }}
                                     </button>
                                     <button type="button" class="zz-mail-btn zz-mail-btn-quiet" wire:click="$toggle('noteOpen')" aria-expanded="{{ $this->noteOpen ? 'true' : 'false' }}">
                                         <x-filament::icon icon="heroicon-o-lock-closed" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />{{ __('Add note') }}

@@ -165,7 +165,7 @@ class InvestmentProjectResource extends Resource
     {
         return static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
             if (! static::hasValidProfitSplit($get)) {
-                $fail('Investor, channel partner, and company shares must total exactly 100.00%.');
+                $fail(__('Investor, channel partner, and company shares must total exactly 100.00%.'));
             }
         };
     }
@@ -224,7 +224,7 @@ class InvestmentProjectResource extends Resource
                     ->color(fn (?float $state): string => static::fundingProgressColor($state))
                     ->icon(Heroicon::OutlinedChartBar)
                     ->description(fn (InvestmentProject $record): ?string => (float) $record->target_amount > 0
-                        ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::screenCurrency((float) $record->target_amount)
+                        ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' / '.MoneyFormatter::screenCurrency((float) $record->target_amount)
                         : null)
                     ->placeholder(__('No target')),
 

@@ -89,14 +89,15 @@ class StorefrontCheckoutPolicyService
 
         if ($violations !== [] && $isEnforced) {
             if (isset($violations['invalid_phone'])) {
-                throw ValidationException::withMessages(['phone' => $violations['invalid_phone']]);
+                throw ValidationException::withMessages(['phone' => __($violations['invalid_phone'])]);
             }
 
             $contact = trim((string) $setting->checkout_policy_contact_phone);
-            $message = 'We cannot accept this order right now. Please contact the store';
 
             throw ValidationException::withMessages([
-                'checkout' => $message.($contact !== '' ? " at {$contact}." : '.'),
+                'checkout' => $contact !== ''
+                    ? __('We cannot accept this order right now. Please contact the store at :contact.', ['contact' => $contact])
+                    : __('We cannot accept this order right now. Please contact the store.'),
             ]);
         }
 

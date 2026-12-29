@@ -24,7 +24,7 @@ class ImsInfoTipTest extends TestCase
         $html = $this->get($this->imsUrl('office/ims-settings'))->assertOk()->getContent();
 
         foreach ([
-            'A Super Admin changes the domain in the ERP: Investments → Investor Portal Settings.',
+            'A Super Admin changes the domain in the ERP: Settings → Delivery, resellers, investors → IMS domain settings.',
             'Every piece of news is always shown in the investor portal. Choose which also go by SMS and by e-mail. E-mail reaches only investors who have an e-mail address.',
             'Off: invites cannot be used. Investors added by the office are not affected.',
         ] as $text) {

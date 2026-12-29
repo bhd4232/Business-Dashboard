@@ -1,7 +1,7 @@
 <x-filament-panels::page class="zz-ses-page">
     @if (! $this->hasSite())
         <x-filament::section compact>
-            <p class="text-sm">{{ __('This company has no site yet. Add one in Site → Storefront Settings; the AWS key and the email account belong to a site.') }}</p>
+            <p class="text-sm">{{ __('This company has no site yet. Add one in Website → More → Site Theme; the AWS key and the email account belong to a site.') }}</p>
         </x-filament::section>
     @else
         <div class="zz-ses zz-ses-scope" wire:init="refresh">

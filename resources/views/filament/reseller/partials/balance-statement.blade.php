@@ -24,7 +24,7 @@
                 <div class="min-w-0">
                     <div class="font-medium">{{ $row['description'] }}</div>
                     <div class="text-sm text-gray-500 dark:text-gray-400">
-                        {{ $row['date']?->translatedFormat('j M Y, h:i A') }} · {{ $row['part'] === Statement::PART_DEPOSIT ? __('Deposit') : __('Earnings') }}@if (filled($row['order'])) · {{ __('Order') }} {{ $row['order'] }}@endif
+                        {{ $row['date']?->localFormat('j M Y, h:i A') }} · {{ $row['part'] === Statement::PART_DEPOSIT ? __('Deposit') : __('Earnings') }}@if (filled($row['order'])) · {{ __('Order') }} {{ $row['order'] }}@endif
                     </div>
                 </div>
                 <div class="shrink-0 text-end">

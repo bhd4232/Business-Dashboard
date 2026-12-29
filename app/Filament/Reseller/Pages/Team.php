@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerStaff;
 use App\Services\ResellerStaffService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -16,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Password;
 
@@ -48,9 +50,12 @@ class Team extends Page implements HasTable
         return __('My team');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Staff sign in with their own phone or email and can only handle your orders and customers. Money and settings stay with you.');
+        return InfoTip::heading(
+            __('My team'),
+            __('Staff sign in with their own phone or email and can only handle your orders and customers. Money and settings stay with you.'),
+        );
     }
 
     public function table(Table $table): Table
@@ -58,6 +63,7 @@ class Team extends Page implements HasTable
         $resellerId = (int) $this->reseller()->getKey();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => ResellerStaff::query()
                 ->with('staff')
                 ->where('reseller_customer_id', $resellerId))

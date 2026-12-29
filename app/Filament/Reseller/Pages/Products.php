@@ -12,6 +12,7 @@ use App\Services\CompanyContext;
 use App\Services\ResellerCatalogService;
 use App\Services\ResellerPricing;
 use App\Services\ResellerTeamService;
+use App\Support\BanglaDigits;
 use App\Support\BanglishSearch;
 use App\Support\CompanyMedia;
 use App\Support\Locale\ContentLocale;
@@ -430,7 +431,7 @@ class Products extends Page
             $price = null;
             $profit = null;
             $hasRate = $costs !== [];
-            $subtitle = __('Variations: :count', ['count' => count($rows)]);
+            $subtitle = __('Variations: :count', ['count' => BanglaDigits::number(count($rows))]);
         } else {
             $suggestedRaw = $record->resellerSuggestedPrice();
             $price = $inStore ? ($pick['price'] ?? $suggestedRaw) : null;

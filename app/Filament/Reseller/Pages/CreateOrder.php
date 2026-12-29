@@ -2,11 +2,9 @@
 
 namespace App\Filament\Reseller\Pages;
 
-use Illuminate\Database\Eloquent\Builder;
-use App\Services\StorefrontCheckoutPolicyService;
-use App\Models\Order;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Filament\Reseller\Support\TransactionIdHint;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\DuplicateOrderService;
@@ -14,8 +12,11 @@ use App\Services\ExternalCourierFraudService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderPlacementService;
 use App\Services\ResellerOwnCourierService;
+use App\Services\StorefrontCheckoutPolicyService;
+use App\Support\BanglaDigits;
 use App\Support\CompanyMedia;
 use App\Support\FraudCheckReport;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -35,6 +36,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -91,12 +94,20 @@ class CreateOrder extends Page
         return __('Create order');
     }
 
+    public function getHeading(): string|Htmlable
+    {
+        $plain = ! $this->isOwnCourier() && ! $this->isZeroCondition();
+
+        return InfoTip::heading(__('Create order'), $plain ? __("Send your customer's order through the store") : null);
+    }
+
+    /** Which kind of order this is, when it is paid in advance. */
     public function getSubheading(): ?string
     {
         return match (true) {
             $this->isOwnCourier() => __('Own courier · advance payment'),
             $this->isZeroCondition() => __('Zero condition · advance payment'),
-            default => __("Send your customer's order through the store"),
+            default => null,
         };
     }
 
@@ -214,7 +225,7 @@ class CreateOrder extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('1 · '.__('Delivery method'))
+                Section::make(BanglaDigits::number(1).' · '.__('Delivery method'))
                     ->schema([
                         Radio::make('delivery_method')
                             ->hiddenLabel()
@@ -250,7 +261,7 @@ class CreateOrder extends Page
                     ])
                     ->columns(2),
 
-                Section::make('2 · '.__('Customer'))
+                Section::make(BanglaDigits::number(2).' · '.__('Customer'))
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Customer name'))
@@ -292,7 +303,7 @@ class CreateOrder extends Page
                     ->columns(2),
 
                 Section::make(fn (Get $get): HtmlString => new HtmlString(
-                    '3 · '.e(__('Products')).' <span class="rp-count-chip">'.e(trans_choice(':count item|:count items', $count = count($get('items') ?? []), ['count' => $count])).'</span>'
+                    BanglaDigits::number(3).' · '.e(__('Products')).' <span class="rp-count-chip">'.e(trans_choice(':count item|:count items', $count = count($get('items') ?? []), ['count' => BanglaDigits::number($count)])).'</span>'
                 ))
                     ->extraAttributes(['class' => 'rp-lines-section'])
                     ->headerActions([
@@ -420,7 +431,7 @@ class CreateOrder extends Page
                 ])
                     ->visible(fn (): bool => $this->earlierOrder() !== null),
 
-                Section::make('4 · '.__('Advance payment'))
+                Section::make(BanglaDigits::number(4).' · '.__('Advance payment'))
                     ->infoTip(fn (Get $get): string => $get('delivery_method') === 'zero'
                         ? __('Send the full amount shown in the order summary, then enter the payment details. The store sends the parcel after checking the payment.')
                         : __('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))

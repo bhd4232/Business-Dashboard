@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
-use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ManagesEmailRules;
 use App\Jobs\ImportImapMailJob;
 use App\Models\Company;
@@ -17,6 +16,7 @@ use App\Services\Email\EmailProvider;
 use App\Services\Email\EmailUsageService;
 use App\Services\Email\Inbox\EmailAutoReplier;
 use App\Services\StorefrontNotificationService;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -46,7 +46,6 @@ use Livewire\Attributes\Url;
  */
 class EmailInboxSettings extends Page
 {
-    use InEmailsMenu;
     use ManagesEmailRules;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
@@ -169,7 +168,7 @@ class EmailInboxSettings extends Page
                 ->icon(Heroicon::OutlinedPlus)
                 ->color('gray')
                 ->modalHeading(__('Add mailbox'))
-                ->modalDescription(__('A mailbox is an email address this company reads in CRM → Email.'))
+                ->modalDescription(__('A mailbox is an email address this company reads in Inbox → Email.'))
                 ->modalSubmitActionLabel(__('Add mailbox'))
                 ->schema(fn (): array => [
                     TextInput::make('name')->label(__('Name'))->required()->maxLength(120)->placeholder(__('ZamZam Gadget')),
@@ -290,7 +289,7 @@ class EmailInboxSettings extends Page
                     ])->infoTip(__('Gives staff time to answer first, and lets a customer finish writing.')),
                     Select::make('ai_auto_hourly_limit')->label(__('Most automatic replies in one hour'))->selectablePlaceholder(false)->options([
                         5 => 5, 10 => 10, 20 => 20, 50 => 50,
-                    ])->infoTip(__('Also at most :count replies to one sender a day.', ['count' => EmailAutoReplier::MAX_PER_SENDER_PER_DAY])),
+                    ])->infoTip(__('Also at most :count replies to one sender a day.', ['count' => BanglaDigits::number(EmailAutoReplier::MAX_PER_SENDER_PER_DAY)])),
                     Toggle::make('ai_auto_disclose')->label(__('Say that an AI wrote the reply'))->columnSpanFull()->infoTip(__('The reply ends with a short line saying so and that the customer can ask for a person.')),
                 ]),
             ]);
@@ -405,7 +404,7 @@ class EmailInboxSettings extends Page
         $error = app(StorefrontNotificationService::class)->sendTestEmail($site, $mailbox->address);
 
         if ($error === null) {
-            Notification::make()->title(__('Test mail sent to :address. It should appear in CRM → Email in a few seconds.', ['address' => $mailbox->address]))->success()->send();
+            Notification::make()->title(__('Test mail sent to :address. It should appear in Inbox → Email in a few seconds.', ['address' => $mailbox->address]))->success()->send();
         } else {
             Notification::make()->title(__('The test mail was not sent: :reason', ['reason' => $error]))->danger()->send();
         }
@@ -456,7 +455,7 @@ class EmailInboxSettings extends Page
             'from' => $notifier->mailFromAddress($site),
             'sent' => (int) ($usage['totals']['sent'] ?? 0),
             'failed' => (int) ($usage['totals']['failed'] ?? 0),
-            'setupUrl' => Integrations::getUrl(),
+            'setupUrl' => Integrations::getUrl(['service' => 'email']),
             'deliveryUrl' => EmailDelivery::getUrl(),
         ];
     }

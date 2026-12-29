@@ -112,11 +112,28 @@ class ReportService
         return $this->purchasesInProgressQuery()->count();
     }
 
+    /**
+     * Website and offer orders nobody has confirmed yet. The home page counts them and the order list's
+     * "Website orders to confirm" filter shows them.
+     *
+     * @param  Builder<Order>  $query
+     * @return Builder<Order>
+     */
+    public static function whereStorefrontPending($query)
+    {
+        return $query
+            ->whereIn('source', [Order::SOURCE_STOREFRONT, Order::SOURCE_OFFER])
+            ->where('status', Order::STATUS_DRAFT);
+    }
+
+    public function storefrontPendingCount(): int
+    {
+        return self::whereStorefrontPending(Order::query())->count();
+    }
+
     public function storefrontPendingOrders(int $limit = 50): Collection
     {
-        return Order::query()
-            ->whereIn('source', [Order::SOURCE_STOREFRONT, Order::SOURCE_OFFER])
-            ->where('status', Order::STATUS_DRAFT)
+        return self::whereStorefrontPending(Order::query())
             ->with('customer')
             ->orderByDesc('order_date')
             ->limit($limit)

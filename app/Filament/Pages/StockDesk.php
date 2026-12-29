@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\Inventory\StockDeskService;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
 use App\Support\Lang;
 use App\Support\MoneyFormatter;
@@ -22,6 +23,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
@@ -70,6 +72,12 @@ class StockDesk extends Page implements HasTable
         );
     }
 
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-card-list-page', 'zz-stock-desk-page'];
+    }
+
     public static function canAccess(): bool
     {
         return Auth::user()?->hasPermission('inventory.view') ?? false;
@@ -108,17 +116,12 @@ class StockDesk extends Page implements HasTable
             ->columns([
                 TextColumn::make('created_at')
                     ->label(__('Date'))
-                    ->dateTime('d M Y, g:i A', StockDeskService::TIMEZONE),
+                    ->dateTime(),
                 TextColumn::make('type')
                     ->label(__('Entry'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => $this->typeLabel($state))
-                    ->color(fn (string $state): string => match ($state) {
-                        'sale' => 'success',
-                        'purchase' => 'primary',
-                        'return' => 'warning',
-                        default => 'gray',
-                    }),
+                    ->formatStateUsing(fn (string $state): string => self::typeLabel($state))
+                    ->color(fn (string $state): string => self::typeColor($state)),
                 TextColumn::make('product.name')
                     ->label(__('Product'))
                     ->searchable()
@@ -154,6 +157,10 @@ class StockDesk extends Page implements HasTable
                     ->limit(60)
                     ->placeholder('—')
                     ->toggleable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.stock-desk.ledger-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 Filter::make('dates')
@@ -167,7 +174,7 @@ class StockDesk extends Page implements HasTable
                 SelectFilter::make('type')
                     ->label(__('Entry'))
                     ->options(fn (): array => collect($desk->seesBuyingPrices($this->user()) ? StockDeskService::LEDGER_TYPES : ['sale', 'return'])
-                        ->mapWithKeys(fn (string $type): array => [$type => $this->typeLabel($type)])
+                        ->mapWithKeys(fn (string $type): array => [$type => self::typeLabel($type)])
                         ->all()),
             ])
             ->defaultSort('created_at', 'desc')
@@ -180,8 +187,8 @@ class StockDesk extends Page implements HasTable
         $totals = app(StockDeskService::class)->ledgerTotals($this->getFilteredTableQuery());
 
         return __(':entries entries · :units pieces · :amount', [
-            'entries' => $totals['entries'],
-            'units' => $totals['units'],
+            'entries' => BanglaDigits::numberFormat($totals['entries']),
+            'units' => BanglaDigits::numberFormat($totals['units']),
             'amount' => MoneyFormatter::screenCurrency($totals['amount']),
         ]);
     }
@@ -256,6 +263,8 @@ class StockDesk extends Page implements HasTable
             ->label($label)
             ->icon($icon)
             ->color($color)
+            // The sale is the everyday entry: it stays a button on a phone, the others are in the page menu.
+            ->extraAttributes($kind === StockDeskService::KIND_SALE ? ['data-header-pinned' => true] : [])
             ->modalHeading($label)
             ->visible(fn (): bool => ($user = $this->user()) !== null && $desk->canRecord($user, $kind))
             ->schema($fields)
@@ -286,7 +295,17 @@ class StockDesk extends Page implements HasTable
             });
     }
 
-    protected function typeLabel(string $type): string
+    public static function typeColor(string $type): string
+    {
+        return match ($type) {
+            'sale' => 'success',
+            'purchase' => 'primary',
+            'return' => 'warning',
+            default => 'gray',
+        };
+    }
+
+    public static function typeLabel(string $type): string
     {
         $kind = array_search($type, StockDeskService::KINDS, true);
 

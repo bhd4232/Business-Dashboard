@@ -330,6 +330,8 @@ class OrderAutofillTest extends TestCase
             ->callAction(TestAction::make('fillWithAi')->schemaComponent('aiFill', schema: 'form'), data: ['message' => $this->message(), 'create_customer' => true])
             ->assertHasNoFormErrors()
             ->assertNotified()
+            // The note card is closed while empty; it opens so what was written gets checked.
+            ->assertDispatched('open-section', id: 'zz-order-note')
             ->assertFormSet(function (array $state) use ($bkash): void {
                 $customer = Customer::query()->where('phone', '01712345690')->firstOrFail();
                 $this->assertEquals($customer->id, $state['customer_id']);

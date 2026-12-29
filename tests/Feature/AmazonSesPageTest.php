@@ -356,7 +356,7 @@ class AmazonSesPageTest extends TestCase
         Livewire::test(AmazonSes::class)->call('refresh')
             ->assertSee('2. Your Amazon SES account')
             ->assertSee('more allowed today')
-            ->assertSee('CRM → Emails → Email delivery')
+            ->assertSee('Settings → Email → Email delivery')
             ->assertDontSee('Cost settings')
             ->assertDontSee('Month by month');
     }

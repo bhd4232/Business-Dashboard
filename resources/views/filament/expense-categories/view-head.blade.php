@@ -9,10 +9,8 @@
     <div class="zz-pd-id">
         <p class="zz-pd-kicker">{{ __('Expense category') }}</p>
         <h2>{{ $category->name }}</h2>
-        <p class="zz-pd-sub">{{ __('Slug') }}: {{ $category->slug }}</p>
-        <div class="zz-pd-chips">
-            <span class="zz-pd-chip zz-pd-chip-{{ $category->is_active ? 'ok' : 'bad' }}">{{ $category->is_active ? __('Active') : __('Inactive') }}</span>
-            <span class="zz-pd-chip">{{ __('Created') }} {{ $category->created_at?->format('d M Y') ?: '—' }}</span>
-        </div>
+        @if (! $category->is_active)
+            <div class="zz-pd-chips"><span class="zz-pd-chip zz-pd-chip-bad">{{ __('Inactive') }}</span></div>
+        @endif
     </div>
 </div>

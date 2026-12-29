@@ -1,32 +1,26 @@
 @php
-    use Illuminate\Support\Str;
+    use App\Filament\Pages\SalesFollowUps;
+    use App\Services\Crm\SalesFollowUpService;
 
     $followUp = $record;
     $name = $followUp->conversation?->profileDisplayName() ?? '—';
-    $initials = (function (string $name): string {
-        $name = trim($name);
-        if ($name === '' || $name === '—') return '?';
-        if (preg_match('/^\+?[\d\s-]+$/', $name)) return '#';
-        $parts = preg_split('/\s+/', $name) ?: [];
-        return mb_strtoupper(mb_substr($parts[0] ?? '', 0, 1).mb_substr($parts[1] ?? '', 0, 1));
-    })($name);
+    $reason = SalesFollowUpService::reasonText($followUp->reason);
 @endphp
 
 <div class="zz-sales-followup-card">
     <div class="zz-sales-followup-head">
-        <span class="zz-sales-followup-avatar" aria-hidden="true">{{ $initials }}</span>
         <div class="zz-sales-followup-identity">
             <b>{{ $name }}</b>
-            <span>{{ __('Due') }} {{ $followUp->due_at?->format('d M, H:i') ?? '—' }}</span>
+            <span>{{ collect([SalesFollowUps::offerText($followUp), SalesFollowUps::timeText($followUp)])->filter()->implode(' · ') }}</span>
         </div>
-        <span class="zz-sales-followup-status is-{{ $followUp->status }}">{{ __(ucfirst((string) $followUp->status)) }}</span>
+        @if ($getLivewire()->showsStatus())
+            <span class="zz-sales-followup-status is-{{ $followUp->status }}">{{ SalesFollowUps::statusLabel((string) $followUp->status) }}</span>
+        @endif
     </div>
     <div class="zz-sales-followup-meta">
-        <span>{{ __('Trigger') }}: {{ $followUp->event_key }}</span>
-        <span>{{ __(':count reminders done', ['count' => $followUp->step]) }}</span>
-        @if ($followUp->sent_at) <span>{{ __('Sent') }} {{ $followUp->sent_at->format('d M, H:i') }}</span> @endif
+        <span>{{ SalesFollowUps::progressText($followUp) }}</span>
     </div>
-    @if ($followUp->reason)
-        <p class="zz-sales-followup-reason">{{ Str::limit($followUp->reason, 150) }}</p>
+    @if (filled($reason))
+        <p class="zz-sales-followup-reason">{{ \Illuminate\Support\Str::limit($reason, 150) }}</p>
     @endif
 </div>

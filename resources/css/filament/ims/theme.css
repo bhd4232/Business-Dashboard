@@ -3209,13 +3209,9 @@ a.ims-group-tile[href]:hover {
         padding: 1rem 1rem 3.25rem;
     }
 
-    .ims-auth-step {
-        padding: 0.625rem;
-        gap: 0.5rem;
-    }
-
-    .ims-auth-step-label {
-        font-size: 0.75rem;
+    /* The step cards pushed the sign-in button below the screen on a phone. */
+    .ims-auth-steps {
+        display: none;
     }
 }
 
@@ -3421,4 +3417,21 @@ a.ims-group-tile[href]:hover {
     .dark .fi-simple-main {
         background-color: transparent;
     }
+}
+
+/* The filter button shows its count badge only while a filter is on (same as the admin panel). */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn,
+[data-active-filters='0'] .fi-btn-badge-ctn {
+    display: none;
+}
+
+/* Phone list pages: the active filter chips take their own line under the search box. */
+@media (max-width: 47.9375rem) {
+    .zz-list-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
+}
+
+/* A record without a picture: on a phone its icon stays a small square beside the name (same as the admin panel). */
+@media (max-width: 767px) {
+    .zz-pd-head:has(> .zz-pd-media[class*=" zz-"]:not(:has(img))) { display: flex; align-items: center; }
+    .zz-pd-head > .zz-pd-media[class*=" zz-"]:not(:has(img)) { width: 3.5rem; height: 3.5rem; aspect-ratio: auto; }
 }

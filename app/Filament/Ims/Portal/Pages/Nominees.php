@@ -73,7 +73,11 @@ class Nominees extends Page
 
     public function form(Schema $schema): Schema
     {
-        return $schema->statePath('data')->components([NomineesRelationManager::nomineesRepeater()->disabled(fn (): bool => $this->isStaffPreview())]);
+        return $schema->statePath('data')->components([
+            NomineesRelationManager::nomineesRepeater()
+                ->infoTip(__('The people who receive your money if something happens to you. With more than one, their shares must add up to 100%.'))
+                ->disabled(fn (): bool => $this->isStaffPreview()),
+        ]);
     }
 
     public function save(): void

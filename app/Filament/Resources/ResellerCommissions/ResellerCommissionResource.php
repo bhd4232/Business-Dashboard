@@ -6,6 +6,7 @@ use App\Filament\Clusters\Resellers;
 use App\Filament\Resources\ResellerCommissions\Pages\ListResellerCommissions;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerCommission;
+use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -15,7 +16,6 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 /**
  * Read-only ledger of reseller commissions. Rows are created and updated
@@ -58,9 +58,9 @@ class ResellerCommissionResource extends Resource
                     ->label(__('Reseller'))
                     ->formatStateUsing(fn ($state, ResellerCommission $record): ?string => $state ?: $record->reseller?->name)
                     ->searchable(),
-                TextColumn::make('sales_amount')->label(__('Sales'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
-                TextColumn::make('base_amount')->label(__('Reseller cost'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->toggleable(),
-                TextColumn::make('amount')->label(__('Reseller profit'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
+                TextColumn::make('sales_amount')->label(__('Sales'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->sortable(),
+                TextColumn::make('base_amount')->label(__('Reseller cost'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->toggleable(),
+                TextColumn::make('amount')->label(__('Reseller profit'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()

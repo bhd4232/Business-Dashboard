@@ -83,6 +83,7 @@ class LandedCost extends Page
     {
         return [
             Action::make('addLine')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Add a cost'))
                 ->icon('heroicon-m-plus')
                 ->schema([
@@ -104,6 +105,7 @@ class LandedCost extends Page
                         : $action->halt();
                 }),
             Action::make('setRate')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Bank rate'))
                 ->icon('heroicon-o-currency-dollar')
                 ->color('gray')
@@ -121,6 +123,7 @@ class LandedCost extends Page
                         : $action->halt();
                 }),
             Action::make('apply')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Apply to stock buying price'))
                 ->icon('heroicon-o-check-badge')
                 ->color('success')

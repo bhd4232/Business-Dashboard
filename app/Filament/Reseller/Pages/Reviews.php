@@ -4,6 +4,7 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ProductReview;
+use App\Support\BanglaDigits;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -46,6 +47,7 @@ class Reviews extends Page implements HasTable
         $resellerId = (int) $this->reseller()->getKey();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => ProductReview::query()
                 ->whereHas('order', fn (Builder $query): Builder => $query->where('reseller_customer_id', $resellerId))
                 ->whereIn('status', [ProductReview::STATUS_PENDING, ProductReview::STATUS_APPROVED])
@@ -56,6 +58,7 @@ class Reviews extends Page implements HasTable
                     ->searchable(),
                 TextColumn::make('rating')
                     ->label(__('Rating'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd(),
                 TextColumn::make('comment')
                     ->label(__('Review'))

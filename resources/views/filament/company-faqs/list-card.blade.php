@@ -37,10 +37,10 @@
 
     <div class="zz-faq-card-meta">
         @if ($faq->updated_at)
-            <span>{{ __('Updated') }} {{ $faq->updated_at->diffForHumans() }}</span>
+            <span>{{ __('Updated') }} {{ \App\Support\BanglaDigits::localize($faq->updated_at->diffForHumans()) }}</span>
         @endif
         @if ($faq->trashed())
-            <span>{{ __('Moved to trash at') }} {{ $faq->deleted_at?->format('d M Y H:i') }}</span>
+            <span>{{ __('Moved to trash at') }} {{ \App\Support\LocalTime::dateTime($faq->deleted_at) }}</span>
         @endif
     </div>
 </div>

@@ -5,7 +5,10 @@ namespace App\Filament\Resources\Products\Tables;
 use App\Filament\Concerns\PersistsProductFormData;
 use App\Filament\Resources\Products\Support\ProductReportAction;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\ProductTrashService;
+use App\Support\Lang;
+use App\Support\MoneyFormatter;
 use App\Support\TypeToConfirmDelete;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -25,7 +28,6 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use App\Support\Lang;
 
 class ProductsTable
 {
@@ -62,14 +64,15 @@ class ProductsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('category.name')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Category'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('brand')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Brand'))
-                    ->searchable()
-                    ->toggleable(),
+                    ->searchable(),
 
                 TextColumn::make('sale_price')
                     ->label(__('Sale Price'))
@@ -79,24 +82,26 @@ class ProductsTable
                 TextColumn::make('cost_price')
                     ->label(__('Cost Price'))
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->visible(fn (): bool => \App\Models\User::currentCanSeeCostPrice())
+                    ->visible(fn (): bool => User::currentCanSeeCostPrice())
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('stock')
                     ->label(__('Stock'))
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
                     ->badge()
                     ->color(fn (Product $record): string => $record->isLowStock() ? 'danger' : 'success')
-                    ->description(fn (Product $record): ?string => $record->isLowStock() ? 'Low stock' : null),
+                    ->description(fn (Product $record): ?string => $record->isLowStock() ? __('Low stock') : null),
 
                 TextColumn::make('stock_pool')
+                    // Open only for a company that really shares stock; otherwise the column is empty on every row.
+                    ->toggleable(isToggledHiddenByDefault: fn (): bool => ! Product::query()->whereNotNull('stock_pool_id')->exists())
                     ->label(__('Shared with'))
                     ->badge()
                     ->color('info')
                     ->icon('heroicon-o-squares-2x2')
                     ->placeholder('—')
-                    ->toggleable()
                     ->state(fn (Product $record): ?string => self::poolCompaniesLabel($record))
-                    ->tooltip(__('Stock is shared with these companies (Inventory → Shared Stock Pools)')),
+                    ->tooltip(__('Stock is shared with these companies (Products & stock → More → Shared Stock Pools)')),
 
                 TextColumn::make('status')
                     ->label(__('Status'))
@@ -105,9 +110,10 @@ class ProductsTable
                     ->color(fn (?string $state): string => $state === Product::STATUS_COMING_SOON ? 'warning' : 'success'),
 
                 TextColumn::make('reorder_level')
-                    ->label(__('Reorder'))
-                    ->badge()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label(__('Reorder Level'))
+                    ->formatStateUsing(fn (mixed $state): string => MoneyFormatter::screenNumber($state))
+                    ->badge(),
 
                 TextColumn::make('unit')
                     ->label(__('Unit'))
@@ -119,6 +125,7 @@ class ProductsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 IconColumn::make('is_active')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Active'))
                     ->boolean(),
 
@@ -267,7 +274,7 @@ class ProductsTable
     protected static function poolCompaniesLabel(Product $record): ?string
     {
         if (! $record->stock_pool_id || ! $record->relationLoaded('stockPool') || ! $record->stockPool) {
-            return $record->stock_pool_id ? 'Pooled' : null;
+            return $record->stock_pool_id ? __('Pooled') : null;
         }
 
         $others = $record->stockPool->products
@@ -278,8 +285,8 @@ class ProductsTable
             ->sort()
             ->implode(', ');
 
-        $prefix = $record->isPoolSource() ? 'Source · ' : '';
+        $prefix = $record->isPoolSource() ? __('Source').' · ' : '';
 
-        return $others !== '' ? $prefix.$others : ($record->isPoolSource() ? 'Pool source' : 'Pooled');
+        return $others !== '' ? $prefix.$others : ($record->isPoolSource() ? __('Pool source') : __('Pooled'));
     }
 }

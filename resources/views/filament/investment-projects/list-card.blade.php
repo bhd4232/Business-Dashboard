@@ -32,10 +32,10 @@
 
     <div class="zz-project-card-meta">
         @if ($progress !== null)
-            <span class="zz-project-card-chip">{{ __('Funding') }} {{ $progress }}%</span>
-            <span class="zz-project-card-chip">{{ MoneyFormatter::currency($invested, 'BDT') }} / {{ MoneyFormatter::currency($target, 'BDT') }}</span>
+            <span class="zz-project-card-chip">{{ __('Funding') }} {{ \App\Support\MoneyFormatter::screenNumber($progress) }}%</span>
+            <span class="zz-project-card-chip">{{ MoneyFormatter::screenCurrency($invested, 'BDT') }} / {{ MoneyFormatter::screenCurrency($target, 'BDT') }}</span>
         @else
-            <span class="zz-project-card-chip">{{ __('Invested') }} {{ MoneyFormatter::currency($invested, 'BDT') }}</span>
+            <span class="zz-project-card-chip">{{ __('Invested') }} {{ MoneyFormatter::screenCurrency($invested, 'BDT') }}</span>
         @endif
         @if ($record->investmentWindowLabel())
             <span class="zz-project-card-chip {{ $record->isWithinInvestmentWindow() ? '' : 'is-warn' }}">{{ $record->investmentWindowLabel() }}</span>

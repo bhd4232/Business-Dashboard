@@ -26,12 +26,12 @@
 
     <div class="zz-mail-composer-body">
         <div class="zz-mail-field">
-            <span class="zz-mail-label">{{ __('From') }}</span>
+            <span class="zz-mail-label">{{ __('From (sender)') }}</span>
             <span class="zz-mail-from">{{ $mailbox->name }} &lt;{{ $mailbox->address }}&gt;</span>
         </div>
 
         <div class="zz-mail-field" x-data="{ open: true }" x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false" x-on:focusin="open = true" x-on:keydown.escape="open = false">
-            <label class="zz-mail-label" for="zz-mail-to">{{ __('To') }}</label>
+            <label class="zz-mail-label" for="zz-mail-to">{{ __('To (recipient)') }}</label>
             <input id="zz-mail-to" type="text" wire:model.live.debounce.300ms="composeTo" autocomplete="off" spellcheck="false" placeholder="name@example.com" @class(['is-bad' => $this->composeInvalid !== []])>
             @include('filament.pages.email-inbox-suggest', ['field' => 'to'])
             <span class="zz-mail-ccs">
@@ -99,7 +99,7 @@
             <x-filament::dropdown.list>
                 @foreach ($this->scheduleChoices() as $key => [$name, $at])
                     <x-filament::dropdown.list.item wire:click="sendLater('{{ $key }}')" wire:key="schedule-{{ $key }}">
-                        {{ $name }} <span class="zz-mail-when">{{ $at->translatedFormat('D, g:i A') }}</span>
+                        {{ $name }} <span class="zz-mail-when">{{ $at->localFormat('D, g:i A') }}</span>
                     </x-filament::dropdown.list.item>
                 @endforeach
             </x-filament::dropdown.list>
@@ -146,7 +146,7 @@
                                 </button>
                             </li>
                         @empty
-                            <li class="zz-mail-hint">{{ __('No quick replies yet. Add them in CRM → Quick Replies.') }}</li>
+                            <li class="zz-mail-hint">{{ __('No quick replies yet. Add them in Settings → Chat & AI → Quick Replies.') }}</li>
                         @endforelse
                     </ul>
                 </div>

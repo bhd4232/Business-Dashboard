@@ -9,6 +9,7 @@ use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
+use App\Filament\Support\PhoneCardColumn;
 use App\Filament\Trade\Pages\BusinessProfile;
 use App\Models\Company;
 use App\Services\CompanyDeletionService;
@@ -60,6 +61,16 @@ class CompanyResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getModelLabel(): string
+    {
+        return __('company');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('companies');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
@@ -98,7 +109,7 @@ class CompanyResource extends Resource
                         ->directory(function (?Company $record): string {
                             if (! $record?->exists) {
                                 throw ValidationException::withMessages([
-                                    'logo' => 'Save the company before uploading its logo.',
+                                    'logo' => __('Save the company before uploading its logo.'),
                                 ]);
                             }
 
@@ -258,6 +269,18 @@ class CompanyResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (Company $record): array => [
+                    'title' => $record->name,
+                    'image' => CompanyMedia::publicUrl($record->logo, $record),
+                    'sub' => $record->domain ?: $record->slug,
+                    'badge' => $record->is_active ? __('Active') : __('Inactive'),
+                    'badgeColor' => $record->is_active ? 'success' : 'gray',
+                    'meta' => [
+                        $record->business_type,
+                        $record->currency,
+                        $record->reseller_module_enabled ? __('Resellers') : null,
+                    ],
+                ]),
                 ImageColumn::make('logo')
                     ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record))
                     ->height(40)
@@ -275,17 +298,19 @@ class CompanyResource extends Resource
                     ->placeholder('-')
                     ->toggleable(),
                 IconColumn::make('domain_verified')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label(__('Domain Verified'))
                     ->boolean()
-                    ->sortable()
-                    ->toggleable(),
+                    ->sortable(),
                 TextColumn::make('invoice_prefix')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->searchable(),
                 ColorColumn::make('dashboard_color')
-                    ->label(__('Color'))
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label(__('Color')),
                 TextColumn::make('currency')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge(),
                 TextColumn::make('timezone')
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -339,7 +364,8 @@ class CompanyResource extends Resource
     {
         return $schema->components([
             ImageEntry::make('logo')
-                ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record)),
+                ->state(fn (Company $record): ?string => CompanyMedia::publicUrl($record->logo, $record))
+                ->visible(fn (Company $record): bool => filled($record->logo)),
             TextEntry::make('name'),
             TextEntry::make('slug'),
             TextEntry::make('domain')

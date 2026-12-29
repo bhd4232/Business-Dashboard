@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StorefrontBlogComments\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\StorefrontBlogComments\StorefrontBlogCommentResource;
 use App\Models\StorefrontBlogComment;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListStorefrontBlogComments extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = StorefrontBlogCommentResource::class;
 
     public function getHeading(): string|Htmlable

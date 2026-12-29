@@ -27,6 +27,16 @@ class TransactionLedger extends Model
         'fund_transfer_cost' => 'Fund Transfer Cost',
     ];
 
+    /** How each note written by the system starts, and the translated sentence for it. */
+    private const SYSTEM_NOTES = [
+        'Expense' => 'Expense :number',
+        'Customer payment' => 'Customer payment :number',
+        'Supplier payment' => 'Supplier payment :number',
+        'Order payment' => 'Order payment :number',
+        'Voucher' => 'Voucher :number',
+        'Transaction cost for fund transfer' => 'Transaction cost for fund transfer :number',
+    ];
+
     protected $fillable = [
         'company_id',
         'account_id',
@@ -53,7 +63,7 @@ class TransactionLedger extends Model
         static::saving(function (TransactionLedger $ledger): void {
             if ((float) $ledger->amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Transaction amount must be greater than zero.',
+                    'amount' => __('Transaction amount must be greater than zero.'),
                 ]);
             }
         });
@@ -74,5 +84,31 @@ class TransactionLedger extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
+    }
+
+    /**
+     * The note the system writes itself ("Expense EXP-…"), said in the screen's language. A note a person typed
+     * is returned as it is, and the stored text never changes.
+     */
+    public static function noteForScreen(?string $note): ?string
+    {
+        if ($note === null || trim($note) === '') {
+            return $note;
+        }
+
+        if (preg_match('/^Fund transfer (\S+) (to|from) account #(\d+)$/', $note, $match) === 1) {
+            return __($match[2] === 'to' ? 'Fund transfer :number to account :account' : 'Fund transfer :number from account :account', [
+                'number' => $match[1],
+                'account' => Account::query()->find((int) $match[3])?->name ?? '#'.$match[3],
+            ]);
+        }
+
+        foreach (self::SYSTEM_NOTES as $start => $key) {
+            if (preg_match('/^'.preg_quote($start, '/').' (\S+)$/', $note, $match) === 1) {
+                return __($key, ['number' => $match[1]]);
+            }
+        }
+
+        return $note;
     }
 }

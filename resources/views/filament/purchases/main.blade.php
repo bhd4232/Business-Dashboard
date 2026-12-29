@@ -52,7 +52,7 @@
     </section>
 
     <section class="zz-pv-card">
-        <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-pv-i" /></span>{{ __('Items') }} &middot; {{ $d['itemCount'] }}</h3>
+        <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-pv-i" /></span>{{ __('Items') }} &middot; {{ \App\Support\BanglaDigits::numberFormat($d['itemCount']) }}</h3>
 
         {{-- wide screen: table --}}
         <div class="zz-pv-dk zz-pv-scroll">
@@ -74,8 +74,8 @@
                         <tr>
                             <td><b>{{ $item['name'] }}</b>@if ($item['sku'])<div class="zz-pv-muted zz-pv-small">{{ $item['sku'] }}</div>@endif</td>
                             <td class="zz-pv-n"><span class="zz-pv-qty">{{ \App\Support\BanglaDigits::numberFormat($item['quantity']) }}</span></td>
-                            <td class="zz-pv-n">{{ $item['short'] ?: '—' }}</td>
-                            <td class="zz-pv-n">{{ $item['damaged'] ?: '—' }}</td>
+                            <td class="zz-pv-n">{{ $item['short'] ? \App\Support\BanglaDigits::numberFormat($item['short']) : '—' }}</td>
+                            <td class="zz-pv-n">{{ $item['damaged'] ? \App\Support\BanglaDigits::numberFormat($item['damaged']) : '—' }}</td>
                             <td class="zz-pv-n">{{ $item['unit'] }}</td>
                             <td class="zz-pv-n"><b>{{ $item['subtotal'] }}</b></td>
                             <td class="zz-pv-n">{{ $item['allocated'] }}</td>
@@ -96,8 +96,8 @@
                     <div class="zz-pv-muted zz-pv-small">{{ __(':quantity pcs × :unit', ['quantity' => \App\Support\BanglaDigits::numberFormat($item['quantity']), 'unit' => $item['unit']]) }} &middot; {{ __('landed') }} <b class="zz-pv-landed-ink">{{ $item['landed'] }}</b></div>
                     @if ($item['short'] || $item['damaged'])
                         <div class="zz-pv-tags">
-                            @if ($item['short'])<span class="zz-pv-chip zz-pv-chip-warn">{{ __(':count short', ['count' => $item['short']]) }}</span>@endif
-                            @if ($item['damaged'])<span class="zz-pv-chip zz-pv-chip-warn">{{ __(':count damaged', ['count' => $item['damaged']]) }}</span>@endif
+                            @if ($item['short'])<span class="zz-pv-chip zz-pv-chip-warn">{{ __(':count short', ['count' => \App\Support\BanglaDigits::numberFormat($item['short'])]) }}</span>@endif
+                            @if ($item['damaged'])<span class="zz-pv-chip zz-pv-chip-warn">{{ __(':count damaged', ['count' => \App\Support\BanglaDigits::numberFormat($item['damaged'])]) }}</span>@endif
                         </div>
                     @endif
                 </div>

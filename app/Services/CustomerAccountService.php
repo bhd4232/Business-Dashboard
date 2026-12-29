@@ -98,13 +98,13 @@ class CustomerAccountService
 
         if ($customer?->isRegistered()) {
             throw ValidationException::withMessages([
-                'phone' => 'An account with this phone number already exists. Please log in instead.',
+                'phone' => __('An account with this phone number already exists. Please log in instead.'),
             ]);
         }
 
         if (filled($data['email'] ?? null) && $this->emailTaken($data['email'])) {
             throw ValidationException::withMessages([
-                'email' => 'An account with this email address already exists. Please log in instead.',
+                'email' => __('An account with this email address already exists. Please log in instead.'),
             ]);
         }
 

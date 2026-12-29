@@ -98,7 +98,7 @@ class Investment extends Model
             $investor = Investor::query()->find($investment->investor_id);
 
             if (! $project || ! $investor || (int) $project->company_id !== (int) $investor->company_id) {
-                throw ValidationException::withMessages(['investor_id' => 'Project and investor must belong to the same company.']);
+                throw ValidationException::withMessages(['investor_id' => __('Project and investor must belong to the same company.')]);
             }
 
             $investment->company_id = $project->company_id;
@@ -124,11 +124,11 @@ class Investment extends Model
             // this is an opt-in feature (v3 P2.3, Q4).
             if (! $investment->exists && $project->investment_closes_at && ! $project->isWithinInvestmentWindow()) {
                 if (! Auth::user()?->hasPermission('investments.override_investment_window')) {
-                    throw ValidationException::withMessages(['invested_at' => 'The investment window for this project has closed. Only a user with the override permission may add an investment now.']);
+                    throw ValidationException::withMessages(['invested_at' => __('The investment window for this project has closed. Only a user with the override permission may add an investment now.')]);
                 }
 
                 if (blank($investment->override_reason)) {
-                    throw ValidationException::withMessages(['override_reason' => 'A reason is required to add an investment after the window has closed.']);
+                    throw ValidationException::withMessages(['override_reason' => __('A reason is required to add an investment after the window has closed.')]);
                 }
             }
         });

@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
-use App\Filament\Concerns\InEmailsMenu;
 use App\Models\Company;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
@@ -44,8 +43,6 @@ use Illuminate\Validation\ValidationException;
  */
 class EmailTemplates extends Page
 {
-    use InEmailsMenu;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
 
     protected static ?string $cluster = Crm::class;

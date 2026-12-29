@@ -89,7 +89,7 @@ class OrderCost extends Model
         static::saving(function (OrderCost $cost): void {
             if ((float) $cost->amount < 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Cost amount cannot be negative.',
+                    'amount' => __('Cost amount cannot be negative.'),
                 ]);
             }
         });

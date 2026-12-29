@@ -9,7 +9,10 @@ use App\Filament\Resources\StorefrontBlogPosts\Pages\CreateStorefrontBlogPost;
 use App\Filament\Resources\StorefrontBlogPosts\Pages\EditStorefrontBlogPost;
 use App\Filament\Resources\StorefrontBlogPosts\Pages\ListStorefrontBlogPosts;
 use App\Filament\Resources\StorefrontBlogPosts\Pages\TrashedStorefrontBlogPosts;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontBlogPost;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -200,6 +203,18 @@ class StorefrontBlogPostResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontBlogPost $record): array => [
+                    'title' => $record->title,
+                    'badge' => $record->is_published ? __('Published') : __('Draft'),
+                    'badgeColor' => $record->is_published ? 'success' : 'gray',
+                    'aside' => LocalTime::date($record->published_at),
+                    'meta' => [
+                        $record->comments_count ? __('Comments').' '.BanglaDigits::numberFormat($record->comments_count) : null,
+                        $record->likes_count ? __('Likes').' '.BanglaDigits::numberFormat($record->likes_count) : null,
+                        $record->views_count ? __('Views').' '.BanglaDigits::numberFormat($record->views_count) : null,
+                    ],
+                    'note' => $record->author_name,
+                ]),
                 TextColumn::make('title')
                     ->label(__('Title'))
                     ->searchable()
@@ -216,15 +231,18 @@ class StorefrontBlogPostResource extends Resource
                 // Engagement from the website (step 1b): approved comments, likes and views.
                 TextColumn::make('comments_count')
                     ->label(__('Comments'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->counts(['comments' => fn ($query) => $query->where('status', 'approved')])
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('likes_count')
                     ->label(__('Likes'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('views_count')
                     ->label(__('Views'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::numberFormat((float) $state))
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('tags')

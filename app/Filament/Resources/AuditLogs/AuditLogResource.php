@@ -5,7 +5,11 @@ namespace App\Filament\Resources\AuditLogs;
 use App\Filament\Clusters\Settings;
 use App\Filament\Resources\AuditLogs\Pages\ListAuditLogs;
 use App\Filament\Resources\AuditLogs\Pages\ViewAuditLog;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\AuditLog;
+use App\Support\AuditLabels;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\KeyValueEntry;
@@ -33,6 +37,16 @@ class AuditLogResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'action';
 
+    public static function getModelLabel(): string
+    {
+        return __('audit log');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('audit logs');
+    }
+
     public static function canCreate(): bool
     {
         return false;
@@ -58,10 +72,10 @@ class AuditLogResource extends Resource
                     ->schema([
                         TextEntry::make('created_at')->label(__('Date'))->dateTime(),
                         TextEntry::make('actor_label')->label(__('User'))->state(fn (AuditLog $record): ?string => $record->actorLabel())->placeholder(__('System')),
-                        TextEntry::make('action')->badge(),
+                        TextEntry::make('action')->badge()->formatStateUsing(fn (string $state): string => AuditLabels::action($state)),
                         TextEntry::make('auditable_type')
                             ->label(__('Model'))
-                            ->formatStateUsing(fn (string $state): string => class_basename($state)),
+                            ->formatStateUsing(fn (string $state): string => AuditLabels::model($state)),
                         TextEntry::make('auditable_id')->label(__('Record ID')),
                         TextEntry::make('ip_address')->label(__('IP Address'))->placeholder('-'),
                     ])
@@ -85,6 +99,12 @@ class AuditLogResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (AuditLog $record): array => [
+                    'title' => AuditLabels::model($record->auditable_type).($record->auditable_id ? ' #'.BanglaDigits::localize((string) $record->auditable_id) : ''),
+                    'sub' => $record->actorLabel() ?? __('System'),
+                    'badge' => AuditLabels::action($record->action),
+                    'note' => LocalTime::dateTime($record->created_at),
+                ]),
                 TextColumn::make('created_at')
                     ->label(__('Date'))
                     ->dateTime()
@@ -98,11 +118,12 @@ class AuditLogResource extends Resource
 
                 TextColumn::make('action')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => AuditLabels::action($state))
                     ->sortable(),
 
                 TextColumn::make('auditable_type')
                     ->label(__('Model'))
-                    ->formatStateUsing(fn (string $state): string => class_basename($state))
+                    ->formatStateUsing(fn (string $state): string => AuditLabels::model($state))
                     ->sortable(),
 
                 TextColumn::make('auditable_id')

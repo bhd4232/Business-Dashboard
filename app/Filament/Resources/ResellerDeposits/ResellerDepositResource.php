@@ -6,6 +6,7 @@ use App\Filament\Clusters\Resellers;
 use App\Filament\Resources\ResellerDeposits\Pages\ListResellerDeposits;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerDepositEntry;
+use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -15,7 +16,6 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 /**
  * Every movement of every reseller's deposit (owner decision 2026-10-12):
@@ -73,7 +73,7 @@ class ResellerDepositResource extends Resource
                     }),
                 TextColumn::make('amount')
                     ->label(__('Amount'))
-                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state))
                     ->color(fn (ResellerDepositEntry $record): string => (float) $record->amount < 0 ? 'danger' : 'success')
                     ->sortable(),
                 TextColumn::make('order.order_number')->label(__('Order'))->placeholder('-')->searchable(),

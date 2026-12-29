@@ -12,7 +12,7 @@
             @if ($carousel->subtitle)
                 <span>{{ $carousel->subtitle }}</span>
             @endif
-            @if ($carousel->company)
+            @if ($carousel->company && app(\App\Services\CompanyContext::class)->isAllCompanies())
                 <span>{{ $carousel->company->name }}</span>
             @endif
         </div>
@@ -20,11 +20,11 @@
     </div>
 
     <div class="zz-carousel-card-meta">
-        <span>{{ __('Products') }} <b>{{ $carousel->products_count }}</b></span>
-        <span>{{ __('Sort order') }} <b>{{ $carousel->sort_order }}</b></span>
+        <span>{{ __('Products') }} <b>{{ \App\Support\BanglaDigits::numberFormat($carousel->products_count) }}</b></span>
+        <span>{{ __('Sort order') }} <b>{{ \App\Support\BanglaDigits::numberFormat($carousel->sort_order) }}</b></span>
     </div>
 
     @if ($carousel->trashed())
-        <div class="zz-carousel-card-trash">{{ __('Moved to trash at') }} {{ $carousel->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-carousel-card-trash">{{ __('Moved to trash at') }} {{ $carousel->deleted_at?->localFormat(\App\Support\LocalTime::dateTimeFormat()) }}</div>
     @endif
 </div>

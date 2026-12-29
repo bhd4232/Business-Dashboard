@@ -12,8 +12,8 @@
         </div>
         @if ($supplier->trashed())
             <span class="zz-supplier-card-status zz-supplier-card-status-bad">{{ __('Deleted') }}</span>
-        @else
-            <span class="zz-supplier-card-status {{ $supplier->is_active ? 'zz-supplier-card-status-ok' : '' }}">{{ $supplier->is_active ? __('Active') : __('Inactive') }}</span>
+        @elseif (! $supplier->is_active)
+            <span class="zz-supplier-card-status">{{ __('Inactive') }}</span>
         @endif
     </div>
 
@@ -25,14 +25,16 @@
     </div>
 
     <div class="zz-supplier-card-meta">
-        <span class="zz-supplier-card-chip">{{ trans_choice(':count purchase|:count purchases', (int) ($supplier->purchases_count ?? 0), ['count' => (int) ($supplier->purchases_count ?? 0)]) }}</span>
+        @if ((int) ($supplier->purchases_count ?? 0) > 0)
+            <span class="zz-supplier-card-chip">{{ trans_choice(':count purchase|:count purchases', (int) $supplier->purchases_count, ['count' => \App\Support\BanglaDigits::numberFormat((int) $supplier->purchases_count)]) }}</span>
+        @endif
         @if ($supplier->trashed() && $supplier->deleted_at)
-            <span class="zz-supplier-card-chip">{{ __('Deleted') }}: {{ $supplier->deleted_at->format('d M Y') }}</span>
+            <span class="zz-supplier-card-chip">{{ __('Deleted') }}: {{ \App\Support\LocalTime::date($supplier->deleted_at) }}</span>
         @endif
     </div>
 
     <div class="zz-supplier-card-money">
-        <b>{{ MoneyFormatter::currency((float) $supplier->current_balance, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $supplier->current_balance, 'BDT') }}</b>
         <span>{{ __('Current balance') }}</span>
     </div>
 </div>

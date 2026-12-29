@@ -221,7 +221,7 @@ final class NextjsContentSections
     {
         return Section::make(__('Guest-post portal'))
             ->columnSpanFull()
-            ->infoTip(__('A page where other websites ask for a backlink exchange, a guest post, a page or an ad. The requests arrive under Website content → Guest-post requests, and the portal\'s email address is told about each one.'))
+            ->infoTip(__('A page where other websites ask for a backlink exchange, a guest post, a page or an ad. The requests arrive under Website → Reviews & complaints → Guest-post requests, and the portal\'s email address is told about each one.'))
             ->schema([
                 Toggle::make('portal_is_open')
                     ->label(__('Taking requests'))

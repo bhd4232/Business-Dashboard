@@ -1,6 +1,5 @@
 @php
     use App\Models\Account;
-    use App\Support\MoneyFormatter;
     $account = $getLivewire()->getRecord();
 @endphp
 
@@ -12,9 +11,9 @@
         <p class="zz-pd-kicker">{{ __(Account::TYPES[$account->type] ?? $account->type) }}</p>
         <h2>{{ $account->name }}</h2>
         <p class="zz-pd-sub">{{ $account->isSystem() ? __('System account') : __('Manual account') }}</p>
-        <div class="zz-pd-chips">
-            <span class="zz-pd-chip zz-pd-chip-{{ $account->is_active ? 'ok' : 'bad' }}">{{ $account->is_active ? __('Active') : __('Inactive') }}</span>
-            <span class="zz-pd-chip">{{ __('Balance') }} {{ MoneyFormatter::currency($account->balance(), 'BDT') }}</span>
-        </div>
+        {{-- The balance sits in the fact boxes right below; only an account that is switched off is marked here. --}}
+        @if (! $account->is_active)
+            <div class="zz-pd-chips"><span class="zz-pd-chip zz-pd-chip-bad">{{ __('Inactive') }}</span></div>
+        @endif
     </div>
 </div>

@@ -105,7 +105,7 @@ class DashboardDrilldownTest extends TestCase
         preg_match('/href="([^"]*\/admin\/sales\/orders\?[^"]*)"/', $modalHtml, $matches);
         $seeAllUrl = html_entity_decode($matches[1]);
 
-        $this->assertStringContainsString('filters%5Bstatus%5D%5Bvalue%5D=draft', $seeAllUrl);
+        $this->assertStringContainsString('filters%5Bwebsite_pending%5D%5BisActive%5D=1', $seeAllUrl);
 
         $this->actingAs($user)
             ->get($seeAllUrl)

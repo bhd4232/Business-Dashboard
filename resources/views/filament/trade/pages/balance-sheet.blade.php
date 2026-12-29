@@ -27,9 +27,8 @@
         </section>
 
         <section class="trade-card" aria-labelledby="trade-bs-left">
-            <h2 id="trade-bs-left" class="trade-card-title">{{ __('What is left (your capital)') }}</h2>
+            <h2 id="trade-bs-left" class="trade-card-title">{{ __('What is left (your capital)') }} <x-info-tip :text="__('What the business has, less what it owes. Bank loans and the LC margin are not in the system yet.')" /></h2>
             <p class="trade-card-big">{{ ImsNumbers::money($sheet['net']) }}</p>
-            <p class="trade-card-note">{{ __('What the business has, less what it owes. Bank loans and the LC margin are not in the system yet.') }}</p>
         </section>
     </div>
 </x-filament-panels::page>

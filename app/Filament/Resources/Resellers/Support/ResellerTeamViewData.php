@@ -49,9 +49,9 @@ class ResellerTeamViewData
         return [
             'members' => $figures['members'],
             'active' => $figures['active'],
-            'pending' => MoneyFormatter::currency($figures['pending']),
-            'earned' => MoneyFormatter::currency($figures['earned']),
-            'held' => MoneyFormatter::currency($figures['held']),
+            'pending' => MoneyFormatter::screenCurrency($figures['pending']),
+            'earned' => MoneyFormatter::screenCurrency($figures['earned']),
+            'held' => MoneyFormatter::screenCurrency($figures['held']),
         ];
     }
 }

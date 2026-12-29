@@ -8,6 +8,7 @@ use App\Models\Lead;
 use App\Services\CompanyContext;
 use App\Services\Meta\MetaGraphException;
 use App\Services\Meta\MetaGraphService;
+use App\Support\Lang;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -16,7 +17,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
-use App\Support\Lang;
 
 class BroadcastForm
 {
@@ -35,6 +35,14 @@ class BroadcastForm
                         TextInput::make('name')
                             ->required()
                             ->maxLength(255)
+                            ->disabled($locked),
+                        Select::make('channel')
+                            ->options(Lang::map(Broadcast::CHANNELS))
+                            // Read where the channel is chosen: the message part is not there yet.
+                            ->infoTip(__('WhatsApp goes out as a Meta-approved template only, since this is a cold, business-initiated send. SMS uses the gateway configured under Storefront Settings → Customer Notifications.'))
+                            ->required()
+                            ->live()
+                            ->native(false)
                             ->disabled($locked),
                         Select::make('audience_type')
                             ->label(__('Audience'))
@@ -64,17 +72,12 @@ class BroadcastForm
                     ->columns(2),
 
                 Section::make(__('Message'))
+                    // There is nothing to write until the channel is chosen.
+                    ->visible(fn (Get $get): bool => filled($get('channel')))
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
-                    ->infoTip(__('WhatsApp goes out as a Meta-approved template only, since this is a cold, business-initiated send. SMS uses the gateway configured under Storefront Settings → Customer Notifications.'))
                     ->schema([
-                        Select::make('channel')
-                            ->options(Lang::map(Broadcast::CHANNELS))
-                            ->required()
-                            ->live()
-                            ->native(false)
-                            ->disabled($locked),
                         Select::make('whatsapp_channel_id')
                             ->label(__('WhatsApp Chat Channel'))
                             ->options(function (): array {

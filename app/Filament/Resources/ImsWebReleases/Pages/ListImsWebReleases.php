@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ImsWebReleases\Pages;
 
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\ImsWebReleases\ImsWebReleaseResource;
 use App\Support\InfoTip;
 use Filament\Actions\Action;
@@ -11,6 +12,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ListImsWebReleases extends ListRecords
 {
+    use HasCardListPage;
+
     protected static string $resource = ImsWebReleaseResource::class;
 
     public function getHeading(): string|Htmlable

@@ -22,10 +22,10 @@
                 </label>
 
                 <div class="zz-image-library-chips" aria-label="{{ __('Status') }}">
-                    <button type="button" @class(['zz-image-library-chip', 'is-active' => $libraryStatus === null]) wire:click="setLibraryStatus(null)">{{ __('All') }} <small>{{ $counts['all'] }}</small></button>
-                    <button type="button" @class(['zz-image-library-chip', 'is-active' => $libraryStatus === 'completed']) wire:click="setLibraryStatus('completed')">{{ __('Completed') }} <small>{{ $counts['completed'] }}</small></button>
-                    <button type="button" @class(['zz-image-library-chip', 'is-active' => in_array($libraryStatus, ['processing', 'queued'], true)]) wire:click="setLibraryStatus('processing')">{{ __('Processing') }} <small>{{ $counts['processing'] }}</small></button>
-                    <button type="button" @class(['zz-image-library-chip', 'is-active' => $libraryStatus === 'failed']) wire:click="setLibraryStatus('failed')">{{ __('Failed') }} <small>{{ $counts['failed'] }}</small></button>
+                    <button type="button" @class(['zz-image-library-chip', 'is-active' => $libraryStatus === null]) wire:click="setLibraryStatus(null)">{{ __('All') }} <small>{{ \App\Support\BanglaDigits::localize((string) $counts['all']) }}</small></button>
+                    <button type="button" @class(['zz-image-library-chip', 'is-active' => $libraryStatus === 'completed']) wire:click="setLibraryStatus('completed')">{{ __('Completed') }} <small>{{ \App\Support\BanglaDigits::localize((string) $counts['completed']) }}</small></button>
+                    <button type="button" @class(['zz-image-library-chip', 'is-active' => in_array($libraryStatus, ['processing', 'queued'], true)]) wire:click="setLibraryStatus('processing')">{{ __('Processing') }} <small>{{ \App\Support\BanglaDigits::localize((string) $counts['processing']) }}</small></button>
+                    <button type="button" @class(['zz-image-library-chip', 'is-active' => $libraryStatus === 'failed']) wire:click="setLibraryStatus('failed')">{{ __('Failed') }} <small>{{ \App\Support\BanglaDigits::localize((string) $counts['failed']) }}</small></button>
                 </div>
 
                 <label class="zz-image-library-select">
@@ -96,7 +96,7 @@
 
             <div class="zz-image-library-heading">
                 <h2>{{ $libraryStatus === null ? __('All images') : __(\Illuminate\Support\Str::headline($libraryStatus)) }}</h2>
-                <span>{{ $counts['all'] }} {{ __('images') }}</span>
+                <span>{{ \App\Support\BanglaDigits::localize((string) $counts['all']) }} {{ __('images') }}</span>
             </div>
 
             {{ $this->table }}

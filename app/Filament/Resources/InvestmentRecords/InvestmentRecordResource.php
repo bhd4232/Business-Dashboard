@@ -33,6 +33,16 @@ class InvestmentRecordResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('investment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('investments');
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return InvestmentRecordInfolist::configure($schema);

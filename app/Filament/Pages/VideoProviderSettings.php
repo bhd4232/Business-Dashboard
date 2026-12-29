@@ -161,7 +161,7 @@ class VideoProviderSettings extends Page
                 ->minValue(0)
                 ->step('0.0001')
                 ->default(0)
-                ->infoTip(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (AI Tools → Tool Menu → Video Governance) — not billed.')),
+                ->infoTip(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (Marketing → AI videos → Video Governance) — not billed.')),
             TextInput::make('base_url')
                 ->label(fn (Get $get): string => $get('api_format') === 'custom' ? 'Submit URL (required)' : 'Base URL (optional)')
                 ->url()

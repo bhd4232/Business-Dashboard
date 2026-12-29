@@ -20,6 +20,7 @@ These apply to **all** work in this repo, not only i18n PRs. They are mirrored i
 5. **Numbers, money and dates go through the formatting helpers** (`MoneyFormatter`, and from Phase 3 `LocaleFormatter`), never `number_format()` in a view, so Bangla digits (০-৯) work everywhere.
 6. **Tests assert with `__()`** (e.g. `->assertSee(__('Add to cart'))`), not hardcoded English, so the suite passes in either locale.
 7. Before handoff run `php artisan test --filter=TranslationParityTest` in addition to the normal test runs.
+8. **A Bangla error says what to do** (owner, 2026-12-27): "কাস্টমার সিলেক্ট করতে হবে" (a list or date), "… লিখতে হবে" (typed), "… আপলোড করতে হবে" (file), "প্রোডাক্ট যোগ করতে হবে" (an item line). Never a bare "… দিতে হবে", and "সিলেক্ট" for choosing. Empty fields get this from `App\Support\FieldErrors`; write new messages in the same words.
 
 ---
 
@@ -148,7 +149,7 @@ Do it **page by page**, one PR per group so reviews stay small:
 5.4 Cart, checkout, success, payment return messages.
 5.5 Track, account (login/OTP/register/orders/profile/reviews), reseller.
 5.6 Offers (landing blocks, checkout, thank-you), contact, complaints, static pages.
-5.7 Validation messages: `lang/bn/validation.php` + `lang/en/validation.php` (field names via `attributes`), and every `ValidationException::withMessages([...])` string in storefront controllers/services through `__()`.
+5.7 Validation messages: `lang/bn/validation.php` + `lang/en/validation.php` (field names via `attributes`), and every `ValidationException::withMessages([...])` string in storefront controllers/services through `__()`. *(2026-12-27: `lang/bn/validation.php` exists and the form-error texts found in `app/` go through `__()`; storefront field names (`attributes`) are still to do.)*
 5.8 Flash/status messages (`->with('storefront_status', ...)`).
 
 Per PR: grep the touched files for any remaining quoted English between tags (`>[A-Z][a-z]`) — the guard test in 5.9 should enforce it.

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Purchases\RelationManagers;
 
+use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Models\Container;
 use App\Models\Purchase;
 use App\Models\Shipment;
+use App\Support\Lang;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -16,17 +18,22 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
-use Livewire\Attributes\On;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
-use App\Support\Lang;
+use Livewire\Attributes\On;
 
 class ShipmentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'shipments';
 
     protected static ?string $title = 'Shipment & Container Tracking';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Shipment & Container Tracking');
+    }
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
@@ -57,15 +64,15 @@ class ShipmentsRelationManager extends RelationManager
     {
         return $schema->components([
             Section::make(fn (): string => match ($this->getOwnerRecord()->status) {
-                'received' => 'Received Purchase — Logistics History',
-                'cancelled' => 'Cancelled Purchase — Logistics History',
-                default => 'Draft Purchase — Shipping Plan',
+                'received' => __('Received Purchase — Logistics History'),
+                'cancelled' => __('Cancelled Purchase — Logistics History'),
+                default => __('Draft Purchase — Shipping Plan'),
             })
                 // info-tip:keep (the state of this purchase)
                 ->description(fn (): string => match ($this->getOwnerRecord()->status) {
-                    'received' => 'This purchase has been received. Shipment records are retained as read-only history.',
-                    'cancelled' => 'This purchase was cancelled. Existing shipment records are retained for audit.',
-                    default => 'Plan and update the shipment and container before marking the purchase as received.',
+                    'received' => __('This purchase has been received. Shipment records are retained as read-only history.'),
+                    'cancelled' => __('This purchase was cancelled. Existing shipment records are retained for audit.'),
+                    default => __('Plan and update the shipment and container before marking the purchase as received.'),
                 })
                 ->schema([
                     TextInput::make('tracking_number')
@@ -90,7 +97,7 @@ class ShipmentsRelationManager extends RelationManager
                         ])
                         ->createOptionUsing(fn (array $data): int => Container::query()->create($data)->getKey()),
                     Select::make('transport_mode')
-                        ->options(['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road'), 'rail' => __('Rail')])
+                        ->options(fn (): array => ShipmentResource::modeOptions())
                         ->default('sea')
                         ->required(),
                     Select::make('status')
@@ -111,19 +118,27 @@ class ShipmentsRelationManager extends RelationManager
         return $table
             // info-tip:keep (the state of this purchase)
             ->description(fn (): string => match ($this->getOwnerRecord()->status) {
-                'received' => 'Received purchases show completed logistics history.',
-                'cancelled' => 'Cancelled purchases show audit history only.',
-                default => 'Add the shipment and container plan for this draft purchase.',
+                'received' => __('Received purchases show completed logistics history.'),
+                'cancelled' => __('Cancelled purchases show audit history only.'),
+                default => __('Add the shipment and container plan for this draft purchase.'),
             })
             ->columns([
                 TextColumn::make('tracking_number')->label(__('Tracking Number'))->searchable(),
                 TextColumn::make('container.container_number')->label(__('Container'))->placeholder(__('Not assigned')),
                 TextColumn::make('carrier')->placeholder('-'),
-                TextColumn::make('transport_mode')->badge(),
-                TextColumn::make('status')->badge(),
+                TextColumn::make('transport_mode')->badge()->formatStateUsing(fn (string $state): string => ShipmentResource::modeLabel($state)),
+                TextColumn::make('status')->badge()
+                    ->formatStateUsing(fn (string $state): string => ShipmentResource::statusLabel($state))
+                    ->color(fn (string $state): string => ShipmentResource::statusColor($state)),
                 TextColumn::make('estimated_arrival')->date()->placeholder('-'),
                 TextColumn::make('received_at')->date()->placeholder('-'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.shipments.list-card')
+                    ->viewData(['showPurchase' => false])
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->headerActions([
                 CreateAction::make()
                     ->label(__('Add shipment plan'))

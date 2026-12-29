@@ -39,7 +39,8 @@ class StockDeskSummary extends StatsOverviewWidget
                     'units' => BanglaDigits::numberFormat($summary['today']['units']),
                     'count' => BanglaDigits::numberFormat($summary['today']['count']),
                 ]))
-                ->chart(array_map(fn (array $day): float => (float) $day['amount'], $summary['last_7_days']))
+                // A week without a sale would draw a flat line across the card's text.
+                ->chart(array_sum(array_column($summary['last_7_days'], 'amount')) > 0 ? array_map(fn (array $day): float => (float) $day['amount'], $summary['last_7_days']) : null)
                 ->color('success'),
             Stat::make(__('Sold this month'), $money((float) $summary['month']['amount']))
                 ->description(__(':units pieces after returns', ['units' => BanglaDigits::numberFormat($summary['month']['units'])]))
@@ -56,10 +57,10 @@ class StockDeskSummary extends StatsOverviewWidget
         }
 
         $stats[] = Stat::make(__('Low stock'), BanglaDigits::numberFormat($summary['low_stock_count']))
-            ->description(collect($summary['low_stock'])->take(3)->map(fn (array $row): string => $row['name'].' ('.$row['stock'].')')->implode(', ') ?: null)
+            ->description(collect($summary['low_stock'])->take(3)->map(fn (array $row): string => $row['name'].' ('.BanglaDigits::number($row['stock']).')')->implode(', ') ?: null)
             ->color($summary['low_stock_count'] > 0 ? 'danger' : 'gray');
         $stats[] = Stat::make(__('Best sellers (30 days)'), $summary['top_selling'][0]['name'] ?? '—')
-            ->description(collect($summary['top_selling'])->map(fn (array $row): string => $row['name'].' ('.$row['units'].')')->implode(', ') ?: null)
+            ->description(collect($summary['top_selling'])->map(fn (array $row): string => $row['name'].' ('.BanglaDigits::number($row['units']).')')->implode(', ') ?: null)
             ->color('info');
 
         return $stats;

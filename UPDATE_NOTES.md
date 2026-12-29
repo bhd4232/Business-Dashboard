@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-29 — StorX release branch merged with `main` v2.194.0
+
+Reason: the owner asked for it (2026-12-29); `main` had gained the page-by-page redesign (79 commits) and ten files conflicted. Only the release branch is changed; `main` is not.
+
+- Profit report, Stock insight, My team and Profile in the reseller portal: `main`'s redesign (title hint, stacked phone lists, Bangla digits, translated messages) on top of the branch's shared services (`ResellerShopReportService`, `ResellerStaffService`, `ResellerProfileService`), so the portal and the StorX panel still show the same figures.
+- `lang/bn.json`, `lang/en.json`, `CHANGELOG.md`, `UPDATE_NOTES.md` and the two codebase maps keep the entries of both sides. The ZamZam One white-screen line is left only under 2.194.0, where `main` released it.
+- No new migration from this merge.
+- `main`'s rule that every error is translated found two StorX messages without Bangla (the return address of an online advance, the return URL of a store payment); both are now in both language files.
+
+Verification: full suite in four parts on Windows, 6,774 tests: 27 did not pass. 19 are the ones that also fail on this PC without the StorX banner change (SES, backup, PDF and path tests). One was the two messages above, fixed. Seven were tests of parallel parts sharing one fake storage folder; they pass on their own. The StorX panel and a store were opened against this code locally. Not run on Linux.
+
 ## 2026-12-29 — Reseller store banner kept at 1600 px
 
 Reason: found while trying the StorX panel; the owner asked for the change (2026-12-29). The form asks for about 1200 x 400, but the banner was saved at 800 px.
@@ -156,6 +167,584 @@ Owner: connect the new reseller panel (separate Next.js app, `storx.cc`) to the 
 - No migration. Nothing answers until a "Reseller panel (StorX)" key is made.
 - Verification: `ResellerApiTest` 13 passed; full suite run in ten parts: 18 failures, all of which fail the same way on `main` without this change on the Windows PC used (no MySQL client, Imagick or working OpenSSL config; symlinks; Windows path in `LocalTimeGuardTest`), so run the suite on Linux before merging. Checked in a browser with the new panel on a throwaway database: sign-in (owner, staff, pending, wrong password), prices, all three order types, withdrawal, sign-out.
 - Commit status: on `feature/storx-reseller-api`, not merged.
+
+## 2026-12-29 — Redesign goes to `main`
+
+Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").
+
+- `origin/main` (ZamZam One web white-screen fix) merged into the redesign branch with a normal merge; only the two note files conflicted and both sides are kept.
+- No migration, no new package and no new environment setting comes with the redesign.
+
+Verification (merged tree, commit 9bb4bad1): full suite 6677 passed, 2 skipped; `npm run build` and the five `npm run test:*` CI checks passed. Screenshots were taken in a browser at phone and desktop widths, not on a real phone; rows 193 and 223 of the checklist could not be opened with demo data.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`, then fast-forwarded to `main`.
+
+## 2026-12-29 — Redesign page 249: sign-in and password pages (all panels)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), last row.
+
+- IMS sign-in pages below 640px: the three numbered step cards of the welcome panel are hidden (they stay on wider screens).
+- Trade sign-in: the logo line (the app name, as no company is known yet) is hidden.
+- IMS office and investor language switches list বাংলা first, like Trade and Reseller (also in the signed-in header / sidebar).
+- Admin and reseller sign-in pages needed no change.
+
+Verification: 1791 related tests passed; `npm run build`; phone and desktop screenshots of all eight sign-in / password pages before and after.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 235–248: Trade Portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- The Trade theme did not load `header-menu.css`, so every page with two or more header buttons showed the buttons and an unstyled ≡ menu with the same actions. It loads it now; `data-header-pinned` keeps the main buttons on a phone: cash book (other cost, receive money), challan (print, receive money), LC file (next stage, landed cost), landed cost (all three).
+- **In the ≡ menu on a phone (nothing removed):** cash book: bank deposit / move money, pay a supplier; challan: serial numbers, cancel challan; LC file: serial numbers, upload scan, edit details. Wide screens show every button as before.
+- `Trade\Pages\Report` and `CashBook`: Filament date picker / month select (last 10 years) instead of native inputs.
+- Explanations moved into ⓘ with the same text (balance sheet, import old data, report notes by the title). Report notes that carry a live amount are `figures` in `TradeReportService` and stay visible; print, PDF, Excel and the app still get every note.
+- Trade theme: no "0" filter badge, input text centred.
+- Create page titles, low-stock wording on the home, `ImsNumbers::digits` for report quantities.
+
+Verification: 211 related tests passed (`Trade|InfoTip|TranslationParity|LocalTime|MarketingPhone`, three new ⓘ cases); `npm run build`; phone screenshots before and after on a throwaway database, desktop spot check.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 212–234: reseller portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Page subheadings (coupons, team, fraud checker, expenses, stock insight, store pages, create order, payout accounts) moved into the title's ⓘ with the same text; the advance-payment state of a create order stays visible. The video guide screens match.
+- `stackedOnMobile()` on the plain reseller lists, with one line per field (CSS in the reseller theme); profit report periods are cards below 768px.
+- Counts, dates and the coupon discount use `BanglaDigits` / `MoneyFormatter`; identifiers and input values stay Latin.
+- `InfoTip::heading()` puts a non-breaking space before the icon (all panels). The payout accounts header uses the small guide button.
+- Nothing was hidden or removed, apart from the repeated order number on the edit-order page. Referral team (223) is off in the demo data and could not be opened.
+
+Verification: 1695 related tests passed; `npm run build`; phone screenshots and a digit scan with a demo reseller on a throwaway database; desktop spot check of the lists and the profit report.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 192–211: investor portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). The portal was already in good shape; the statement's date boxes showed the browser's US format, and a few figures on the home were in English digits.
+
+- `Investor\Pages\Statement`: the filters are a Filament form (date picker in the local style, project select); the date value may carry a time.
+- Project calendar, next payout steps, project card and card titles use `ImsNumbers`.
+- Profile menu: "Payment accounts" (was "Bank accounts"). Nominees: one ⓘ with the same text.
+- Nothing was hidden or removed. My businesses (193) needs a person with two businesses and could not be opened with the demo data.
+
+Verification: 347 related tests passed; `npm run build`; phone screenshots and a digit scan at 390px (investor and channel partner demo logins).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 167–191: IMS office portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). On a phone the office investor, group, partner, project, settlement and draft lists showed every record twice: the card, and under it the table cells the panel stacks for phones (the same happens on the live site). Record pages gave a third of the screen to an empty icon box.
+
+- `AppServiceProvider`: a table with a `phone_card` column is not stacked (`stackedOnMobile`); other office, investor and trade tables are stacked as before. `OfficeHomeTest` covers both.
+- `resources/css/filament/ims/theme.css`: small placeholder on record heads (same as admin), no "0" filter badge, filter chips on their own line.
+- `ImsSettings`: SMS and e-mail switches side by side on phones.
+- Bangla: "Agreement" section heading added; two "… ফাইল দিন" hints now say upload / use.
+- Nothing was hidden or removed. Pages marked "no change needed" were opened with demo data; several (feed, KYC, support, reports) only had their empty state to look at.
+
+Verification: 624 related tests passed; `npm run build`; phone screenshots and a digit scan at 390px, desktop screenshots.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 153–166: backups, releases, logs and documentation
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), last settings pages. Release and log lists were desktop tables on a phone, several screen times were 24-hour or English-month, the release notes page was English, and two menu tabs had the same Bangla name.
+
+- Phone cards: Android releases, iPhone releases, deployment errors, mobile crash reports, documentation articles. The Logs page tabs whose table has a phone card now get the card layout (`resources/views/livewire/log-table.blade.php`; test added).
+- Release notes: headings, type names, dates and empty states translated; dates in the local style. `ReleaseNotesTest` expects the local date.
+- Times in the local 12-hour style: email/SMS log, trash notes (channels, knowledge, FAQ, quick replies), agent versions, SMS balance check, supplier pairing code, order history, vouchers, agreement templates.
+- Email log explanation is an ⓘ (warnings on SMS and courier logs stay visible, with Bangla digits). Encryption warning badge wraps. R2 price date in the local style. Audit log names for 9 more record types.
+- Nothing was hidden or removed.
+
+Verification: 1297 related tests passed, then 433 and 249 for the log changes; `npm run build`; screenshots and digit scan at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 144–152: email, delivery and portal settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). Some figures were still in English digits and the investor portal address line carried an instruction in grey text.
+
+- Email usage labels (months, week ranges, reset date), mailbox sent/failed counts and label counts, the auto-reply limit, investor-portal account counts and agreement card version, count and dates use Bangla digits / `LocalTime`.
+- Investor portal settings: the instruction of the portal address line moved into an ⓘ; the label and link stay. The unused old key was removed from both language files; the Bangla of the "New token" step now names the button as it is shown.
+- Nothing was hidden or removed.
+
+Verification: 357 related tests passed; full suite on the pages 110–118 commit (`331f3602`): 6669 passed, 2 skipped, exit 0; screenshots and digit scan at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 134–143: chat and AI settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). These lists already had phone cards; some counts, times and figures were still in English digits and two texts were untranslated.
+
+- Channel, knowledge, FAQ and quick-reply cards, sales-automation run cards and figures, setup checklist and agent versions use Bangla digits and `LocalTime`.
+- Added keys: ":in in / :out out", "Rates incomplete", and the Meta missing-token message stored on a channel is now translated when shown.
+- Nothing was hidden or removed.
+
+Verification: 297 related tests passed (channels, knowledge, FAQ, quick replies, sales automation, checklist, agent desk, translation, info tip); screenshots and digit scan at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 126–133: connection settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `AdminMenu::OPENED_FROM`: a page opened from another page (the four AI provider pages from Integrations, user roles from Users) keeps that page's tab marked; before, no tab was marked on them.
+- Cloud Storage: the subtitle is now an ⓘ on the title (same words). The per-field help buttons, which open a step list, use a question-mark icon because they sat next to an identical ⓘ info tip; `CloudStorageSettingsTest` asserts the new icon.
+- Nothing was hidden or removed.
+
+Verification: connection, menu, translation and info tip tests (238 passed, the one failure was the old icon assertion, updated and re-run: 10 passed); 1 new test in `tests/Feature/AdminMenuTest.php`; `npm run build`; screenshots at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 119–125: company, user, role and audit log settings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). The four lists were wide tables cut off on a phone, and the audit log showed raw action names and class names.
+
+- Phone cards (`PhoneCardColumn` + `HasCardListPage`) on companies, users, user roles and audit logs; the desktop tables are unchanged.
+- `app/Support/AuditLabels.php` holds the words for every audit action found in the code (both languages); an action added later reads as its own words until it is listed. Record types use their headline name.
+- The user page shows the translated role; the company page hides an empty logo field.
+- Grey help lines in the login security, push notification and Coolify rollback views moved into ⓘ icons, word for word. The guard test does not see inline-styled grey lines, so more may exist in custom views.
+- Nothing was hidden or removed.
+
+Verification: 734 related tests passed (company, user, role, audit, login security, push, translation, info tip, menu), 3 new in `tests/Feature/SettingsListsPhoneTest.php`; `npm run build`; screenshots at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 110–118: the reseller screens (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). These pages already had phone cards; the amounts, dates and counts on them were in English digits.
+
+- Reseller cards, list figures (`ResellerListData`), view facts (`ResellerViewData`), relation cards and desktop money columns use `MoneyFormatter::screenCurrency()`, `LocalTime` and Bangla digits. The deposit fact keeps its two decimals.
+- The view page of a reseller without a logo lacked the `is-missing-image` class, so the initial was hidden inside a large empty box; on a phone any detail page without a picture now shows a small mark (theme.css).
+- Menu badges (section tabs, phone bottom bar, More sheet, profile alert count) are localized.
+- Nothing was hidden or removed.
+
+Verification: reseller, menu, navigation, translation and info tip tests (1,024 passed, the one failure was the deposit decimals, fixed and re-run), 2 new in `tests/Feature/ResellerListsBanglaTest.php`; `npm run build`; screenshots at 390px and 1366px (demo data). A full-suite run on 19da8e35 was stopped by its own 25-minute time limit before finishing and is being run again with more time.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 98–109: the marketing section (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- The six image / video pages use `InfoTip::heading()` instead of a grey `getSubheading()` line.
+- Meta ads phone cards (`meta-ads-dashboard`, `meta-ads-ai-assistant`, `meta-events-manager`, `meta-ad-accounts`), the image / video cards, history and library counts and a few desktop columns use Bangla digits, `MoneyFormatter::screenCurrency()` and `LocalTime::dateTime()`. The ad account card no longer says "Default" twice.
+- `MetaAdsDashboard`: "New Campaign" is hidden while the company has no ad account (the only thing to do then is add one, which the warning links to). This is the one option hidden in this group.
+- The dashboard and Events Manager warnings named a menu path that no longer exists; all four ads pages now say Marketing → More → Ad Accounts.
+- English strings translated: the ad assistant's empty state, two sync / generate notifications, "Building…".
+- `lang/bn.json` wording: the governance pages are "ছবির সীমা ও অনুমোদন" / "ভিডিওর সীমা ও অনুমোদন" (English names unchanged), "ভূমিকা" for role on both, "API সংযোগের তথ্য" for API credentials, and English page names inside Bangla sentences replaced.
+- The create forms were looked at: already translated with ⓘ texts; their phone Save bar appears once something is typed (existing behaviour).
+
+Verification: marketing, translation, info tip, menu and integrations tests (359 passed), 3 new in `tests/Feature/MarketingPhoneTest.php`; screenshots at 390px (demo data, no call to Meta or an AI provider).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 72–97: the website section (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). On a phone most of these lists were plain tables cut off at the right, and several cards showed English dates, numbers and stored codes.
+
+- `App\Filament\Support\PhoneCardColumn` (one closure per resource, drawn by `resources/views/filament/components/phone-card.blade.php` with `<x-record-card>`) on the 16 plain lists and the Meta event log; their List pages use `HasCardListPage`. Desktop tables are unchanged apart from Bangla numbers.
+- `record-card` takes an `image` and, for a card inside the row's link, `in-link`: the number is then a span that calls, because an `<a>` inside an `<a>` broke the card's layout.
+- Stored codes are words now: `outcomeLabel()` / `paymentLabel()` (checkout attempts), `gatewayLabel()` / `statusLabel()` (payments), `statusLabel()` (Meta events), storefront readiness, complaint Telegram state.
+- Theme: the card's image and call link, a reorder handle row, and no empty action line under a card without buttons. Section tabs scroll the open tab into view again once the fonts have loaded. The upload boxes get a Bangla drop text for every `FileUpload` (FilePond has no Bangla of its own).
+- The create/edit forms of these pages were looked at; they already had ⓘ texts and Bangla.
+- Nothing was hidden or removed; the card column exists only below the medium width.
+
+Verification: storefront, offer, review, complaint, media, integrations, checkout, payment, info tip, translation, menu, phone, time and theme tests (2077 passed, then 407 after the last small changes), 3 new in `tests/Feature/WebsiteListsPhoneTest.php`; `npm run build`; screenshots at 390px and 1366px (demo data). The full suite on the report pages' commit (17075f99) had passed: 6660 passed, 2 skipped; a full run on this commit follows.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign pages 62–71: the investor screens (admin)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). These pages already had their compact cards; what was left was English numbers and dates.
+
+- The card, head, fact and detail views under `resources/views/filament/{investment-projects,project-settlements,investment-records,investors,investor-drafts,investor-groups,investor-requests,payout-batches,channel-partners,exchange-rates}` use `MoneyFormatter::screenCurrency`, `localFormat()` and `BanglaDigits`; a few hand-built labels in the resources and `InvestmentProject::investmentWindowLabel()` too. Identifiers, project codes and phone numbers stay as typed.
+- `lang/*.json`: "Payout batch", "Batch details", "Total payout: :amount" and one missing settlement text.
+- Investor list on a phone: search on its own row, the two pickers side by side (theme.css).
+- Nothing was hidden or removed.
+
+Verification: investor, investment, partner, exchange rate, payout, settlement, translation, info tip, menu, phone and theme tests (1177 passed), one new in `tests/Feature/InvestorAdminPhoneTest.php`; `npm run build`; screenshots at 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 55–61: the report screens
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Reports: report buttons and date presets are one swipeable row under 640px (Tailwind utilities, so the view stays free of custom classes); the open tab is scrolled into view here and in the shared section tabs.
+- Supplier report: Filament `filtersForm` (date picker in the local style) instead of browser date inputs; product and dates appear once a supplier is picked; empty supplier fields are left out; the PDF link sends plain dates.
+- Supplier product account: two columns on a phone; table cells do not wrap.
+- AI inbox report, AI / team activity, reseller sales report: screen digits and `LocalTime`; `ConversationModeEvent::noteForScreen()` translates the notes the app writes (also used by Unanswered questions); export button is gray.
+- SMS dashboard: two cards in a row on a phone, help texts in ⓘ, the Parts column hidden on a phone, day-by-day only for days with SMS.
+- `lang/bn.json`: selection wording "নির্বাচন" → "সিলেক্ট" (election texts unchanged).
+
+Verification: report, supplier report, AI inbox, activity, SMS, reseller, translation, info tip, menu and phone tests (899 passed, one then fixed and 223 report tests rerun), three new in `tests/Feature/ReportPagesPhoneTest.php`; `npm run build`; screenshots at 390px (demo data). Full suite on `7d0cb843` (pages 40–48): 6654 passed, 2 skipped.
+
+Known limit: Filament's date picker has no Bangla month names, so a picked date still shows in English.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 49–54: the accounts section
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Account, transaction ledger, voucher, expense, smart scan and expense category views and cards use `MoneyFormatter::screenCurrency`, `LocalTime` and `BanglaDigits`; voucher list card labels and the payment method are translated.
+- `TransactionLedger::noteForScreen()` translates only the notes the system writes (the stored text does not change); used on the ledger list, views, account history and drilldown.
+- Status chips only when unusual; slug removed from the expense category card and head (still in the fact box); duplicate balance / voucher type chips removed; drilldown empty messages and links translated.
+- `theme.css`: the money cards fill the row and wrap.
+- `lang/bn.json`: "Supplier Payment" / "Customer Payment" now read সাপ্লায়ার পেমেন্ট / কাস্টমার পেমেন্ট.
+
+Verification: account, voucher, expense, ledger, fund transfer, scan, trash, menu, translation and info tip tests (1457 passed), three new in `tests/Feature/AccountingPhoneTest.php`; `npm run build`; screenshots at 390px and 1366px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 40–48: the purchase section
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Purchase, supplier, supplier payment, purchase receipt and supplier order views, cards, list columns and KPI tiles use `MoneyFormatter::screenCurrency`, `LocalTime` and `BanglaDigits`; missing plural keys added.
+- Phone cards: new `filament/{containers,shipments,supplier-account-adjustments,supplier-imports}/list-card.blade.php`; `ShipmentsRelationManager` (purchase page) uses the shipment card and translated badges; `ContainerResource` / `ShipmentResource` gained `statusLabel`, `statusColor`, `modeLabel`.
+- Account entries: the New button moved from the table header to the page header (`ManageSupplierAccountAdjustments`).
+- Supplier view: head chips removed except Inactive (the balances are in the boxes below); the supplier account shows its amount without a minus sign with the Supplier account report's wording (`SupplierViewData::balanceWording`).
+- `theme.css`: every view head without a picture keeps a small icon on a phone.
+
+Verification: full suite on `28b2c45f` (page 32): 6645 passed, 2 skipped. For this change: purchase, supplier, container, shipment, trash, menu, translation and info tip tests (1110 passed), four new in `tests/Feature/PurchasePhoneCardsTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 37–39: categories, warehouses, shared stock pools
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Category card and view partials: localized counts and dates (`LocalTime`), "Active" chip removed from the card (Inactive stays); `theme.css` keeps a category without a picture small on a phone.
+- Warehouse card: "Active" chip removed; localized Trash date.
+- Stock pool card: localized numbers and Trash date; `lang/bn.json` "Pools into" → "শেয়ার করা কোম্পানি".
+- `category-icon-picker.blade.php`: "Choose icon" / "Change icon" translated (new keys in both languages).
+
+Verification: category, warehouse, pool, translation and info tip tests pass, two new in `tests/Feature/CatalogPagesPhoneTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 33–36: stock desk, stock by warehouse, stock movements, transfer history
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `StockDesk`: card list page with `filament/stock-desk/ledger-card.blade.php`; Sale pinned on the phone header; date column in the configured local format; totals line and low-stock / best-seller text localized; the week line is drawn only when something was sold.
+- `WarehouseStockReport` and its card: localized numbers; "Available" chip removed (coming soon stays); "Reorder Level" shown when set.
+- Movement table, card and view partials: localized stock change, `LocalTime` for dates, duplicate quantity line removed; `theme.css` keeps the movement icon small on a phone.
+- `theme.css`: a custom page's table (`.zz-list-page .fi-page-content:has(> .fi-ta)`) lays its toolbar out in one row on a phone; filter chips take their own row.
+
+Verification: stock, warehouse, menu, Bangla, translation and info tip tests pass, three new in `tests/Feature/StockPagesPhoneTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 32: products
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `BulkUpdateStock`: card list page with `filament/products/bulk-stock-card.blade.php`; the New Stock cell stays under each card on a phone (`theme.css`); ⓘ on the title; numbers and save messages translated.
+- Product list card and table: Bangla digits, status chip only when not available, reorder level only when set; `ListProducts` uses `HasCardListPage`, so the product Trash shows cards too (no link on a trashed product).
+- Product view partials: counts in the screen's language. `ReportFormatter::screen()`: on screen, dates and months are written in the screen's language (print, PDF and files unchanged).
+- `theme.css`: on a phone the search box and filter button of a card list share one row.
+- `lang/bn.json`: "Short By" → "কম আছে", "Category" → "ক্যাটাগরি".
+
+Verification: 952 product, report, bulk stock, Bangla, translation and info tip tests pass (1 skipped), four new in `tests/Feature/ProductPhoneCardsTest.php`; `npm run build`; screenshots at 1366px and 390px (demo data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 27–31: fraud checker and customer risk
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `FraudChecker`: ⓘ on the title; the admin result has three summary tiles (the success rate is already in the verdict banner), the reseller page is unchanged. The review threshold number follows the screen's language.
+- Risk profile, review, event and blacklist resources: card list pages with `resources/views/filament/customer-risk/` phone cards; profile rows open the customer, review and event rows open the order.
+- Risk events: event names in words, signed coloured score change, a readable details line; raw metadata hidden by default. `CustomerRiskEvent::customer()` added: the Customer column had no relation and was always empty.
+- Blacklist: the company field moved below the identifiers and reason (nothing removed), Edit is a button.
+- `PROJECT_GUIDE.md` also gained the line for pages 24–26.
+
+Verification: risk, fraud check, multi-company isolation, Bangla, translation, info tip and list column tests pass (four new in `tests/Feature/CustomerRiskListsTest.php`); `npm run build`; screenshots at 1366px and 390px (demo data); every redesigned list checked at 390px for broken cards.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 24–26: parcel scan, return scan, handover sheet
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- New `filament/courier-scan/scanner.blade.php`: the scan box both scan pages use (Filament input, camera icon buttons).
+- `ScanParcels` + view: ⓘ on the title, scanned parcels as cards with a translated stage badge (a draft no longer shows as `draft`), Filament select and empty state.
+- `scan-returns.blade.php`: one order card (icon actions, money in the screen's language), item lines instead of a table, Filament inputs for counts and reason.
+- `CourierHandoverSheet` + view: courier and day are a Filament form (date picker with the local date style), Print sheet is a page action that sends the day alone, phone cards, Bangla digits.
+- `lang/bn.json`: the return page's "Returned" wording and the cannot-move line rewritten in Bangla.
+
+Verification: 601 scan, handover, courier, menu, Bangla, translation and info tip tests pass (two new); `npm run build`; screenshots at 1366px and 390px (demo data). The camera scan itself was not tried (no camera in the test browser).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign pages 20–23: courier status logs, returns, webhook logs, payment history
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `CourierStatusLogResource`: one status column (new, with the previous one under it), invoice under tracking ID, person under the time, row opens the booking, phone card (`filament/courier-logs/status-card.blade.php`).
+- `CourierReturnResource`: return reference under the courier, coloured status, row opens the booking, phone card.
+- `CourierWebhookLogResource`: translated coloured status, event ID under the courier, attempts only above one, Processed at hidden by default, phone card.
+- `CourierPaymentHistory`: translated column names, money and dates formatted, six columns listed (the rest toggleable and in View), phone card, Refresh only with a Steadfast provider, empty state links to courier setup, the last untranslated strings translated.
+- New test `tests/Feature/CourierLogListsTest.php`.
+
+Verification: 586 courier, list, Bangla, translation, info tip and isolation tests pass; the new test passes (5); screenshots at 1366px and 390px with demo logs and settlements (not real courier data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 19: Courier bookings
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `CourierBookings/Tables/CourierBookingsTable.php`: recipient + phone column, invoice + courier column, margin only when set, `booked_at` hidden by default, quiet View button; recipient name and phone are searchable.
+- `filament/courier-bookings/view-head.blade.php`: no icon box, amount large on the right; `view-facts.blade.php` removed.
+- `CourierBookingResource` infolist: recipient, address, invoice link, consignment ID only when present; economics closed while empty; status log only with entries.
+- `ViewCourierBooking`: Update status is the button, the rest under ⋯.
+- KPI cards, tab counts and phone cards in Bangla digits and dates.
+
+Verification: booking, courier, list column, Bangla, translation and info tip tests pass; `npm run build`; screenshots at 1366px and 390px (demo courier data).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 18: Courier dashboard
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Support/Menu/AdminMenu.php` + the four courier log / booking resources and `CourierPaymentHistory`: listed in the menu, so they are tabs under Courier (Dashboard, Bookings, Returns, Payments, Status Logs, Webhook Logs). `Pages/CourierWidgets/CourierQuickLinksWidget.php` removed.
+- `Widgets/CourierHealthWidget.php`: `problemsOnly` shows only the figures above zero; the dashboard draws it only when `hasProblems()`.
+- `pages/courier-merchant-dashboard.blade.php`: state cards first; rare states only with a count; balance and recent returns only with something in them.
+- Bug fixed: Delivered COD and Margin printed a column the report query never selects, so both were always 0.
+- The recent consignments table is one card per row on a phone; the remaining English texts on the page are translated.
+
+Verification: 674 courier, menu, home, translation, info tip and Bangla tests pass; `npm run build`; screenshots at 1366px and 390px (demo courier data). The full suite on this page's commit passed afterwards (6,630 passed, 2 skipped, 0 failed).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 17: Customer payments
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `filament/customer-payments/view-head.blade.php`: no icon box; amount large on the right (`zz-payment-head-amount`). `view-facts.blade.php` removed (amount, account, date and reference are in the header and details). The payment date joined the details list.
+- `CustomerPayments/Schemas/CustomerPaymentForm.php`: one section; customer, amount, method, date, reference, note, payment number.
+- `CustomerPayments/Tables/CustomerPaymentsTable.php`: quiet View button; the method line under the account is gone (the filter stays).
+- `filament/customer-payments/list-card.blade.php`: one account chip; localised amount and date.
+
+Verification: 129 payment, translation, time and info tip tests pass; `npm run build`; screenshots at 1366px and 390px.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 16: Quotations
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Quotations/Schemas/QuotationForm.php`: order is Quotation (lead, customer, status, valid until, price), Items, "Terms and reference" (collapsed while empty). In an item the product is full width on a phone; quantity and price come before model and unit.
+- `Quotations/Tables/QuotationsTable.php`, `filament/quotations/list-card.blade.php`: quiet Edit button, Bangla counts.
+- `Quotations/Pages/EditQuotation.php`: Delete under ⋯.
+- One new key: "Terms and reference".
+
+Verification: quotation, translation and info tip tests pass (`QuotationsPilotTest` has a new test); `npm run build`; screenshots at 1366px and 390px. The date box still shows English month names on a Bangla screen: Filament's date picker has no Bangla pack.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 15: Customers
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Customers/Tables/CustomersTable.php`: row actions are View and a ⋯ with Edit; the unchecked risk label is translated.
+- `Customers/Schemas/CustomerForm.php`: the address moved into Customer Information (its own section is gone); Balance is collapsible and closed when creating.
+- `filament/customers/list-card.blade.php`: risk label translated; `view-cards.blade.php`: rates in Bangla digits without trailing zeroes.
+- `lang/vendor/filament-actions`, `filament-forms`, `filament-panels` (bn): "সম্পাদনা" for Filament's "সম্পাদন" on edit buttons, pop-ups and page titles.
+
+Verification: customer, Bangla wording, translation and info tip tests pass (`CustomersPilotTest` has a new test); screenshots at 1366px and 390px.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 14: Orders list and order page
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). The create and edit form was done earlier.
+
+- `Orders/Tables/OrdersTable.php`: the Method quick button is gone (the filter stays under More filters); the Trash action is `trashAction()`, shown by `Pages/ListOrders.php` among the page's buttons (under ⋯). Its pop-up, permissions and type-the-count confirmation are unchanged.
+- `filament/orders/desktop-head.blade.php`: Book courier and Order summary card leave the button row for ⋯ (booking also stays on the courier card). The phone order page is unchanged.
+- `Support/OrderListData.php` and the item headings: Bangla digits.
+
+Verification: 1,169 order, courier, translation and info tip tests pass; `npm run build` passes; screenshots at 1366px and 390px. Full suite on `3e91651d`: 6,627 passed, 2 skipped, 0 failed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 13: Staff sheets, and two wrong button words
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `StaffSheets/StaffSheetResource.php`: one Open button with Delete under ⋯, owner under Who sees it, local dates and Bangla counts, phone card `filament/staff-sheets/card.blade.php`; the rows are headed by the column titles (letter when a column has none) and come before the Columns section.
+- `Pages/CreateStaffSheet.php`, `EditStaffSheet.php`: Save at the top; Add column and Delete under ⋯.
+- `Resources/Pages/TrashedRecords.php`: the Trash of a list that has phone cards uses the same cards.
+- `theme.css`: `.zz-sheet-grid` (column name inside each box only where the header row is not drawn).
+- Wording: the button that opens something uses the new key `Open action` ("খুলুন"); `Open` stays for the state ("চালু"). `lang/vendor/filament-panels/bn/resources/pages/edit-record.php` replaces Filament's Bangla for the save button ("সম্পাদন করুন") and the saved notice.
+- Who may open or delete a sheet, the save conflict check and the stored grid are unchanged.
+
+Verification: 1,651 related tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway sheets. Full suite: runs in a second checkout; recorded when it ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-29 — Redesign page 12: Broadcasts
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `Broadcasts/Tables/BroadcastsTable.php`: audience with its channel, one row button (Edit, or Recipients for a broadcast that is out), local dates and Bangla counts.
+- `Schemas/BroadcastForm.php`: the channel is chosen before the audience; the Message section shows once a channel is chosen, and its help text moved from that section to the Channel field.
+- `Pages/EditBroadcast.php`: no Save button for a broadcast that cannot be edited. `RelationManagers/RecipientsRelationManager.php`: name with number, translated headings, channel column hidden by default.
+- Phone cards on the shared `x-record-card`; new `HasCardListPage` trait; the old `zz-broadcast-*` styles are removed.
+- Building the list, the test send, sending, the audience rules and permissions are unchanged.
+
+Verification: 133 broadcast, translation and info tip tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway broadcasts. Full suite: runs in a second checkout; recorded when it ends.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 11: Unanswered questions
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`); the owner asked for every page in order without stopping to ask.
+
+- `app/Filament/Pages/UnansweredQuestions.php`: one row button, the rest under ⋯; the handover reason under the question (the app's own reasons translated, the AI's own words as written); local time; search by name or number.
+- New shared phone card: `resources/views/components/record-card.blade.php` with the `zz-card-list-page` / `zz-rcard` styles in the admin theme, for the list pages that follow; the old `zz-unanswered-*` styles are gone.
+- The questions listed, the 30 days, what saving an answer does and the permissions are unchanged.
+- Language files: two new keys for the reasons.
+
+Verification: 117 page, translation, info tip and time tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway chats; the row menu was opened in a browser at both widths. Full suite on the page 11 commit (`f922af91`): 6,623 passed, 2 skipped, 0 failed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 10: WhatsApp sales list
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/WhatsAppSalesList.php`: tabs through `HasTabs` (all, waiting, no order, old buyers, contacted), the other filters behind the filter button with chips, one Open inbox button per row with Call, WhatsApp and Mark contacted / Undo under ⋯. `filament/pages/whats-app-sales-list.blade.php` is deleted; the phone card is `filament/whats-app-sales-list/card.blade.php`.
+- `app/Services/Crm/ChatSalesListService.php`: `contacted()` and `counts()` (all five tab numbers from one read). The list's rules (one row per number, order matching, opt-out, contacted until they write again) and the CSV columns are unchanged; the CSV follows the open tab, search and filters.
+- Changed for staff: "Hide people already contacted" (on by default) is now "Include people already contacted" (off by default) plus the Contacted tab; the reply status, order and contacted columns show only on the tabs where they say something.
+- Also fixed: the tab numbers on To chase, Needs attention and Sales follow-ups lagged one step after removing a filter or acting on a row (a test reproduced it on To chase, a probe on Needs attention). The numbers are now read when the tabs are drawn, in Bangla digits on all four pages.
+- Language files: three new keys (the two filter chips and "Messages mention: :words"); "Last message" is now "শেষ মেসেজ".
+- Nothing on the page sends a message and the chat archive is only read (`docs/whatsapp-web-rules.md`).
+
+Verification: 181 related tests pass (page, tabs, counts after filters and actions, translation, info tips); `npm run build` passes; screenshots at 1366px and 390px with throwaway chats and orders; the ⋯ menu, the filters and the Old buyers and Contacted tabs were opened in a browser at both widths. Full suite with this change: 6,621 passed, 2 skipped, none failed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 9: To chase
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/ToChase.php`: a Filament table over the derived rows, tabs through `HasTabs`, search, one look-back filter, one WhatsApp button per row with Call and Mark contacted / Undo under ⋯, an empty state. `filament/pages/to-chase.blade.php` is deleted; the phone card is `filament/to-chase/card.blade.php`.
+- `app/Services/Crm/ToChaseService.php`: `views()` reads the data once and returns every tab's list; `rows()` and the rules (ordered since, contacted until new interest, one row per phone) are unchanged. Money and counts in the detail are written for the screen.
+- `BanglaDigits::toLatin()` so a number typed in Bangla digits is found; `MoneyFormatter::number()` no longer strips the zeros of a whole number asked without decimals.
+- Changed for staff: "Include people already contacted" is now the Contacted tab (those people only, not mixed into the list); the list shows 10 a page, up to 2,000 people a tab (it was one page of at most 300).
+- Language files: three new keys ("Where they stopped", "What they wanted", "Nobody is marked as contacted.").
+
+Verification: 171 chase, sales list, money, date, translation, menu, company isolation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway leads, carts and a checkout; the ⋯ menu, the filter and the Contacted tab were opened in a browser at both widths. Full suite with this change: 6,616 passed, 2 skipped, none failed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Bangla times: the part of the day first
+
+Reason: owner request ("সময় ঠিক করো") after "১০:০৬ রাত" was pointed out on the redesigned pages.
+
+- `app/Support/BanglaDigits.php`: `dayPart()` puts the part of the day before the time and picks the word from its own hour table; Carbon's Bangla words are replaced (it calls 10am "দুপুর" and 7pm "রাত").
+- `app/Filament/Support/LocalizesDateDigits.php`: table columns and entries go through it whenever they show a clock time.
+- Places that printed a time without the shared helper now use it: the order activity timeline, the reseller balance statement and order detail, the e-mail compose / snooze lists and their notices, and the date line of a quoted or forwarded e-mail.
+- Not changed: PDFs, printed reports, the backup file list and the storefront tracking page still print the English "10:06 PM"; the Android app prints AM / PM.
+
+Verification: 1,060 related tests pass (two older assertions expected the old order and were updated); a before / after screenshot with the throwaway reminders. Full suite at this commit (Sales follow-ups page 8 and this change): 6,612 passed, 2 skipped, none failed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 8: Sales follow-ups
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `app/Filament/Pages/SalesFollowUps.php`: tabs through Filament's `HasTabs`; one main button per row, Cancel reminder under ⋯; offer named in words; time and progress in the admin's language; default page view; an empty state.
+- `app/Services/Crm/SalesFollowUpService.php`: `REASONS` and `reasonText()`, so a stored English reason is shown in Bangla (the stored text does not change). A new fixed reason goes into `REASONS` and both language files; a test fails otherwise.
+- `CrmSalesFollowUp::quotation()`, `LocalTime::todayOrDateTime()` (also used by Needs attention), the phone card, `theme.css`, 22 language keys.
+
+Verification: 162 follow-up, queue, translation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway reminders; the ⋯ menu was opened in a browser at both widths. The full suite ran with the Bangla time change above and passed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 7: Needs attention
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/NeedsAttention.php`: tabs (Waiting, Late, Given to me, Done, All) through Filament's `HasTabs`; one main button per row with Claim and Done under ⋯; First reply merged under the waiting time; waiting time and opening time written in the admin's language; an empty state. The page now uses the default page view, so `resources/views/filament/pages/needs-attention.blade.php` is removed.
+- `resources/views/filament/needs-attention/card.blade.php`, `theme.css`: shorter phone card, avatar styles removed, the own card border that no longer fits under a tab strip removed.
+- Language files: one new key ("Answered by :name").
+- `tests/Feature/NeedsAttentionPilotTest.php`: follows the new view and wording; one test added for the tabs.
+
+Verification: 324 queue, guard, translation and menu tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway items; the ⋯ menu was opened in a browser at both widths. Full suite at this commit (pages 5 to 7 together): 6,607 passed, 2 skipped, 1 failed. The failure is `AiToolMenuTest::test_tool_menu_header_links_image_governance_for_super_admin_only`: its helper makes two companies with a random `invoice_prefix` (`AIT` + 100 to 999) and they drew the same number; the file passes when run again, and neither it nor the page it tests was changed.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 6: Unfinished forms (list and Trash)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Resources/FormLeads/FormLeadResource.php`: no repeated phone or e-mail, note under the status, Lead column hidden on the Open, Contacted and Dismissed tabs; new phone card `resources/views/filament/form-leads/list-card.blade.php`.
+- `resources/css/filament/admin/theme.css`: the lead phone-card rules also cover unfinished forms and give the card the full width; a list without tabs keeps its top border; an empty list on a phone sits under the search box (app-wide).
+- `App\Filament\Resources\Pages\TrashedRecords::linkAction()`: the count in Bangla digits (app-wide).
+- `tests/Feature/FormLeadsTest.php`: two tests added (what the list shows, the Trash count).
+
+Verification: 510 form-lead, trash, navigation, header-menu, translation and guard tests pass (one new test first failed on its own data and passes after the fix); `npm run build` passes; screenshots at 1366px and 390px of the list, the empty Trash and a Trash with one throwaway row. The full suite has not been run on this change yet.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 5: Leads (list, create, view, edit)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `app/Filament/Resources/Leads/`: each fact once on the view page, one main button, the rest under ⋯; shorter create form; quieter list. `resources/views/filament/leads/*`: Bangla dates, money and temperature, a tap-to-call number.
+- `App\Support\ListHeaderActions::menu()` / `flattened()`: the same ⋯ button for record pages; the phone page menu lists its actions directly (a grouped action keeps the page it belongs to, or it finds no record).
+- App-wide text fixes found here: `LocalizesDateDigits` names the part of the day in Bangla instead of AM/PM; the filter button's "0" badge is hidden.
+- `Lead::TEMPERATURES`, `Lead::isFollowUpOverdue()` (a won or lost lead is never overdue).
+- `tests/Feature/LeadsPilotTest.php`: the view test no longer expects the empty Conversion card; four tests added (conversion card, phone menu, Bangla time of day, overdue rule).
+
+Verification: 250 lead, header-menu, translation and guard tests pass; `npm run build` passes; screenshots at 1366px and 390px with throwaway leads; the Delete, Convert and Log contact entries of the phone menu were opened in a browser. The full suite passed on the commit before this work (`66651176`: 6601 passed, 2 skipped) and has not been run since these changes.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 4: Email inbox
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- `resources/views/filament/pages/email-inbox*.blade.php`: rarely used folders under More (open while you are in one of them); own translation keys for the mail's From, To and Forward, because the shared words mean a date range and "next" elsewhere; chat status words and Bangla digits.
+- Language files: three new keys; "সিলেক্ট" instead of "বাছাই" in the two reading-pane lines.
+
+Verification: 584 email, translation and isolation tests pass; screenshots at 1366px and 390px with throwaway mail; the More button was clicked in a browser and stays open inside Trash.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Redesign page 3: Inbox (chat)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), owner instruction to go through the pages in order.
+
+- `app/Filament/Pages/Inbox.php`: AI suggestion button only while a draft waits; test-chat mark under More.
+- `resources/views/filament/pages/inbox.blade.php`: filter funnel, fewer repeated labels, one contact card, local time style, keyboard hint behind an ⓘ.
+- `resources/css/filament/admin/theme.css`: phone height, full-width chat rows.
+- One saved Meta error sentence added to both language files so it shows in Bangla.
+
+Verification: 439 related tests pass plus a new test for the suggestion button; screenshots at 1366px and 390px with throwaway chats; `npm run build` passes. The full suite has not been run since the merge of `main`.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-28 — Every page numbered for the redesign; `main` merged
+
+Reason: the owner asked for a serial number for every page, then to go through them one after another.
+
+- `docs/redesign-checklist.md`: 249 numbered entries in sidebar order (admin 1–166, then the four other portals), with what earlier work already touched.
+- `origin/main` (v2.193.1: one quotation form, battery codes, ZamZam One work) merged into the branch; language files key by key, note files keep both sides.
+
+Verification: 383 related tests pass after the merge; the full suite has not been run on the merged branch yet.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
 
 ## 2026-12-28 — ZamZam One web: no more silent white screen
 
@@ -350,6 +939,212 @@ Reason: owner request (Bangla, with two photos of a LiFePO4 cell's QR code). Bra
 - Needs Bangla review: the new app strings (`qs_*`, `qr_scan_*`) and the 8 server messages.
 
 Commit status: committed and pushed to `claude/inspiring-cannon-e8db84`; goes to `main` on 2026-12-27 with the owner's approval (CI green: Android build and tests, MySQL migrations).
+
+## 2026-12-27 — A shorter form for a new investor
+
+Reason: the next heavy form of the redesign; the owner agreed to the proposed picture.
+
+- `InvestorResource`: the Nominees, Security Documents and Paper copies sections are `collapsed()` when there is no record yet. An existing investor opens with them open, so nothing that is stored is hidden.
+- Test: `InvestorFormTest` (closed on create, open on edit).
+
+Verification: 138 investor and ⓘ tests pass; in the browser a new investor was saved with a file attached in the opened "Paper copies" section, and the file reached the investor. Full suite with this change: 6566 passed, 2 skipped.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-27 — Error wording, as the owner asked
+
+"কাস্টমার দিতে হবে" and "প্রোডাক্ট দিতে হবে" were wrong Bangla. The owner gave the words: select the customer, add the product.
+
+- `App\Support\FieldErrors` picks the sentence by the kind of field: সিলেক্ট (lists, dates), লিখতে (typed), আপলোড (files), যোগ (item lines, repeaters). Bangla only; English is unchanged.
+- Messages without a known field (storefront, API) say "পূরণ করতে হবে". The other new messages use "সিলেক্ট" for choosing and "লিখতে / যোগ করতে" instead of "দিতে"; two older ones the same.
+- The e-mail format sentences were still English; they are translated.
+- The wording rule is written in `docs/i18n-bangla-english-plan.md` section 0.
+- Later the same day: the empty list ("একটি অপশন সিলেক্ট করুন", our line over Filament's in `lang/vendor`) and the order screen's start hint ("… প্রোডাক্ট যোগ করুন") use the same words. `origin/main` (v2.191.1) was merged into the branch; both sides of the two note files are kept.
+
+Verification: browser check of the order form ("কাস্টমার সিলেক্ট করতে হবে", "প্রোডাক্ট যোগ করতে হবে") and the customer form ("নাম লিখতে হবে"); the message tests pass. Full suite with this and the later wording fix: 6561 passed, 2 skipped.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-27 — Error messages in Bangla
+
+Noticed while checking the order form: a Bangla screen showed "The কাস্টমার field is required." Two causes: there was no Bangla file for the field rules, and about 200 messages in 63 files were plain English text in the code.
+
+- New `lang/bn/validation.php` (every framework rule, same placeholders). English still comes from the framework.
+- The hand-written messages are wrapped in `__()` with keys in `lang/en.json` and `lang/bn.json`; the ones glued from pieces are now one sentence with `:placeholders`. Some arrive through a variable (expense scan lines, CSV "Row n", storage settings, the checkout phone rule, courier operation names); the guard test does not see those, so write them with `__()` from the start.
+- The Bangla wording is new; it can be changed in the two language files without touching code.
+
+Not covered: messages that are not form errors (access-refused pages, plain exceptions from outside services).
+
+Important files: `lang/bn/validation.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/BanglaErrorMessagesTest.php`, the services, models and pages that raise the messages.
+
+Verification: 2657 related tests pass; the order form was looked at in Bangla in the browser (two required fields, and a taken invoice number). Full suite with this and the later wording fix: 6561 passed, 2 skipped.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-27 — A simpler order form
+
+The order form was the next heavy screen: 20 fields, and no product in view when the page opened. A proposal was shown in pictures first; the owner said to carry on.
+
+- Items are a table (one line each). The SKU moved from the old card title into the product picker, which also searches it.
+- "Invoice Details" became **Delivery** (status, method, courier or rider) and **More options** (invoice number, date, warehouse, reseller, delivery status), closed. It opens when the first mistake on the page is inside it.
+- The note is closed while empty. The header card is left on the edit page only.
+- The proposal also merged the Totals and Payment cards. That was not done: the advance has its own card by the owner's request of 2026-10-23 (`OrderFormTest`).
+
+Important files: `app/Filament/Resources/Orders/Schemas/OrderForm.php`, `Support/OrderFormData.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/OrderFormRedesignTest.php`.
+
+Verification: order tests pass; looked at in Bangla and English at 1366 and 360 pixels, with a variation product, a taken invoice number, an order saved in the browser, the edit page and the phone pop-up. "Fill with AI" was checked by test only. Full suite on that commit: 6557 passed, 2 skipped.
+
+Noticed, not changed: validation messages stay English on a Bangla screen (for example "The ... has already been taken").
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-27 — The two longest settings pages in tabs
+
+Next heavy forms after the product form: Reseller Settings (44 fields, about six screens) and Company Settings (30 fields, about four).
+
+- The sections are unchanged and only grouped into tabs, in the product form's pattern. On Reseller Settings the own-courier payment channels moved up next to the money rules.
+
+Important files: `app/Filament/Pages/ResellerSettings.php`, `app/Filament/Pages/CompanySettings.php`, `tests/Feature/SettingsTabsTest.php`, the two language files.
+
+Needs Bangla review: মডিউল ও টাকা (Module and money), পোর্টাল ও SMS (Portal and SMS), প্রোফাইল ও ব্র্যান্ড (Profile and brand), ইনভয়েস ও কাগজপত্র (Invoice and documents).
+
+Verification: both pages looked at in Bangla at 1366 and 360 pixels; a mistake on another tab opens it. The full test suite then passed (6557, 2 skipped).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — `main` merged into the redesign branch
+
+Preparation for putting the redesign live; `main` was 36 commits ahead (up to v2.189.1).
+
+- Conflicts in `CHANGELOG.md`, `UPDATE_NOTES.md` and the two language files: both sides kept.
+- Payments list: the Transaction ID column is open again, since `main` shows the repeated-ID warning on it.
+
+Important files: the four above, `StorefrontPaymentResource.php`.
+
+Verification: `npm run build` and the related tests pass (828). The full test suite then passed on the merged tree (6554, 2 skipped). `main` then gained the stock check report (3 commits); it was merged the same way and the suite passed again (6555, 2 skipped). The v2.190.0 release commit (version and changelog only) was merged after that. v2.190.1 (the invoice barcode correction) followed on 2026-12-27, again with only the two notes files to reconcile.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — Fewer columns on the long lists
+
+The last part of the mockup: the product list still showed eleven or more columns.
+
+- Nine lists open with about six columns; the rest are behind the column button (hidden by default, not removed). A column turned on stays on until sign-out.
+- "Shared with" on Products is open only when the company has pooled stock, so `BulkLinkStockPoolsTest` holds unchanged.
+- "Low stock", "Pooled", "Pool source" and "Source" are translated on the product list.
+
+Important files: `ProductsTable.php`, the company, blacklist, risk and storefront log resources under `app/Filament/Resources`, `tests/Feature/ListColumnsTest.php`.
+
+Needs Bangla review: ভাগাভাগি করা (Pooled), ভাগাভাগির মূল প্রোডাক্ট (Pool source).
+
+Verification: related tests pass; the product, company, payment, blacklist and risk profile lists looked at in Bangla in a browser at 1366 pixels, and products at 360 pixels. The first full run failed two tests that need a column: the store on payments and the ID on Meta events, so both stay open. The full suite then passed on that commit (6489, 2 skipped).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — Record names in Bangla
+
+Filament builds "New …", "Create …" and "No … found" from the records' name, and 34 lists and most inner tabs had only the English model name.
+
+- The lists name their records in both languages; 16 tab titles are translated; every other table takes the translated model name from one place (`AppServiceProvider`).
+- "Incomplete checkouts" had no plural name and read "অসম্পূর্ণ চেকআউটs"; fixed.
+- English text is unchanged except "New Purchase" (capital P).
+- `tests/Feature/RecordNamesBanglaTest.php` fails when a new list or tab shows an English name.
+
+Important files: `app/Providers/AppServiceProvider.php`, the resources and relation managers under `app/Filament/Resources`, `lang/en.json`, `lang/bn.json`.
+
+Needs Bangla review (my wording, please correct anything that reads oddly): the new record names, e.g. লেনদেন, জামানতের কাগজ, টাকা তোলার নোটিশ, কথোপকথনের মোড বদল.
+
+Verification: new and language tests pass; product, supplier and user lists, the product form and its tabs looked at in Bangla in a browser. The full test suite then passed on that commit (6488, 2 skipped).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — Integrations as one card per service
+
+Last part of the approved redesign's forms: Integrations had about 130 fields in tabs inside tabs on one page.
+
+- Seven cards (AI, WooCommerce, Website API, Payment Gateway, SMS Gateway, Email, Meta Pixel & CAPI), each On or Off. On means switched on where the service has a switch (AI, payment, SMS, Meta), otherwise set up with what it needs.
+- Settings on a card opens only that service; Save shows there, not on the cards. The form, its rules and saving are unchanged: all fields stay in one form, so saving one service keeps the others. A mistake in another service still switches to it.
+- The courier/Meta Ads status boxes and the AI tool provider links stay under the cards.
+
+Important files: `app/Filament/Pages/Integrations.php`, `resources/views/filament/pages/integrations.blade.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/IntegrationsCardsTest.php`.
+
+Verification: related tests pass; all seven cards opened in a browser in Bangla at 1366 pixels, and at 360 pixels including the phone Save bar. The full test suite then passed on that commit (6485, 2 skipped).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — One main button on list pages
+
+Next part of the approved redesign: list pages had up to five buttons side by side.
+
+- The "New" button stays; the rest (import, export, sample file, Trash, ...) is under "⋯" beside it. Reports keeps PDF, with Excel, Print and CSV under "⋯". A page without a "New" button keeps its first action.
+- Done once in the page header view, so every admin list page follows it, later ones too. No action was removed or changed; phones keep the page menu as before; view and edit pages are not touched.
+
+Important files: `app/Support/ListHeaderActions.php`, `resources/views/vendor/filament-panels/components/header/index.blade.php`, `tests/Feature/ListHeaderActionsTest.php`.
+
+Verification: `ListHeaderActionsTest` (6) passes; Customers, Products, Orders, Suppliers and Reports checked in Bangla at 1366 pixels with the menu open, a dialog opened from it, and the phone menu at 360 pixels. The full test suite, run on that commit, then passed (6481, 2 skipped).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — The product form in four tabs
+
+Next part of the approved redesign: the heavy forms. The product form was one long page of ten sections.
+
+- Four tabs as in the mockup: Basic Information (name, category, SKU, unit, prices, stock), Photos and variations, Website (description, listing, specifications, downloads, SEO), Other (barcode, brand, HS code, supplier, carton, weight, status, wholesale).
+- No field, rule or saving behaviour changed, except one bug found on the way: an empty Cost Price crashed the save (the column takes no empty value). It now saves 0.
+- Tabs styled like the menu tabs, the open one with the ring and shadow; they wrap on a phone.
+
+Important files: `app/Filament/Resources/Products/Schemas/ProductForm.php`, `resources/css/filament/admin/theme.css`, `tests/Feature/ProductFormTabsTest.php`.
+
+Verification: product, description, website field, translation and ⓘ tests pass (584); screens checked at 1366 and 360 pixels in Bangla, including a mistake on the last tab opening it; `npm run build` passes.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — A clean home page
+
+Owner request: after the menu, do the next part of the redesign. This is the home page of the approved mockup.
+
+- Home now holds four cards, "Today's work", one six-month chart and New order. Backup cards only while a backup is overdue or needs attention.
+- Nothing removed: the other cards and top performers are on Home → All figures; courier health moved to the courier dashboard; risk figures to the risk profiles list; due customers and low stock are filters of their lists (the home page's two alert tables are no longer drawn there).
+- "Orders to book with a courier" uses the rule the order list already had for "Not booked yet" (confirmed or processing, courier delivery, not booked, not the reseller's own courier). The list got a filter with the same rule.
+- "Website orders to confirm" has its own list filter too, with the rule the card already counted by; the card's "Open all pending orders" used to open every draft and now uses it.
+- No new business rule, no permission change, no migration.
+
+Important files: `app/Filament/Pages/{Dashboard,AllFigures}.php`, `app/Filament/Widgets/{HomeSummary,HomeTodo,BusinessOverview,SalesPurchaseTrend}.php`, `app/Filament/Resources/Orders/{Support/OrderListData,Tables/OrdersTable}.php`, `app/Services/ReportService.php`, `app/Support/Menu/AdminMenu.php`, `tests/Feature/HomePageTest.php`.
+
+Verification: screens checked at 1366 and 360 pixels in Bangla on a throwaway database with sample orders, the to-do row clicked through to its list; no CSS or JS changed. Order, dashboard, menu, translation and ⓘ tests: 997 passed, 1 failed (a test still expecting the old "every draft" link; updated, then passing). Full `php artisan test`: 6471 passed, 2 skipped, 2 failed: the two tests that expected the old home page's customer-due and low-stock tables. They now check the Customer Due card with its pop-up and the low-stock to-do row; those files rerun: passing.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — The open menu entry stands out
+
+Owner request: give the active menu a border, a colour or a shadow.
+
+- A light fill, a ring and a soft shadow in the company's colour mark the open entry: sidebar, section tabs (both rows), phone bottom bar and the Menu sheet. Styling only (`resources/css/filament/admin/theme.css`).
+- One stale test text fixed (`EmailInboxSettingsPageTest` still expected the old path "CRM → Email").
+
+Verification: screens checked at 1100 and 360 pixels in Bangla; `npm run build` passes; full `php artisan test`: 6466 passed, 2 skipped, 1 failed (the stale text above, fixed; that file and the menu tests rerun: 160 passed). The run also covers the menu commit before this one.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main`.
+
+## 2026-12-26 — The ERP menu rebuilt: sections, tabs, a Settings page, page search
+
+Owner request: the app shows too many options; make it clean like enterprise apps. The owner saw a clickable mockup first, then asked to start the menu code.
+
+What changed:
+- `app/Support/Menu/AdminMenu.php` is now the one place that says what the menu shows. Sidebar: 13 sections without sub-menus. A section's pages are tabs under the page title (second row for a tab with several pages; rarely used ones under **More**). **Settings** is one page of cards. No page, URL or permission changed.
+- Phone bottom bar: Home, Inbox, Sales, Menu, "+". The Menu sheet shows the sections as tiles.
+- The top-bar and phone search also find pages; Ctrl+K / ⌘K opens the top-bar search.
+- Fixed on the way: the closed phone search sheet was counted as an open popup, so the panel ignored every keyboard shortcut.
+- The chat inbox and the mail page leave room for the tabs; on a phone the full-screen mail hides them.
+- 30 help texts and messages that named an old menu path now name the new one (both languages).
+- Not done in this step: the pages themselves are unchanged (dashboard, forms, lists); no pages were merged.
+- Differs from the mockup: the sidebar still rests icon-only and opens on hover, as before.
+
+Important files: `app/Support/Menu/`, `app/Filament/Search/AdminSearchProvider.php`, `app/Filament/Clusters/{NavigationCluster,Settings}.php`, `app/Livewire/AdminBottomNavigation.php`, `app/Providers/Filament/AdminPanelProvider.php`, `resources/views/filament/partials/{section-tabs,sidebar-navigation,admin-bottom-navigation}.blade.php`, `resources/views/filament/clusters/settings.blade.php`, `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminMenuTest.php`. No migration.
+
+Verification: screens checked in a browser at 1366 and 360 pixels in English and Bangla on a throwaway database; the menu and related tests passed (365, including translations and the tooltip guard); `npm run build` passes. The full `php artisan test` was still running when this was committed; its result is added in a follow-up commit.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; not on `main` (waits for the owner's approval).
 
 ## 2026-12-26 — Reseller withdrawals: the "Paid from" list was empty
 
@@ -1188,7 +1983,6 @@ Owner ran `couriers:sync-costs` on the live server. A read-only check showed 55 
 **Server check before the deploy:** the owner set `memory_limit=512M` in the running container (lost at the next deploy) and the manual database backup reached R2 without any `-d` option. Full `php artisan test`: 6229 passed, 2 skipped.
 
 **Commit status:** committed on `ccr-4c1eb24d-2dzxxt`; merged to `main` with the owner's approval in this session.
-
 
 
 ## 2026-12-23 — "Pay from reseller balance" on every reseller order
@@ -7353,7 +8147,6 @@ Owner request: a signed-in reseller who opens the portal link should go to the d
 - Known limit: the cookie is per browser. A reseller on a new phone, or after clearing browser data, is "new" and sees the landing page once.
 - Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
 - Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
-
 
 
 ## 2026-11-09 - Video guide in the reseller portal
@@ -21809,8 +22602,6 @@ Owner request: a signed-in reseller who opens the portal link should go to the d
 - Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
 
 
-
-
 ## 2026-11-09 - Video guide in the reseller portal
 
 Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
@@ -26290,7 +27081,6 @@ Tests: new `ResellerSettingsPageTest` (5: Super Admin saves everything; portal d
 Needs Bangla review: the new keys on the page ("টাকার নিয়ম", "রিসেলার মডিউল চালু", "নিজস্ব কুরিয়ারের অগ্রিম পেমেন্ট", …).
 
 Commit status: committed and pushed to the branch and main on owner approval ("কমিট এবং পুশ কর এবং মেইন এ পুশ কর", 2026-10-07), merged with `origin/main` v2.57.0 and v2.57.1 (separate Blade / Next.js storefront settings): the reseller settings keep using the Blade storefront row (`Company::storefrontSetting()`), as v2.57.0 intends; conflicts in CHANGELOG/UPDATE_NOTES, lang files and `PhaseFourAdminPagesTest` resolved by keeping both sides; `NextjsSiteSettingsTest` now expects no `reseller` section on the Blade site either. Full suite after the merges: **1890 passed, 1 skipped, 0 failed**.
-
 
 
 ## 2026-10-07 - Sign-up needs an SMS code (account takeover by phone number)

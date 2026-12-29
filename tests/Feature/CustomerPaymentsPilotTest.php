@@ -81,7 +81,9 @@ class CustomerPaymentsPilotTest extends TestCase
             ->assertSee('Payment details')
             ->assertSee('Pilot payment note.')
             ->assertSee('zz-pd-head', false)
-            ->assertSee('zz-pd-facts', false);
+            // The amount stands once, in the header; the cards that repeated everything a third time are gone.
+            ->assertSee('zz-payment-head-amount', false)
+            ->assertDontSee('zz-pd-facts', false);
 
         $this->get('/admin/sales/customer-payments/create')
             ->assertOk()

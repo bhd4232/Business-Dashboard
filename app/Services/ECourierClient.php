@@ -63,7 +63,7 @@ class ECourierClient
         foreach (['api_key', 'api_secret', 'user_id'] as $field) {
             if (blank($credentials[$field] ?? null)) {
                 throw ValidationException::withMessages([
-                    'credentials' => 'E-Courier API key, API secret, and user ID are required.',
+                    'credentials' => __('E-Courier API key, API secret, and user ID are required.'),
                 ]);
             }
         }

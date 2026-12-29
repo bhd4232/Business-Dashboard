@@ -126,7 +126,7 @@ class EditStorefrontSetting extends EditRecord
 
         if ($exists) {
             throw ValidationException::withMessages([
-                'data.company_domain' => 'This storefront domain is already assigned to another company.',
+                'data.company_domain' => __('This storefront domain is already assigned to another company.'),
             ]);
         }
     }

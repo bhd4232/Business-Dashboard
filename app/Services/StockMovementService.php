@@ -67,7 +67,7 @@ class StockMovementService
             $movement->damage_source = null;
         } elseif (filled($movement->damage_source) && ! array_key_exists($movement->damage_source, StockMovement::damageSources())) {
             throw ValidationException::withMessages([
-                'damage_source' => 'Please select where the damage came from.',
+                'damage_source' => __('Please select where the damage came from.'),
             ]);
         }
 
@@ -86,7 +86,7 @@ class StockMovementService
 
         if ($stockAfterDelete < 0) {
             throw ValidationException::withMessages([
-                'quantity' => 'This stock movement cannot be removed because product stock would become negative.',
+                'quantity' => __('This stock movement cannot be removed because product stock would become negative.'),
             ]);
         }
     }
@@ -292,7 +292,7 @@ class StockMovementService
 
         if (! $variant || (int) $variant->product_id !== (int) $movement->product_id) {
             throw ValidationException::withMessages([
-                'product_variant_id' => 'Please select a valid product variant.',
+                'product_variant_id' => __('Please select a valid product variant.'),
             ]);
         }
 
@@ -347,19 +347,19 @@ class StockMovementService
     {
         if (! array_key_exists($movement->type, StockMovement::TYPES)) {
             throw ValidationException::withMessages([
-                'type' => 'Please select a valid stock movement type.',
+                'type' => __('Please select a valid stock movement type.'),
             ]);
         }
 
         if (in_array($movement->type, ['adjustment', 'transfer'], true)) {
             if ((int) $movement->quantity === 0) {
                 throw ValidationException::withMessages([
-                    'quantity' => 'Adjustment quantity must be a non-zero signed value.',
+                    'quantity' => __('Adjustment quantity must be a non-zero signed value.'),
                 ]);
             }
         } elseif ((int) $movement->quantity <= 0) {
             throw ValidationException::withMessages([
-                'quantity' => 'Quantity must be greater than zero.',
+                'quantity' => __('Quantity must be greater than zero.'),
             ]);
         }
 
@@ -368,8 +368,8 @@ class StockMovementService
         if (in_array($movement->type, ['adjustment', 'damage'], true) && blank($movement->reason)) {
             throw ValidationException::withMessages([
                 'reason' => $movement->type === 'adjustment'
-                    ? 'Please enter a reason for this stock adjustment.'
-                    : 'Please enter a reason for this damage.',
+                    ? __('Please enter a reason for this stock adjustment.')
+                    : __('Please enter a reason for this damage.'),
             ]);
         }
 

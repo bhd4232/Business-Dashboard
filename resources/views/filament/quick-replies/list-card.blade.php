@@ -25,10 +25,10 @@
 
     <div class="zz-quick-reply-card-meta">
         @if ($reply->updated_at)
-            <span>{{ __('Updated') }} {{ $reply->updated_at->diffForHumans() }}</span>
+            <span>{{ __('Updated') }} {{ \App\Support\BanglaDigits::localize($reply->updated_at->diffForHumans()) }}</span>
         @endif
         @if ($reply->trashed())
-            <span>{{ __('Moved to trash at') }} {{ $reply->deleted_at?->format('d M Y H:i') }}</span>
+            <span>{{ __('Moved to trash at') }} {{ \App\Support\LocalTime::dateTime($reply->deleted_at) }}</span>
         @endif
     </div>
 </div>

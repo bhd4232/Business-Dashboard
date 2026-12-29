@@ -8,6 +8,7 @@ use App\Livewire\MetaEventLogTable;
 use App\Livewire\SmsTemplatesForm;
 use App\Livewire\WebsiteApiKeysTable;
 use App\Models\Company;
+use App\Models\CompanyApiKey;
 use App\Models\Order;
 use App\Models\SmsLog;
 use App\Models\StorefrontSetting;
@@ -52,6 +53,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use App\Support\Lang;
 
 /**
@@ -119,6 +121,10 @@ class Integrations extends Page
     #[Locked]
     public ?int $settingId = null;
 
+    /** The service whose settings are open (`?service=`). With none, the page shows one card per service. */
+    #[Url]
+    public ?string $service = null;
+
     public function mount(AiSettingsService $aiSettings): void
     {
         if (app(CompanyContext::class)->isAllCompanies()) {
@@ -127,6 +133,8 @@ class Integrations extends Page
 
         $company = $this->selectedCompany();
         $this->companyId = (int) $company->getKey();
+        // A card carries the chosen site along; activeSetting() takes it only when it is this company's.
+        $this->settingId ??= request()->integer('site') ?: null;
 
         $setting = $this->activeSetting();
         $this->settingId = $setting?->getKey();
@@ -149,6 +157,76 @@ class Integrations extends Page
             'notification_credentials' => $this->notificationFillState($setting),
             ...array_merge($this->metaFieldDefaults(), $setting?->only($this->metaFields()) ?? []),
         ]);
+
+        if (! in_array($this->service, $this->visibleServices(), true)) {
+            $this->service = null;
+        }
+    }
+
+    /**
+     * The services of this page, in the order of their tabs. The keys go into the address.
+     *
+     * @return array<string, array{label: string, icon: Heroicon, visible: bool}>
+     */
+    protected function serviceDefinitions(): array
+    {
+        return [
+            'ai' => ['label' => __('AI Integration'), 'icon' => Heroicon::OutlinedSparkles, 'visible' => $this->canManageAi()],
+            'woocommerce' => ['label' => __('WooCommerce'), 'icon' => Heroicon::OutlinedShoppingBag, 'visible' => $this->editingPrimarySite()],
+            'website-api' => ['label' => __('Website API'), 'icon' => Heroicon::OutlinedGlobeAlt, 'visible' => true],
+            'payment' => ['label' => __('Payment Gateway'), 'icon' => Heroicon::OutlinedCreditCard, 'visible' => true],
+            'sms' => ['label' => __('SMS Gateway'), 'icon' => Heroicon::OutlinedDevicePhoneMobile, 'visible' => true],
+            'email' => ['label' => __('Email Setup'), 'icon' => Heroicon::OutlinedEnvelope, 'visible' => true],
+            'meta' => ['label' => __('Meta Pixel & CAPI'), 'icon' => Heroicon::OutlinedSignal, 'visible' => true],
+        ];
+    }
+
+    /** @return list<string> */
+    protected function visibleServices(): array
+    {
+        return array_keys(array_filter($this->serviceDefinitions(), fn (array $service): bool => $service['visible']));
+    }
+
+    /** Which of the shown tabs belongs to the open service (1 based, as Filament counts them). */
+    protected function serviceTabPosition(): int
+    {
+        $position = array_search($this->service, $this->visibleServices(), true);
+
+        return $position === false ? 1 : $position + 1;
+    }
+
+    /** @return list<array{key: string, label: string, icon: Heroicon, on: bool, url: string}> */
+    public function serviceCards(): array
+    {
+        $definitions = $this->serviceDefinitions();
+        $setting = $this->activeSetting();
+
+        return array_map(fn (string $key): array => [
+            'key' => $key,
+            'label' => $definitions[$key]['label'],
+            'icon' => $definitions[$key]['icon'],
+            'on' => $this->serviceIsOn($key, $setting),
+            'url' => static::getUrl(array_filter(['service' => $key, 'site' => $this->settingId])),
+        ], $this->visibleServices());
+    }
+
+    /** Switched on where the service has a switch, otherwise set up with what it needs to work. */
+    protected function serviceIsOn(string $key, ?StorefrontSetting $setting): bool
+    {
+        $notifications = app(StorefrontNotificationService::class);
+        $ai = app(AiSettingsService::class);
+
+        return match ($key) {
+            'ai' => collect(array_keys(AiSettingsService::TOOLS))
+                ->contains(fn (string $tool): bool => (bool) ($ai->all($this->selectedCompany(), $tool)['enabled'] ?? false)),
+            'woocommerce' => $this->hasWooCommerceCredentials(),
+            'website-api' => CompanyApiKey::query()->where('company_id', $this->companyId)->whereNull('revoked_at')->exists(),
+            'payment' => (bool) $setting?->online_payment_enabled,
+            'sms' => $setting !== null && $notifications->smsConfigured($setting),
+            'email' => $setting !== null && $notifications->mailConfigured($setting),
+            'meta' => (bool) $setting?->meta_tracking_enabled && filled($setting?->meta_pixel_id),
+            default => false,
+        };
     }
 
     public static function canAccess(): bool
@@ -201,6 +279,12 @@ class Integrations extends Page
     public function hasSelectedCompany(): bool
     {
         return $this->companyId !== null;
+    }
+
+    /** With one site there is no site picker, so the card view has nothing of the form to show. */
+    public function hasSeveralSites(): bool
+    {
+        return count($this->siteOptions()) > 1;
     }
 
     /** AI settings stay super-admin-only — this merged page must not loosen that. */
@@ -534,7 +618,7 @@ class Integrations extends Page
                     ? __('Already saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.'))
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
-            $fields[] = Toggle::make("{$prefix}review_mode")->label(__('Draft replies for staff review'))->infoTip(__('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.'));
+            $fields[] = Toggle::make("{$prefix}review_mode")->label(__('Draft replies for staff review'))->infoTip(__('Suggestions appear in Settings → Chat & AI → Sales automation. No automatic reply is sent in this mode.'));
             $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label(__('Proactive follow-up questions'))->infoTip(__('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.'));
             $fields[] = Toggle::make("{$prefix}objection_handling_enabled")->label(__('Handle mild price objections'))->infoTip(__('A mild "can you reduce it a bit?" message reaches the agent, which may restate value or ask a clarifying question — grounded in real catalog facts, never an invented discount. Off by default: any discount/bargaining language always hands off to a human.'));
             $fields[] = Toggle::make("{$prefix}cross_sell_enabled")->label(__('Suggest related products (cross-sell)'))->infoTip(__('Lets the agent offer one real same-category product alongside its answer. Off by default: the agent only discusses what the customer asked about.'));
@@ -714,7 +798,7 @@ class Integrations extends Page
                 ->submit('save')
                 ->formId('integrations-form')
                 ->keyBindings(['mod+s'])
-                ->visible(fn (): bool => $this->hasSelectedCompany()),
+                ->visible(fn (): bool => $this->hasSelectedCompany() && $this->service !== null),
         ];
     }
 
@@ -1252,6 +1336,9 @@ class Integrations extends Page
                     ->columnSpanFull(),
                 Tabs::make('integrations')
                     ->columnSpanFull()
+                    // One tab per card, in serviceDefinitions()'s order; the tab bar is hidden (theme.css).
+                    ->activeTab(fn (): int => $this->serviceTabPosition())
+                    ->extraAttributes(['class' => 'zz-integration-tabs'])
                     ->tabs([
                         Tab::make(__('AI Integration'))
                             ->icon(Heroicon::OutlinedSparkles)

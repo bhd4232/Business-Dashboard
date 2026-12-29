@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\TransactionLedger;
+use App\Support\ImsNumbers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -65,6 +66,8 @@ class TradeReportService
             'title' => __(self::REPORTS[$key][0]),
             'period' => $this->periodLabel(self::REPORTS[$key][1], $start, $end),
             'notes' => [],
+            // The notes that carry a live amount: the screen prints these and keeps the rest behind an ⓘ.
+            'figures' => [],
             'totals' => null,
             ...$report,
         ];
@@ -159,8 +162,8 @@ class TradeReportService
             /** @var DeliveryChallan|null $challan */
             $challan = $order->getRelation('challan');
             $items = $challan
-                ? $challan->items->map(fn ($item): string => trim($item->description.' × '.$item->quantity.' '.$item->unit))->implode('; ')
-                : $order->items->map(fn ($item): string => ($item->product?->name ?? '').' × '.$item->quantity)->implode('; ');
+                ? $challan->items->map(fn ($item): string => trim($item->description.' × '.ImsNumbers::digits((string) $item->quantity).' '.$item->unit))->implode('; ')
+                : $order->items->map(fn ($item): string => ($item->product?->name ?? '').' × '.ImsNumbers::digits((string) $item->quantity))->implode('; ');
             $serials = $challan?->serials->pluck('serial_number')->implode(', ');
 
             return [
@@ -402,8 +405,9 @@ class TradeReportService
             ],
             'rows' => $rows,
             'totals' => $this->sum($rows, ['opening', 'in', 'out', 'closing'], ['account' => __('Total')]),
+            'figures' => [$held = __('LC margins held by the bank (LCs not cleared): :amount', ['amount' => number_format($margins, 2)])],
             'notes' => [
-                __('LC margins held by the bank (LCs not cleared): :amount', ['amount' => number_format($margins, 2)]),
+                $held,
                 __('Money moved between your own accounts is in and out of both, so the total is not changed by it.'),
             ],
         ];
@@ -425,7 +429,7 @@ class TradeReportService
                 'lc' => trim(($purchase?->lc_number ?? '').' '.($purchase?->lc_date?->format('d/m/Y') ?? '')),
                 'supplier' => $purchase?->supplier?->company_name ?: $purchase?->supplier?->name,
                 'pi' => trim(($purchase?->pi_number ?? '').' '.($purchase?->pi_date?->format('d/m/Y') ?? '')),
-                'items' => $purchase?->items->map(fn ($item): string => ($item->product?->name ?? '').' × '.$item->quantity)->implode('; '),
+                'items' => $purchase?->items->map(fn ($item): string => ($item->product?->name ?? '').' × '.ImsNumbers::digits((string) $item->quantity))->implode('; '),
                 'value' => $file->lcValue(),
                 'margin' => $file->margin_percent !== null ? (float) $file->margin_percent : null,
                 'margin_bdt' => $file->margin_amount_bdt !== null ? (float) $file->margin_amount_bdt : null,

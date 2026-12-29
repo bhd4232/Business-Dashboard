@@ -21,7 +21,7 @@
             <b>{{ $record->name }}</b>
             <span>{{ $record->sku ?: '—' }}</span>
         </div>
-        <b class="zz-price-card-sale">{{ MoneyFormatter::currency($record->baseSellingPrice()) }}</b>
+        <b class="zz-price-card-sale">{{ MoneyFormatter::screenCurrency($record->baseSellingPrice()) }}</b>
     </div>
 
     <div class="zz-price-card-fields">

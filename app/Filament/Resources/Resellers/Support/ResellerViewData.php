@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\ResellerCommission;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerSalesReportService;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 
 /**
@@ -44,7 +46,7 @@ class ResellerViewData
             'level' => $reseller->resellerLevel?->name,
             'phone' => $reseller->phone,
             'email' => $reseller->email,
-            'applied' => $reseller->created_at?->format('d M Y'),
+            'applied' => $reseller->created_at ? LocalTime::date($reseller->created_at) : null,
             'active' => (bool) $reseller->is_active,
             'logo' => $reseller->resellerLogoUrl(),
             'initial' => mb_strtoupper(mb_substr($reseller->name ?: 'R', 0, 1)),
@@ -53,9 +55,9 @@ class ResellerViewData
             'customDomain' => $reseller->reseller_custom_domain,
             'note' => $reseller->reseller_note,
             'rejectionReason' => $reseller->reseller_status === 'rejected' ? $reseller->reseller_rejection_reason : null,
-            'deposit' => MoneyFormatter::symbol('BDT').' '.number_format($deposit, 2, '.', ','),
-            'commissionDue' => MoneyFormatter::currency($commissionDue, 'BDT'),
-            'salesMonth' => MoneyFormatter::currency($sales, 'BDT'),
+            'deposit' => MoneyFormatter::symbol('BDT').' '.BanglaDigits::numberFormat($deposit, 2),
+            'commissionDue' => MoneyFormatter::screenCurrency($commissionDue, 'BDT'),
+            'salesMonth' => MoneyFormatter::screenCurrency($sales, 'BDT'),
             'orders' => (int) $reseller->resellerOrders()->count(),
             'commissionTone' => $commissionDue > 0 ? 'is-due' : '',
         ];

@@ -268,7 +268,7 @@ class OrderController extends ResellerApiController
 
         if (! $local && ! ($scheme === 'https' && $host === StorxStoreAddress::host('app') && ! isset($parts['port']))
             || isset($parts['user']) || isset($parts['query']) || isset($parts['fragment'])) {
-            throw ValidationException::withMessages(['return_url' => 'The return address must be the StorX panel\'s own.']);
+            throw ValidationException::withMessages(['return_url' => __('The return address must be the StorX panel\'s own.')]);
         }
 
         return ResellerOwnCourierService::returningTo(

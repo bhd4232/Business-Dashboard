@@ -122,7 +122,7 @@ class CustomersAndCourierBanglaTest extends TestCase
     {
         $words = $this->words('/admin/courier/courier-bookings', 'en');
 
-        foreach (['Tracking id', 'Cod amount', 'Booked at'] as $word) {
+        foreach (['Tracking id', 'Cod amount', 'Recipient'] as $word) {
             $this->assertContains($word, $words);
         }
     }

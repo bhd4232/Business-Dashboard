@@ -32,6 +32,16 @@ class OfferResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    public static function getModelLabel(): string
+    {
+        return __('offer');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('offers');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return OfferForm::configure($schema);

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Quotations\Pages\EditQuotation;
 use App\Models\Company;
 use App\Models\Lead;
 use App\Models\Product;
@@ -10,6 +11,7 @@ use App\Models\QuotationItem;
 use App\Models\User;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class QuotationsPilotTest extends TestCase
@@ -136,5 +138,18 @@ class QuotationsPilotTest extends TestCase
             ->assertSee('zz-quotation-card', false)
             ->assertSee($quotation->quotation_number)
             ->assertSee('Restore');
+    }
+
+    public function test_form_shows_items_before_the_terms_and_delete_is_in_the_menu(): void
+    {
+        $quotation = $this->quotation('draft', 500);
+
+        $html = $this->get('/admin/crm/quotations/create')->assertOk()->getContent();
+        $this->assertNotFalse(strpos($html, 'form.referred_by'));
+        $this->assertLessThan(strpos($html, 'form.referred_by'), strpos($html, 'form.items'));
+
+        Livewire::test(EditQuotation::class, ['record' => $quotation->getKey()])
+            ->assertActionExists('delete')
+            ->assertSee('zz-header-more', false);
     }
 }

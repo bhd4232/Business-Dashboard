@@ -100,6 +100,16 @@ class ScanParcelsTest extends TestCase
         $this->assertSame('shipping', $ready->fresh()->workflowStage());
     }
 
+    public function test_a_scanned_draft_is_named_in_words(): void
+    {
+        $draft = $this->order(Order::STATUS_DRAFT);
+
+        Livewire::test(ScanParcels::class)
+            ->set('code', $draft->order_number)->call('scan')
+            ->assertSee('Draft')
+            ->assertSee('cannot move to Shipping from here');
+    }
+
     public function test_a_stage_that_needs_a_reason_cannot_be_chosen(): void
     {
         $order = $this->order();

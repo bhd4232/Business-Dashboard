@@ -1,6 +1,6 @@
 {{--
     Above the IMS sign-in forms: the light / dark switch and the panel's
-    English / বাংলা switch, side by side in the form's top corner.
+    বাংলা / English switch, side by side in the form's top corner.
 
     $panel: 'investor' or 'office'
 --}}

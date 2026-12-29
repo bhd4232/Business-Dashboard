@@ -1,4 +1,5 @@
 # Accounts & Finance
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (localized accounting screens; `TransactionLedger::noteForScreen()`)
 > Last checked: 2026-12-27, branch `feature/ims-app-owner-test-imports` (app Accounts phase 2, import money: `Api\MobileApp\OfficeAccountsImportsController` — `index` / `show`, read only from `Purchase`, `PurchaseItem`, `LcFile`, `LandedCostService::worksheet()`, `Product::baseSellingPrice()`; routes `office/accounts/imports*` given to the lead as hook lines; test `MobileAppAccountsImportsTest`)
 
 > Last checked: 2026-12-27, branch `feature/ims-app-owner-test-vouchers` (Accounts phase 3, waiting vouchers: `OfficeAccountsVouchersController`, routes `routes/app/accounts-vouchers.php` → `office/accounts/{company}/vouchers*`; app `ui/pages/AccountsVoucherScreens.kt`, `data/AccountsVouchers.kt`)

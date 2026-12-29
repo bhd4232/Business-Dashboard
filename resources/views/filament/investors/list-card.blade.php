@@ -37,7 +37,7 @@
         @else
             <span class="zz-investor-card-chip">{{ __('Direct') }}</span>
         @endif
-        <span class="zz-investor-card-chip">{{ MoneyFormatter::currency($record->totalInvestedLifetime(), 'BDT') }} {{ __('invested') }}</span>
+        <span class="zz-investor-card-chip">{{ MoneyFormatter::screenCurrency($record->totalInvestedLifetime(), 'BDT') }} {{ __('invested') }}</span>
     </div>
 
     @if ($record->investments->isNotEmpty())

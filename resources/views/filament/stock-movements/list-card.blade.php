@@ -1,5 +1,7 @@
 @php
     use App\Models\StockMovement;
+    use App\Support\BanglaDigits;
+    use App\Support\LocalTime;
     use Illuminate\Support\Str;
 
     $movement = $record;
@@ -27,12 +29,12 @@
 
     <div class="zz-movement-card-meta">
         <span>{{ $movement->warehouse?->name ?: '—' }}</span>
-        <span>{{ $movement->created_at?->format('d M Y H:i') ?: '—' }}</span>
+        <span>{{ LocalTime::dateTime($movement->created_at, '—') }}</span>
     </div>
 
     <div class="zz-movement-card-impact-row">
-        <span class="zz-movement-card-impact {{ $impact < 0 ? 'is-out' : 'is-in' }}">{{ sprintf('%+d', $impact) }}</span>
-        <span>{{ __('Quantity') }}: {{ $movement->quantity }}</span>
+        <span class="zz-movement-card-impact {{ $impact < 0 ? 'is-out' : 'is-in' }}">{{ BanglaDigits::localize(sprintf('%+d', $impact)) }}</span>
+        <span>{{ __('Stock impact') }}</span>
     </div>
 
     @if ($movement->reason)

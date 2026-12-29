@@ -26,7 +26,7 @@
                         @if ($step['state'] === 'done')
                             <x-filament::icon icon="heroicon-m-check" class="h-4 w-4" />
                         @else
-                            {{ $loop->iteration }}
+                            {{ \App\Support\ImsNumbers::digits((string) $loop->iteration) }}
                         @endif
                     </span>
                     @unless ($loop->last)

@@ -12,6 +12,11 @@ class CreateLcFile extends CreateRecord
 {
     protected static string $resource = LcFileResource::class;
 
+    public function getTitle(): string
+    {
+        return __('New LC file');
+    }
+
     protected static bool $canCreateAnother = false;
 
     /** The form is written to the purchase, its supplier and the new LC file (LcFileService). */

@@ -84,12 +84,12 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
     {
         return $this->drilldownModal(
             Action::make('viewAccount')
-                ->modalHeading(fn (array $arguments): string => Account::query()->find($arguments['account'] ?? null)?->name ?? 'Account')
+                ->modalHeading(fn (array $arguments): string => Account::query()->find($arguments['account'] ?? null)?->name ?? __('Account'))
                 ->modalContent(function (array $arguments) {
                     $account = Account::query()->find($arguments['account'] ?? null);
 
                     if (! $account) {
-                        return $this->drilldownView(collect(), 0, [], 'This account no longer exists.');
+                        return $this->drilldownView(collect(), 0, [], __('This account no longer exists.'));
                     }
 
                     $query = fn () => TransactionLedger::query()->where('account_id', $account->getKey());
@@ -100,12 +100,12 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
                         columns: [
                             'Date' => fn (TransactionLedger $ledger): string => $ledger->transaction_date?->localFormat('d M Y') ?? '—',
                             'Type' => fn (TransactionLedger $ledger): string => Lang::map(TransactionLedger::TYPES)[$ledger->type] ?? $ledger->type,
-                            'Note' => fn (TransactionLedger $ledger): string => $ledger->note ?? '—',
+                            'Note' => fn (TransactionLedger $ledger): string => TransactionLedger::noteForScreen($ledger->note) ?? '—',
                             'Amount' => fn (TransactionLedger $ledger): string => ($ledger->direction === 'out' ? '-' : '+').MoneyFormatter::screenCurrency((float) $ledger->amount),
                         ],
-                        emptyMessage: 'No transactions recorded for this account yet.',
+                        emptyMessage: __('No transactions recorded for this account yet.'),
                         seeAllUrl: AccountResource::getUrl('view', ['record' => $account]),
-                        seeAllLabel: 'Open account',
+                        seeAllLabel: __('Open account'),
                     );
                 })
         );

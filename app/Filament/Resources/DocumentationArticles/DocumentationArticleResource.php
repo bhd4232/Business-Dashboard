@@ -9,7 +9,9 @@ use App\Filament\Resources\DocumentationArticles\Pages\CreateDocumentationArticl
 use App\Filament\Resources\DocumentationArticles\Pages\EditDocumentationArticle;
 use App\Filament\Resources\DocumentationArticles\Pages\ListDocumentationArticles;
 use App\Filament\Resources\DocumentationArticles\Pages\TrashedDocumentationArticles;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\DocumentationArticle;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -53,7 +55,17 @@ class DocumentationArticleResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Documentation');
+        return __('Documentation articles');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('documentation article');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('documentation articles');
     }
 
     public static function form(Schema $schema): Schema
@@ -169,6 +181,14 @@ class DocumentationArticleResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('category'))
             ->columns([
+                PhoneCardColumn::make(fn (DocumentationArticle $record): array => [
+                    'title' => $record->title,
+                    'sub' => $record->category?->name,
+                    'badge' => $record->is_published ? __('Published') : __('Draft'),
+                    'badgeColor' => $record->is_published ? 'success' : 'gray',
+                    'meta' => [$record->is_public ? __('Public') : null],
+                    'note' => LocalTime::dateTime($record->updated_at),
+                ]),
                 TextColumn::make('title')
                     ->label(__('Title'))
                     ->searchable()

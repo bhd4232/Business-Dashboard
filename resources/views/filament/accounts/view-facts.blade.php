@@ -7,12 +7,12 @@
 <div class="zz-pv zz-pd-facts">
     <div class="zz-pd-fact">
         <span>{{ __('Current balance') }}</span>
-        <b>{{ MoneyFormatter::currency($account->balance(), 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency($account->balance(), 'BDT') }}</b>
         <small>{{ __('Live ledger balance') }}</small>
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Opening balance') }}</span>
-        <b>{{ MoneyFormatter::currency((float) $account->opening_balance, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $account->opening_balance, 'BDT') }}</b>
         <small>{{ __('Starting point') }}</small>
     </div>
     <div class="zz-pd-fact">

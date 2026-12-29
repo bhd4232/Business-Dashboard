@@ -43,10 +43,12 @@ class AdminSidebarBanglaTest extends TestCase
     {
         $sidebar = $this->sidebarFor('bn');
 
-        $this->assertStringContainsString('অর্ডার', $sidebar);
         $this->assertStringContainsString('বিক্রি', $sidebar);
-        $this->assertStringContainsString('কাস্টমার', $sidebar);
-        $this->assertDoesNotMatchRegularExpression('#>\s*(Sales|Orders|Customers|Leads)\s*<#', $sidebar);
+        $this->assertStringContainsString('ইনবক্স', $sidebar);
+        $this->assertStringContainsString('প্রতিদিনের কাজ', $sidebar);
+        $this->assertDoesNotMatchRegularExpression('#>\s*(Sales|Inbox|Accounts|Settings)\s*<#', $sidebar);
+        $this->assertStringContainsString('কাস্টমার', $this->lastHtml);
+        $this->assertDoesNotMatchRegularExpression('#>\s*(Orders|Customers)\s*<#', $this->lastHtml);
         $this->assertMatchesRegularExpression('#fi-breadcrumbs-item-label[^>]*>\s*বিক্রি\s*<#', $this->lastHtml);
     }
 
@@ -54,9 +56,9 @@ class AdminSidebarBanglaTest extends TestCase
     {
         $sidebar = $this->sidebarFor('en');
 
-        $this->assertMatchesRegularExpression('#>\s*Orders\s*<#', $sidebar);
-        $this->assertMatchesRegularExpression('#>\s*Customers\s*<#', $sidebar);
-        $this->assertStringNotContainsString('কাস্টমার', $sidebar);
+        $this->assertMatchesRegularExpression('#>\s*Sales\s*<#', $sidebar);
+        $this->assertMatchesRegularExpression('#>\s*Inbox\s*<#', $sidebar);
+        $this->assertStringNotContainsString('বিক্রি', $sidebar);
     }
 
     private string $lastHtml = '';

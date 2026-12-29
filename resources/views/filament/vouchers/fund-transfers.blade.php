@@ -28,11 +28,11 @@
                 <span class="zz-ft-title-wrap">
                     <span class="zz-ft-title" id="zz-ft-title">{{ __('Fund Transfers') }}</span>
                     <span class="zz-ft-summary">
-                        <b>{{ __(':count pending', ['count' => $summary['pending']]) }}</b>
+                        <b>{{ __(':count pending', ['count' => \App\Support\BanglaDigits::numberFormat($summary['pending'])]) }}</b>
                         <span aria-hidden="true">·</span>
                         <span>{{ MoneyFormatter::screenCurrency($summary['pending_amount'], 'BDT') }}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{{ __(':count this month', ['count' => $summary['month']]) }}</span>
+                        <span>{{ __(':count this month', ['count' => \App\Support\BanglaDigits::numberFormat($summary['month'])]) }}</span>
                     </span>
                 </span>
 

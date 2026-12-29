@@ -23,7 +23,7 @@ class EnsureStorefrontAccountsEnabled
             return response()->json([
                 'ok' => false,
                 'error' => 'customer_accounts_disabled',
-                'hint' => 'Turn on "Customer accounts" in ERP → Site → Storefront Settings.',
+                'hint' => 'Turn on "Customer accounts" in ERP → Website → More → Site Theme.',
             ], 403);
         }
 

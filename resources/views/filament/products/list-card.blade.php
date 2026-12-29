@@ -1,12 +1,14 @@
 @php
     use App\Filament\Resources\Products\ProductResource;
     use App\Models\Product;
+    use App\Support\BanglaDigits;
     use App\Support\CompanyMedia;
     use App\Support\MoneyFormatter;
     use Illuminate\Support\Str;
     $product = $record;
     $low = $product->isLowStock();
-    $status = $product->status ? (Product::STATUSES[$product->status] ?? ucfirst((string) $product->status)) : __('Available');
+    // "Available" is the normal case and says nothing; only the others are shown.
+    $status = $product->status && $product->status !== Product::STATUS_AVAILABLE ? __(Product::STATUSES[$product->status] ?? ucfirst((string) $product->status)) : null;
     $imageUrl = CompanyMedia::filamentPublicUrl($product->image, $product);
     $initials = Str::upper(
         collect(explode(' ', trim((string) $product->name)))
@@ -17,7 +19,8 @@
     );
 @endphp
 
-<a href="{{ ProductResource::getUrl('view', ['record' => $product]) }}" wire:navigate class="zz-product-card-link">
+{{-- A product in the Trash has no page to open. --}}
+<{{ $product->trashed() ? 'div' : 'a' }} @if (! $product->trashed()) href="{{ ProductResource::getUrl('view', ['record' => $product]) }}" wire:navigate @endif class="zz-product-card-link">
 <div class="zz-product-card">
     <div class="zz-product-card-top">
         <div @class(['zz-product-card-media', 'is-empty' => ! $imageUrl])>
@@ -42,9 +45,13 @@
     </div>
 
     <div class="zz-product-card-meta">
-        <span @class(['zz-product-card-chip', 'is-warn' => $low])>{{ __('Stock') }}: {{ $product->stock }}</span>
-        <span class="zz-product-card-chip">{{ __('Reorder') }}: {{ $product->reorder_level }}</span>
-        <span class="zz-product-card-chip">{{ $status }}</span>
+        <span @class(['zz-product-card-chip', 'is-warn' => $low])>{{ __('Stock') }}: {{ BanglaDigits::localize((string) $product->stock) }}</span>
+        @if ($product->reorder_level > 0)
+            <span class="zz-product-card-chip">{{ __('Reorder Level') }}: {{ BanglaDigits::localize((string) $product->reorder_level) }}</span>
+        @endif
+        @if ($status)
+            <span class="zz-product-card-chip">{{ $status }}</span>
+        @endif
     </div>
 
     <div class="zz-product-card-money">
@@ -56,4 +63,4 @@
         @endif
     </div>
 </div>
-</a>
+</{{ $product->trashed() ? 'div' : 'a' }}>

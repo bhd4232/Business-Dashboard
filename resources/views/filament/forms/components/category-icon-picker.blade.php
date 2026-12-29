@@ -79,7 +79,7 @@
                         x-on:click="openPicker()"
                         data-zz-category-icon-open
                     >
-                        <span x-text="state ? 'Change icon' : 'Choose icon'"></span>
+                        <span x-text="state ? @js(__('Change icon')) : @js(__('Choose icon'))"></span>
                     </x-filament::button>
                 </x-slot>
 

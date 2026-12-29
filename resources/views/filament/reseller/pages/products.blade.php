@@ -75,7 +75,7 @@
                         ])
                         data-products-filter="{{ $key }}"
                     >
-                        <b class="text-base">{{ $counts[$key] }}</b> {{ $label }}
+                        <b class="text-base">{{ \App\Support\BanglaDigits::number($counts[$key]) }}</b> {{ $label }}
                     </button>
                 @endforeach
             </div>
@@ -215,7 +215,7 @@
                                 @if ($row['inStore'] && $row['hasRate'])
                                     <div class="flex gap-2">
                                         @foreach ([10, 20, 30] as $percent)
-                                            <button type="button" wire:click="applyPercent({{ $row['id'] }}, {{ $percent }})" class="{{ $chipBtn }}" data-percent="{{ $percent }}">+{{ $percent }}%</button>
+                                            <button type="button" wire:click="applyPercent({{ $row['id'] }}, {{ $percent }})" class="{{ $chipBtn }}" data-percent="{{ $percent }}">+{{ \App\Support\BanglaDigits::number($percent) }}%</button>
                                         @endforeach
                                         <button type="button" wire:click="applyPercent({{ $row['id'] }}, 0)" class="{{ $chipBtn }} !flex-[1.6] !border-transparent bg-gray-100 dark:!bg-white/10" data-percent="0">{{ __('= Suggested') }}</button>
                                     </div>
@@ -311,7 +311,7 @@
         {{-- Select mode: the bulk bar (above the phone tab bar) --}}
         @if ($this->selecting)
             <div class="fixed inset-x-3 bottom-20 z-30 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-gray-900 p-2 pl-4 text-white shadow-xl lg:bottom-4" data-products-bulk-bar>
-                <span class="flex-1 text-sm font-semibold">{{ __(':count selected', ['count' => count($selectedIds)]) }}</span>
+                <span class="flex-1 text-sm font-semibold">{{ __(':count selected', ['count' => \App\Support\BanglaDigits::number(count($selectedIds))]) }}</span>
                 <button type="button" wire:click="mountAction('bulkSetPrice')" @disabled($selectedIds === []) class="h-11 rounded-xl border border-white/35 px-3 text-sm font-semibold disabled:opacity-40">{{ __('Set price = suggested + %') }}</button>
                 <button type="button" wire:click="mountAction('bulkRemoveFromStore')" @disabled($selectedIds === []) class="h-11 rounded-xl border border-white/35 px-3 text-sm font-semibold disabled:opacity-40">{{ __('Remove from store') }}</button>
                 <button type="button" wire:click="mountAction('bulkAddToStore')" @disabled($selectedIds === []) class="h-11 rounded-xl bg-primary-600 px-3 text-sm font-semibold text-white disabled:opacity-40">{{ __('Add to store') }}</button>

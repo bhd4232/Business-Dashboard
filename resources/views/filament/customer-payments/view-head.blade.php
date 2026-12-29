@@ -6,16 +6,10 @@
 @endphp
 
 <div class="zz-pv zz-pd-head">
-    <div class="zz-pd-media zz-payment-media">
-        <x-filament::icon icon="heroicon-o-banknotes" class="h-8 w-8" />
-    </div>
     <div class="zz-pd-id">
         <p class="zz-pd-kicker">{{ $payment->payment_number }}</p>
         <h2>{{ $payment->customer?->name ?: __('Customer payment') }}</h2>
-        <p class="zz-pd-sub">{{ $payment->payment_date?->format('d M Y') ?: '—' }} · {{ __(CustomerPayment::METHODS[$payment->method] ?? $payment->method) }}</p>
-        <div class="zz-pd-chips">
-            <span class="zz-pd-chip zz-pd-chip-ok">{{ MoneyFormatter::currency((float) $payment->amount, 'BDT') }}</span>
-            <span class="zz-pd-chip">{{ $payment->account?->name ?: '—' }}</span>
-        </div>
+        <p class="zz-pd-sub">{{ $payment->payment_date?->localFormat('d M Y') ?: '—' }} · {{ $payment->account?->name ?: __(CustomerPayment::METHODS[$payment->method] ?? $payment->method) }}</p>
     </div>
+    <b class="zz-payment-head-amount">{{ MoneyFormatter::screenCurrency((float) $payment->amount, 'BDT') }}</b>
 </div>

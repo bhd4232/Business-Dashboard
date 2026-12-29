@@ -9,7 +9,7 @@
                 <p class="text-sm">
                     {{ __('No courier providers configured for this company yet. Add one on') }}
                     <a href="{{ \App\Filament\Resources\CourierProviders\CourierProviderResource::getUrl() }}" class="underline font-medium">
-                        {{ __('Courier → Providers') }}
+                        {{ __('Settings → Delivery, resellers, investors → Providers') }}
                     </a>
                     {{ __('to enable balance, consignment, return, and payment data here.') }}
                 </p>
@@ -20,12 +20,52 @@
             </div>
         @endif
 
-        <div class="grid gap-6 md:grid-cols-2">
+        <div>
+            <h2 class="text-base font-semibold mb-3">{{ __('Booking Status Summary') }} <x-info-tip :text="__('Click a card to see those bookings.')" /></h2>
+
+            @php
+                $statusCounts = $this->statusCounts();
+            @endphp
+
+            {{-- Filament's own stat-card CSS classes on a <button>: a Stat's ->url() only supports plain
+                 navigation, not a wire:click modal action. --}}
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+                @foreach ($this->statusCardDefinitions() as $statusKey => $statusDefinition)
+                    {{-- The rare states only take a card when something is in them. --}}
+                    @continue(in_array($statusKey, ['partial_delivered', 'cancelled', 'failed'], true) && ($statusCounts[$statusKey] ?? 0) === 0)
+
+                    @php
+                        [$statusTint, $statusTintHover] = \App\Filament\Pages\CourierMerchantDashboard::statCardTint($statusDefinition['color']);
+                    @endphp
+                    <button
+                        type="button"
+                        wire:click="mountAction('bookingStatus', { key: '{{ $statusKey }}' })"
+                        class="fi-wi-stats-overview-stat text-left transition {{ $statusTint }} {{ $statusTintHover }}"
+                    >
+                        <div class="fi-wi-stats-overview-stat-content">
+                            <div class="fi-wi-stats-overview-stat-label-ctn">
+                                <x-filament::icon :icon="$statusDefinition['icon']" class="h-5 w-5 shrink-0" />
+                                <span class="fi-wi-stats-overview-stat-label">{{ $statusDefinition['label'] }}</span>
+                            </div>
+                            <div class="fi-wi-stats-overview-stat-value">{{ \App\Support\BanglaDigits::numberFormat($statusCounts[$statusKey] ?? 0) }}</div>
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        @php
+            $balances = $this->balances();
+        @endphp
+
+        @if ($providers->isNotEmpty())
+        <div @class(['grid gap-6', 'md:grid-cols-2' => $balances->isNotEmpty()])>
+            @if ($balances->isNotEmpty())
             <x-filament::section
                 icon="heroicon-o-banknotes"
                 :heading="$this->selectedProviderId() ? __('Balance') : __('Courier Balances')"
             >
-                @forelse ($this->balances() as $row)
+                @foreach ($balances as $row)
                     <div class="flex items-start justify-between gap-4 {{ ! $loop->first ? 'mt-4 pt-4 border-t border-gray-200 dark:border-white/10' : '' }}">
                         <div>
                             <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $row['provider']->name }}</p>
@@ -39,7 +79,7 @@
                                 <p class="mt-1 text-3xl font-semibold tracking-tight">{{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}</p>
                             @else
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                    {{ $row['error'] ?? 'Balance unavailable.' }}
+                                    {{ $row['error'] ?? __('Balance unavailable.') }}
                                 </p>
                             @endif
                         </div>
@@ -47,21 +87,14 @@
                         @if ($row['supported'])
                             <x-filament::icon-button
                                 icon="heroicon-o-arrow-path"
-                                label="Refresh {{ $row['provider']->name }} balance"
+                                :label="__('Refresh :name balance', ['name' => $row['provider']->name])"
                                 wire:click="refreshBalance({{ $row['provider']->id }})"
                             />
                         @endif
                     </div>
-                @empty
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                        @if ($providers->isEmpty())
-                            {{ __('No courier providers configured yet.') }}
-                        @else
-                            {{ __('No active courier with a balance check is configured.') }}
-                        @endif
-                    </p>
-                @endforelse
+                @endforeach
             </x-filament::section>
+            @endif
 
             <x-filament::section
                 icon="heroicon-o-chart-pie"
@@ -83,21 +116,21 @@
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Success Rate') }}</p>
-                                <p class="font-semibold text-base text-success-600 dark:text-success-400">{{ $row->success_rate }}%</p>
+                                <p class="font-semibold text-base text-success-600 dark:text-success-400">{{ \App\Support\BanglaDigits::localize((string) $row->success_rate) }}%</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Return Rate') }}</p>
-                                <p class="font-semibold text-base text-danger-600 dark:text-danger-400">{{ $row->return_rate }}%</p>
+                                <p class="font-semibold text-base text-danger-600 dark:text-danger-400">{{ \App\Support\BanglaDigits::localize((string) $row->return_rate) }}%</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Delivered COD') }}</p>
-                                <p class="font-semibold text-base">{{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}</p>
+                                <p class="font-semibold text-base">{{ \App\Support\MoneyFormatter::screenCurrency((float) $row->delivered_cod) }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Margin') }}</p>
                                 <p class="font-semibold text-base">
                                     @if ($row->total_margin !== null)
-                                        {{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}
+                                        {{ \App\Support\MoneyFormatter::screenCurrency((float) $row->total_margin) }}
                                     @else
                                         &mdash;
                                     @endif
@@ -110,55 +143,13 @@
                 @endforelse
             </x-filament::section>
         </div>
+        @endif
 
-        <div>
-            <h2 class="text-base font-semibold mb-3">{{ __('Booking Status Summary') }} <x-info-tip :text="__('Click a card to see those bookings.')" /></h2>
-            
-            @php
-                $statusCounts = $this->statusCounts();
-            @endphp
+        @php
+            $recentReturns = $this->recentReturns();
+        @endphp
 
-            {{-- Reuses Filament's own native stat-card CSS classes (shipped in
-                 vendor/filament/filament/dist/theme.css, loaded on every panel
-                 page) so these hand-built, clickable <button> cards render
-                 pixel-identical to the Manage section's native
-                 StatsOverviewWidget cards below — same rounded-xl/shadow/ring
-                 surface, same text-3xl value and text-sm label sizes — rather
-                 than an approximated Tailwind card that drifts from Filament's
-                 real design. A real <x-filament::widgets::stat> can't be used
-                 here because Stat's ->url() only supports plain navigation,
-                 not a wire:click modal action. --}}
-            <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                @foreach ($this->statusCardDefinitions() as $statusKey => $statusDefinition)
-                    @php
-                        [$statusTint, $statusTintHover] = \App\Filament\Pages\CourierMerchantDashboard::statCardTint($statusDefinition['color']);
-                    @endphp
-                    <button
-                        type="button"
-                        wire:click="mountAction('bookingStatus', { key: '{{ $statusKey }}' })"
-                        class="fi-wi-stats-overview-stat text-left transition {{ $statusTint }} {{ $statusTintHover }}"
-                    >
-                        <div class="fi-wi-stats-overview-stat-content">
-                            <div class="fi-wi-stats-overview-stat-label-ctn">
-                                <x-filament::icon :icon="$statusDefinition['icon']" class="h-5 w-5 shrink-0" />
-                                <span class="fi-wi-stats-overview-stat-label">{{ $statusDefinition['label'] }}</span>
-                            </div>
-                            <div class="fi-wi-stats-overview-stat-value">{{ \App\Support\BanglaDigits::numberFormat($statusCounts[$statusKey] ?? 0) }}</div>
-                        </div>
-                    </button>
-                @endforeach
-            </div>
-        </div>
-
-        <div>
-            <h2 class="text-base font-semibold mb-3">{{ __('Manage') }}</h2>
-            @livewire(
-                \App\Filament\Pages\CourierWidgets\CourierQuickLinksWidget::class,
-                ['providerId' => $this->selectedProviderId()],
-                key('courier-quick-links-'.($this->selectedProviderId() ?? 'all'))
-            )
-        </div>
-
+        @if ($recentReturns->isNotEmpty())
         <x-filament::section icon="heroicon-o-arrow-uturn-left" :heading="__('Recent Returns')">
             <x-slot name="afterHeader">
                 <a href="{{ \App\Filament\Resources\CourierReturns\CourierReturnResource::getUrl() }}" class="text-sm underline text-gray-500 dark:text-gray-400">
@@ -166,14 +157,7 @@
                 </a>
             </x-slot>
 
-            @php
-                $recentReturns = $this->recentReturns();
-            @endphp
-
-            @if ($recentReturns->isEmpty())
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No return requests yet.') }}</p>
-            @else
-                <div class="overflow-x-auto">
+                <div class="hidden overflow-x-auto md:block">
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="text-left text-gray-500 dark:text-gray-400">
@@ -197,14 +181,27 @@
                                         </x-filament::badge>
                                     </td>
                                     <td class="py-1.5 pr-4">{{ $return->reason ?? '-' }}</td>
-                                    <td class="py-1.5">{{ $return->requested_at?->localFormat('d M Y H:i') }}</td>
+                                    <td class="py-1.5">{{ $return->requested_at?->localFormat('d M Y, h:i A') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-            @endif
+
+                <div class="divide-y divide-gray-100 md:hidden dark:divide-white/5">
+                    @foreach ($recentReturns as $return)
+                        <div class="py-2 first:pt-0 last:pb-0">
+                            <x-record-card :title="$return->booking?->order?->order_number ?? '-'" :sub="($return->booking?->tracking_id ?? '-') . ' · ' . ($return->provider?->name ?? '-')">
+                                <x-slot:aside>
+                                    <x-filament::badge>{{ __(\App\Support\Lang::map(\App\Models\CourierReturn::STATUSES)[$return->status] ?? $return->status) }}</x-filament::badge>
+                                </x-slot:aside>
+                                <div class="zz-rcard-note">{{ $return->reason ?? '' }} {{ $return->requested_at?->localFormat('d M Y, h:i A') }}</div>
+                            </x-record-card>
+                        </div>
+                    @endforeach
+                </div>
         </x-filament::section>
+        @endif
 
         {{ $this->table }}
     </div>

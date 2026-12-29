@@ -5,13 +5,14 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Filament\Reseller\Concerns\LoadsMoreRecords;
 use App\Models\ResellerCommission;
+use App\Models\ResellerPayoutRequest;
+use App\Services\ResellerCommissionService;
+use App\Support\BanglaDigits;
 use App\Support\CsvSafe;
 use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
-use App\Services\ResellerCommissionService;
-use App\Models\ResellerPayoutRequest;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
@@ -188,7 +189,7 @@ class Earnings extends Page implements HasTable
             ->get()
             ->map(fn (ResellerCommission $row): array => [
                 // "!" resets the day to 1, so "2026-02" never overflows into March.
-                'month' => ($date = Carbon::createFromFormat('!Y-m', $row->getAttribute('period')))->translatedFormat($date->isCurrentYear() ? 'F' : 'F Y'),
+                'month' => BanglaDigits::formatDate($date = Carbon::createFromFormat('!Y-m', $row->getAttribute('period')), $date->isCurrentYear() ? 'F' : 'F Y'),
                 'orders' => (int) $row->getAttribute('orders'),
                 'pending' => MoneyFormatter::screenCurrency((float) $row->getAttribute('pending_total'), $currency),
                 'payable' => MoneyFormatter::screenCurrency((float) $row->getAttribute('payable_total'), $currency),
@@ -232,7 +233,7 @@ class Earnings extends Page implements HasTable
                 TextColumn::make('created_at')
                     ->visibleFrom('md')
                     ->label(__('Date'))
-                    ->formatStateUsing(fn ($state): ?string => $state ? Carbon::parse($state)->translatedFormat('j M') : null)
+                    ->formatStateUsing(fn ($state): ?string => $state ? BanglaDigits::formatDate(Carbon::parse($state), 'j M') : null)
                     ->sortable(),
 
                 TextColumn::make('sales_amount')
@@ -267,7 +268,7 @@ class Earnings extends Page implements HasTable
                 TextColumn::make('payable_at')
                     ->visibleFrom('md')
                     ->label(__('Payable since'))
-                    ->formatStateUsing(fn ($state): ?string => $state ? Carbon::parse($state)->translatedFormat('j M') : null)
+                    ->formatStateUsing(fn ($state): ?string => $state ? BanglaDigits::formatDate(Carbon::parse($state), 'j M') : null)
                     ->placeholder('—')
                     ->toggleable(),
             ])

@@ -13,12 +13,18 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class InvestmentsRelationManager extends RelationManager
 {
     use HasTrashView;
 
     protected static string $relationship = 'investments';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Investments');
+    }
 
     public function form(Schema $schema): Schema
     {

@@ -3,6 +3,8 @@
     order (InvestorPortalCards::calendar()). $tile is the dashboard's tile class.
 --}}
 @php
+    use App\Support\ImsNumbers;
+
     $states = [
         'paid' => [__('Paid'), 'bg-[#f1f3f6] text-[#3a414d] dark:bg-white/5 dark:text-gray-300'],
         'confirmed' => [__('Profit confirmed'), 'bg-[#fff1d6] text-[#7a4a06] dark:bg-[#c98a1b]/20 dark:text-[#ffd894]'],
@@ -24,7 +26,7 @@
 
 <section aria-labelledby="investor-calendar" class="{{ $tile }} flex flex-[2_1_34rem] flex-col gap-5" data-investor-calendar>
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="investor-calendar" class="text-lg font-bold">{{ __('Project calendar :year', ['year' => now()->year]) }}</h2>
+        <h2 id="investor-calendar" class="text-lg font-bold">{{ __('Project calendar :year', ['year' => ImsNumbers::digits((string) now()->year)]) }}</h2>
         <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400" aria-label="{{ __('Legend') }}">
             @foreach ($states as $key => [$name, $classes])
                 <li class="flex items-center gap-1.5">
@@ -47,8 +49,8 @@
                         data-calendar-state="{{ $entry['state'] }}"
                         @if ($entry['state'] === 'running') aria-current="step" @endif
                     >
-                        <span class="text-sm opacity-90">{{ $period($entry['starts_on'], $entry['ends_on']) }}</span>
-                        <span class="font-bold">{{ $entry['number'] ? __('Project :number', ['number' => $entry['number']]) : '-' }}</span>
+                        <span class="text-sm opacity-90">{{ ImsNumbers::digits($period($entry['starts_on'], $entry['ends_on'])) }}</span>
+                        <span class="font-bold">{{ $entry['number'] ? __('Project :number', ['number' => ImsNumbers::digits((string) $entry['number'])]) : '-' }}</span>
                         <span class="flex items-center gap-1.5 text-sm">
                             @if ($entry['state'] === 'running')
                                 <span class="rounded-md bg-(--portal-accent) px-1.5 text-xs font-bold text-(--portal-ink)">{{ __('Now') }}</span>

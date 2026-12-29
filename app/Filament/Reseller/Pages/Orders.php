@@ -17,6 +17,7 @@ use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderImportService;
 use App\Services\ResellerOwnCourierService;
+use App\Support\BanglaDigits;
 use App\Support\CompanyMedia;
 use App\Support\CsvSafe;
 use App\Support\FraudCheckReport;
@@ -217,7 +218,7 @@ class Orders extends Page implements HasTable
                     $action->halt();
                 }
 
-                Notification::make()->title(__(':count orders created', ['count' => $count]))->success()->send();
+                Notification::make()->title(__(':count orders created', ['count' => BanglaDigits::number($count)]))->success()->send();
                 $this->resetTable();
             });
     }
@@ -439,7 +440,7 @@ class Orders extends Page implements HasTable
                 TextColumn::make('order_date')
                     ->visibleFrom('md')
                     ->label(__('Date'))
-                    ->formatStateUsing(fn ($state): ?string => $state ? Carbon::parse($state)->translatedFormat('j M') : null)
+                    ->formatStateUsing(fn ($state): ?string => $state ? BanglaDigits::formatDate(Carbon::parse($state), 'j M') : null)
                     ->sortable(),
 
                 TextColumn::make('customer.name')

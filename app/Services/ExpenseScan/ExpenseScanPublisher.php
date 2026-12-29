@@ -24,13 +24,13 @@ class ExpenseScanPublisher
             $scan = ExpenseScan::query()->lockForUpdate()->findOrFail($scan->getKey());
 
             if ($scan->isPublished()) {
-                throw ValidationException::withMessages(['items' => 'This scan has already been published.']);
+                throw ValidationException::withMessages(['items' => __('This scan has already been published.')]);
             }
 
             $items = $scan->items()->get();
 
             if ($items->isEmpty()) {
-                throw ValidationException::withMessages(['items' => 'There are no expense lines to publish.']);
+                throw ValidationException::withMessages(['items' => __('There are no expense lines to publish.')]);
             }
 
             $this->validate($items->all());
@@ -53,7 +53,7 @@ class ExpenseScanPublisher
                     ]);
                 } catch (ValidationException $exception) {
                     throw ValidationException::withMessages([
-                        'items' => 'Line '.($index + 1).': '.collect($exception->errors())->flatten()->first(),
+                        'items' => __('Line :number: :error', ['number' => $index + 1, 'error' => collect($exception->errors())->flatten()->first()]),
                     ]);
                 }
 
@@ -98,23 +98,23 @@ class ExpenseScanPublisher
             $missing = [];
 
             if (! $item->expense_date) {
-                $missing[] = 'date';
+                $missing[] = __('date');
             }
 
             if ((float) $item->amount <= 0) {
-                $missing[] = 'amount';
+                $missing[] = __('amount');
             }
 
             if (! $item->expense_category_id && blank($item->new_category_name)) {
-                $missing[] = 'category';
+                $missing[] = __('category');
             }
 
             if (! $item->account_id) {
-                $missing[] = 'pay-from account';
+                $missing[] = __('pay-from account');
             }
 
             if ($missing !== []) {
-                $problems[] = 'Line '.($index + 1).' is missing: '.implode(', ', $missing).'.';
+                $problems[] = __('Line :number is missing: :items.', ['number' => $index + 1, 'items' => implode(', ', $missing)]);
             }
         }
 

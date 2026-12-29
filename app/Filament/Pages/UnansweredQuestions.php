@@ -8,9 +8,12 @@ use App\Models\Conversation;
 use App\Models\ConversationModeEvent;
 use App\Models\KnowledgeDocument;
 use App\Services\CompanyContext;
+use App\Support\BanglaDigits;
 use App\Support\InfoTip;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -62,7 +65,7 @@ class UnansweredQuestions extends Page implements HasTable
 
     public function getPageClasses(): array
     {
-        return [...parent::getPageClasses(), 'zz-list-page', 'zz-unanswered-page'];
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-card-list-page', 'zz-unanswered-page'];
     }
 
     public static function canAccess(): bool
@@ -89,25 +92,30 @@ class UnansweredQuestions extends Page implements HasTable
                 ->where('created_at', '>=', now()->subDays(30))
                 ->with('conversation'))
             ->defaultSort('created_at', 'desc')
+            ->emptyStateIcon(Heroicon::OutlinedCheckCircle)
             ->emptyStateHeading(__('No unanswered questions in the last 30 days'))
             ->columns([
                 TextColumn::make('created_at')->label(__('Customer'))
-                    ->state(fn (ConversationModeEvent $record): string => $record->conversation?->profileDisplayName() ?? '—')
+                    ->state(fn (ConversationModeEvent $record): string => $this->customerName($record))
                     ->weight('medium')
-                    ->description(fn (ConversationModeEvent $record): string => __('Time :time', ['time' => $record->created_at?->format('d M, H:i') ?? '—']))
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
-                        ->whereHas('conversation', fn (Builder $conversation): Builder => $conversation
-                            ->where('contact_name', 'like', "%{$search}%"))),
+                    ->description(fn (ConversationModeEvent $record): string => LocalTime::todayOrDateTime($record->created_at, '—'))
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        // A number may be typed in Bangla digits.
+                        $term = BanglaDigits::toLatin($search);
 
+                        return $query->whereHas('conversation', fn (Builder $conversation): Builder => $conversation
+                            ->where(fn (Builder $any): Builder => $any
+                                ->where('contact_name', 'like', "%{$term}%")
+                                ->orWhere('contact_phone', 'like', "%{$term}%")));
+                    }),
+
+                // Under the question: why the AI did not answer it itself.
                 TextColumn::make('question')->label(__('Customer asked'))
                     ->state(fn (ConversationModeEvent $record): ?string => $this->questionFor($record))
+                    ->description(fn (ConversationModeEvent $record): ?string => $this->handoverReason($record->note))
+                    ->placeholder('—')
                     ->wrap()
                     ->limit(180),
-
-                TextColumn::make('note')->label(__('Why the AI handed over'))
-                    ->wrap()
-                    ->limit(140)
-                    ->visibleFrom('lg'),
 
                 ViewColumn::make('phone_card')
                     ->view('filament.unanswered-questions.card')
@@ -118,7 +126,7 @@ class UnansweredQuestions extends Page implements HasTable
             ->recordActions([
                 Action::make('addFaq')->label(__('Add FAQ answer'))->icon(Heroicon::OutlinedPlusCircle)
                     ->button()
-                    ->color('primary')
+                    ->color('gray')
                     ->visible(fn (): bool => $this->canManage())
                     ->modalHeading(__('Add a FAQ answer'))
                     ->modalDescription(__('The answer is sent to the customer exactly as written when their message contains one of the keywords.'))
@@ -142,32 +150,47 @@ class UnansweredQuestions extends Page implements HasTable
                         Cache::forget("crm:faq:{$companyId}");
                         Notification::make()->title(__('FAQ answer saved'))->success()->send();
                     }),
-                Action::make('addKnowledge')->label(__('Add to knowledge base'))->icon(Heroicon::OutlinedBookOpen)
-                    ->button()
+                ActionGroup::make([
+                    Action::make('addKnowledge')->label(__('Add to knowledge base'))->icon(Heroicon::OutlinedBookOpen)
+                        ->visible(fn (): bool => $this->canManage())
+                        ->modalHeading(__('Add to knowledge base'))
+                        ->modalDescription(__('The AI can find this text when a customer asks something similar. It is sent to the customer exactly as written, so use full sentences with the real numbers.'))
+                        ->fillForm(fn (ConversationModeEvent $record): array => ['title' => mb_substr((string) $this->questionFor($record), 0, 255)])
+                        ->schema([
+                            TextInput::make('title')->label(__('Title'))->required()->maxLength(255),
+                            Textarea::make('content')->label(__('Content'))->required()->rows(6)->maxLength(KnowledgeDocument::MAX_CONTENT),
+                        ])
+                        ->action(function (array $data): void {
+                            abort_unless($this->canManage(), 403);
+                            KnowledgeDocument::query()->create([
+                                'company_id' => (int) app(CompanyContext::class)->id(),
+                                'title' => $data['title'],
+                                'content' => $data['content'],
+                                'is_active' => true,
+                            ]);
+                            Notification::make()->title(__('Knowledge document saved'))->success()->send();
+                        }),
+                    Action::make('inbox')->label(__('Open inbox'))->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                        ->url(fn (ConversationModeEvent $record): string => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
                     ->color('gray')
-                    ->visible(fn (): bool => $this->canManage())
-                    ->modalHeading(__('Add to knowledge base'))
-                    ->modalDescription(__('The AI can find this text when a customer asks something similar. It is sent to the customer exactly as written, so use full sentences with the real numbers.'))
-                    ->fillForm(fn (ConversationModeEvent $record): array => ['title' => mb_substr((string) $this->questionFor($record), 0, 255)])
-                    ->schema([
-                        TextInput::make('title')->label(__('Title'))->required()->maxLength(255),
-                        Textarea::make('content')->label(__('Content'))->required()->rows(6)->maxLength(KnowledgeDocument::MAX_CONTENT),
-                    ])
-                    ->action(function (array $data): void {
-                        abort_unless($this->canManage(), 403);
-                        KnowledgeDocument::query()->create([
-                            'company_id' => (int) app(CompanyContext::class)->id(),
-                            'title' => $data['title'],
-                            'content' => $data['content'],
-                            'is_active' => true,
-                        ]);
-                        Notification::make()->title(__('Knowledge document saved'))->success()->send();
-                    }),
-                Action::make('inbox')->label(__('Open inbox'))->icon(Heroicon::OutlinedChatBubbleLeftRight)
-                    ->iconButton()
-                    ->color('gray')
-                    ->url(fn (ConversationModeEvent $record): string => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
+                    ->iconButton(),
             ]);
+    }
+
+    protected function customerName(ConversationModeEvent $event): string
+    {
+        return $event->conversation?->profileDisplayName() ?? '—';
+    }
+
+    /**
+     * Why the chat was handed over. What the app itself wrote is said in the reader's language; the AI's own words stay
+     * as they were written.
+     */
+    protected function handoverReason(?string $note): ?string
+    {
+        return ConversationModeEvent::noteForScreen($note);
     }
 
     /** The customer's last message at the time the AI handed the chat over. */

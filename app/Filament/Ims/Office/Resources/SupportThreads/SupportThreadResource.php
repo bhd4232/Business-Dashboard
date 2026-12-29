@@ -75,7 +75,7 @@ class SupportThreadResource extends Resource
             ->filters([
                 SelectFilter::make('status')->label(__('Status'))->options([SupportThread::STATUS_OPEN => __('Open'), SupportThread::STATUS_CLOSED => __('Closed')])->default(SupportThread::STATUS_OPEN),
             ])
-            ->recordActions([ViewAction::make()->label(__('Open'))])
+            ->recordActions([ViewAction::make()->label(__('Open action'))])
             ->emptyStateHeading(__('No question is waiting'));
     }
 

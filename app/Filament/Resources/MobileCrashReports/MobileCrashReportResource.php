@@ -5,7 +5,9 @@ namespace App\Filament\Resources\MobileCrashReports;
 use App\Filament\Clusters\Settings;
 use App\Filament\Resources\MobileCrashReports\Pages\ListMobileCrashReports;
 use App\Filament\Resources\MobileCrashReports\Pages\ViewMobileCrashReport;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\MobileCrashReport;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -37,6 +39,16 @@ class MobileCrashReportResource extends Resource
     protected static ?int $navigationSort = 4;
 
     protected static ?string $recordTitleAttribute = 'exception_class';
+
+    public static function getModelLabel(): string
+    {
+        return __('mobile crash report');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('mobile crash reports');
+    }
 
     public static function canViewAny(): bool
     {
@@ -94,6 +106,16 @@ class MobileCrashReportResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (MobileCrashReport $record): array => [
+                    'title' => class_basename((string) $record->exception_class),
+                    'sub' => $record->device_model,
+                    'body' => filled($record->message) ? \Illuminate\Support\Str::limit($record->message, 140) : null,
+                    'meta' => [
+                        $record->app_version_name ? __('App Version').' '.$record->app_version_name : null,
+                        $record->os_version ? __('Android').' '.$record->os_version : null,
+                    ],
+                    'note' => LocalTime::dateTime($record->created_at),
+                ]),
                 TextColumn::make('created_at')->label(__('Received'))->dateTime()->sortable(),
                 TextColumn::make('exception_class')->label(__('Exception'))->searchable()->badge()->color('danger'),
                 TextColumn::make('message')->limit(60)->placeholder('-'),

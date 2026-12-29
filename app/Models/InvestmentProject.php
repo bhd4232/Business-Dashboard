@@ -7,6 +7,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\InvestorProjectMessageService;
 use App\Services\SmsTemplateService;
+use App\Support\BanglaDigits;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
@@ -38,11 +39,11 @@ class InvestmentProject extends Model
             $sum = (float) $project->investor_share_percent + (float) $project->channel_partner_share_percent + (float) $project->company_share_percent;
 
             if (abs($sum - 100) > 0.001) {
-                throw ValidationException::withMessages(['investor_share_percent' => 'Investor, channel partner, and company shares must total exactly 100%.']);
+                throw ValidationException::withMessages(['investor_share_percent' => __('Investor, channel partner, and company shares must total exactly 100%.')]);
             }
 
             if ($project->exists && $project->isDirty('status') && $project->status === 'settled' && ! $project->settlement()->exists()) {
-                throw ValidationException::withMessages(['status' => 'A project can only become settled through Calculate & Settle.']);
+                throw ValidationException::withMessages(['status' => __('A project can only become settled through Calculate & Settle.')]);
             }
 
             $project->trade_cycle_days = match ($project->duration_type) {
@@ -266,8 +267,8 @@ class InvestmentProject extends Model
             return $daysLeft <= 0
                 ? __('Closes today')
                 : ($daysLeft === 1
-                    ? __('Closes in :days day', ['days' => $daysLeft])
-                    : __('Closes in :days days', ['days' => $daysLeft]));
+                    ? __('Closes in :days day', ['days' => BanglaDigits::localize((string) $daysLeft)])
+                    : __('Closes in :days days', ['days' => BanglaDigits::localize((string) $daysLeft)]));
         }
 
         return __('Investment open');

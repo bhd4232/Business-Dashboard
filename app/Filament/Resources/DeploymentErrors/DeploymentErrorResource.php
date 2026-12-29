@@ -5,8 +5,10 @@ namespace App\Filament\Resources\DeploymentErrors;
 use App\Filament\Clusters\Settings;
 use App\Filament\Resources\DeploymentErrors\Pages\ListDeploymentErrors;
 use App\Filament\Resources\DeploymentErrors\Pages\ViewDeploymentError;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\DeploymentError;
 use App\Support\ClipboardCopy;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -46,6 +48,16 @@ class DeploymentErrorResource extends Resource
     protected static ?int $navigationSort = 8;
 
     protected static ?string $recordTitleAttribute = 'source';
+
+    public static function getModelLabel(): string
+    {
+        return __('deployment error');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('deployment errors');
+    }
 
     public static function canViewAny(): bool
     {
@@ -98,6 +110,11 @@ class DeploymentErrorResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (DeploymentError $record): array => [
+                    'title' => $record->source,
+                    'body' => \Illuminate\Support\Str::limit((string) $record->message, 140),
+                    'note' => LocalTime::dateTime($record->occurred_at),
+                ]),
                 TextColumn::make('occurred_at')->label(__('Occurred'))->dateTime()->sortable(),
                 TextColumn::make('source')->label(__('Deploy Step'))->searchable()->badge()->color('danger'),
                 TextColumn::make('message')->limit(60),

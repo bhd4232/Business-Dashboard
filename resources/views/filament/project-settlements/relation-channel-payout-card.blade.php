@@ -10,10 +10,10 @@
         </div>
         <span class="zz-pr-card-chip">{{ __(ucfirst((string) $record->payment_status)) }}</span>
     </div>
-    <div class="zz-pr-card-money">{{ MoneyFormatter::currency((float) $record->amount, 'BDT') }}</div>
+    <div class="zz-pr-card-money">{{ MoneyFormatter::screenCurrency((float) $record->amount, 'BDT') }}</div>
     <div class="zz-pr-card-meta">
         @if ($record->paid_at)
-            <span>{{ __('Paid') }} {{ $record->paid_at->format('d M Y') }}</span>
+            <span>{{ __('Paid') }} {{ $record->paid_at->localFormat('d M Y') }}</span>
         @endif
         @if ($record->payment_reference)
             <span>{{ $record->payment_reference }}</span>

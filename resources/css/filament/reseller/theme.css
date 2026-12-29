@@ -85,3 +85,96 @@
         padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
 }
+
+/* Profit report: column names sit in the header on a wide screen; on a phone each period is a card. */
+.rp-cell-label {
+    display: none;
+}
+
+@media (max-width: 47.9375rem) {
+    .rp-period-table,
+    .rp-period-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .rp-period-table thead {
+        display: none;
+    }
+
+    .rp-period-table tr {
+        display: block;
+        border: 1px solid rgb(148 163 184 / 0.35);
+        border-radius: 0.75rem;
+        padding: 0.75rem 0.875rem;
+    }
+
+    .rp-period-table tr + tr {
+        margin-top: 0.75rem;
+    }
+
+    .rp-period-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        border: 0;
+        padding: 0.25rem 0;
+        text-align: end;
+    }
+
+    .rp-period-table td:first-child {
+        display: block;
+        padding-bottom: 0.5rem;
+        text-align: start;
+    }
+
+    .rp-period-table .rp-cell-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-weight: 400;
+        color: rgb(100 116 139);
+        text-align: start;
+    }
+}
+
+.dark .rp-period-table tr {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.dark .rp-period-table .rp-cell-label {
+    color: rgb(156 163 175);
+}
+
+/* Stacked lists on a phone: one line per field, the column name on the left and its value on the right. */
+@media (max-width: 39.9375rem) {
+    .fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell:not(.fi-ta-selection-cell, .fi-ta-actions-cell) {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block: 0.25rem;
+    }
+
+    .fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell > .fi-ta-cell-label {
+        flex: none;
+        padding: 0;
+        text-align: start;
+    }
+
+    .fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell > .fi-ta-cell-content {
+        min-width: 0;
+        text-align: end;
+    }
+
+    .fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell > .fi-ta-cell-content .fi-ta-text {
+        padding: 0;
+    }
+
+    .fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell > .fi-ta-cell-content .fi-ta-text.fi-align-start {
+        align-items: flex-end;
+        justify-content: flex-end;
+        text-align: end;
+    }
+}

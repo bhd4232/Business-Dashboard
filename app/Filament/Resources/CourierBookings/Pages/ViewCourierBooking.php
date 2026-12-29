@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CourierBookings\Pages;
 
 use App\Filament\Resources\CourierBookings\CourierBookingResource;
+use App\Support\ListHeaderActions;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewCourierBooking extends ViewRecord
@@ -12,12 +13,14 @@ class ViewCourierBooking extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            CourierBookingResource::syncSteadfastAction(),
             CourierBookingResource::statusAction(),
-            CourierBookingResource::requestReturnAction(),
-            CourierBookingResource::trackAction(),
-            CourierBookingResource::labelAction(),
-            CourierBookingResource::cancelAction(),
+            ListHeaderActions::menu([
+                CourierBookingResource::syncSteadfastAction(),
+                CourierBookingResource::requestReturnAction(),
+                CourierBookingResource::trackAction(),
+                CourierBookingResource::labelAction(),
+                CourierBookingResource::cancelAction(),
+            ]),
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Suppliers\Tables;
 
 use App\Models\Supplier;
+use App\Support\BanglaDigits;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -37,7 +38,7 @@ class SuppliersTable
                     ->label(__('Balance'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
-                    ->description(fn (Supplier $record): string => trans_choice(':count purchase|:count purchases', (int) $record->purchases_count, ['count' => (int) $record->purchases_count])),
+                    ->description(fn (Supplier $record): string => trans_choice(':count purchase|:count purchases', (int) $record->purchases_count, ['count' => BanglaDigits::numberFormat((int) $record->purchases_count)])),
 
                 TextColumn::make('is_active')
                     ->label(__('Status'))

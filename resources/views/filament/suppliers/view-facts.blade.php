@@ -15,12 +15,12 @@
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Purchases') }}</span>
-        <b>{{ number_format($d['purchases']) }}</b>
+        <b>{{ \App\Support\BanglaDigits::numberFormat($d['purchases']) }}</b>
         <small>{{ __('All time') }}</small>
     </div>
     <div class="zz-pd-fact">
         <span>{{ __('Supplier account') }}</span>
         <b>{{ $d['accountBalance'] ?: '—' }}</b>
-        <small>{{ $d['hasAccount'] ? __('Still gets from us') : __('No goods received yet') }}</small>
+        <small>{{ $d['accountNote'] }}</small>
     </div>
 </div>

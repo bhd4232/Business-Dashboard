@@ -13,6 +13,11 @@ class CreateGoodsIn extends CreateRecord
 {
     protected static string $resource = GoodsInResource::class;
 
+    public function getTitle(): string
+    {
+        return __('New purchase');
+    }
+
     protected static bool $canCreateAnother = false;
 
     /**

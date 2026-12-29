@@ -1,5 +1,7 @@
 @php
+    use App\Support\BanglaDigits;
     use App\Support\CompanyMedia;
+    use App\Support\LocalTime;
     use App\Support\StorefrontCategoryIcons;
     use Illuminate\Support\Str;
 
@@ -28,11 +30,13 @@
                 <span>{{ $category->tagline }}</span>
             @endif
         </div>
-        <span class="zz-category-card-status {{ $category->is_active ? 'zz-category-card-status-ok' : '' }}">{{ $category->is_active ? __('Active') : __('Inactive') }}</span>
+        @unless ($category->is_active)
+            <span class="zz-category-card-status">{{ __('Inactive') }}</span>
+        @endunless
     </div>
 
     <div class="zz-category-card-meta">
-        <span class="zz-category-card-chip">{{ __('Products') }} {{ $category->products_count }}</span>
+        <span class="zz-category-card-chip">{{ __('Products') }} {{ BanglaDigits::numberFormat($category->products_count) }}</span>
         @if ($iconLabel)
             <span class="zz-category-card-chip">{{ $iconLabel }}</span>
         @endif
@@ -43,6 +47,6 @@
     @endif
 
     @if ($category->trashed())
-        <div class="zz-category-card-trash">{{ __('Moved to trash at') }} {{ $category->deleted_at?->format('d M Y H:i') }}</div>
+        <div class="zz-category-card-trash">{{ __('Moved to trash at') }} {{ LocalTime::dateTime($category->deleted_at) }}</div>
     @endif
 </div>

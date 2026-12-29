@@ -29,7 +29,7 @@ class TransactionLedgersTable
                     ->searchable()
                     ->sortable()
                     ->placeholder('—')
-                    ->description(fn (TransactionLedger $record): string => $record->note ?: '—'),
+                    ->description(fn (TransactionLedger $record): string => TransactionLedger::noteForScreen($record->note) ?: '—'),
 
                 TextColumn::make('direction')
                     ->label(__('Direction'))

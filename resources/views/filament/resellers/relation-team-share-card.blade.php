@@ -12,10 +12,10 @@
         <span class="zz-reseller-rel-status">{{ $record->stateLabel() }}</span>
     </div>
     <div class="zz-reseller-rel-card-meta">
-        <span>{{ __('Leader\'s share') }}: {{ MoneyFormatter::currency((float) $record->amount) }}</span>
-        <span>{{ __('Company gets') }}: {{ MoneyFormatter::currency((float) $record->company_amount) }}</span>
+        <span>{{ __('Leader\'s share') }}: {{ MoneyFormatter::screenCurrency((float) $record->amount) }}</span>
+        <span>{{ __('Company gets') }}: {{ MoneyFormatter::screenCurrency((float) $record->company_amount) }}</span>
         @if ((float) $record->held_amount > 0)
-            <span>{{ __('On hold') }}: {{ MoneyFormatter::currency((float) $record->held_amount) }}</span>
+            <span>{{ __('On hold') }}: {{ MoneyFormatter::screenCurrency((float) $record->held_amount) }}</span>
         @endif
     </div>
 </div>

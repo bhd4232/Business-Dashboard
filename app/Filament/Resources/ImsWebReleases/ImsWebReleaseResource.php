@@ -4,8 +4,11 @@ namespace App\Filament\Resources\ImsWebReleases;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Resources\ImsWebReleases\Pages\ListImsWebReleases;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\ImsWebRelease;
 use App\Services\ImsWebReleaseService;
+use App\Support\BanglaDigits;
+use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -75,6 +78,17 @@ class ImsWebReleaseResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (ImsWebRelease $record): array => [
+                    'title' => __('Build').' '.$record->build_number,
+                    'badge' => $record->isLive() ? __('Live') : __('Kept'),
+                    'badgeColor' => $record->isLive() ? 'success' : 'gray',
+                    'body' => filled($record->notes) ? \Illuminate\Support\Str::limit($record->notes, 90) : null,
+                    'meta' => [
+                        BanglaDigits::numberFormat($record->total_size / 1048576, 1).' MB',
+                        filled($record->git_commit) ? substr((string) $record->git_commit, 0, 8) : null,
+                    ],
+                    'note' => LocalTime::dateTime($record->published_at ?? $record->created_at),
+                ]),
                 TextColumn::make('build_number')->label(__('Build'))->weight('bold')->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
@@ -84,7 +98,7 @@ class ImsWebReleaseResource extends Resource
                 TextColumn::make('notes')->label(__('Change'))->limit(70)->placeholder('—')->wrap(),
                 TextColumn::make('total_size')
                     ->label(__('Size'))
-                    ->formatStateUsing(fn (int $state): string => number_format($state / 1048576, 1).' MB'),
+                    ->formatStateUsing(fn (int $state): string => BanglaDigits::numberFormat($state / 1048576, 1).' MB'),
                 TextColumn::make('file_count')->label(__('Files'))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('version')->label(__('Fingerprint'))->limit(12)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('git_commit')->label(__('Commit'))->limit(8)->placeholder('—')->toggleable(),

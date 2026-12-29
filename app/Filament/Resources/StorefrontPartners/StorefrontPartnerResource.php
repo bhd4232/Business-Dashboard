@@ -8,7 +8,9 @@ use App\Filament\Resources\StorefrontPartners\Pages\CreateStorefrontPartner;
 use App\Filament\Resources\StorefrontPartners\Pages\EditStorefrontPartner;
 use App\Filament\Resources\StorefrontPartners\Pages\ListStorefrontPartners;
 use App\Filament\Resources\StorefrontPartners\Pages\TrashedStorefrontPartners;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontPartner;
+use App\Support\CompanyMedia;
 use App\Support\StorefrontApi\Media;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -86,6 +88,12 @@ class StorefrontPartnerResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (StorefrontPartner $record): array => [
+                    'title' => $record->name,
+                    'sub' => $record->url,
+                    'image' => CompanyMedia::filamentPublicUrl($record->logo, $record),
+                    'badge' => $record->is_active ? null : __('Inactive'),
+                ]),
                 ImageColumn::make('logo')
                     ->label(__('Logo'))
                     ->getStateUsing(fn (StorefrontPartner $record): ?string => Media::url($record->logo, $record->company)),

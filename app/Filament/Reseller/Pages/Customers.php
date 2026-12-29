@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -57,6 +58,7 @@ class Customers extends Page implements HasTable
         $own = fn (Builder $query): Builder => $query->where('reseller_customer_id', $resellerId);
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => Customer::query()
                 ->whereHas('orders', $own)
                 ->with(['orders' => fn ($query) => $query
@@ -79,15 +81,19 @@ class Customers extends Page implements HasTable
                     ->searchable(),
                 TextColumn::make('own_orders_count')
                     ->label(__('Orders'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd(),
                 TextColumn::make('own_completed_count')
                     ->label(__('Delivered'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd(),
                 TextColumn::make('own_returned_count')
                     ->label(__('Returned'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd(),
                 TextColumn::make('own_cancelled_count')
                     ->label(__('Cancelled'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd(),
                 TextColumn::make('own_total_spent')
                     ->label(__('Total spent'))

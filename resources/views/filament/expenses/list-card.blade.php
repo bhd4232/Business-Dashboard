@@ -13,12 +13,10 @@
     <div class="zz-expense-card-top">
         <div class="zz-expense-card-identity">
             <b>{{ $expense->expense_number }}</b>
-            <span>{{ $expense->expense_date?->format('d M Y') }} · {{ $expense->category?->name ?: __('No category') }}</span>
+            <span>{{ \App\Support\LocalTime::date($expense->expense_date) }} · {{ $expense->category?->name ?: __('No category') }}</span>
         </div>
         @if ($expense->trashed())
             <span class="zz-expense-card-status zz-expense-card-status-bad">{{ __('Deleted') }}</span>
-        @else
-            <span class="zz-expense-card-status">{{ __('Paid') }}</span>
         @endif
     </div>
 
@@ -37,7 +35,7 @@
     @endif
 
     <div class="zz-expense-card-money">
-        <b>{{ MoneyFormatter::currency((float) $expense->amount, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $expense->amount, 'BDT') }}</b>
         <span>{{ __('Paid from account') }}</span>
     </div>
 </div>

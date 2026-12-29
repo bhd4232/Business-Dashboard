@@ -61,6 +61,8 @@ return [
         ],
     ],
     'select' => [
+        // "সিলেক্ট" for choosing, in the owner's words (2026-12-27).
+        'placeholder' => 'একটি অপশন সিলেক্ট করুন',
         'actions' => [
             'clear' => [
                 'label' => 'নির্বাচন মুছুন',
@@ -68,11 +70,24 @@ return [
             'remove_option' => [
                 'label' => ':label সরান',
             ],
+            // Filament's "সম্পাদন" (carrying out) is not editing.
+            'edit_option' => [
+                'label' => 'সম্পাদনা',
+                'modal' => ['heading' => 'সম্পাদনা করুন'],
+            ],
         ],
         'search_label' => 'খুঁজুন',
     ],
     'tags_input' => [
         'tag_added' => 'যোগ হয়েছে: :tag',
         'tag_removed' => 'সরানো হয়েছে: :tag',
+    ],
+    'builder' => [
+        'actions' => [
+            'edit' => [
+                'label' => 'সম্পাদনা',
+                'modal' => ['heading' => 'ব্লক সম্পাদনা করুন'],
+            ],
+        ],
     ],
 ];

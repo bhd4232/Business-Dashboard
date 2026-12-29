@@ -133,6 +133,7 @@ class Backups extends Page
                             ->label(__('Off-site encryption'))
                             ->state(fn (): string => $this->offsiteEncryptionState()[0])
                             ->badge()
+                            ->extraAttributes(['class' => 'zz-wrap-badge'])
                             ->color(fn (): string => $this->offsiteEncryptionState()[1]),
                     ]),
 
