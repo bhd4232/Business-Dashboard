@@ -17,6 +17,7 @@ use App\Support\ResellerPixels;
 use App\Support\Lang;
 use App\Support\LogoPalette;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerOwnDomain;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -213,12 +214,8 @@ class MyStore extends Page
                                         return;
                                     }
 
-                                    if (! preg_match('/^(?=.{4,190}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $domain)) {
-                                        $fail(__('Enter a domain like myshop.com.'));
-                                    } elseif (Company::hostIsTakenByThePlatform($domain)) {
-                                        $fail(__('This domain cannot be used.'));
-                                    } elseif (Customer::withoutGlobalScopes()->where('reseller_custom_domain', $domain)->whereKeyNot($reseller->getKey())->exists()) {
-                                        $fail(__('This domain is already used by another store.'));
+                                    if (($problem = ResellerOwnDomain::problem($domain, $reseller)) !== null) {
+                                        $fail($problem);
                                     }
                                 },
                             ])

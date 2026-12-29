@@ -93,6 +93,7 @@ use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RequireResellerModule;
 use App\Http\Middleware\ResolveCompanyFromApiKey;
 use App\Http\Middleware\ResolveStorxStore;
+use App\Http\Controllers\Api\V1\Store\StorxDomainController;
 use App\Http\Middleware\SetStorefrontApiLocale;
 use App\Models\CompanyApiKey;
 use App\Services\SupportChat\SupportSurface;
@@ -814,6 +815,9 @@ Route::prefix('v1/reseller')
             Route::delete('store/logo', [ResellerStoreSetupController::class, 'removeLogo']);
             Route::post('store/banner', [ResellerStoreSetupController::class, 'banner']);
             Route::delete('store/banner', [ResellerStoreSetupController::class, 'removeBanner']);
+            Route::get('store/domain', [ResellerStoreSetupController::class, 'domain']);
+            Route::patch('store/domain', [ResellerStoreSetupController::class, 'saveDomain'])->middleware('throttle:20,1');
+            Route::post('store/domain/check', [ResellerStoreSetupController::class, 'checkDomain'])->middleware('throttle:10,1');
             Route::get('store/pages', [ResellerStoreSetupController::class, 'pages']);
             Route::post('store/pages', [ResellerStoreSetupController::class, 'savePage'])->middleware('throttle:30,1');
             Route::patch('store/pages/{page}', [ResellerStoreSetupController::class, 'savePage'])->whereNumber('page');
@@ -854,6 +858,15 @@ Route::prefix('v1/reseller')
 | Called by the StorX server with the reseller panel's key, never by a
 | browser. See docs/api/store-api.md.
 */
+// StorX own domains (docs/api/store-api.md "Own domains"): which store a host is (StorX key), and the server's
+// certificate question (no key: it only says yes or no about one name).
+Route::prefix('v1/storx')->middleware(['throttle:store-api', ForceJsonResponse::class])->group(function (): void {
+    Route::get('by-domain/{host}', [StorxDomainController::class, 'byDomain'])
+        ->middleware([ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL])
+        ->where('host', '[A-Za-z0-9.-]{1,255}');
+    Route::get('tls-ask', [StorxDomainController::class, 'tlsAsk'])->middleware('throttle:120,1');
+});
+
 Route::prefix('v1/stores/{label}')
     ->middleware(['throttle:store-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_RESELLER_PORTAL, SetStorefrontApiLocale::class, ResolveStorxStore::class])
     ->group(function (): void {

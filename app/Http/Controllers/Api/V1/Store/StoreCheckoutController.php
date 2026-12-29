@@ -19,6 +19,7 @@ use App\Services\StorefrontCatalogService;
 use App\Services\StorefrontCheckoutService;
 use App\Services\StorefrontDeliveryAreaResolver;
 use App\Services\StorefrontPaymentService;
+use App\Support\ResellerOwnDomain;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\Signing;
 use App\Support\StorxStoreAddress;
@@ -295,7 +296,10 @@ class StoreCheckoutController extends Controller
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $local = app()->environment(['local', 'testing']) && $scheme === 'http' && $host === $reseller->storx_label.'.localhost';
 
-        if (! $local && ! ($scheme === 'https' && $host === StorxStoreAddress::host($reseller->storx_label) && ! isset($parts['port']) && ! isset($parts['user']))) {
+        // The store's StorX address, or its own verified domain while the company allows those.
+        $ours = in_array($host, array_filter([StorxStoreAddress::host($reseller->storx_label), ResellerOwnDomain::liveFor($reseller)]), true);
+
+        if (! $local && ! ($scheme === 'https' && $ours && ! isset($parts['port']) && ! isset($parts['user']))) {
             throw ValidationException::withMessages([$field => 'The URL must be https and on this store\'s own StorX address.']);
         }
 

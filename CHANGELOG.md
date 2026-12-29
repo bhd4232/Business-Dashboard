@@ -2,6 +2,7 @@
 
 ### Added
 
+- **StorX stores: a reseller's own domain, off until the company turns own domains on (owner plan 2026-12-28).** A reseller can save their own domain in the StorX panel, point it at their StorX address and check it; once it points there, the store opens on that domain too. The same rules as the portal's own domain. Nothing changes while the setting is off.
 - **StorX panel: the referral team page (owner request 2026-12-28).** While the team program is on, a reseller sees in the StorX panel how far they are from becoming a team leader and applies there; a leader sees their code, their members and their share, order by order. While it is off only a leader still sees it. The same rules as the reseller portal's page.
 - **StorX panel: paying an advance online (owner decision 2026-10-14, request 2026-12-28).** When the store has an online gateway switched on, a reseller can pay an order's advance through it in the StorX panel, as in the reseller portal, and send a turned-down payment again. The gateway confirms the money; the payment is entered once.
 - **StorX panel: the reseller portal's support chat (owner request 2026-12-28).** The same chat, answers and phone number as in the portal, and the same conversation for the same login.

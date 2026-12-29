@@ -12,6 +12,7 @@ use App\Services\CompanyContext;
 use App\Services\ResellerStoreCatalog;
 use App\Services\StorefrontCheckoutService;
 use App\Support\BanglishSearch;
+use App\Support\ResellerOwnDomain;
 use App\Support\ResellerPixels;
 use App\Support\ResellerStorePages;
 use App\Support\ResellerStoreSetup;
@@ -38,6 +39,8 @@ class StoreController extends Controller
 
         return response()->json(['data' => [
             'label' => $reseller->storx_label,
+            // The store's own verified domain while the company allows it: the store's main address then.
+            'domain' => ResellerOwnDomain::liveFor($reseller),
             'name' => $details['store'],
             'tagline' => trim((string) $reseller->reseller_welcome_text) ?: null,
             'about' => trim((string) $reseller->reseller_about) ?: null,

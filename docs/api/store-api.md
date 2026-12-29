@@ -40,3 +40,14 @@ Checkout takes the same plus `name, phone, email, address, note, payment_method,
 `return_url` and `cancel_url` must be on `https://{label}.{STORX_DOMAIN}` (`http://{label}.localhost` while developing). `payment` and `ref` are added to the return address.
 
 Limits (`store-api`): 6,000 a minute per key; 60 a minute per `client_ip` for calls that are not GET.
+
+## Own domains
+
+Off unless the company turns on own domains for resellers (Reseller Settings, `reseller_custom_domains_enabled`). The reseller saves a domain in the StorX panel (`PATCH /api/v1/reseller/store/domain`, the portal's rules: `App\Support\ResellerOwnDomain::problem()`), points it at their StorX address (`target`: a CNAME, or an A record with the same IP address) and checks it (`POST store/domain/check`). It is the same field as the portal's own domain, so a domain serves whichever server it points at.
+
+- `GET /` answers `domain`: the live own domain, or null. The panel then treats it as the store's main address.
+- `GET /api/v1/storx/by-domain/{host}` (StorX key) → `label`, `domain` of the store whose live own domain `host` is (with or without `www.`), in that key's company. 404 `store_not_found` otherwise.
+- `GET /api/v1/storx/tls-ask?domain=` (no key): 200 for a live own domain of a StorX store, 404 otherwise. For the server's on-demand certificates (Caddy `on_demand_tls { ask … }`).
+- Checkout `return_url`/`cancel_url` may be on the live own domain too.
+- It goes down at once when the company turns it off, the reseller is switched off or the domain is changed.
+

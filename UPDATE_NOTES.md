@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-29 — StorX: own domains (behind the company switch)
+
+Reason: the own-domain plan (portal `docs/06-OWN-DOMAIN-PLAN.md`), built switched off; the owner decides who gets it and any fee before turning it on.
+
+- New `App\Support\ResellerOwnDomain` (the portal's domain rules, moved out of My Store, which uses it; StorX store lookup), `ResellerDomainDnsChecker::pointsToHost()`, `Api\V1\Store\StorxDomainController`.
+- API: `GET/PATCH store/domain`, `POST store/domain/check` (owner); `GET /api/v1/storx/by-domain/{host}` (StorX key); `GET /api/v1/storx/tls-ask?domain=` (no key, 200/404); `domain` on `GET /api/v1/stores/{label}`; checkout return addresses may be on the live domain. No migration (the portal's columns).
+- One field for both: a domain serves whichever server it points at. While `reseller_custom_domains_enabled` is off, nothing is answered.
+- Tests: new `StorxOwnDomainApiTest` (3: off by default; portal rules, live only once it points at the StorX address; down when switched off). `ResellerCustomDomainTest`, `ResellerSubdomainSetupCheckTest`, `StorxStoreApiTest` still pass.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-29 — StorX panel: referral team
 
 Reason: the owner asked (2026-12-28) for the team leader's page in the StorX panel; it stays hidden while the program is off (default).

@@ -19,8 +19,14 @@ class ResellerDomainDnsChecker
             return false;
         }
 
+        return $this->pointsToHost($domain, $company->domain);
+    }
+
+    /** The domain resolves to at least one IP address $host resolves to (a StorX store: its StorX address). */
+    public function pointsToHost(string $domain, string $host): bool
+    {
         $theirs = $this->resolve($domain);
-        $ours = $this->resolve($company->domain);
+        $ours = $this->resolve($host);
 
         return $theirs !== [] && array_intersect($theirs, $ours) !== [];
     }

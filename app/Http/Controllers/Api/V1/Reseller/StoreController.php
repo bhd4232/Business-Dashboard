@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1\Reseller;
 
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\ResellerStorePage;
 use App\Models\StorefrontPage;
 use App\Services\CompanyStorageService;
 use App\Services\ImageOptimizerService;
+use App\Services\ResellerDomainDnsChecker;
 use App\Support\CompanyMedia;
+use App\Support\ResellerOwnDomain;
 use App\Support\ResellerPixels;
 use App\Support\ResellerStoreSetup;
 use App\Support\StorefrontApi\Media;
@@ -209,6 +212,82 @@ class StoreController extends ResellerApiController
     }
 
     /** @return array<string, mixed> */
+    /**
+     * The store's own domain (owner setting "own domains", off by default): what is saved, whether it is verified and
+     * the StorX address to point it at (a CNAME, or an A record with the same IP address).
+     */
+    public function domain(Request $request): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+
+        return response()->json(['data' => $this->domainState($reseller)]);
+    }
+
+    /** Saves the domain, or removes it (null). A changed domain must be checked again. */
+    public function saveDomain(Request $request): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+
+        if (! $this->domainsOn($reseller)) {
+            return $this->fail('domains_off', 404);
+        }
+
+        $data = $request->validate(['domain' => ['nullable', 'string', 'max:255']]);
+        $domain = Company::normalizeDomain($data['domain'] ?? null);
+
+        if ($domain !== null && ($problem = ResellerOwnDomain::problem($domain, $reseller)) !== null) {
+            throw ValidationException::withMessages(['domain' => $problem]);
+        }
+
+        if ($domain !== $reseller->reseller_custom_domain) {
+            try {
+                $reseller->forceFill(['reseller_custom_domain' => $domain, 'reseller_custom_domain_verified_at' => null])->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['domain' => __('This domain is already used by another store.')]);
+            }
+        }
+
+        return response()->json(['data' => $this->domainState($reseller->fresh())]);
+    }
+
+    /** Looks the domain up now; when it points at the store's StorX address it goes live (as "Check DNS" on My Store). */
+    public function checkDomain(Request $request, ResellerDomainDnsChecker $dns): JsonResponse
+    {
+        $reseller = $this->reseller($request)->fresh();
+
+        if (! $this->domainsOn($reseller) || blank($reseller->reseller_custom_domain) || blank($reseller->storx_label)) {
+            return $this->fail('domains_off', 404);
+        }
+
+        $points = $dns->pointsToHost($reseller->reseller_custom_domain, StorxStoreAddress::host($reseller->storx_label));
+
+        if ($points && $reseller->reseller_custom_domain_verified_at === null) {
+            $reseller->forceFill(['reseller_custom_domain_verified_at' => now()])->save();
+        }
+
+        return response()->json(['data' => ['points' => $points] + $this->domainState($reseller->fresh())]);
+    }
+
+    protected function domainsOn(Customer $reseller): bool
+    {
+        return (bool) $reseller->company?->reseller_custom_domains_enabled;
+    }
+
+    /** @return array{enabled: bool, domain: ?string, verified: bool, live: bool, target: ?string} */
+    protected function domainState(Customer $reseller): array
+    {
+        $on = $this->domainsOn($reseller);
+
+        return [
+            'enabled' => $on,
+            'domain' => $on ? $reseller->reseller_custom_domain : null,
+            'verified' => $on && $reseller->reseller_custom_domain_verified_at !== null,
+            'live' => $on && ResellerOwnDomain::liveFor($reseller) !== null,
+            // Point the domain here. Null until the store has its StorX address.
+            'target' => $on && filled($reseller->storx_label) ? StorxStoreAddress::host($reseller->storx_label) : null,
+        ];
+    }
+
     protected function payload(Customer $reseller): array
     {
         return [
