@@ -7,9 +7,9 @@ Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").
 - `origin/main` (ZamZam One web white-screen fix) merged into the redesign branch with a normal merge; only the two note files conflicted and both sides are kept.
 - No migration, no new package and no new environment setting comes with the redesign.
 
-Verification: the full `php artisan test` suite, `npm run build` and the CI script checks run on the merged tree; `main` is pushed only if they pass.
+Verification (merged tree, commit 9bb4bad1): full suite 6677 passed, 2 skipped; `npm run build` and the five `npm run test:*` CI checks passed. Screenshots were taken in a browser at phone and desktop widths, not on a real phone; rows 193 and 223 of the checklist could not be opened with demo data.
 
-Commit status: merge commit pushed to `claude/festive-babbage-3yeqwo`; `main` not pushed yet.
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`, then fast-forwarded to `main`.
 
 ## 2026-12-29 — Redesign page 249: sign-in and password pages (all panels)
 
