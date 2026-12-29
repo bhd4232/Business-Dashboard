@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (Trade theme loads `header-menu.css`; main header buttons are pinned; `Trade\Pages\Report` / `CashBook` pick dates with Filament components; `TradeReportService` returns `figures`, the live notes shown on screen)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 192–211: investor portal statement filters and digits)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 167–191: office portal phone lists; card tables are not stacked)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 153–166: phone cards for releases, logs and documentation)

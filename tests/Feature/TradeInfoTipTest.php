@@ -33,6 +33,16 @@ class TradeInfoTipTest extends TestCase
                 'A picture of the top of your pad. Printed at the top of the Delivery Challan and the papers.',
             ]],
             'cash book' => ['/trade/cash-book', []],
+            'balance sheet' => ['/trade/balance-sheet', [
+                'What the business has, less what it owes. Bank loans and the LC margin are not in the system yet.',
+            ]],
+            'old data' => ['/trade/import', [
+                'Columns: name, phone, address, opening_balance (the money they still owe from the old books). A buyer with the same phone is updated, not added twice.',
+                'Columns: name, unit, sale_price, cost_price, stock (how many are on the shelf now), reorder_level. The same item name brought in again is updated.',
+            ]],
+            'stock ledger report' => ['/trade/report?type=stock_ledger', [
+                'Value = closing quantity × buying price (the landed cost once applied). Stock moves are counted on the day they were entered in the system.',
+            ]],
             'new challan' => ['/trade/challans/create', [
                 'The next number of your pad. Change it if your pad is at another number.',
                 'Leave empty for a new buyer and write the name below.',
@@ -80,7 +90,7 @@ class TradeInfoTipTest extends TestCase
 
         foreach ($texts as $text) {
             $this->assertMatchesRegularExpression(
-                '/x-tooltip="\{ content: \''.preg_quote(e($text), '/').'/',
+                '/x-tooltip="\{\s*content: \''.preg_quote(e($text), '/').'/',
                 $html,
                 "The text is not inside an ⓘ tooltip: {$text}",
             );

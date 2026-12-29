@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 235–248: Trade Portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- The Trade theme did not load `header-menu.css`, so every page with two or more header buttons showed the buttons and an unstyled ≡ menu with the same actions. It loads it now; `data-header-pinned` keeps the main buttons on a phone: cash book (other cost, receive money), challan (print, receive money), LC file (next stage, landed cost), landed cost (all three).
+- **In the ≡ menu on a phone (nothing removed):** cash book: bank deposit / move money, pay a supplier; challan: serial numbers, cancel challan; LC file: serial numbers, upload scan, edit details. Wide screens show every button as before.
+- `Trade\Pages\Report` and `CashBook`: Filament date picker / month select (last 10 years) instead of native inputs.
+- Explanations moved into ⓘ with the same text (balance sheet, import old data, report notes by the title). Report notes that carry a live amount are `figures` in `TradeReportService` and stay visible; print, PDF, Excel and the app still get every note.
+- Trade theme: no "0" filter badge, input text centred.
+- Create page titles, low-stock wording on the home, `ImsNumbers::digits` for report quantities.
+
+Verification: 211 related tests passed (`Trade|InfoTip|TranslationParity|LocalTime|MarketingPhone`, three new ⓘ cases); `npm run build`; phone screenshots before and after on a throwaway database, desktop spot check.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 212–234: reseller portal
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

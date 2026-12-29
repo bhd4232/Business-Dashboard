@@ -16,6 +16,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -81,6 +82,14 @@ class CashBook extends Page
         $this->date = app(TradeCashBookService::class)->step($this->mode, $this->day(), $direction)->toDateString();
     }
 
+    /** The day box: Filament's picker, so the date reads in the app's local style and not the browser's. */
+    public function dateForm(Schema $schema): Schema
+    {
+        return $schema->components([
+            DatePicker::make('date')->label(__('Date'))->hiddenLabel()->maxDate(now())->closeOnDateSelection()->live(),
+        ]);
+    }
+
     public function day(): CarbonImmutable
     {
         return app(TradeCashBookService::class)->dayOf($this->date);
@@ -139,6 +148,7 @@ class CashBook extends Page
                         : $action->halt();
                 }),
             Action::make('recordCost')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Other cost'))
                 ->icon('heroicon-o-receipt-percent')
                 ->color('gray')
@@ -173,6 +183,7 @@ class CashBook extends Page
                         : $action->halt();
                 }),
             Action::make('receiveMoney')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Receive money'))
                 ->icon('heroicon-o-banknotes')
                 ->color('success')

@@ -42,11 +42,12 @@ class ViewDeliveryChallan extends ViewRecord
     {
         return [
             Action::make('print')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->label(__('Print'))
                 ->icon('heroicon-o-printer')
                 ->url(fn (): string => route('filament.trade.challans.print', $this->getRecord()))
                 ->openUrlInNewTab(),
-            static::receiveMoneyAction(),
+            static::receiveMoneyAction()->extraAttributes(['data-header-pinned' => true]),
             Action::make('serials')
                 ->label(__('Serial numbers'))
                 ->icon('heroicon-o-qr-code')

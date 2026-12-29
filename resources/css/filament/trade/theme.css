@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../anek-bangla.css';
+@import '../header-menu.css';
 
 /*
  * The Trade Portal's theme (docs/tasneem-samples/PLAN.md §1): light only,
@@ -506,10 +507,17 @@
     max-width: 100%;
 }
 
-/* Two dates (from – to) share the row on a phone instead of running off it. */
-.trade-stepper .trade-date-input {
-    flex: 1 1 8.5rem;
+/* The date or month box (Filament's own picker, so the date reads "29 Dec 2026", not the browser's style). */
+.trade-stepper .trade-date-field {
+    flex: 1 1 10rem;
     min-width: 0;
+    max-width: 14rem;
+}
+
+/* Two dates (from – to) share the row on a phone instead of running off it. */
+.trade-stepper .trade-date-field-range {
+    flex-basis: 100%;
+    max-width: 26rem;
 }
 
 .trade-stepper .trade-round-btn {
@@ -519,14 +527,6 @@
 
 .trade-stepper .trade-round-btn:disabled {
     opacity: 0.4;
-}
-
-.trade-date-input {
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-    border-radius: 0.75rem;
-    border: 1px solid var(--trade-line);
-    background-color: var(--trade-card);
 }
 
 .trade-month {
@@ -1461,6 +1461,13 @@
         border-radius: 0.875rem;
     }
 
+    /* The box is taller than Filament's input: keep the text in the middle of it. */
+    .fi-panel-trade .fi-input-wrp-content-ctn {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
     .fi-panel-trade .fi-sc-actions .fi-btn,
     .fi-panel-trade .fi-form-actions .fi-btn {
         min-height: 3rem;
@@ -1649,5 +1656,19 @@
 @media (prefers-reduced-motion: reduce) {
     .trade-sheet-move {
         transition: none;
+    }
+}
+
+/* A filter button with nothing filtered shows no "0" badge. */
+[data-active-filters='0'] .fi-icon-btn-badge-ctn,
+[data-active-filters='0'] .fi-btn-badge-ctn {
+    display: none;
+}
+
+/* Below 1024px the header is a navy band: the page menu (see ../header-menu.css) and the title's ⓘ are white on it. */
+@media (max-width: 1023.98px) {
+    .fi-panel-trade .zz-header-menu .fi-icon-btn,
+    .fi-panel-trade .fi-header .fi-info-tip {
+        color: #ffffff;
     }
 }
