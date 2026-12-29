@@ -129,6 +129,10 @@ return Application::configure(basePath: dirname(__DIR__))
             ->onOneServer();
         // Free questions to each AI provider: a switched-off model or a refused key is told to the Super Admins.
         $schedule->command('ai:check-models')->dailyAt('07:40')->withoutOverlapping()->onOneServer();
+        // Off until an admin switches them on: a weekly look at each Meta ad account, and a few draft product
+        // pictures each night. Both only make drafts and tell a person.
+        $schedule->command('ads:weekly-review')->weeklyOn(0, '09:15')->withoutOverlapping()->onOneServer();
+        $schedule->command('ai:draft-product-images')->dailyAt('01:40')->withoutOverlapping()->onOneServer();
         // Unfinished website forms: "not sent" after 15 minutes (staff told), removed after 90 days.
         $schedule->command('crm:process-form-leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:process-sales-follow-ups')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

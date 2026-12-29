@@ -1,5 +1,5 @@
 # AI & Marketing Tools
-> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test, daily model check, usage log and monthly budget, background landing page and ad ideas, Content Creation and writing style)
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test, daily model check, usage log and monthly budget, background landing page and ad ideas, Content Creation and writing style, weekly ad review and draft pictures)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -120,6 +120,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | --- | --- |
 | `app/Jobs/GenerateImageJob.php` | Queued job executing external API calls to generate images in the background. |
 | `app/Jobs/GenerateVideoJob.php` | Submits and polls video generation; temporary provider errors (`TransientVideoException`) are retried until the deadline. |
+| `app/Jobs/RunWeeklyAdReviewJob.php` | Weekly look at one ad account: last 7 days from Meta, new AI drafts, a notification. |
+| `app/Console/Commands/SendWeeklyAdReviews.php` | `ads:weekly-review` (Sunday 09:15): queues the review for accounts that switched it on. |
+| `app/Console/Commands/DraftProductImages.php` | `ai:draft-product-images` (01:40): review drafts for products without a photo, companies that switched it on. |
 | `app/Jobs/SaveVideoToDriveJob.php` | Background job streaming finished video files to Google Drive cloud storage. |
 | `app/Jobs/GenerateLandingPageJob.php` | Writes an offer's AI landing page off the web request; one run per offer at a time. |
 | `app/Jobs/GenerateAdRecommendationsJob.php` | Runs the Meta Ads AI Assistant off the web request; one run per ad account at a time. |
@@ -168,6 +171,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `tests/Feature/OfferLandingPageAiGeneratorTest.php` | Tests automated generation of landing page copy, blocks, and FAQs. |
 | `tests/Feature/BackgroundAiGenerationTest.php` | The queued landing page and ad recommendation runs. |
 | `tests/Feature/ContentCreationTest.php` | Drafts, approval, picture and ad steps, Trash and permission. |
+| `tests/Feature/AiAutomationTest.php` | The weekly ad review and nightly draft pictures, off by default. |
 
 ## Routes and panels
 - **Panels**:
@@ -185,7 +189,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `generated_videos`: Generated video clips. Key columns: `id`, `company_id`, `user_id`, `tool`, `operation`, `original_prompt`, `prompt`, `source_image_path`, `source_generated_image_id`, `provider_profile_id`, `provider_label`, `api_format`, `model`, `aspect_ratio`, `duration_preset`, `external_job_id`, `video_path`, `thumbnail_path`, `review_status`, `reviewed_by`, `status`, `drive_status`, `drive_file_id`, `drive_url`, `created_at`, `updated_at`.
 - `ai_usage_logs`: One row per AI call. Key columns: `company_id`, `user_id`, `feature`, `provider`, `model`, `status`, `error`, `input_tokens`, `output_tokens`, `units`, `cost_usd`, `duration_ms`, `created_at`.
 - `ai_content_drafts`: AI-written texts. Key columns: `company_id`, `user_id`, `product_id`, `type`, `language`, `brief`, `headline`, `content`, `status`, `approved_by`, `approved_at`, `generated_image_id`, `deleted_at`. `generated_images.for_product_id` records the product a picture was made for.
-- `meta_ad_accounts`: Connected Meta ad accounts. Key columns: `id`, `company_id`, `name`, `credentials` (JSON), `currency`, `exchange_rate_to_company_currency`, `is_active`, `is_default`, `token_expires_at`, `last_synced_at`, `created_at`, `updated_at`.
+- `meta_ad_accounts`: Connected Meta ad accounts. Key columns: `id`, `company_id`, `name`, `credentials` (JSON), `currency`, `exchange_rate_to_company_currency`, `is_active`, `is_default`, `ai_weekly_review`, `token_expires_at`, `last_synced_at`, `created_at`, `updated_at`.
 - `meta_ad_campaigns`: Ad campaigns. Key columns: `id`, `company_id`, `meta_ad_account_id`, `meta_id`, `name`, `objective`, `status`, `effective_status`, `daily_budget`, `lifetime_budget`, `buying_type`, `spend`, `impressions`, `clicks`, `reach`, `created_at`, `updated_at`.
 - `meta_ad_sets`: Ad targeting sets. Key columns: `id`, `company_id`, `meta_ad_campaign_id`, `meta_id`, `name`, `status`, `effective_status`, `daily_budget`, `targeting` (JSON), `spend`, `impressions`, `clicks`, `reach`, `created_at`, `updated_at`.
 - `meta_ads`: Live and draft ads. Key columns: `id`, `company_id`, `meta_ad_set_id`, `meta_id`, `name`, `status`, `effective_status`, `meta_creative_id`, `headline`, `primary_text`, `description_text`, `call_to_action`, `destination_url`, `image_hash`, `spend`, `impressions`, `clicks`, `created_at`, `updated_at`.

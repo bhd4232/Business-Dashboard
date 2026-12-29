@@ -12893,5 +12893,21 @@
     "Bangla with everyday English words": "বাংলার সাথে প্রচলিত ইংরেজি শব্দ",
     "AI content": "এআই কনটেন্ট",
     "AI Tools: Content Creation": "এআই টুলস: কনটেন্ট তৈরি",
-    "To use the new picture, set it as the product's featured image in the Image Library": "নতুন ছবিটি ব্যবহার করতে ছবির লাইব্রেরিতে সেটিকে প্রোডাক্টের মূল (featured) ছবি করে দিন"
+    "To use the new picture, set it as the product's featured image in the Image Library": "নতুন ছবিটি ব্যবহার করতে ছবির লাইব্রেরিতে সেটিকে প্রোডাক্টের মূল (featured) ছবি করে দিন",
+    "Weekly ad review: :account": "সাপ্তাহিক বিজ্ঞাপন পর্যালোচনা: :account",
+    "Meta did not give last week's figures.": "Meta গত সপ্তাহের হিসাব দেয়নি।",
+    "Last 7 days: spent :spend, :clicks clicks, :purchases purchases.": "গত ৭ দিন: খরচ :spend, ক্লিক :clicks, কেনাকাটা :purchases।",
+    "No new ideas: :reason": "নতুন কোনো আইডিয়া নেই: :reason",
+    "No new ideas this week: the AI request failed.": "এই সপ্তাহে নতুন আইডিয়া নেই: এআই অনুরোধ ব্যর্থ হয়েছে।",
+    ":count draft ideas are ready to review.": ":countটি খসড়া আইডিয়া দেখে নেওয়ার জন্য তৈরি।",
+    "Draft product pictures": "প্রোডাক্টের খসড়া ছবি",
+    ":count draft pictures are being made for products without a photo. Check each one in the Image Library before using it.": "ছবি নেই এমন প্রোডাক্টের জন্য :countটি খসড়া ছবি তৈরি হচ্ছে। ব্যবহার করার আগে ছবির লাইব্রেরিতে প্রতিটি দেখে নিন।",
+    "Open Image Library": "ছবির লাইব্রেরি খুলুন",
+    "Draft pictures for products without a photo": "ছবি নেই এমন প্রোডাক্টের খসড়া ছবি",
+    "Each night, a few active products that have no photo get one AI picture made from their name and description. Every picture waits for a reviewer and is never added to a product by itself. An AI picture may not look like the real product, so check it before using it.": "প্রতি রাতে ছবি নেই এমন কয়েকটি চালু প্রোডাক্টের নাম ও বিবরণ থেকে একটি করে এআই ছবি বানানো হয়। প্রতিটি ছবি রিভিউয়ারের অপেক্ষায় থাকে এবং নিজে থেকে কোনো প্রোডাক্টে যোগ হয় না। এআই ছবি আসল প্রোডাক্টের মতো নাও হতে পারে, তাই ব্যবহারের আগে মিলিয়ে দেখুন।",
+    "Make draft pictures at night": "রাতে খসড়া ছবি বানান",
+    "Products per night": "প্রতি রাতে কয়টি প্রোডাক্ট",
+    "Each picture is one paid request to your image provider.": "প্রতিটি ছবি আপনার ছবির প্রোভাইডারে একটি পেইড অনুরোধ।",
+    "Weekly AI review": "সাপ্তাহিক এআই পর্যালোচনা",
+    "Off by default. Every Sunday morning the AI reads the last 7 days of this account, writes new draft ideas and tells your marketing team. Nothing is launched, changed or spent on Meta. Each review costs a few AI requests, and the ideas need the Max Daily Budget above.": "শুরুতে বন্ধ থাকে। চালু করলে প্রতি রবিবার সকালে এআই এই অ্যাকাউন্টের গত ৭ দিনের হিসাব পড়ে, নতুন খসড়া আইডিয়া লেখে এবং মার্কেটিং টিমকে জানায়। Meta-তে কিছু চালু, বদল বা খরচ হয় না। প্রতিবার কয়েকটি এআই অনুরোধের খরচ লাগে, আর আইডিয়ার জন্য উপরের সর্বোচ্চ দৈনিক বাজেট দরকার।"
 }

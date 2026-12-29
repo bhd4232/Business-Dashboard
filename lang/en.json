@@ -12893,5 +12893,21 @@
     "Bangla with everyday English words": "Bangla with everyday English words",
     "AI content": "AI content",
     "AI Tools: Content Creation": "AI Tools: Content Creation",
-    "To use the new picture, set it as the product's featured image in the Image Library": "To use the new picture, set it as the product's featured image in the Image Library"
+    "To use the new picture, set it as the product's featured image in the Image Library": "To use the new picture, set it as the product's featured image in the Image Library",
+    "Weekly ad review: :account": "Weekly ad review: :account",
+    "Meta did not give last week's figures.": "Meta did not give last week's figures.",
+    "Last 7 days: spent :spend, :clicks clicks, :purchases purchases.": "Last 7 days: spent :spend, :clicks clicks, :purchases purchases.",
+    "No new ideas: :reason": "No new ideas: :reason",
+    "No new ideas this week: the AI request failed.": "No new ideas this week: the AI request failed.",
+    ":count draft ideas are ready to review.": ":count draft ideas are ready to review.",
+    "Draft product pictures": "Draft product pictures",
+    ":count draft pictures are being made for products without a photo. Check each one in the Image Library before using it.": ":count draft pictures are being made for products without a photo. Check each one in the Image Library before using it.",
+    "Open Image Library": "Open Image Library",
+    "Draft pictures for products without a photo": "Draft pictures for products without a photo",
+    "Each night, a few active products that have no photo get one AI picture made from their name and description. Every picture waits for a reviewer and is never added to a product by itself. An AI picture may not look like the real product, so check it before using it.": "Each night, a few active products that have no photo get one AI picture made from their name and description. Every picture waits for a reviewer and is never added to a product by itself. An AI picture may not look like the real product, so check it before using it.",
+    "Make draft pictures at night": "Make draft pictures at night",
+    "Products per night": "Products per night",
+    "Each picture is one paid request to your image provider.": "Each picture is one paid request to your image provider.",
+    "Weekly AI review": "Weekly AI review",
+    "Off by default. Every Sunday morning the AI reads the last 7 days of this account, writes new draft ideas and tells your marketing team. Nothing is launched, changed or spent on Meta. Each review costs a few AI requests, and the ideas need the Max Daily Budget above.": "Off by default. Every Sunday morning the AI reads the last 7 days of this account, writes new draft ideas and tells your marketing team. Nothing is launched, changed or spent on Meta. Each review costs a few AI requests, and the ideas need the Max Daily Budget above."
 }

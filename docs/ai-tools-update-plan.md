@@ -53,8 +53,8 @@ usage limit resets, do not ask each time."
 - [x] 3.1 Brand voice and ad copy language settings
 - [x] 3.2 "Content Creation" tool (menu says "Coming soon" today)
 - [x] 3.3 Product to marketing, one step at a time with approval (never publishes or spends)
-- [ ] 3.4 Weekly Meta Ads analysis with notification (off by default)
-- [ ] 3.5 Nightly draft images for products without a photo, into review (off by default)
+- [x] 3.4 Weekly Meta Ads analysis with notification (off by default)
+- [x] 3.5 Nightly draft images for products without a photo, into review (off by default)
 
 ### Wrap up
 - [ ] 4.1 Codebase map, `PROJECT_GUIDE.md`, full test run, report to the owner, delete the resume task
@@ -66,6 +66,9 @@ usage limit resets, do not ask each time."
 - Content Creation is the AI text part of `14_AI_TOOL_MENU_CONTENT_CREATION_PLAN.md`, built before that
   plan's template ad studio. No built-in role but Super Admin may use it (that plan suggests Managers too);
   a custom role can be given "AI Tools: Content Creation". It has its own AI key and is off until set.
+- The weekly review runs Sunday 09:15 and tells people who may create ads. Nightly draft pictures run at
+  01:40, 5 products by default (at most 20); a product is left alone after 3 failures, and a rejected
+  picture is not made again.
 - A stored provider profile that names a retired model is not switched silently: it stops with a message
   naming the replacement, because price and output differ.
 - Stability AI profiles are kept (with their keys) but cannot be used or newly chosen.

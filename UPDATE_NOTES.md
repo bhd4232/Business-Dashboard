@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: weekly ad review and nightly draft pictures
+
+Reason: items 3.4 and 3.5 of `docs/ai-tools-update-plan.md`. Both are off until an admin switches them on.
+
+- Meta ad account → "AI Marketing Assistant Guardrails" → **Weekly AI review** (`meta_ad_accounts.ai_weekly_review`). `ads:weekly-review` (Sunday 09:15) queues `App\Jobs\RunWeeklyAdReviewJob`: last 7 days read from Meta (saved figures are not changed), new drafts from the AI Assistant, a notification to people with `marketing.create`.
+- AI Tools → Image Governance → **Draft pictures for products without a photo** (5 products a night, at most 20). `ai:draft-product-images` (01:40) makes one review draft per active product with no photo and no earlier draft; after 3 failures a product is left alone; it stops when the AI budget is used up. Reviewers are told. A rejected picture is not made again.
+- Both need the production queue worker; each run costs money with the AI providers.
+
+Important files: `app/Jobs/RunWeeklyAdReviewJob.php`, `app/Console/Commands/SendWeeklyAdReviews.php`, `app/Console/Commands/DraftProductImages.php`, `bootstrap/app.php`, `tests/Feature/AiAutomationTest.php`.
+
+Verification: `AiAutomationTest` (4); governance, ad account, content, parity, info-tip and date tests 188 passed. Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: Content Creation, writing style, product to ad
 
 Reason: items 3.1–3.3 of `docs/ai-tools-update-plan.md`.

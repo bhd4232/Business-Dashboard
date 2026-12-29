@@ -97,7 +97,12 @@ class ImageGovernance extends Page
 
         $config = app(ImageGovernanceService::class)->all(app(CompanyContext::class)->company());
 
-        $fill = ['review_roles' => $config['review_roles'], 'allow_self_approval' => $config['allow_self_approval']];
+        $fill = [
+            'review_roles' => $config['review_roles'],
+            'allow_self_approval' => $config['allow_self_approval'],
+            'draft_missing_photos' => $config['draft_missing_photos'],
+            'drafts_per_night' => $config['drafts_per_night'],
+        ];
 
         foreach (array_keys(ImageGovernanceService::governableRoles()) as $role) {
             $fill[$this->capField($role)] = $config['monthly_caps'][$role] ?? 0;
@@ -138,6 +143,24 @@ class ImageGovernance extends Page
                             ->infoTip(__('On by default. Turn off so another reviewer has to approve what a reviewer makes.'))
                             ->default(true),
                     ]),
+                Section::make(__('Draft pictures for products without a photo'))
+                    ->icon('heroicon-o-photo')
+                    ->extraAttributes(['class' => 'zz-ig-card'])
+                    ->infoTip(__('Each night, a few active products that have no photo get one AI picture made from their name and description. Every picture waits for a reviewer and is never added to a product by itself. An AI picture may not look like the real product, so check it before using it.'))
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('draft_missing_photos')
+                            ->label(__('Make draft pictures at night'))
+                            ->default(false),
+                        TextInput::make('drafts_per_night')
+                            ->label(__('Products per night'))
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(ImageGovernanceService::MAX_DRAFTS_PER_NIGHT)
+                            ->default(ImageGovernanceService::DEFAULT_DRAFTS_PER_NIGHT)
+                            ->infoTip(__('Each picture is one paid request to your image provider.')),
+                    ]),
             ]);
     }
 
@@ -176,6 +199,8 @@ class ImageGovernance extends Page
             'monthly_caps' => $caps,
             'review_roles' => is_array($state['review_roles'] ?? null) ? $state['review_roles'] : [],
             'allow_self_approval' => (bool) ($state['allow_self_approval'] ?? true),
+            'draft_missing_photos' => (bool) ($state['draft_missing_photos'] ?? false),
+            'drafts_per_night' => $state['drafts_per_night'] ?? ImageGovernanceService::DEFAULT_DRAFTS_PER_NIGHT,
         ]);
 
         $this->mount();
