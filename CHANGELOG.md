@@ -11,6 +11,7 @@
 
 ### Changed
 
+- The offer's AI landing page and the Meta Ads AI recommendations are now made in the background: the button returns at once, you are told when the result is ready, and pressing it again does not start (or pay for) a second run. If the page arrives while you are editing the offer, saving keeps the AI page and tells you.
 - AI tool messages, errors and notifications that were only in English are now in Bangla too, in the language of the person who asked.
 - Image and Video Governance have a switch "Reviewers may approve their own work" (on, as before).
 - The monthly AI image and video allowance can no longer be passed by sending two requests at once.

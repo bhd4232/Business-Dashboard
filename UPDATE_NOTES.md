@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: landing page and ad ideas run in the background
+
+Reason: item 2.11 of `docs/ai-tools-update-plan.md`; both waited on the web request for several slow AI calls.
+
+- `App\Jobs\GenerateLandingPageJob` and `App\Jobs\GenerateAdRecommendationsJob`: one attempt, one run at a time per offer / ad account (cache lock, 10 minutes), the person who asked is notified, in their language. They need the production queue worker, as pictures and videos already do.
+- Offer edit page: if the AI page was written while the form was open, saving keeps the new page instead of the old form's and says so.
+- AI Assistant page: the button is off while a run is going and the list refreshes by itself.
+
+Important files: `app/Jobs/`, `app/Filament/Resources/Offers/Pages/EditOffer.php`, `app/Filament/Pages/MetaAdsAiAssistant.php`, `tests/Feature/BackgroundAiGenerationTest.php`.
+
+Verification: `BackgroundAiGenerationTest` (5); full suite with these changes in the tree 6732 passed, 2 skipped. Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: one usage log and a monthly budget
 
 Reason: item 2.10 of `docs/ai-tools-update-plan.md`.

@@ -1,5 +1,5 @@
 # AI & Marketing Tools
-> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test, daily model check, usage log and monthly budget)
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test, daily model check, usage log and monthly budget, background landing page and ad ideas)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -112,6 +112,8 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Jobs/GenerateImageJob.php` | Queued job executing external API calls to generate images in the background. |
 | `app/Jobs/GenerateVideoJob.php` | Submits and polls video generation; temporary provider errors (`TransientVideoException`) are retried until the deadline. |
 | `app/Jobs/SaveVideoToDriveJob.php` | Background job streaming finished video files to Google Drive cloud storage. |
+| `app/Jobs/GenerateLandingPageJob.php` | Writes an offer's AI landing page off the web request; one run per offer at a time. |
+| `app/Jobs/GenerateAdRecommendationsJob.php` | Runs the Meta Ads AI Assistant off the web request; one run per ad account at a time. |
 | `app/Console/Commands/CheckAdCreativeRendering.php` | Artisan command validating ad creative text rendering capabilities. |
 | `app/Console/Commands/SyncMetaAdsData.php` | Scheduled command synchronizing campaign metrics and spend data from Meta. |
 | `app/Console/Commands/CheckAiModels.php` | `ai:check-models` (daily 07:40): tells Super Admins about a switched-off AI model or a refused key. |
@@ -155,6 +157,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `tests/Feature/MetaAdsDashboardPageTest.php` | Tests metrics rendering and date filtering on the Meta ads dashboard. |
 | `tests/Feature/MetaAdsCreationServiceTest.php` | Tests converting AI proposals into live Meta draft campaigns. |
 | `tests/Feature/OfferLandingPageAiGeneratorTest.php` | Tests automated generation of landing page copy, blocks, and FAQs. |
+| `tests/Feature/BackgroundAiGenerationTest.php` | The queued landing page and ad recommendation runs. |
 
 ## Routes and panels
 - **Panels**:
