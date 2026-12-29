@@ -145,7 +145,9 @@ class StoreController extends ResellerApiController
         $request->validate([$field => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000']]);
         $reseller = $this->reseller($request);
         $path = $images->optimizeAndStore(
-            $request->file($field), $storage->publicDirectory($reseller->company, 'reseller-logos'), CompanyMedia::publicDiskName(), ImageOptimizerService::MAX_WIDTH_COMPACT, 85,
+            $request->file($field), $storage->publicDirectory($reseller->company, 'reseller-logos'), CompanyMedia::publicDiskName(),
+            // The banner fills the top of the store on a wide screen; a logo never renders large.
+            $field === 'banner' ? ImageOptimizerService::MAX_WIDTH_STANDARD : ImageOptimizerService::MAX_WIDTH_COMPACT, 85,
         );
 
         if ($path === null) {

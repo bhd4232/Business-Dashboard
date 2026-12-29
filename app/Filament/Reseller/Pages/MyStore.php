@@ -241,7 +241,7 @@ class MyStore extends Page
                 Section::make(__('Store look'))
                     ->infoTip(__('The banner and welcome text sit above your product list. Your colour is used for buttons and links.'))
                     ->schema([
-                        $this->logoUpload('reseller_banner_image')
+                        $this->logoUpload('reseller_banner_image', ImageOptimizerService::MAX_WIDTH_STANDARD)
                             ->label(__('Banner'))
                             ->maxSize(2048)
                             ->infoTip(__('A wide picture (about 1200 x 400) shown above your products. Optional.')),
@@ -717,14 +717,14 @@ class MyStore extends Page
             });
     }
 
-    protected function logoUpload(string $name): FileUpload
+    protected function logoUpload(string $name, int $maxWidth = ImageOptimizerService::MAX_WIDTH_COMPACT): FileUpload
     {
         return FileUpload::make($name)
             ->image()
             // A reseller is an outside account: no SVG (it can carry scripts) and no GIF.
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
             ->maxSize(1024)
-            ->tap(static::browserCompactImagePrecompression())
+            ->tap(static::browserImagePrecompression($maxWidth))
             ->disk(fn (): string => CompanyMedia::publicDiskName())
             ->directory(fn (): string => app(CompanyStorageService::class)->publicDirectory($this->company(), 'reseller-logos'))
             ->fetchFileInformation(false)
@@ -735,7 +735,7 @@ class MyStore extends Page
                 $file,
                 $component->getDirectory(),
                 $component->getDiskName(),
-                ImageOptimizerService::MAX_WIDTH_COMPACT,
+                $maxWidth,
                 85,
             ))
             ->imageEditor()
