@@ -957,6 +957,11 @@
     box-shadow: 0 24px 48px -24px rgb(15 27 51 / 0.35), 0 0 0 1px rgb(15 27 51 / 0.04);
 }
 
+/* Before sign-in no company is known, so the logo would read the app's own name; the panel beside the form already says where you are. */
+.fi-panel-trade .fi-simple-layout:has(.trade-auth-side) .fi-simple-header .fi-logo {
+    display: none;
+}
+
 .fi-panel-trade .fi-simple-layout:has(.trade-auth-side) .fi-simple-header-heading {
     font-size: 1.5rem;
 }

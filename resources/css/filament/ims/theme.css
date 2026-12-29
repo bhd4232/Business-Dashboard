@@ -3209,13 +3209,9 @@ a.ims-group-tile[href]:hover {
         padding: 1rem 1rem 3.25rem;
     }
 
-    .ims-auth-step {
-        padding: 0.625rem;
-        gap: 0.5rem;
-    }
-
-    .ims-auth-step-label {
-        font-size: 0.75rem;
+    /* The step cards pushed the sign-in button below the screen on a phone. */
+    .ims-auth-steps {
+        display: none;
     }
 }
 

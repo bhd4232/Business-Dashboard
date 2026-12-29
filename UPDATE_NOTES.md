@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign page 249: sign-in and password pages (all panels)
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`), last row.
+
+- IMS sign-in pages below 640px: the three numbered step cards of the welcome panel are hidden (they stay on wider screens).
+- Trade sign-in: the logo line (the app name, as no company is known yet) is hidden.
+- IMS office and investor language switches list বাংলা first, like Trade and Reseller (also in the signed-in header / sidebar).
+- Admin and reseller sign-in pages needed no change.
+
+Verification: 1791 related tests passed; `npm run build`; phone and desktop screenshots of all eight sign-in / password pages before and after.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 235–248: Trade Portal
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`).

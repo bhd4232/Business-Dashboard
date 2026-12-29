@@ -3,7 +3,8 @@
     reference sign-in page (2026-10-20): a coloured panel with the logo at the
     top, a small badge, a big heading, one line of text and three numbered step
     cards at the bottom (the first one white); the form sits on the right. On
-    phones the panel is a short block above the form with the steps in a row.
+    phones the panel is a short block above the form without the step cards, so
+    the sign-in button is on the first screen (page-by-page redesign).
     No stock photos; the logo and name come from the company settings.
 
     $panel: 'investor' or 'office'
