@@ -22,7 +22,7 @@
     $reviewLabel = in_array($image->review_status, [GeneratedImage::REVIEW_PENDING, GeneratedImage::REVIEW_REJECTED, GeneratedImage::REVIEW_APPROVED], true)
         ? __($image->reviewStatusLabel())
         : null;
-    $canMarkReference = ! $image->is_video_reference && $status === GeneratedImage::STATUS_COMPLETED;
+    $canMarkReference = ! $image->is_video_reference && $status === GeneratedImage::STATUS_COMPLETED && $image->isAttachable();
     $canReview = $livewire->canReview() && $reviewPending;
 @endphp
 

@@ -241,7 +241,7 @@ class ImageLibrary extends Page implements HasTable
                 Action::make('markVideoReference')
                     ->label(__('Mark as video reference'))
                     ->icon(Heroicon::OutlinedFilm)
-                    ->visible(fn (GeneratedImage $record): bool => ! $record->is_video_reference && $record->status === GeneratedImage::STATUS_COMPLETED)
+                    ->visible(fn (GeneratedImage $record): bool => ! $record->is_video_reference && $record->status === GeneratedImage::STATUS_COMPLETED && $record->isAttachable())
                     ->requiresConfirmation()
                     ->action(function (GeneratedImage $record): void {
                         app(GeneratedImageAttacher::class)->markAsVideoReference($record);

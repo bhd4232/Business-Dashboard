@@ -39,7 +39,7 @@ usage limit resets, do not ask each time."
 ### Phase 2 — reliability
 - [x] 2.1 A temporary error while polling a video marks it failed for good
 - [x] 2.2 Custom video provider `status: failed` is ignored for 30 minutes
-- [ ] 2.3 Unreviewed or rejected AI images can be used for video (review gate bypass)
+- [x] 2.3 Unreviewed or rejected AI images can be used for video (review gate bypass)
 - [x] 2.4 Image job timeout leaves the row "processing"
 - [x] 2.5 Meta create requests are retried automatically (duplicate campaigns / ads)
 - [ ] 2.6 Monthly image / video allowance can be exceeded by parallel requests

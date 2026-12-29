@@ -23,6 +23,7 @@ use App\Services\VideoGeneration\VideoProviderSettingsService;
 use App\Support\CompanyMedia;
 use App\Support\InfoTip;
 use App\Support\Lang;
+use App\Support\UnclearedAiMedia;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -325,7 +326,7 @@ class VideoGeneration extends Page
                             : null;
                         $path = collect($image?->output_paths ?? [])->first();
 
-                        if ($image === null || blank($path)) {
+                        if ($image === null || blank($path) || ! $image->isAttachable()) {
                             return;
                         }
 
@@ -372,6 +373,7 @@ class VideoGeneration extends Page
             ->where('tool', GeneratedImage::TOOL_IMAGE_GENERATION)
             ->completed()
             ->videoReferences()
+            ->whereIn('review_status', [GeneratedImage::REVIEW_NOT_REQUIRED, GeneratedImage::REVIEW_APPROVED])
             ->latest()
             ->limit(30)
             ->get()
@@ -546,6 +548,19 @@ class VideoGeneration extends Page
             ]);
         }
 
+        // Covers every way in: the pool, the Media Hub and "use again" from the library.
+        if (in_array($sourcePath, UnclearedAiMedia::paths((int) $company->getKey()), true)) {
+            throw ValidationException::withMessages([
+                'data.source_image' => __('A reviewer has not approved this image, so it cannot start a video.'),
+            ]);
+        }
+
+        // Only remember the library image the starting frame really came from.
+        $sourceImage = filled($state['source_generated_image_id'] ?? null)
+            ? GeneratedImage::query()->find($state['source_generated_image_id'])
+            : null;
+        $sourceImageId = in_array($sourcePath, $sourceImage?->output_paths ?? [], true) ? $sourceImage->getKey() : null;
+
         $context = array_key_exists($state['context'] ?? '', GeneratedVideo::CONTEXTS) ? $state['context'] : 'general';
         $aspectRatio = array_key_exists($state['aspect_ratio'] ?? '', GeneratedVideo::ASPECT_RATIOS)
             ? $state['aspect_ratio']
@@ -564,7 +579,7 @@ class VideoGeneration extends Page
             'prompt' => $prompt,
             'original_prompt' => ($originalPrompt !== '' && $originalPrompt !== $prompt) ? $originalPrompt : null,
             'source_image_path' => $sourcePath,
-            'source_generated_image_id' => $state['source_generated_image_id'] ?: null,
+            'source_generated_image_id' => $sourceImageId,
             'provider_profile_id' => $profile['id'],
             'provider_label' => $profile['label'],
             'api_format' => $profile['api_format'],

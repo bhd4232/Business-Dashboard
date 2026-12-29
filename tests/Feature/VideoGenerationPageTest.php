@@ -14,11 +14,13 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\PromptEnhancement\PromptEnhancerConfigService;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Support\UnclearedAiMedia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -161,6 +163,33 @@ class VideoGenerationPageTest extends TestCase
         $row = GeneratedVideo::query()->firstOrFail();
         $this->assertSame($reference->getKey(), $row->source_generated_image_id);
         $this->assertSame($reference->output_paths[0], $row->source_image_path);
+    }
+
+    /** An image waiting for review, or rejected, cannot start a video by any route. */
+    public function test_unapproved_images_cannot_start_a_video(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+        $company = $this->company();
+        $this->configureProvider($company);
+        $user = $this->user($company, 'manager');
+        $reference = $this->videoReferenceImage($company, $user);
+        $reference->forceFill(['review_status' => GeneratedImage::REVIEW_REJECTED])->save();
+
+        Livewire::actingAs($user)
+            ->test(VideoGeneration::class)
+            ->assertFormFieldHidden('video_reference_pick')
+            ->fillForm(['prompt' => 'orbit around the product'])
+            ->set('data.source_image', [(string) Str::uuid() => $reference->output_paths[0]])
+            ->call('generate')
+            ->assertHasFormErrors(['source_image']);
+
+        $this->assertSame(0, GeneratedVideo::query()->count());
+        $this->assertContains($reference->output_paths[0], UnclearedAiMedia::paths((int) $company->getKey()));
+
+        $reference->forceFill(['review_status' => GeneratedImage::REVIEW_APPROVED])->save();
+
+        $this->assertSame([], UnclearedAiMedia::paths((int) $company->getKey()));
     }
 
     private function configureCustomProvider(Company $company): void

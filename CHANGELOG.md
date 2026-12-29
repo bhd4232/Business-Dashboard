@@ -8,6 +8,7 @@
 
 ### Changed
 
+- AI pictures and videos that are waiting for a reviewer, or were rejected, can no longer be used through Select From Media, the video-reference pool or "use again".
 - Voice notes are written out with OpenAI's newer gpt-transcribe model (whisper-1 is switched off on 26 Feb 2027); custom speech servers keep their model.
 - AI videos: Stability AI stopped its video service in July 2025 and can no longer be chosen; square video is offered only where the provider can make it.
 - AI images: Google now uses the Gemini image models (Imagen has been switched off by Google); Stability AI, which switched its image service off on 10 Dec 2026, can no longer be chosen and says so.

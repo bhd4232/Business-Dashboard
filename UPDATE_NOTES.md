@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: review gate
+
+Reason: item 2.3 of `docs/ai-tools-update-plan.md`: an image or video that needed approval could still be used before approval.
+
+- `App\Support\UnclearedAiMedia`: files of pending and rejected generations. The Media Hub picker (every image field) and Video Generation leave them out.
+- Video Generation: the reference pool, the pick and Generate check approval; "Mark as video reference" is hidden until approved; the source image link is kept only when the starting frame is that image.
+
+Verification: video page, Media Hub, image library, image page, image governance, video library, translation and info tip tests: 186 passed. Full suite on the tree before this work (`8a1128a2`): 6677 passed, 2 skipped.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: voice note model
 
 Reason: item 1.10 of `docs/ai-tools-update-plan.md` (OpenAI switches `whisper-1` off on 26 Feb 2027).
