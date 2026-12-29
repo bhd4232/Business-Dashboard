@@ -76,7 +76,7 @@ class StorxOnlineAdvanceApiTest extends TestCase
         $payment = $order->resellerAdvancePayments()->sole();
         $this->assertSame(StorefrontPayment::STATUS_PENDING, $payment->status);
         Http::assertSent(fn ($request): bool => str_contains($request->url(), '/v1/payment/create')
-            && $request['redirect_url'] === self::BACK.'?payment='.$payment->getKey().'&ref='.Signing::paymentRef($payment));
+            && $request['redirect_url'] === self::BACK.'?order='.$order->order_number.'&payment='.$payment->getKey().'&ref='.Signing::paymentRef($payment));
 
         $this->send('GET', 'orders/'.$order->order_number, [], $token)->assertJsonPath('data.payment', 'paying')
             ->assertJsonPath('data.pay_url', 'https://pay.zinipay.com/checkout/INV-1')->assertJsonPath('data.can_pay', true);
@@ -105,7 +105,8 @@ class StorxOnlineAdvanceApiTest extends TestCase
         $order->resellerAdvancePayments()->update(['status' => StorefrontPayment::STATUS_FAILED]);
         $token = $this->token($this->leader);
 
-        $this->send('GET', 'orders/'.$order->order_number, [], $token)->assertJsonPath('data.payment', 'rejected')->assertJsonPath('data.can_pay', true);
+        $this->send('GET', 'orders/'.$order->order_number, [], $token)->assertJsonPath('data.payment', 'rejected')->assertJsonPath('data.can_pay', true)
+            ->assertJsonPath('data.to_send', 570);
 
         $body = ['payment_method_id' => 'online', 'return_url' => self::BACK];
         $this->send('POST', 'orders/'.$order->order_number.'/payment', $body, $this->token($this->member), (string) Str::uuid())->assertNotFound();

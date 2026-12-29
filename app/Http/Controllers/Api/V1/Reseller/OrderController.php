@@ -272,7 +272,7 @@ class OrderController extends ResellerApiController
         }
 
         return ResellerOwnCourierService::returningTo(
-            fn (StorefrontPayment $payment): string => $base.'?'.http_build_query(['payment' => $payment->getKey(), 'ref' => Signing::paymentRef($payment)]),
+            fn (StorefrontPayment $payment): string => $base.'?'.http_build_query(['order' => $payment->order?->order_number, 'payment' => $payment->getKey(), 'ref' => Signing::paymentRef($payment)]),
             $run,
         );
     }
@@ -339,6 +339,8 @@ class OrderController extends ResellerApiController
             'pay_url' => $prepaid && $order->status !== Order::STATUS_CANCELLED ? ($this->onlinePage($order)['payment_url'] ?? null) : null,
             // The advance can be sent again (the portal's "Send payment again").
             'can_pay' => $prepaid && $order->status !== Order::STATUS_CANCELLED && in_array($this->courier->paymentState($order), ['rejected', 'short', 'paying', 'missing'], true),
+            // What is still to be sent for it (the portal's "Send :amount").
+            'to_send' => $prepaid && $order->status !== Order::STATUS_CANCELLED ? $this->courier->outstandingAmount($order) : null,
         ];
     }
 
