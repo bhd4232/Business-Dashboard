@@ -58,7 +58,7 @@ class GoogleVideoProvider extends AbstractVideoProvider
         $this->assertOperationSupported($request);
 
         if (blank($request->apiKey)) {
-            throw new VideoGenerationException("{$this->providerName()} needs an API key on the provider profile.");
+            throw new VideoGenerationException(__(':provider needs an API key on the provider profile.', ['provider' => $this->providerName()]));
         }
 
         if (! in_array($request->aspectRatio, $this->aspectRatios(), true)) {
@@ -83,7 +83,7 @@ class GoogleVideoProvider extends AbstractVideoProvider
 
         if ($response->failed()) {
             throw new VideoGenerationException(
-                "{$this->providerName()} rejected the request (HTTP {$response->status()}): {$this->summarize($response)}"
+                __(':provider rejected the request (HTTP :status): :error', ['provider' => $this->providerName(), 'status' => $response->status(), 'error' => $this->summarize($response)])
             );
         }
 
@@ -186,7 +186,7 @@ class GoogleVideoProvider extends AbstractVideoProvider
         $bytes = $this->decode($video['data'] ?? null);
 
         if ($bytes === null) {
-            throw new VideoGenerationException("{$this->providerName()} returned a video without any data.");
+            throw new VideoGenerationException(__(':provider returned a video without any data.', ['provider' => $this->providerName()]));
         }
 
         if ($interactionId !== '') {
@@ -290,7 +290,7 @@ class GoogleVideoProvider extends AbstractVideoProvider
             ?: (string) $response->json('error.message', '');
         $said = str($said)->squish()->limit(300)->toString();
 
-        return "{$this->providerName()} made no video.".($said !== '' ? " It said: {$said}" : '');
+        return __(':provider made no video.', ['provider' => $this->providerName()]).($said !== '' ? ' '.__('It said: :text', ['text' => $said]) : '');
     }
 
     /** "files/abc" out of a file URI such as `…/v1beta/files/abc:download?alt=media`. */

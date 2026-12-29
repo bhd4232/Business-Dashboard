@@ -50,7 +50,7 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
     {
         if (! $this->supportsOperation($request->operation)) {
             throw new VideoGenerationException(
-                "{$this->providerName()} does not support the \"{$request->operation}\" operation."
+                __(':provider does not support the ":operation" operation.', ['provider' => $this->providerName(), 'operation' => $request->operation])
             );
         }
     }
@@ -64,7 +64,7 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
 
         if ($response->failed()) {
             throw new VideoGenerationException(
-                "{$this->providerName()} rejected the request (HTTP {$response->status()}): {$this->summarize($response)}"
+                __(':provider rejected the request (HTTP :status): :error', ['provider' => $this->providerName(), 'status' => $response->status(), 'error' => $this->summarize($response)])
             );
         }
 
@@ -89,7 +89,7 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
         } catch (Throwable $exception) {
             // The exception may quote the request (URL, headers): never keep it or a key in it.
             throw new TransientVideoException(SecretScrubber::scrub(
-                "{$this->providerName()} could not be reached: {$exception->getMessage()}",
+                __(':provider could not be reached: :error', ['provider' => $this->providerName(), 'error' => $exception->getMessage()]),
             ));
         }
     }
@@ -102,7 +102,7 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
      */
     protected function pollFailure(Response $response, mixed $sink = null): VideoGenerationException
     {
-        $message = "{$this->providerName()} rejected the poll request (HTTP {$response->status()}): {$this->summarize($response, $sink)}";
+        $message = __(':provider rejected the status check (HTTP :status): :error', ['provider' => $this->providerName(), 'status' => $response->status(), 'error' => $this->summarize($response, $sink)]);
 
         return $response->status() === 429 || $response->serverError()
             ? new TransientVideoException($message)

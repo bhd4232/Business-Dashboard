@@ -49,7 +49,7 @@ class PromptEnhancementService
         $rawPrompt = trim($rawPrompt);
 
         if ($rawPrompt === '') {
-            throw new RuntimeException('Write a prompt first, then enhance it.');
+            throw new RuntimeException(__('Write a prompt first, then enhance it.'));
         }
 
         $config = $this->config->all($company);

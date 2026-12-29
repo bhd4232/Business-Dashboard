@@ -125,11 +125,11 @@ class ImageLibrary extends Page implements HasTable
                     ->limit(180)
                     ->searchable(['prompt', 'original_prompt'])
                     ->description(fn (GeneratedImage $record): ?string => $record->original_prompt
-                        ? 'Enhanced from: '.\Illuminate\Support\Str::limit($record->original_prompt, 90)
+                        ? __('Enhanced from: :prompt', ['prompt' => \Illuminate\Support\Str::limit($record->original_prompt, 90)])
                         : null),
                 TextColumn::make('context')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::CONTEXTS)[$state ?? ''] ?? 'General')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::CONTEXTS)[$state ?? ''] ?? __('General'))
                     ->color('gray'),
                 TextColumn::make('operation')
                     ->label(__('Kind'))
@@ -163,7 +163,7 @@ class ImageLibrary extends Page implements HasTable
                 TextColumn::make('review_status')
                     ->label(__('Review'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::REVIEW_STATUSES)[$state ?? ''] ?? 'No review needed')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::REVIEW_STATUSES)[$state ?? ''] ?? __('No review needed'))
                     ->color(fn (?string $state): string => match ($state) {
                         GeneratedImage::REVIEW_PENDING => 'warning',
                         GeneratedImage::REVIEW_REJECTED => 'danger',
@@ -228,13 +228,13 @@ class ImageLibrary extends Page implements HasTable
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->url(fn (GeneratedImage $record): string => ImageGeneration::getUrl(['from' => $record->getKey()])),
                 Action::make('toggleFavorite')
-                    ->label(fn (GeneratedImage $record): string => $record->is_favorite ? 'Remove favourite' : 'Add to favourites')
+                    ->label(fn (GeneratedImage $record): string => $record->is_favorite ? __('Remove favourite') : __('Add to favourites'))
                     ->icon(fn (GeneratedImage $record): string => $record->is_favorite ? 'heroicon-o-star' : 'heroicon-s-star')
                     ->action(function (GeneratedImage $record): void {
                         $record->forceFill(['is_favorite' => ! $record->is_favorite])->save();
 
                         Notification::make()
-                            ->title($record->is_favorite ? 'Added to favourites' : 'Removed from favourites')
+                            ->title($record->is_favorite ? __('Added to favourites') : __('Removed from favourites'))
                             ->success()
                             ->send();
                     }),

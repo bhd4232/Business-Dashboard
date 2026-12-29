@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: Bangla for errors and notifications
+
+Reason: item 2.8 of `docs/ai-tools-update-plan.md` (English-only text on AI pages and notifications).
+
+- Provider adapters, attachers, jobs, pages and provider settings use `__()`; 53 keys added to `lang/en.json` and `lang/bn.json`.
+- `App\Jobs\Concerns\KeepsRequesterLocale`: the image, video and Drive jobs run in the requester's language.
+- Not changed: the inbox auto reply's stored run reasons (staff audit data) and model-facing prompts.
+
+Verification: AI image/video/provider/library/attacher/Meta/prompt tests, translation parity and info tips: 313 and 184 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: self approval switch
 
 Reason: item 2.7 of `docs/ai-tools-update-plan.md` (a reviewer could approve their own output). The default keeps today's behaviour; the owner decides.

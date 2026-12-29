@@ -253,7 +253,7 @@ class ImageGeneration extends Page
                 Select::make('provider_profile_id')
                     ->label(__('Provider'))
                     ->options(fn (): array => collect($this->choosableProfiles())
-                        ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['label'].($p['is_default'] ? ' (default)' : '')])
+                        ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['is_default'] ? __(':label (default)', ['label' => $p['label']]) : $p['label']])
                         ->all())
                     ->default(fn (): ?string => $this->defaultProfileId())
                     ->required()
@@ -511,8 +511,8 @@ class ImageGeneration extends Page
         Notification::make()
             ->title(__('Generation started'))
             ->body($reviewStatus === GeneratedImage::REVIEW_PENDING
-                ? 'Your image is being generated. It will need a reviewer’s approval before it can be attached to a product or offer.'
-                : 'Your image is being generated — it will appear below and you will be notified when it is ready.')
+                ? __('Your image is being generated. It will need a reviewer’s approval before it can be attached to a product or offer.')
+                : __('Your image is being generated — it will appear below and you will be notified when it is ready.'))
             ->success()
             ->send();
     }
@@ -595,8 +595,8 @@ class ImageGeneration extends Page
                     ->native(false)
                     ->default(GeneratedImageAttacher::PRODUCT_SLOT_GALLERY)
                     ->options([
-                        GeneratedImageAttacher::PRODUCT_SLOT_GALLERY => 'Add to the product gallery',
-                        GeneratedImageAttacher::PRODUCT_SLOT_FEATURED => 'Set as the featured image',
+                        GeneratedImageAttacher::PRODUCT_SLOT_GALLERY => __('Add to the product gallery'),
+                        GeneratedImageAttacher::PRODUCT_SLOT_FEATURED => __('Set as the featured image'),
                     ])
                     ->infoTip(__('The featured image is also the photo Meta ad creatives use for this product.')),
             ])
@@ -762,7 +762,7 @@ class ImageGeneration extends Page
                 $this->recentGenerationsCache = null;
 
                 Notification::make()
-                    ->title($generation->is_favorite ? 'Added to favourites' : 'Removed from favourites')
+                    ->title($generation->is_favorite ? __('Added to favourites') : __('Removed from favourites'))
                     ->success()
                     ->send();
             });
@@ -1111,10 +1111,10 @@ class ImageGeneration extends Page
         $this->recentGenerationsCache = null;
 
         Notification::make()
-            ->title($operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? 'Removing the background' : 'Regenerating')
+            ->title($operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? __('Removing the background') : __('Regenerating'))
             ->body($reviewStatus === GeneratedImage::REVIEW_PENDING
-                ? 'It will need a reviewer’s approval before it can be attached to a product or offer.'
-                : 'It will appear below and you will be notified when it is ready.')
+                ? __('It will need a reviewer’s approval before it can be attached to a product or offer.')
+                : __('It will appear below and you will be notified when it is ready.'))
             ->success()
             ->send();
     }

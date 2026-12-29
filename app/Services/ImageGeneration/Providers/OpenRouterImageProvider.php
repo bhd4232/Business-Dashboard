@@ -39,7 +39,7 @@ class OpenRouterImageProvider extends AbstractImageProvider
         $this->assertOperationSupported($request);
 
         if (blank($request->apiKey)) {
-            throw new ImageGenerationException("{$this->providerName()} needs an API key on the provider profile.");
+            throw new ImageGenerationException(__(':provider needs an API key on the provider profile.', ['provider' => $this->providerName()]));
         }
 
         $payload = array_filter([

@@ -59,12 +59,12 @@ abstract class AbstractImageProvider implements ImageGenerationClient
     {
         if (! $this->supportsOperation($request->operation, $request->model)) {
             throw new ImageGenerationException(
-                "{$this->providerName()} does not support the \"{$request->operation}\" operation."
+                __(':provider does not support the ":operation" operation.', ['provider' => $this->providerName(), 'operation' => $request->operation])
             );
         }
 
         if ($request->requiresReferenceImage() && blank($request->referenceImage)) {
-            throw new ImageGenerationException("{$this->providerName()} needs a source image for that operation.");
+            throw new ImageGenerationException(__(':provider needs a source image for that operation.', ['provider' => $this->providerName()]));
         }
     }
 
@@ -80,13 +80,13 @@ abstract class AbstractImageProvider implements ImageGenerationClient
         } catch (Throwable $exception) {
             // No previous exception: its message and trace can carry a key that a custom address holds.
             throw new ImageGenerationException(
-                "{$this->providerName()} could not be reached: ".SecretScrubber::scrub($exception->getMessage())
+                __(':provider could not be reached: :error', ['provider' => $this->providerName(), 'error' => SecretScrubber::scrub($exception->getMessage())])
             );
         }
 
         if ($response->failed()) {
             throw new ImageGenerationException(
-                "{$this->providerName()} rejected the request (HTTP {$response->status()}): {$this->summarize($response)}"
+                __(':provider rejected the request (HTTP :status): :error', ['provider' => $this->providerName(), 'status' => $response->status(), 'error' => $this->summarize($response)])
             );
         }
 
@@ -132,7 +132,7 @@ abstract class AbstractImageProvider implements ImageGenerationClient
         $images = array_values(array_filter($images, fn ($image): bool => is_string($image) && $image !== ''));
 
         if ($images === []) {
-            throw new ImageGenerationException("{$this->providerName()} returned no image data.");
+            throw new ImageGenerationException(__(':provider returned no image data.', ['provider' => $this->providerName()]));
         }
 
         return $images;

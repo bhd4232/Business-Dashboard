@@ -217,7 +217,7 @@ class MetaAdsAiAssistantService
             'description_text' => filled($raw['description_text'] ?? null) ? trim((string) $raw['description_text']) : null,
             'call_to_action' => $callToAction,
             'targeting' => ['age_min' => $ageMin, 'age_max' => $ageMax, 'gender' => $gender],
-            'reasoning_text' => trim((string) ($raw['reasoning'] ?? '')) ?: 'No reasoning provided.',
+            'reasoning_text' => trim((string) ($raw['reasoning'] ?? '')) ?: __('No reasoning provided.'),
         ];
     }
 

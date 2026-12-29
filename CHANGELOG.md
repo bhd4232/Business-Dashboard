@@ -8,6 +8,7 @@
 
 ### Changed
 
+- AI tool messages, errors and notifications that were only in English are now in Bangla too, in the language of the person who asked.
 - Image and Video Governance have a switch "Reviewers may approve their own work" (on, as before).
 - The monthly AI image and video allowance can no longer be passed by sending two requests at once.
 - AI pictures and videos that are waiting for a reviewer, or were rejected, can no longer be used through Select From Media, the video-reference pool or "use again".

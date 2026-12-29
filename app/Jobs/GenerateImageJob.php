@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Filament\Pages\ImageGeneration;
+use App\Jobs\Concerns\KeepsRequesterLocale;
 use App\Models\GeneratedImage;
 use App\Models\Media;
 use App\Services\BusinessNotificationService;
@@ -34,6 +35,7 @@ use Throwable;
  */
 class GenerateImageJob implements ShouldQueue
 {
+    use KeepsRequesterLocale;
     use Queueable;
 
     /** A failed generation is surfaced to the user with its reason, not retried blindly. */
@@ -43,9 +45,23 @@ class GenerateImageJob implements ShouldQueue
     public int $timeout = 600;
 
     /** @param  ?float  $strength  image_to_image only: 0 (keep source) → 1 (ignore it) */
-    public function __construct(public int $generatedImageId, public ?float $strength = null) {}
+    public function __construct(public int $generatedImageId, public ?float $strength = null)
+    {
+        $this->rememberLocale();
+    }
 
     public function handle(
+        CompanyContext $context,
+        ImageProviderSettingsService $providerSettings,
+        ImageProviderResolver $resolver,
+        ImageOptimizerService $optimizer,
+        CompanyStorageService $storage,
+        BusinessNotificationService $notifications,
+    ): void {
+        $this->inRequesterLocale(fn () => $this->process($context, $providerSettings, $resolver, $optimizer, $storage, $notifications));
+    }
+
+    protected function process(
         CompanyContext $context,
         ImageProviderSettingsService $providerSettings,
         ImageProviderResolver $resolver,
@@ -75,7 +91,7 @@ class GenerateImageJob implements ShouldQueue
             }
 
             if (! $providerSettings->isConfigured($profile)) {
-                throw new ImageGenerationException('The selected image provider profile is missing a model or API key.');
+                throw new ImageGenerationException(__('The selected image provider profile is missing a model or API key.'));
             }
 
             $operation = $record->operation ?: GeneratedImage::OPERATION_GENERATE;
@@ -86,7 +102,7 @@ class GenerateImageJob implements ShouldQueue
                     'The ":provider" provider cannot do :operation. Pick a provider that supports it on Settings → Integrations → Image Providers.',
                     [
                         'provider' => $profile['label'],
-                        'operation' => GeneratedImage::OPERATIONS[$operation] ?? $operation,
+                        'operation' => __(GeneratedImage::OPERATIONS[$operation] ?? $operation),
                     ],
                 ));
             }
@@ -97,7 +113,7 @@ class GenerateImageJob implements ShouldQueue
                 $reference = $storage->readPublic($record->reference_image_path, $record->company);
 
                 if (blank($reference)) {
-                    throw new ImageGenerationException('The source image for this operation could not be found.');
+                    throw new ImageGenerationException(__('The source image for this operation could not be found.'));
                 }
             }
 
@@ -152,7 +168,7 @@ class GenerateImageJob implements ShouldQueue
                 'status' => GeneratedImage::STATUS_FAILED,
                 'error_message' => $exception instanceof ImageGenerationException
                     ? $exception->getMessage()
-                    : 'The image could not be generated. Please try again.',
+                    : __('The image could not be generated. Please try again.'),
             ])->save();
 
             $this->notify($notifications, $record, success: false);
@@ -163,6 +179,11 @@ class GenerateImageJob implements ShouldQueue
 
     /** A worker stopped for running too long must not leave the row "processing" for good. */
     public function failed(?Throwable $exception): void
+    {
+        $this->inRequesterLocale(fn () => $this->markFailed($exception));
+    }
+
+    protected function markFailed(?Throwable $exception): void
     {
         $record = GeneratedImage::withoutGlobalScopes()->with(['company', 'user'])->find($this->generatedImageId);
 
@@ -196,14 +217,15 @@ class GenerateImageJob implements ShouldQueue
         $notifications->notifyUser(
             $record->user,
             'ai-image',
-            $success ? 'Image ready' : 'Image generation failed',
+            $success ? __('Image ready') : __('Image generation failed'),
             $success
-                ? sprintf('Your %s image is ready in the Image Generation tool.',
-                    $record->isDerived() ? strtolower($record->operationLabel()) : '"'.$record->contextLabel().'"')
-                : ($record->error_message ?: 'The image could not be generated.'),
+                ? ($record->isDerived()
+                    ? __('Your :operation image is ready in the Image Generation tool.', ['operation' => mb_strtolower(__($record->operationLabel()))])
+                    : __('Your ":context" image is ready in the Image Generation tool.', ['context' => __($record->contextLabel())]))
+                : ($record->error_message ?: __('The image could not be generated. Please try again.')),
             ['generated_image_id' => (string) $record->getKey(), 'company_id' => (string) $record->company_id],
             $url,
-            $url ? 'Open Image Generation' : null,
+            $url ? __('Open Image Generation') : null,
         );
     }
 }

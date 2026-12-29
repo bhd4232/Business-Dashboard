@@ -46,6 +46,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Services/VideoGeneration/VideoGovernanceService.php` | Reviews synthesized video clips before permitting attachment to products. |
 | `app/Services/VideoGeneration/GeneratedVideoAttacher.php` | Associates generated video files with products and storefront showcases. |
 | `app/Services/VideoGeneration/VideoDriveExporter.php` | Exports heavy video files to Google Drive storage to conserve server disk space. |
+| `app/Jobs/Concerns/KeepsRequesterLocale.php` | The image, video and Drive jobs write messages in the requester's language. |
 | `app/Support/UnclearedAiMedia.php` | Output files still waiting for, or refused by, a reviewer; pickers and video starting images leave them out. |
 
 ### Prompt Enhancement & Creative Services

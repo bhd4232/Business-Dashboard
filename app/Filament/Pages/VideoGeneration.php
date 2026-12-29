@@ -297,7 +297,7 @@ class VideoGeneration extends Page
                 Select::make('provider_profile_id')
                     ->label(__('Provider'))
                     ->options(fn (): array => collect($this->choosableProfiles())
-                        ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['label'].($p['is_default'] ? ' (default)' : '')])
+                        ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['is_default'] ? __(':label (default)', ['label' => $p['label']]) : $p['label']])
                         ->all())
                     ->default(fn (): ?string => $this->defaultProfileId())
                     ->required()
@@ -378,7 +378,7 @@ class VideoGeneration extends Page
             ->limit(30)
             ->get()
             ->mapWithKeys(fn (GeneratedImage $image): array => [
-                $image->getKey() => Str::limit($image->prompt, 60) ?: "Generation #{$image->getKey()}",
+                $image->getKey() => Str::limit($image->prompt, 60) ?: __('Generation #:id', ['id' => $image->getKey()]),
             ])
             ->all();
     }
@@ -620,7 +620,7 @@ class VideoGeneration extends Page
             ->title(__('Video generation started'))
             ->body($reviewStatus === GeneratedVideo::REVIEW_PENDING
                 ? __('This can take a few minutes. The video will need a reviewer’s approval before it can be put on a product or offer.')
-                : 'This can take a few minutes — it will appear below and you will be notified when it is ready.')
+                : __('This can take a few minutes — it will appear below and you will be notified when it is ready.'))
             ->success()
             ->send();
     }

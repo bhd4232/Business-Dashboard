@@ -59,10 +59,7 @@ class GeneratedImageAttacher
                 ->all();
 
             if (count($gallery) > self::PRODUCT_GALLERY_MAX) {
-                throw new ImageAttachmentException(sprintf(
-                    'This product already has the maximum of %d gallery images. Remove one first.',
-                    self::PRODUCT_GALLERY_MAX,
-                ));
+                throw new ImageAttachmentException(__('This product already has the maximum of :max gallery images. Remove one first.', ['max' => self::PRODUCT_GALLERY_MAX]));
             }
 
             $product->forceFill(['gallery_images' => $gallery])->save();
@@ -99,19 +96,19 @@ class GeneratedImageAttacher
     protected function outputPath(GeneratedImage $image, int $outputIndex): string
     {
         if ($image->status !== GeneratedImage::STATUS_COMPLETED) {
-            throw new ImageAttachmentException('That generation has not finished yet.');
+            throw new ImageAttachmentException(__('That generation has not finished yet.'));
         }
 
         if (! $image->isAttachable()) {
             throw new ImageAttachmentException($image->review_status === GeneratedImage::REVIEW_REJECTED
-                ? 'A reviewer rejected this image, so it cannot be attached.'
-                : 'This image is waiting for a reviewer to approve it before it can be attached.');
+                ? __('A reviewer rejected this image, so it cannot be attached.')
+                : __('This image is waiting for a reviewer to approve it before it can be attached.'));
         }
 
         $paths = array_values($image->output_paths ?? []);
 
         if (! array_key_exists($outputIndex, $paths) || blank($paths[$outputIndex])) {
-            throw new ImageAttachmentException('That image is no longer available.');
+            throw new ImageAttachmentException(__('That image is no longer available.'));
         }
 
         return (string) $paths[$outputIndex];
@@ -120,7 +117,7 @@ class GeneratedImageAttacher
     protected function assertSameCompany(GeneratedImage $image, Model $target): void
     {
         if ((int) $image->company_id !== (int) $target->getAttribute('company_id')) {
-            throw new ImageAttachmentException('That record belongs to a different company.');
+            throw new ImageAttachmentException(__('That record belongs to a different company.'));
         }
     }
 

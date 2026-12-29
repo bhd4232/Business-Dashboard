@@ -25,7 +25,7 @@ class VideoProviderResolver
         $class = $this->providers[$apiFormat] ?? null;
 
         if ($class === null) {
-            throw new VideoGenerationException("No video provider is registered for the \"{$apiFormat}\" format.");
+            throw new VideoGenerationException(__('No video provider is registered for the ":format" format.', ['format' => $apiFormat]));
         }
 
         return app($class);

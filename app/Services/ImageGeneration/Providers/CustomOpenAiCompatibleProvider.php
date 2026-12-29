@@ -38,7 +38,7 @@ class CustomOpenAiCompatibleProvider extends OpenAiImageProvider
     protected function endpointFor(ImageGenerationRequest $request): string
     {
         if (blank($request->baseUrl)) {
-            throw new ImageGenerationException('A custom image provider needs a Base URL on its profile.');
+            throw new ImageGenerationException(__('A custom image provider needs a Base URL on its profile.'));
         }
 
         return rtrim(trim((string) $request->baseUrl), '/');

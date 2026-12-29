@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Filament\Pages\VideoGeneration;
+use App\Jobs\Concerns\KeepsRequesterLocale;
 use App\Models\GeneratedVideo;
 use App\Models\Media;
 use App\Services\BusinessNotificationService;
@@ -42,6 +43,7 @@ use Throwable;
  */
 class GenerateVideoJob implements ShouldQueue
 {
+    use KeepsRequesterLocale;
     use Queueable;
 
     /** Defensive fallback only — retryUntil() below is what actually governs retries. */
@@ -51,7 +53,10 @@ class GenerateVideoJob implements ShouldQueue
 
     public bool $failOnTimeout = true;
 
-    public function __construct(public int $generatedVideoId) {}
+    public function __construct(public int $generatedVideoId)
+    {
+        $this->rememberLocale();
+    }
 
     /**
      * Once this elapses, Laravel fails the job via its own expiry check
@@ -67,6 +72,16 @@ class GenerateVideoJob implements ShouldQueue
     }
 
     public function handle(
+        CompanyContext $context,
+        VideoProviderSettingsService $providerSettings,
+        VideoProviderResolver $resolver,
+        CompanyStorageService $storage,
+        BusinessNotificationService $notifications,
+    ): void {
+        $this->inRequesterLocale(fn () => $this->process($context, $providerSettings, $resolver, $storage, $notifications));
+    }
+
+    protected function process(
         CompanyContext $context,
         VideoProviderSettingsService $providerSettings,
         VideoProviderResolver $resolver,
@@ -104,11 +119,10 @@ class GenerateVideoJob implements ShouldQueue
             $adapter = $resolver->byFormat($profile['api_format']);
 
             if (! $adapter->supportsOperation($operation)) {
-                throw new VideoGenerationException(sprintf(
-                    'The "%s" provider cannot do %s.',
-                    $profile['label'],
-                    GeneratedVideo::OPERATIONS[$operation] ?? $operation,
-                ));
+                throw new VideoGenerationException(__('The ":provider" provider cannot do :operation.', [
+                    'provider' => $profile['label'],
+                    'operation' => __(GeneratedVideo::OPERATIONS[$operation] ?? $operation),
+                ]));
             }
 
             blank($record->external_job_id)
@@ -167,7 +181,7 @@ class GenerateVideoJob implements ShouldQueue
         $sourceBytes = $storage->readPublic($record->source_image_path, $record->company);
 
         if (blank($sourceBytes)) {
-            throw new VideoGenerationException('The starting image for this video could not be found.');
+            throw new VideoGenerationException(__('The starting image for this video could not be found.'));
         }
 
         $result = $adapter->submit($this->buildRequest($record, $profile, $sourceBytes));
@@ -204,7 +218,7 @@ class GenerateVideoJob implements ShouldQueue
         $sink = tmpfile();
 
         if ($sink === false) {
-            throw new VideoGenerationException('Could not open a temporary file to receive the video.');
+            throw new VideoGenerationException(__('Could not open a temporary file to receive the video.'));
         }
 
         try {
@@ -239,7 +253,7 @@ class GenerateVideoJob implements ShouldQueue
         $sink = tmpfile();
 
         if ($sink === false) {
-            throw new VideoGenerationException('Could not open a temporary file to receive the video.');
+            throw new VideoGenerationException(__('Could not open a temporary file to receive the video.'));
         }
 
         try {
@@ -254,7 +268,7 @@ class GenerateVideoJob implements ShouldQueue
             }
 
             if ($result->isFailed()) {
-                throw new VideoGenerationException($result->errorMessage ?: 'The video could not be generated.');
+                throw new VideoGenerationException($result->errorMessage ?: __('The video could not be generated. Please try again.'));
             }
 
             $this->storeCompletedVideo($record, $profile, $storage, $result, $sink);
@@ -330,6 +344,11 @@ class GenerateVideoJob implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
+        $this->inRequesterLocale(fn () => $this->markFailed($exception));
+    }
+
+    protected function markFailed(?Throwable $exception): void
+    {
         $record = GeneratedVideo::withoutGlobalScopes()->with(['company', 'user'])->find($this->generatedVideoId);
 
         if (! $record || ! $record->company || $record->isTerminal()) {
@@ -363,13 +382,13 @@ class GenerateVideoJob implements ShouldQueue
         $notifications->notifyUser(
             $record->user,
             'ai-video',
-            $success ? 'Video ready' : 'Video generation failed',
+            $success ? __('Video ready') : __('Video generation failed'),
             $success
-                ? 'Your video is ready in the Video Generation tool.'
-                : ($record->error_message ?: 'The video could not be generated.'),
+                ? __('Your video is ready in the Video Generation tool.')
+                : ($record->error_message ?: __('The video could not be generated. Please try again.')),
             ['generated_video_id' => (string) $record->getKey(), 'company_id' => (string) $record->company_id],
             $url,
-            $url ? 'Open Video Generation' : null,
+            $url ? __('Open Video Generation') : null,
         );
     }
 }

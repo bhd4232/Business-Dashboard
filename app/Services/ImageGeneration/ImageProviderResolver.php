@@ -30,7 +30,7 @@ class ImageProviderResolver
         $class = $this->providers[$apiFormat] ?? null;
 
         if ($class === null) {
-            throw new ImageGenerationException("No image provider is registered for the \"{$apiFormat}\" format.");
+            throw new ImageGenerationException(__('No image provider is registered for the ":format" format.', ['format' => $apiFormat]));
         }
 
         return app($class);

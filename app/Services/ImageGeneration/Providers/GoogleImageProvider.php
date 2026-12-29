@@ -63,11 +63,11 @@ class GoogleImageProvider extends AbstractImageProvider
         $this->assertOperationSupported($request);
 
         if (blank($request->apiKey)) {
-            throw new ImageGenerationException("{$this->providerName()} needs an API key on the provider profile.");
+            throw new ImageGenerationException(__(':provider needs an API key on the provider profile.', ['provider' => $this->providerName()]));
         }
 
         if (blank($request->model)) {
-            throw new ImageGenerationException("{$this->providerName()} needs a model (e.g. gemini-3.1-flash-image) on the provider profile.");
+            throw new ImageGenerationException(__(':provider needs a model (e.g. :example) on the provider profile.', ['provider' => $this->providerName(), 'example' => 'gemini-3.1-flash-image']));
         }
 
         $endpoint = $this->endpoint($request);
@@ -180,7 +180,7 @@ class GoogleImageProvider extends AbstractImageProvider
     {
         $said = str(collect($this->outputParts($response))->where('type', 'text')->pluck('text')->implode(' '))->squish()->limit(300)->toString();
 
-        return "{$this->providerName()} returned no image data.".($said !== '' ? " It said: {$said}" : '');
+        return __(':provider returned no image data.', ['provider' => $this->providerName()]).($said !== '' ? ' '.__('It said: :text', ['text' => $said]) : '');
     }
 
     protected function snapRatio(string $ratio): string

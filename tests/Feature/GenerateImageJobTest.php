@@ -329,4 +329,22 @@ class GenerateImageJobTest extends TestCase
         $this->assertSame(GeneratedImage::STATUS_FAILED, $row->fresh()->status);
         $this->assertStringContainsString('took too long', (string) $row->fresh()->error_message);
     }
+
+    /** A worker has no session: the job writes in the language of whoever asked. */
+    public function test_the_job_writes_in_the_requesters_language(): void
+    {
+        Notification::fake();
+
+        app()->setLocale('bn');
+        $row = $this->queueRow(['provider_profile_id' => 'missing']);
+        $job = new GenerateImageJob($row->getKey());
+        app()->setLocale('en');
+
+        app()->call([$job, 'handle']);
+
+        $this->assertSame('en', app()->getLocale());
+        app(CompanyContext::class)->set($this->company);
+        $this->assertStringContainsString('প্রোভাইডার', (string) $row->fresh()->error_message);
+        Notification::assertSentTo($this->user, BusinessAlert::class, fn (BusinessAlert $alert): bool => str_contains(json_encode($alert->toDatabase($this->user), JSON_UNESCAPED_UNICODE), 'ছবি তৈরি ব্যর্থ হয়েছে'));
+    }
 }

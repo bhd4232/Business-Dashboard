@@ -2251,4 +2251,5 @@ Do not leave business-critical behavior only in code or conversation history.
 - Verify: `php artisan test --filter='AiLlmClientTest|AiModelCatalogTest|AiAutoReplyTest'`.
 - **Image providers** (`App\Services\ImageGeneration`): OpenAI GPT Image, Google Gemini "Nano Banana" (Interactions API), OpenRouter, custom; Stability AI is switched off. What a profile can do depends on its model (`ImageProviderResolver::profileSupports()`); background removal needs `gpt-image-2.6-*` or `gemini-nano-banana-3`. Verify: `php artisan test --filter='ImageGeneration|GenerateImageJob|ImageProvider'`.
 - **Video providers** (`App\Services\VideoGeneration`): Google Gemini Omni and a custom async endpoint; Stability is switched off. A status check that fails temporarily is retried until the deadline. Verify: `php artisan test --filter=Video`.
+- **Language:** AI jobs keep the requester's language (`App\Jobs\Concerns\KeepsRequesterLocale`), so stored errors and notifications match the screen that started them.
 - **Review gate:** every output is registered in the Media Hub, so a picker or reuse path must leave out `App\Support\UnclearedAiMedia::paths()` (pending or rejected files).
