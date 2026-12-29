@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: tool calls without arguments, Meta token in errors, duplicate creates
+
+Reason: found while reviewing the AI tools (`docs/ai-tools-update-plan.md`, items 1.1, 1.2, 2.5).
+
+- `AiLlmClient` sends a tool call back with the same JSON objects the provider sent (`{}` stayed `{}`; PHP had turned it into `[]`, which the API refuses).
+- `MetaMarketingApiClient` sends every call through one method that removes the token from a network error (`App\Support\SecretScrubber`); creating calls are not retried. `MetaAdsSyncService` also reports the error to Deploy Error Logs.
+- Migration `2026_12_29_100000_scrub_tokens_from_meta_sync_errors` cleans stored sync errors. If a sync error ever showed `access_token=...` on screen, make a new Meta token.
+
+Verification: new tests fail without the fix and pass with it; the Meta, AI reply and ad assistant test files pass.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools update: plan
 
 Reason: the owner asked for the AI tools to be repaired, made reliable and automated, one item at a time.

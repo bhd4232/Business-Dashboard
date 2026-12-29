@@ -25,8 +25,8 @@ usage limit resets, do not ask each time."
 ## Checklist
 
 ### Phase 1 — broken things
-- [ ] 1.1 Tool call with no arguments is echoed back as `[]` instead of `{}` (inbox auto reply, Meta Ads assistant)
-- [ ] 1.2 Meta access token appears in stored / shown errors; redact, and scrub what is stored
+- [x] 1.1 Tool call with no arguments is echoed back as `[]` instead of `{}` (inbox auto reply, Meta Ads assistant)
+- [x] 1.2 Meta access token appears in stored / shown errors; redact, and scrub what is stored
 - [ ] 1.3 Text AI: enough room for the answer (thinking models), clear message when cut off or refused, `max_completion_tokens` for OpenAI
 - [ ] 1.4 Landing page generator fails on long Bangla output
 - [ ] 1.5 Retired-model list, model presets, clear message for a retired model
@@ -41,7 +41,7 @@ usage limit resets, do not ask each time."
 - [ ] 2.2 Custom video provider `status: failed` is ignored for 30 minutes
 - [ ] 2.3 Unreviewed or rejected AI images can be used for video (review gate bypass)
 - [ ] 2.4 Image job timeout leaves the row "processing"
-- [ ] 2.5 Meta create requests are retried automatically (duplicate campaigns / ads)
+- [x] 2.5 Meta create requests are retried automatically (duplicate campaigns / ads)
 - [ ] 2.6 Monthly image / video allowance can be exceeded by parallel requests
 - [ ] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)
 - [ ] 2.8 English-only text on AI pages and notifications

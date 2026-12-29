@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Fixed
+
+- AI inbox replies and the Meta Ads assistant no longer stop with an error when the AI uses a tool that takes no arguments: the empty argument list is sent back the way the provider sent it.
+- Meta Ads: a request that creates a campaign, ad set, image, creative, ad or audience is sent once; a time-out no longer sends it a second time (which could create a duplicate). Status and budget changes are still retried.
+
+### Security
+
+- Meta Ads: the access token no longer appears in error messages, in the account's stored sync error or in logs; a migration cleans errors stored earlier.
+
 ### Technical Notes
 
 - AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`.

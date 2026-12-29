@@ -46,7 +46,7 @@ class AiLlmClient
 
     protected function chatAnthropic(string $url, string $system, array $messages, array $tools): array
     {
-        $response = Http::withHeaders([
+        $reply = Http::withHeaders([
             'x-api-key' => $this->apiKey,
             'anthropic-version' => '2023-06-01',
         ])->timeout($this->timeoutSeconds)->connectTimeout(min(10, $this->timeoutSeconds))->post($url, array_filter([
@@ -56,7 +56,8 @@ class AiLlmClient
             'messages' => $messages,
             // No tools at all (a plain-text call) means no `tools` key: some providers refuse an empty list.
             'tools' => $tools ?: null,
-        ], fn (mixed $value): bool => $value !== null))->throw()->json();
+        ], fn (mixed $value): bool => $value !== null))->throw();
+        $response = $reply->json();
 
         $text = null;
         $toolCalls = [];
@@ -77,8 +78,30 @@ class AiLlmClient
             'text' => $text,
             'tool_calls' => $toolCalls,
             'usage' => (array) ($response['usage'] ?? []),
-            'raw_content' => $response['content'] ?? [],
+            'raw_content' => $this->echoableContent($response['content'] ?? [], $reply->body()),
         ];
+    }
+
+    /**
+     * The blocks to send back on the next tool round. A tool_use input must stay the JSON object the model sent:
+     * PHP turns an empty object into [] and the API then refuses the whole request ("input: Input should be a
+     * valid dictionary"), which broke every tool that takes no arguments. Decoding the reply a second time,
+     * without turning objects into arrays, keeps {} and [] apart at every depth.
+     *
+     * @param  array<int, array<string, mixed>>  $blocks
+     * @return array<int, array<string, mixed>>
+     */
+    protected function echoableContent(array $blocks, string $body): array
+    {
+        $decoded = json_decode($body);
+
+        foreach ($blocks as $index => $block) {
+            if (($block['type'] ?? null) === 'tool_use') {
+                $blocks[$index]['input'] = data_get($decoded, "content.{$index}.input") ?? new \stdClass;
+            }
+        }
+
+        return $blocks;
     }
 
     protected function chatOpenAiCompatible(string $url, string $system, array $messages, array $tools): array

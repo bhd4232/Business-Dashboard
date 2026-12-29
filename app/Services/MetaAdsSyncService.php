@@ -6,6 +6,7 @@ use App\Models\MetaAd;
 use App\Models\MetaAdAccount;
 use App\Models\MetaAdCampaign;
 use App\Models\MetaAdSet;
+use App\Support\SecretScrubber;
 use Illuminate\Support\Arr;
 use Throwable;
 
@@ -48,9 +49,12 @@ class MetaAdsSyncService
                 'last_synced_at' => now(),
             ])->save();
         } catch (Throwable $exception) {
+            // Caught so one account cannot stop the others, but not swallowed: it also reaches Deploy Error Logs.
+            report($exception);
+
             $account->forceFill([
                 'sync_failure_count' => $account->sync_failure_count + 1,
-                'last_sync_error' => str($exception->getMessage())->limit(2000),
+                'last_sync_error' => str(SecretScrubber::scrub($exception->getMessage(), [$account->accessToken()]))->limit(2000),
                 'last_synced_at' => now(),
             ])->save();
         }

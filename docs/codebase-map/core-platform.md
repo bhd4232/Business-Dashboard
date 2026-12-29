@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: `app/Support/SecretScrubber.php`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (Trade theme loads `header-menu.css`; main header buttons are pinned; `Trade\Pages\Report` / `CashBook` pick dates with Filament components; `TradeReportService` returns `figures`, the live notes shown on screen)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 192–211: investor portal statement filters and digits)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 167–191: office portal phone lists; card tables are not stacked)
@@ -106,6 +107,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | --- | --- |
 | `app/Support/ModuleGuard.php` | Wraps component execution to catch exceptions and prevent 500 errors in panels. |
 | `app/Support/SafeHttp.php` | Refuses outgoing requests to non-public addresses (loopback, private, cloud metadata) and checks each redirect. |
+| `app/Support/SecretScrubber.php` | Takes tokens and keys out of error texts (Meta puts its token in the URL) before they reach a screen, log or row. |
 | `app/Support/MemoryLimit.php` | The lowest PHP memory limit (512M, raise only) for `artisan` commands, backup runs and the R2 client; the server's 128 MB was not enough for off-site uploads. |
 | `app/Support/CsvSafe.php` | Writes formula-like text in CSV exports as text (leading apostrophe). |
 | `app/Support/StorefrontPreviewAccess.php` | Gate for the `/storefront/{slug}/account/...` preview pages: staff of that company only, outside local and testing. |
