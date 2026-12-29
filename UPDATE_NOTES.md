@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-29 — Reseller store banner kept at 1600 px
+
+Reason: found while trying the StorX panel; the owner asked for the change (2026-12-29). The form asks for about 1200 x 400, but the banner was saved at 800 px.
+
+- `Api\V1\Reseller\StoreController::picture()` and `MyStore::logoUpload()`: the banner uses `ImageOptimizerService::MAX_WIDTH_STANDARD`; logos and the share picture keep 800. Limits on type and file size are unchanged. No migration, no new text.
+- Banners saved before stay at 800 px until uploaded again (the original is not kept).
+- Tests: a size test in `StorxStoreApiTest` and in `ResellerStoreLookTest`. Full suite on a Windows PC: 6,658 tests, 19 not passing, the same 19 without this change (SES certificates, backup and MySQL client, Imagick, and `LocalTimeGuardTest` for `InvestorImportService.php:840`).
+- Commit status: on `feature/storx-banner-size` (from `feature/storx-portal-complete`), local only, not pushed.
+
 ## 2026-12-29 — StorX: own domains (behind the company switch)
 
 Reason: the own-domain plan (portal `docs/06-OWN-DOMAIN-PLAN.md`), built switched off; the owner decides who gets it and any fee before turning it on.

@@ -333,6 +333,20 @@ class StorxStoreApiTest extends TestCase
         $this->panel('DELETE', 'store/banner', [], $token)->assertOk()->assertJsonPath('data.banner', null);
     }
 
+    public function test_a_banner_is_kept_wide_enough_for_a_large_screen_and_a_logo_small(): void
+    {
+        Storage::fake('public');
+        $token = $this->token();
+        $width = function (string $field, string $column) use ($token): int {
+            $this->post('/api/v1/reseller/store/'.$field, [$field => UploadedFile::fake()->image($field.'.png', 3000, 1000)], ['Authorization' => 'Bearer '.$this->key, 'X-Customer-Token' => $token, 'Accept' => 'application/json'])->assertOk();
+
+            return getimagesizefromstring(Storage::disk('public')->get($this->reseller->fresh()->{$column}))[0];
+        };
+
+        $this->assertSame(1600, $width('banner', 'reseller_banner_image'));
+        $this->assertSame(800, $width('logo', 'reseller_logo'));
+    }
+
     public function test_own_pages_are_plain_text_and_only_the_resellers_own(): void
     {
         $this->open();

@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- **A reseller store's banner is no longer blurry on a large screen.** Banners were shrunk to 800 px like a logo; they are now kept up to 1600 px, from the StorX panel and from My Store in the reseller portal. A banner uploaded before has to be uploaded again. Logos stay as they were.
 - ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
 - **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
 
