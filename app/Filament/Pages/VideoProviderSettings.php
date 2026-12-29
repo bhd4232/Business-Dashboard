@@ -6,6 +6,7 @@ use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
 use App\Filament\Support\ModelEndCallout;
 use App\Services\CompanyContext;
+use App\Services\VideoGeneration\Providers\GoogleVideoProvider;
 use App\Services\VideoGeneration\VideoDriveExporter;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
 use App\Support\Lang;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -141,23 +143,36 @@ class VideoProviderSettings extends Page
                 ->label(__('Display name'))
                 ->required()
                 ->maxLength(100)
-                ->placeholder(__('e.g. Stability — image to video')),
+                ->placeholder(__('e.g. Google Gemini — product video')),
             Select::make('api_format')
                 ->label(__('Provider type'))
-                ->options(Lang::map(VideoProviderSettingsService::API_FORMATS))
-                ->default('stability')
+                // A switched-off service stays listed only for a profile that already uses it.
+                ->options(fn (Get $get): array => array_filter(
+                    Lang::map(VideoProviderSettingsService::API_FORMATS),
+                    fn (string $format): bool => ! VideoProviderSettingsService::isRetired($format) || $get('api_format') === $format,
+                    ARRAY_FILTER_USE_KEY,
+                ))
+                ->default('google')
                 ->required()
                 ->native(false)
                 ->live(),
+            Callout::make(__('This service has been switched off'))
+                ->description(fn (Get $get): ?string => VideoProviderSettingsService::isRetired($get('api_format'))
+                    ? VideoProviderSettingsService::retiredMessage($get('api_format'))
+                    : null)
+                ->status('danger')
+                ->visible(fn (Get $get): bool => VideoProviderSettingsService::isRetired($get('api_format')))
+                ->columnSpanFull(),
             TextInput::make('model')
                 ->label(__('Model'))
                 ->maxLength(120)
                 ->live(onBlur: true)
-                ->infoTip(fn (Get $get): string => $get('api_format') === 'stability'
-                    ? __("Not used — Stability's image-to-video endpoint has no model choice.")
+                ->placeholder(fn (Get $get): ?string => $get('api_format') === 'google' ? GoogleVideoProvider::DEFAULT_MODEL : null)
+                ->infoTip(fn (Get $get): string => $get('api_format') === 'google'
+                    ? __('Leave blank to use :model.', ['model' => GoogleVideoProvider::DEFAULT_MODEL])
                     : __('Optional. Forwarded to the endpoint if it accepts one.'))
-                ->visible(fn (Get $get): bool => $get('api_format') !== 'stability'),
-            ModelEndCallout::for('model', fn (Get $get): bool => $get('api_format') !== 'stability'),
+                ->visible(fn (Get $get): bool => ! VideoProviderSettingsService::isRetired($get('api_format'))),
+            ModelEndCallout::for('model', fn (Get $get): bool => ! VideoProviderSettingsService::isRetired($get('api_format'))),
             TextInput::make('cost_per_video')
                 ->label(__('Approx. cost per video'))
                 ->numeric()

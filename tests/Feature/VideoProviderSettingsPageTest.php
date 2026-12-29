@@ -55,7 +55,7 @@ class VideoProviderSettingsPageTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_super_admin_can_add_a_stability_profile_and_it_persists_encrypted(): void
+    public function test_super_admin_can_add_a_gemini_profile_and_it_persists_encrypted(): void
     {
         $company = $this->company();
         $admin = $this->user($company, 'super_admin');
@@ -66,13 +66,13 @@ class VideoProviderSettingsPageTest extends TestCase
                 [
                     'id' => null,
                     'has_api_key' => false,
-                    'label' => 'Stability HQ',
-                    'api_format' => 'stability',
+                    'label' => 'Gemini HQ',
+                    'api_format' => 'google',
                     'model' => '',
                     'cost_per_video' => 0.5,
                     'base_url' => '',
                     'poll_url_template' => '',
-                    'api_key' => 'stab-super-secret',
+                    'api_key' => 'goog-super-secret',
                     'is_default' => true,
                 ],
             ])
@@ -82,13 +82,13 @@ class VideoProviderSettingsPageTest extends TestCase
 
         $profiles = app(VideoProviderSettingsService::class)->all($company);
         $this->assertCount(1, $profiles);
-        $this->assertSame('Stability HQ', $profiles[0]['label']);
-        $this->assertSame('stab-super-secret', $profiles[0]['api_key']);
+        $this->assertSame('Gemini HQ', $profiles[0]['label']);
+        $this->assertSame('goog-super-secret', $profiles[0]['api_key']);
         $this->assertSame(0.5, $profiles[0]['cost_per_video']);
         $this->assertTrue($profiles[0]['is_default']);
 
         $company->refresh();
-        $this->assertNotSame('stab-super-secret', data_get($company->settings, 'ai_tools.video_generation.0.api_key'));
+        $this->assertNotSame('goog-super-secret', data_get($company->settings, 'ai_tools.video_generation.0.api_key'));
     }
 
     public function test_super_admin_can_add_a_custom_profile_with_a_poll_url_template(): void
@@ -126,7 +126,7 @@ class VideoProviderSettingsPageTest extends TestCase
         $admin = $this->user($company, 'super_admin');
 
         app(VideoProviderSettingsService::class)->save($company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-keep-me', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'goog-keep-me', 'is_default' => true],
         ]);
         $id = app(VideoProviderSettingsService::class)->list($company)[0]['id'];
 
@@ -136,8 +136,8 @@ class VideoProviderSettingsPageTest extends TestCase
                 [
                     'id' => $id,
                     'has_api_key' => true,
-                    'label' => 'Stability (renamed)',
-                    'api_format' => 'stability',
+                    'label' => 'Gemini (renamed)',
+                    'api_format' => 'google',
                     'model' => '',
                     'cost_per_video' => 0,
                     'base_url' => '',
@@ -150,7 +150,24 @@ class VideoProviderSettingsPageTest extends TestCase
             ->assertHasNoErrors();
 
         $profile = app(VideoProviderSettingsService::class)->find($company, $id);
-        $this->assertSame('Stability (renamed)', $profile['label']);
-        $this->assertSame('stab-keep-me', $profile['api_key']);
+        $this->assertSame('Gemini (renamed)', $profile['label']);
+        $this->assertSame('goog-keep-me', $profile['api_key']);
+    }
+
+    public function test_a_switched_off_service_is_shown_only_on_a_profile_that_uses_it(): void
+    {
+        $company = $this->company();
+        app(VideoProviderSettingsService::class)->save($company, [
+            ['label' => 'Old', 'api_format' => 'stability', 'api_key' => 'stab-key', 'is_default' => true],
+        ]);
+
+        Livewire::actingAs($this->user($company, 'super_admin'))
+            ->test(VideoProviderSettings::class)
+            ->assertSee('This service has been switched off')
+            ->assertSee('Stability AI switched off its video service')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('stability', app(VideoProviderSettingsService::class)->all($company->fresh())[0]['api_format']);
     }
 }

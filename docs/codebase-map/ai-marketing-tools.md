@@ -1,5 +1,5 @@
 # AI & Marketing Tools
-> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image adapters)
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -41,8 +41,8 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Services/ImageGeneration/ImageGovernanceService.php` | Evaluates prompt safety, logs usage, and manages staff review status (`approved`, `flagged`). |
 | `app/Services/ImageGeneration/GeneratedImageAttacher.php` | Attaches approved generated images to catalog products or storefront slides. |
 | `app/Services/VideoGeneration/VideoGenerationClient.php` | Dispatches video synthesis requests and checks asynchronous task status. |
-| `app/Services/VideoGeneration/VideoProviderResolver.php` | Resolves video generation drivers (Stability AI, Custom Video API). |
-| `app/Services/VideoGeneration/VideoProviderSettingsService.php` | Manages video model parameters, fps settings, and API secrets. |
+| `app/Services/VideoGeneration/VideoProviderResolver.php` | Resolves video adapters: Google Gemini Omni (Interactions API, `GoogleVideoProvider`), custom async endpoint; Stability is switched off. |
+| `app/Services/VideoGeneration/VideoProviderSettingsService.php` | Video provider profiles with encrypted keys; switched-off formats (`RETIRED_FORMATS`) are kept but never used. |
 | `app/Services/VideoGeneration/VideoGovernanceService.php` | Reviews synthesized video clips before permitting attachment to products. |
 | `app/Services/VideoGeneration/GeneratedVideoAttacher.php` | Associates generated video files with products and storefront showcases. |
 | `app/Services/VideoGeneration/VideoDriveExporter.php` | Exports heavy video files to Google Drive storage to conserve server disk space. |
@@ -92,7 +92,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | Path | What it does |
 | --- | --- |
 | `app/Jobs/GenerateImageJob.php` | Queued job executing external API calls to generate images in the background. |
-| `app/Jobs/GenerateVideoJob.php` | Queued job polling video generation tasks until rendering completes. |
+| `app/Jobs/GenerateVideoJob.php` | Submits and polls video generation; temporary provider errors (`TransientVideoException`) are retried until the deadline. |
 | `app/Jobs/SaveVideoToDriveJob.php` | Background job streaming finished video files to Google Drive cloud storage. |
 | `app/Console/Commands/CheckAdCreativeRendering.php` | Artisan command validating ad creative text rendering capabilities. |
 | `app/Console/Commands/SyncMetaAdsData.php` | Scheduled command synchronizing campaign metrics and spend data from Meta. |

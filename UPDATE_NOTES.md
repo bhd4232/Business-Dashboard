@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: video (Google Gemini Omni, Stability video retired)
+
+Reason: items 1.8, 1.9, 2.1 and 2.2 of `docs/ai-tools-update-plan.md`.
+
+- New `GoogleVideoProvider` (`gemini-omni-1.2-flash`, Interactions API): asks for a background render; if the API refuses that (HTTP 400) it waits for the answer in the request (job limit now 600 s). The clip is delivered as a Files API file, streamed to storage and then deleted from Google. 720p, 5 or 10 seconds, 16:9 or 9:16.
+- Stability video: refused with its switch-off date; profiles keep their keys but are not used (`VideoProviderSettingsService::RETIRED_FORMATS`). New profiles default to Google Gemini.
+- Status checks that hit a network error, HTTP 429 or 5xx are tried again until the 30-minute deadline (the last error is shown if it never finishes). Custom endpoint `status: failed/error/cancelled` fails at once.
+- The now-unused "provider ignores the prompt" switch (only Stability used it) is removed.
+
+To check after deploy: add a Google Gemini profile on Settings → Integrations → Video Providers and make one short video. Omni's background mode is not documented, so the first run shows whether the worker waits in the request (the queue is busy for those minutes).
+
+Verification: video adapter, job, page and settings tests updated (Stability call tests replaced); video, model catalog, translation, info tip and enhancer tests: 256 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: image providers (OpenAI, Google Gemini, Stability retired)
 
 Reason: items 1.6, 1.7, 1.8 and 2.4 of `docs/ai-tools-update-plan.md`.

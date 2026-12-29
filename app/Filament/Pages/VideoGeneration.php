@@ -31,6 +31,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -56,8 +57,9 @@ use Livewire\Attributes\Url;
  * `source_generated_image_id`, closing the loop that pool was built for.
  *
  * The shared ✨ Enhance rewriter (Phase 2) works exactly as on Image
- * Generation, with `video_generation.*` guides. It is hidden when the picked
- * provider never sends the prompt (Stability image-to-video).
+ * Generation, with `video_generation.*` guides. Aspect ratios follow the
+ * picked provider (Google Gemini makes 16:9 and 9:16 only); switched-off
+ * services are not offered.
  *
  * A finished video can be attached (Phase 3) to a product page or an
  * offer's hero through GeneratedVideoAttacher, starred, or copied to the
@@ -152,19 +154,22 @@ class VideoGeneration extends Page
             return $state;
         }
 
+        $providerId = collect($this->choosableProfiles())->contains('id', $source->provider_profile_id)
+            ? $source->provider_profile_id
+            : $this->defaultProfileId();
+        $ratios = $this->providerAspectRatios(collect($this->choosableProfiles())->firstWhere('id', $providerId)['api_format'] ?? null);
+
         return [
             ...$state,
             'prompt' => (string) $source->prompt,
             'context' => array_key_exists((string) $source->context, GeneratedVideo::CONTEXTS) ? $source->context : 'general',
-            'aspect_ratio' => array_key_exists((string) $source->aspect_ratio, GeneratedVideo::ASPECT_RATIOS)
+            'aspect_ratio' => in_array((string) $source->aspect_ratio, $ratios, true)
                 ? $source->aspect_ratio
                 : GeneratedVideo::DEFAULT_ASPECT_RATIO,
             'duration_preset' => array_key_exists((string) $source->duration_preset, GeneratedVideo::DURATION_PRESETS)
                 ? $source->duration_preset
                 : GeneratedVideo::DEFAULT_DURATION_PRESET,
-            'provider_profile_id' => app(VideoProviderSettingsService::class)->find(app(CompanyContext::class)->company(), $source->provider_profile_id)
-                ? $source->provider_profile_id
-                : $this->defaultProfileId(),
+            'provider_profile_id' => $providerId,
             // Same array shape the video-reference quick-pick uses (see there).
             'source_image' => filled($source->source_image_path) ? [(string) Str::uuid() => $source->source_image_path] : null,
             'source_generated_image_id' => $source->source_generated_image_id,
@@ -207,15 +212,50 @@ class VideoGeneration extends Page
     /** A configured profile has credentials — and, for the custom format, a submit + poll URL. */
     public function hasConfiguredProvider(): bool
     {
-        return collect($this->providerProfiles())->contains(function (array $profile): bool {
-            $hasCredential = $profile['has_api_key'] || $profile['api_format'] === 'custom';
+        return collect($this->providerProfiles())
+            ->contains(fn (array $profile): bool => app(VideoProviderSettingsService::class)->isConfigured($profile));
+    }
 
-            if ($profile['api_format'] === 'custom') {
-                return $hasCredential && filled($profile['base_url']) && filled($profile['poll_url_template']);
-            }
+    /** @return array<int, array<string, mixed>> the profiles whose provider still offers the service */
+    protected function choosableProfiles(): array
+    {
+        return array_values(array_filter(
+            $this->providerProfiles(),
+            fn (array $profile): bool => ! VideoProviderSettingsService::isRetired($profile['api_format']),
+        ));
+    }
 
-            return $hasCredential;
-        });
+    /** Why there is nothing to generate with, or null when there is. */
+    protected function providerProblem(): ?string
+    {
+        if ($this->hasConfiguredProvider()) {
+            return null;
+        }
+
+        $retired = collect($this->providerProfiles())->first(fn (array $p): bool => VideoProviderSettingsService::isRetired($p['api_format']));
+
+        return $retired !== null
+            ? VideoProviderSettingsService::retiredMessage($retired['api_format'])
+            : __('No video provider is configured yet. A super admin can add one on Settings → Integrations → Video Providers.');
+    }
+
+    /** @return array<string, string> the shapes the picked provider can make */
+    protected function aspectRatioOptions(): array
+    {
+        return collect(GeneratedVideo::ASPECT_RATIOS)
+            ->only($this->providerAspectRatios($this->selectedProviderApiFormat()))
+            ->map(fn (array $r): string => __($r['label']))
+            ->all();
+    }
+
+    /** @return array<int, string> */
+    protected function providerAspectRatios(?string $format): array
+    {
+        $resolver = app(VideoProviderResolver::class);
+
+        return $format !== null && $resolver->supports($format)
+            ? $resolver->byFormat($format)->aspectRatios()
+            : array_keys(GeneratedVideo::ASPECT_RATIOS);
     }
 
     public function form(Schema $schema): Schema
@@ -232,9 +272,6 @@ class VideoGeneration extends Page
                     ->rows(3)
                     ->maxLength(2000)
                     ->live(onBlur: true)
-                    ->infoTip(fn (): ?string => $this->selectedProviderUsesPrompt()
-                        ? null
-                        : __('The selected provider makes the video from the starting image only — this prompt is saved with the video but not sent to it.'))
                     ->placeholder(__('Slow push-in on the product, soft studio lighting, subtle steam rising from the cup'))
                     ->columnSpanFull(),
                 Select::make('context')
@@ -245,7 +282,7 @@ class VideoGeneration extends Page
                     ->native(false),
                 Select::make('aspect_ratio')
                     ->label(__('Aspect ratio'))
-                    ->options(collect(GeneratedVideo::ASPECT_RATIOS)->map(fn (array $r): string => __($r['label']))->all())
+                    ->options(fn (): array => $this->aspectRatioOptions())
                     ->default(GeneratedVideo::DEFAULT_ASPECT_RATIO)
                     ->required()
                     ->native(false),
@@ -255,19 +292,24 @@ class VideoGeneration extends Page
                     ->default(GeneratedVideo::DEFAULT_DURATION_PRESET)
                     ->required()
                     ->native(false)
-                    ->infoTip(__('Some providers (Stability today) always return one fixed-length clip regardless of this pick — it matters once a duration-capable provider is added.')),
+                    ->infoTip(__('Google Gemini makes a clip of this length. A custom service uses it only if it supports it.')),
                 Select::make('provider_profile_id')
                     ->label(__('Provider'))
-                    ->options(fn (): array => collect($this->providerProfiles())
+                    ->options(fn (): array => collect($this->choosableProfiles())
                         ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['label'].($p['is_default'] ? ' (default)' : '')])
                         ->all())
                     ->default(fn (): ?string => $this->defaultProfileId())
                     ->required()
                     ->native(false)
                     ->live()
-                    ->infoTip(fn (): ?string => $this->hasConfiguredProvider()
-                        ? null
-                        : __('No video provider is configured yet. A super admin can add one on Settings → Integrations → Video Providers.')),
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        $options = $this->aspectRatioOptions();
+
+                        if (! array_key_exists((string) $get('aspect_ratio'), $options)) {
+                            $set('aspect_ratio', array_key_first($options));
+                        }
+                    })
+                    ->infoTip(fn (): ?string => $this->providerProblem()),
 
                 Select::make('video_reference_pick')
                     ->label(__('Or pick from your video-reference pool'))
@@ -354,8 +396,7 @@ class VideoGeneration extends Page
 
     /**
      * The shared ✨ Enhance rewriter, same flow as Image Generation: shown only
-     * when a super admin has set the enhancer up and the picked provider
-     * actually sends the prompt. The modal shows the original next to the
+     * when a super admin has set the enhancer up. The modal shows the original next to the
      * rewrite; accepting records the pre-enhancement text as
      * `original_prompt` on the generation.
      */
@@ -365,7 +406,7 @@ class VideoGeneration extends Page
             ->label(__('✨ Enhance'))
             ->icon(Heroicon::OutlinedSparkles)
             ->color('gray')
-            ->visible(fn (): bool => $this->promptEnhancerAvailable() && $this->selectedProviderUsesPrompt())
+            ->visible(fn (): bool => $this->promptEnhancerAvailable())
             ->disabled(fn (): bool => blank($this->data['prompt'] ?? null))
             ->modalHeading(__('Enhance prompt'))
             ->modalDescription(__('The rewrite describes camera and scene motion for the selected provider, in your brand style. Edit it if you like, then use it — or keep your original.'))
@@ -448,15 +489,6 @@ class VideoGeneration extends Page
         return $profile['api_format'] ?? null;
     }
 
-    /** False when the picked provider makes the video from the starting image alone (Stability). */
-    public function selectedProviderUsesPrompt(): bool
-    {
-        $format = $this->selectedProviderApiFormat();
-        $resolver = app(VideoProviderResolver::class);
-
-        return $format === null || ! $resolver->supports($format) || $resolver->byFormat($format)->usesTextPrompt();
-    }
-
     public function generate(): void
     {
         if (! $this->hasSelectedCompany()) {
@@ -474,6 +506,12 @@ class VideoGeneration extends Page
         if ($profile === null || ! $settings->isConfigured($profile)) {
             throw ValidationException::withMessages([
                 'data.provider_profile_id' => __('Pick a provider that is fully configured on Settings → Integrations → Video Providers.'),
+            ]);
+        }
+
+        if (! in_array($this->data['aspect_ratio'] ?? GeneratedVideo::DEFAULT_ASPECT_RATIO, $this->providerAspectRatios($profile['api_format']), true)) {
+            throw ValidationException::withMessages([
+                'data.aspect_ratio' => __('Google Gemini makes only landscape (16:9) or story (9:16) videos. Choose one of those aspect ratios.'),
             ]);
         }
 

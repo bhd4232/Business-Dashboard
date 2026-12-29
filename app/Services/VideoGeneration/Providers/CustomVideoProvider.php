@@ -2,6 +2,7 @@
 
 namespace App\Services\VideoGeneration\Providers;
 
+use App\Services\VideoGeneration\TransientVideoException;
 use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
 use App\Services\VideoGeneration\VideoPollResult;
@@ -75,9 +76,7 @@ class CustomVideoProvider extends AbstractVideoProvider
         }
 
         if ($response->failed()) {
-            throw new VideoGenerationException(
-                "{$this->providerName()} rejected the poll request (HTTP {$response->status()}): {$this->summarize($response, $sink)}"
-            );
+            throw $this->pollFailure($response, $sink);
         }
 
         if (str_contains((string) $response->header('Content-Type'), 'application/json')) {
@@ -115,7 +114,15 @@ class CustomVideoProvider extends AbstractVideoProvider
             return VideoPollResult::failed(is_string($error) ? $error : 'The custom provider reported a failure.');
         }
 
-        $status = (string) data_get($json, 'status', '');
+        $status = strtolower((string) data_get($json, 'status', ''));
+
+        if (in_array($status, ['failed', 'failure', 'error', 'cancelled', 'canceled', 'rejected', 'expired'], true)) {
+            $detail = data_get($json, 'message') ?? data_get($json, 'detail');
+
+            return VideoPollResult::failed(is_string($detail) && trim($detail) !== ''
+                ? trim($detail)
+                : "{$this->providerName()} reported that the video failed.");
+        }
 
         if (in_array($status, ['pending', 'processing', 'in_progress', 'queued', 'running'], true)) {
             return VideoPollResult::pending(['provider' => 'custom']);
@@ -139,9 +146,12 @@ class CustomVideoProvider extends AbstractVideoProvider
         $videoResponse = $this->attempt(fn () => SafeHttp::client($this->pollTimeoutSeconds)->sink($sink)->get((string) $videoUrl));
 
         if ($videoResponse->failed()) {
-            throw new VideoGenerationException(
-                "{$this->providerName()}'s video URL could not be downloaded (HTTP {$videoResponse->status()})."
-            );
+            $message = "{$this->providerName()}'s video URL could not be downloaded (HTTP {$videoResponse->status()}).";
+
+            // The clip is made: a busy or broken file server is asked again later.
+            throw $videoResponse->status() === 429 || $videoResponse->serverError()
+                ? new TransientVideoException($message)
+                : new VideoGenerationException($message);
         }
 
         $bytes = $this->streamToSink($videoResponse, $sink);

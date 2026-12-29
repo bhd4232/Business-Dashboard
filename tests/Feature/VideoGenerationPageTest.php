@@ -54,7 +54,7 @@ class VideoGenerationPageTest extends TestCase
     private function configureProvider(Company $company): void
     {
         app(VideoProviderSettingsService::class)->save($company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-live', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'goog-live', 'is_default' => true],
         ]);
     }
 
@@ -199,16 +199,35 @@ class VideoGenerationPageTest extends TestCase
             ->assertActionVisible('enhancePrompt');
     }
 
-    public function test_enhance_is_hidden_and_the_prompt_is_flagged_unused_for_stability(): void
+    public function test_a_switched_off_provider_is_not_offered_and_says_why(): void
     {
+        Queue::fake();
         $company = $this->company();
-        $this->configureProvider($company);
-        $this->configureEnhancer($company);
+        app(VideoProviderSettingsService::class)->save($company, [
+            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-live', 'is_default' => true],
+        ]);
 
         Livewire::actingAs($this->user($company, 'manager'))
             ->test(VideoGeneration::class)
-            ->assertActionHidden('enhancePrompt')
-            ->assertSee(__('The selected provider makes the video from the starting image only — this prompt is saved with the video but not sent to it.'));
+            ->assertSee('Stability AI switched off its video service')
+            ->assertActionDisabled('generate');
+
+        $this->assertNull(app(VideoProviderSettingsService::class)->default($company));
+    }
+
+    public function test_google_offers_no_square_video(): void
+    {
+        Queue::fake();
+        $company = $this->company();
+        $this->configureProvider($company);
+
+        Livewire::actingAs($this->user($company, 'manager'))
+            ->test(VideoGeneration::class)
+            ->set('data.aspect_ratio', '1:1')
+            ->call('generate')
+            ->assertHasErrors(['data.aspect_ratio']);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_enhance_is_hidden_when_the_enhancer_is_not_set_up(): void

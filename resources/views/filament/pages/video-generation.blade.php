@@ -21,7 +21,7 @@
                         </form>
 
                         <div class="zz-video-gen-form-actions">
-                            @if ($this->promptEnhancerAvailable() && $this->selectedProviderUsesPrompt())
+                            @if ($this->promptEnhancerAvailable())
                                 <x-filament::button
                                     wire:click="mountAction('enhancePrompt')"
                                     wire:loading.attr="disabled"

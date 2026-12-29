@@ -3,7 +3,9 @@
 namespace App\Services\VideoGeneration;
 
 use App\Models\Company;
+use App\Support\LocalTime;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
@@ -30,9 +32,33 @@ class VideoProviderSettingsService
 
     /** @var array<string, string> */
     public const API_FORMATS = [
-        'stability' => 'Stability AI (image-to-video)',
+        'google' => 'Google Gemini (Omni video)',
         'custom' => 'Custom (async submit/poll endpoint)',
+        'stability' => 'Stability AI (switched off on 24 Jul 2025)',
     ];
+
+    /**
+     * Services that no longer make videos. Saved profiles keep their settings
+     * (so nothing is lost), but are never used or offered for new videos.
+     *
+     * @var array<string, array{0: string, 1: string}> format => [name, date switched off]
+     */
+    public const RETIRED_FORMATS = ['stability' => ['Stability AI', '2025-07-24']];
+
+    public static function isRetired(?string $format): bool
+    {
+        return array_key_exists((string) $format, self::RETIRED_FORMATS);
+    }
+
+    public static function retiredMessage(string $format): string
+    {
+        [$provider, $date] = self::RETIRED_FORMATS[$format];
+
+        return __(':provider switched off its video service on :date. Choose another provider on Settings → Integrations → Video Providers.', [
+            'provider' => $provider,
+            'date' => LocalTime::date(Carbon::parse($date, LocalTime::zone())),
+        ]);
+    }
 
     /**
      * Every profile with its API key decrypted — for the resolver / job.
@@ -68,17 +94,17 @@ class VideoProviderSettingsService
 
     /**
      * The profile the user gets when they do not pick one explicitly: the
-     * one flagged default, else the first configured, else null.
+     * one flagged default, else the first one still in service, else null.
      *
      * @return array<string, mixed>|null
      */
     public function default(Company $company): ?array
     {
-        $profiles = $this->all($company);
+        $profiles = collect($this->all($company))
+            ->reject(fn (array $profile): bool => self::isRetired($profile['api_format']))
+            ->values();
 
-        return collect($profiles)->firstWhere('is_default', true)
-            ?? $profiles[0]
-            ?? null;
+        return $profiles->firstWhere('is_default', true) ?? $profiles->first();
     }
 
     /**
@@ -97,15 +123,19 @@ class VideoProviderSettingsService
     }
 
     /**
-     * A profile is usable only once it has an API key (a custom self-hosted
-     * endpoint may legitimately run without one) and, for the custom format,
-     * both a base URL and a poll URL template.
+     * A profile is usable only while its service is running, once it has an API
+     * key (a custom self-hosted endpoint may legitimately run without one) and,
+     * for the custom format, both a base URL and a poll URL template.
      *
-     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>  $profile  from all() or list()
      */
     public function isConfigured(array $profile): bool
     {
-        $hasCredential = filled($profile['api_key'] ?? null) || ($profile['api_format'] ?? null) === 'custom';
+        if (self::isRetired($profile['api_format'] ?? null)) {
+            return false;
+        }
+
+        $hasCredential = filled($profile['api_key'] ?? null) || ($profile['has_api_key'] ?? false) || ($profile['api_format'] ?? null) === 'custom';
 
         if (($profile['api_format'] ?? null) === 'custom') {
             return $hasCredential && filled($profile['base_url'] ?? null) && filled($profile['poll_url_template'] ?? null);
@@ -145,7 +175,7 @@ class VideoProviderSettingsService
                     'label' => trim((string) ($profile['label'] ?? '')) ?: 'Untitled provider',
                     'api_format' => array_key_exists($profile['api_format'] ?? '', self::API_FORMATS)
                         ? $profile['api_format']
-                        : 'stability',
+                        : 'google',
                     'base_url' => trim((string) ($profile['base_url'] ?? '')),
                     'poll_url_template' => trim((string) ($profile['poll_url_template'] ?? '')),
                     'model' => trim((string) ($profile['model'] ?? '')),
@@ -205,7 +235,7 @@ class VideoProviderSettingsService
             'label' => (string) ($profile['label'] ?? 'Untitled provider'),
             'api_format' => array_key_exists($profile['api_format'] ?? '', self::API_FORMATS)
                 ? $profile['api_format']
-                : 'stability',
+                : 'google',
             'base_url' => (string) ($profile['base_url'] ?? ''),
             'poll_url_template' => (string) ($profile['poll_url_template'] ?? ''),
             'model' => (string) ($profile['model'] ?? ''),

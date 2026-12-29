@@ -134,7 +134,7 @@ class VideoGovernancePageTest extends TestCase
         Queue::fake();
         Storage::fake('public');
         app(VideoProviderSettingsService::class)->save($this->company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'k', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'k', 'is_default' => true],
         ]);
         app(VideoGovernanceService::class)->save($this->company, ['monthly_caps' => ['manager' => 1]]);
         $manager = $this->user('manager');
@@ -151,7 +151,7 @@ class VideoGovernancePageTest extends TestCase
         Queue::fake();
         Storage::fake('public');
         app(VideoProviderSettingsService::class)->save($this->company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'k', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'k', 'is_default' => true],
         ]);
         app(VideoGovernanceService::class)->save($this->company, ['monthly_caps' => ['manager' => 5], 'review_roles' => ['manager']]);
         $manager = $this->user('manager');

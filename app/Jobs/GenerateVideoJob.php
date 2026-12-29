@@ -8,12 +8,14 @@ use App\Models\Media;
 use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\VideoGeneration\TransientVideoException;
 use App\Services\VideoGeneration\VideoGenerationClient;
 use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
 use App\Services\VideoGeneration\VideoPollResult;
 use App\Services\VideoGeneration\VideoProviderResolver;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Services\VideoGeneration\VideoSubmissionResult;
 use DateTime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,10 +30,11 @@ use Throwable;
  * what is written to the GeneratedVideo row.
  *
  * retryUntil() is the real governor here, not $tries: Laravel's queue worker
- * ignores $tries/maxTries entirely once retryUntil() is defined. $timeout is
- * deliberately shorter than GenerateImageJob's 240s — each invocation is one
- * submit call or one poll-check-plus-download, never the whole multi-minute
- * wait, which lives in wall-clock time across releases instead.
+ * ignores $tries/maxTries entirely once retryUntil() is defined. Most
+ * invocations are short (one submit or one status check); $timeout leaves room
+ * for a provider that renders the clip while the submit request waits. A
+ * status check the provider cannot answer right now (TransientVideoException)
+ * is tried again until the deadline instead of failing the video.
  *
  * Sets/clears CompanyContext explicitly every invocation (CLAUDE.md rule for
  * queued jobs), exactly like GenerateImageJob — the only difference is this
@@ -44,7 +47,7 @@ class GenerateVideoJob implements ShouldQueue
     /** Defensive fallback only — retryUntil() below is what actually governs retries. */
     public int $tries = 200;
 
-    public int $timeout = 180;
+    public int $timeout = 600;
 
     public bool $failOnTimeout = true;
 
@@ -89,8 +92,12 @@ class GenerateVideoJob implements ShouldQueue
                 throw new VideoGenerationException(__('The selected video provider profile no longer exists — reconfigure it on Settings → Integrations → Video Providers.'));
             }
 
+            if (VideoProviderSettingsService::isRetired($profile['api_format'])) {
+                throw new VideoGenerationException(VideoProviderSettingsService::retiredMessage($profile['api_format']));
+            }
+
             if (! $providerSettings->isConfigured($profile)) {
-                throw new VideoGenerationException('The selected video provider profile is missing required configuration.');
+                throw new VideoGenerationException(__('The selected video provider profile is missing required configuration.'));
             }
 
             $operation = $record->operation ?: GeneratedVideo::OPERATION_IMAGE_TO_VIDEO;
@@ -105,28 +112,57 @@ class GenerateVideoJob implements ShouldQueue
             }
 
             blank($record->external_job_id)
-                ? $this->submit($record, $profile, $adapter, $storage)
+                ? $this->submit($record, $profile, $adapter, $storage, $notifications)
                 : $this->poll($record, $profile, $adapter, $storage, $notifications);
+        } catch (TransientVideoException $exception) {
+            // The provider already has the video: only asking about it failed.
+            filled($record->external_job_id)
+                ? $this->retryPoll($record, $exception)
+                : $this->fail($record, $exception, $notifications);
         } catch (Throwable $exception) {
-            report($exception);
-
-            $record->forceFill([
-                'status' => GeneratedVideo::STATUS_FAILED,
-                'error_message' => $exception instanceof VideoGenerationException
-                    ? $exception->getMessage()
-                    : 'The video could not be generated. Please try again.',
-            ])->save();
-
-            $this->notify($notifications, $record, success: false);
+            $this->fail($record, $exception, $notifications);
         } finally {
             $context->clear();
         }
     }
 
+    /** Marks the row failed and tells the requester. */
+    protected function fail(GeneratedVideo $record, Throwable $exception, BusinessNotificationService $notifications): void
+    {
+        report($exception);
+
+        $record->forceFill([
+            'status' => GeneratedVideo::STATUS_FAILED,
+            'error_message' => $exception instanceof VideoGenerationException
+                ? $exception->getMessage()
+                : __('The video could not be generated. Please try again.'),
+        ])->save();
+
+        $this->notify($notifications, $record, success: false);
+    }
+
+    /** Ask again later; retryUntil() still ends it, with this problem in the message. */
+    protected function retryPoll(GeneratedVideo $record, TransientVideoException $exception): void
+    {
+        $delay = $this->pollDelay($record);
+
+        $record->forceFill([
+            'next_poll_at' => now()->addSeconds($delay),
+            'provider_response' => [...(array) $record->provider_response, 'last_error' => $exception->getMessage()],
+        ])->save();
+
+        $this->release($delay);
+    }
+
+    protected function pollDelay(GeneratedVideo $record): int
+    {
+        return min(60, 15 * (1 + intdiv((int) $record->poll_attempts, 4)));
+    }
+
     /**
      * @param  array<string, mixed>  $profile
      */
-    protected function submit(GeneratedVideo $record, array $profile, VideoGenerationClient $adapter, CompanyStorageService $storage): void
+    protected function submit(GeneratedVideo $record, array $profile, VideoGenerationClient $adapter, CompanyStorageService $storage, BusinessNotificationService $notifications): void
     {
         $sourceBytes = $storage->readPublic($record->source_image_path, $record->company);
 
@@ -148,7 +184,39 @@ class GenerateVideoJob implements ShouldQueue
             'provider_response' => $result->meta ?: null,
         ])->save();
 
+        if ($result->inlineVideo !== null) {
+            $this->storeInlineVideo($record, $profile, $storage, $result);
+            $this->notify($notifications, $record, success: true);
+
+            return;
+        }
+
         $this->release(15);
+    }
+
+    /**
+     * The provider answered with the finished clip.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    protected function storeInlineVideo(GeneratedVideo $record, array $profile, CompanyStorageService $storage, VideoSubmissionResult $result): void
+    {
+        $sink = tmpfile();
+
+        if ($sink === false) {
+            throw new VideoGenerationException('Could not open a temporary file to receive the video.');
+        }
+
+        try {
+            fwrite($sink, (string) $result->inlineVideo);
+            $this->storeCompletedVideo($record, $profile, $storage, VideoPollResult::completed(
+                videoMimeType: $result->inlineMimeType ?: 'video/mp4',
+                videoSizeBytes: strlen((string) $result->inlineVideo),
+                meta: $result->meta,
+            ), $sink);
+        } finally {
+            fclose($sink);
+        }
     }
 
     /**
@@ -178,7 +246,7 @@ class GenerateVideoJob implements ShouldQueue
             $result = $adapter->poll($request, (string) $record->external_job_id, $sink);
 
             if ($result->isPending()) {
-                $delay = min(60, 15 * (1 + intdiv($record->poll_attempts, 4)));
+                $delay = $this->pollDelay($record);
                 $record->forceFill(['next_poll_at' => now()->addSeconds($delay)])->save();
                 $this->release($delay);
 
@@ -271,9 +339,11 @@ class GenerateVideoJob implements ShouldQueue
         app(CompanyContext::class)->set($record->company);
 
         try {
+            $lastError = (string) data_get($record->provider_response, 'last_error');
+
             $record->forceFill([
                 'status' => GeneratedVideo::STATUS_FAILED,
-                'error_message' => 'The video did not finish in time.',
+                'error_message' => __('The video did not finish in time.').($lastError !== '' ? " {$lastError}" : ''),
             ])->save();
 
             $this->notify(app(BusinessNotificationService::class), $record, success: false);

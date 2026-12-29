@@ -2,9 +2,12 @@
 
 namespace App\Services\VideoGeneration\Providers;
 
+use App\Models\GeneratedVideo;
+use App\Services\VideoGeneration\TransientVideoException;
 use App\Services\VideoGeneration\VideoGenerationClient;
 use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
+use App\Support\SecretScrubber;
 use Illuminate\Http\Client\Response;
 use Throwable;
 
@@ -38,9 +41,9 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
         return in_array($operation, $this->operations(), true);
     }
 
-    public function usesTextPrompt(): bool
+    public function aspectRatios(): array
     {
-        return true;
+        return array_keys(GeneratedVideo::ASPECT_RATIOS);
     }
 
     protected function assertOperationSupported(VideoGenerationRequest $request): void
@@ -84,11 +87,26 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
         } catch (VideoGenerationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
-            throw new VideoGenerationException(
+            // The exception may quote the request (URL, headers): never keep it or a key in it.
+            throw new TransientVideoException(SecretScrubber::scrub(
                 "{$this->providerName()} could not be reached: {$exception->getMessage()}",
-                previous: $exception,
-            );
+            ));
         }
+    }
+
+    /**
+     * The exception for a failed status check: a busy or broken provider
+     * (429, 5xx) is asked again later, anything else is a real failure.
+     *
+     * @param  resource|null  $sink
+     */
+    protected function pollFailure(Response $response, mixed $sink = null): VideoGenerationException
+    {
+        $message = "{$this->providerName()} rejected the poll request (HTTP {$response->status()}): {$this->summarize($response, $sink)}";
+
+        return $response->status() === 429 || $response->serverError()
+            ? new TransientVideoException($message)
+            : new VideoGenerationException($message);
     }
 
     /**
@@ -100,6 +118,12 @@ abstract class AbstractVideoProvider implements VideoGenerationClient
      * @param  resource|null  $sink
      */
     protected function summarize(Response $response, mixed $sink = null): string
+    {
+        return SecretScrubber::scrub($this->errorDetail($response, $sink));
+    }
+
+    /** @param  resource|null  $sink */
+    private function errorDetail(Response $response, mixed $sink = null): string
     {
         $body = $sink !== null ? $this->readSink($sink) : (string) $response->body();
         $json = rescue(fn (): mixed => json_decode($body, true, flags: JSON_THROW_ON_ERROR), rescue: null, report: false);

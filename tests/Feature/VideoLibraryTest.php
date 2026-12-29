@@ -159,7 +159,7 @@ class VideoLibraryTest extends TestCase
     {
         $company = $this->company();
         app(VideoProviderSettingsService::class)->save($company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-live', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'goog-live', 'is_default' => true],
         ]);
         $user = $this->user($company);
         $video = $this->video($company, $user, ['context' => 'ad_creative']);
