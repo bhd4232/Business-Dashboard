@@ -3,6 +3,7 @@
 namespace App\Services\Crm;
 
 use App\Models\ConversationMessage;
+use App\Services\Ai\AiUsage;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -37,13 +38,13 @@ PROMPT;
         }
 
         try {
-            $client = new AiLlmClient(
+            $client = (new AiLlmClient(
                 $settings['image_api_format'],
                 $settings['image_api_key'],
                 $settings['image_model'],
                 $settings['image_base_url'] ?: null,
                 30,
-            );
+            ))->logAs(AiUsage::VISION, $message->conversation?->company_id);
 
             $response = $client->chat(self::PROMPT, [
                 ['role' => 'user', 'content' => [$image, ['type' => 'text', 'text' => 'Describe this image.']]],

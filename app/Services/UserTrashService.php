@@ -108,6 +108,8 @@ class UserTrashService
 
     /** Columns that point at `users` but are not "records" (see the class comment). */
     public const NOT_RECORDS = [
+        // A technical log of AI calls (Reports → AI usage), like the audit log: it keeps showing a name in Trash.
+        'ai_usage_logs.user_id',
         'app_update_deliveries.user_id',
         'audit_logs.user_id',
         'company_user.user_id',

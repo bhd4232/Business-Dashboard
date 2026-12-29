@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: one usage log and a monthly budget
+
+Reason: item 2.10 of `docs/ai-tools-update-plan.md`.
+
+- New table `ai_usage_logs` (`App\Models\AiUsageLog`, pruned after 13 months by the nightly `model:prune`). No prompt or answer is stored.
+- `App\Services\Ai\AiUsage`: every text call (`AiLlmClient::logAs()`), voice note, translation, image and video is recorded with tokens or units, result and estimated cost. A blocked budget stops the call before it is sent.
+- `App\Services\Ai\AiBudget`: per company, `ai_tools.budget` (monthly USD, stop or only warn, default price per 1M tokens). Super Admins are told once at 80% and at 100%. No budget by default, so nothing changes until one is set.
+- Page Reports → AI usage (`App\Filament\Pages\AiUsage`): this month's cost and budget, the calls, filters and totals. Seeing it needs `reports.view`; changing the budget is Super Admin only.
+- Costs are estimates: text from each tool's token prices (else the default prices), images and videos from each provider profile's "Approx. cost per image / video" (read as USD). Voice has no cost (priced by the minute).
+
+Important files: `app/Services/Ai/`, `app/Services/Crm/AiLlmClient.php`, `app/Jobs/GenerateImageJob.php`, `app/Jobs/GenerateVideoJob.php`, `tests/Feature/AiUsageTest.php`.
+
+Verification: `AiUsageTest` (10); full suite (run with the next change already in the tree) 6732 passed, 2 skipped (before the work: 6677 passed). Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: "Test" buttons and a daily model check
 
 Reason: item 2.9 of `docs/ai-tools-update-plan.md`.

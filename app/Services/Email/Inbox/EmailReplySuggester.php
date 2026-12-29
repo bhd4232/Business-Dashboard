@@ -8,6 +8,7 @@ use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
 use App\Models\User;
+use App\Services\Ai\AiUsage;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use App\Support\EmailText;
@@ -100,14 +101,14 @@ class EmailReplySuggester
             throw new EmailSendException($blocked->getMessage());
         }
 
-        $client = new AiLlmClient(
+        $client = (new AiLlmClient(
             (string) $settings['api_format'],
             (string) $settings['api_key'],
             (string) $settings['model'],
             filled($settings['base_url']) ? (string) $settings['base_url'] : null,
             timeoutSeconds: 45,
             maxTokens: 1500,
-        );
+        ))->logAs(AiUsage::EMAIL_SUGGEST, (int) $company->getKey());
 
         try {
             $answer = $client->chat($this->instructions($company, $mailbox, $settings), [['role' => 'user', 'content' => $conversation]], []);

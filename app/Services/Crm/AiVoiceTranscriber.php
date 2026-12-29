@@ -3,6 +3,7 @@
 namespace App\Services\Crm;
 
 use App\Models\ConversationMessage;
+use App\Services\Ai\AiUsage;
 use App\Services\CompanyStorageService;
 use App\Support\SecretScrubber;
 use Illuminate\Support\Facades\Http;
@@ -55,6 +56,16 @@ class AiVoiceTranscriber
         }
 
         $url = $settings['voice_base_url'] ?: self::DEFAULT_URL;
+        $model = $settings['voice_model'] ?: self::defaultModel($url);
+        $usage = app(AiUsage::class);
+
+        if (! $usage->allowed((int) $company->getKey(), AiUsage::VOICE, $model)) {
+            return null;
+        }
+
+        // Transcription is priced by the minute, not at the chat model's token prices: no cost is guessed.
+        $row = ['provider' => (string) parse_url($url, PHP_URL_HOST), 'model' => $model, 'cost_usd' => null];
+        $started = microtime(true);
 
         try {
             $response = Http::withToken($settings['voice_api_key'])
@@ -62,7 +73,7 @@ class AiVoiceTranscriber
                 ->connectTimeout(10)
                 ->attach('file', $bytes, 'voice-note.'.$this->extension($message->media_mime))
                 ->post($url, [
-                    'model' => $settings['voice_model'] ?: self::defaultModel($url),
+                    'model' => $model,
                 ])
                 ->throw()
                 ->json();
@@ -70,9 +81,17 @@ class AiVoiceTranscriber
             $error = SecretScrubber::scrub($exception->getMessage(), [$settings['voice_api_key']]);
             Log::warning('CRM voice transcription failed.', ['message_id' => $message->getKey(), 'error' => $error]);
             report(new RuntimeException("CRM voice transcription failed: {$error}"));
+            $usage->record((int) $company->getKey(), AiUsage::VOICE, [...$row, 'status' => AiUsage::FAILED, 'error' => $error, 'duration_ms' => (int) ((microtime(true) - $started) * 1000)]);
 
             return null;
         }
+
+        $usage->record((int) $company->getKey(), AiUsage::VOICE, [
+            ...$row,
+            ...AiUsage::tokens((array) ($response['usage'] ?? [])),
+            'status' => AiUsage::OK,
+            'duration_ms' => (int) ((microtime(true) - $started) * 1000),
+        ]);
 
         $text = trim((string) ($response['text'] ?? ''));
 

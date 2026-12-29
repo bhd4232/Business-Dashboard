@@ -9,6 +9,7 @@ use App\Models\MetaAdProposal;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\Ai\AiUsage;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use App\Support\MoneyFormatter;
@@ -38,11 +39,7 @@ use stdClass;
  */
 class MetaAdsAiAssistantService
 {
-    /**
-     * Lower than AiReplyService's 6 — this runs synchronously inside a
-     * user-initiated Filament action, not a queued job, so the worst case
-     * must stay well under typical web timeouts.
-     */
+    /** Lower than AiReplyService's 6, so a run stays within its queued job's time limit. */
     protected const MAX_TOOL_ROUNDS = 4;
 
     /** Room for one recommendation and two alternatives, each with its reasons. */
@@ -57,27 +54,33 @@ class MetaAdsAiAssistantService
 
     public function __construct(protected AiSettingsService $settings) {}
 
+    /** What is missing before a run can start, in words for the person, or null when it is ready. */
+    public function problem(MetaAdAccount $account): ?string
+    {
+        if (! $account->aiGuardrailsConfigured()) {
+            return __('Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account before generating recommendations.');
+        }
+
+        $settings = $this->settings->all($account->company, AiSettingsService::TOOL_AD_ASSISTANT);
+
+        if (! $settings['enabled'] || blank($settings['api_key'])) {
+            return __('Turn on and configure the Ad Assistant (provider + API key) on Settings → Integrations → AI Integration → Ad Assistant first.');
+        }
+
+        return null;
+    }
+
     /** @return Collection<int, MetaAdProposal> */
     public function generateRecommendations(MetaAdAccount $account): Collection
     {
-        if (! $account->aiGuardrailsConfigured()) {
-            throw ValidationException::withMessages([
-                'account' => __('Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account before generating recommendations.'),
-            ]);
+        if (($problem = $this->problem($account)) !== null) {
+            throw ValidationException::withMessages(['account' => $problem]);
         }
 
-        $company = $account->company;
-        $settings = $this->settings->all($company, AiSettingsService::TOOL_AD_ASSISTANT);
-
-        if (! $settings['enabled'] || blank($settings['api_key'])) {
-            throw ValidationException::withMessages([
-                'account' => __('Turn on and configure the Ad Assistant (provider + API key) on Settings → Integrations → AI Integration → Ad Assistant first.'),
-            ]);
-        }
-
+        $settings = $this->settings->all($account->company, AiSettingsService::TOOL_AD_ASSISTANT);
         $this->groundedProductIds = [];
 
-        $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, 60, self::MAX_TOKENS);
+        $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, 60, self::MAX_TOKENS))->logAs(AiUsage::AD_ASSISTANT, (int) $account->company_id);
         $messages = [[
             'role' => 'user',
             'content' => 'Recommend which in-stock product(s) are worth advertising on Meta right now.',

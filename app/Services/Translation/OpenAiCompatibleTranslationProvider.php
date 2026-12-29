@@ -10,13 +10,21 @@ use RuntimeException;
  * An AI model behind an OpenAI-compatible chat API, such as DeepSeek, OpenAI or OpenRouter. The address (for example
  * https://api.deepseek.com) and the model name are the admin's settings, so the model can be changed without code.
  */
-final class OpenAiCompatibleTranslationProvider implements TranslationProvider
+final class OpenAiCompatibleTranslationProvider implements CountsTokens, TranslationProvider
 {
     public function __construct(
         private readonly string $apiKey,
         private readonly string $baseUrl,
         private readonly string $model,
     ) {}
+
+    /** @var array<string, mixed> */
+    private array $usage = [];
+
+    public function lastUsage(): array
+    {
+        return $this->usage;
+    }
 
     public function translate(string $text, bool $asHtml): string
     {
@@ -32,6 +40,7 @@ final class OpenAiCompatibleTranslationProvider implements TranslationProvider
             ]);
 
         $response->throw();
+        $this->usage = (array) $response->json('usage', []);
 
         // A half translation must not be saved as the Bangla version of a page.
         if (in_array($response->json('choices.0.finish_reason'), ['length', 'content_filter'], true)) {

@@ -10,6 +10,7 @@ use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
 use App\Models\User;
+use App\Services\Ai\AiUsage;
 use App\Services\BusinessNotificationService;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
@@ -146,14 +147,14 @@ class EmailAutoReplier
         $instructions = $this->instructions($company, $mailbox, $settings);
         $run->forceFill(['prompt_chars' => mb_strlen($conversation)])->save();
 
-        $client = new AiLlmClient(
+        $client = (new AiLlmClient(
             (string) $settings['api_format'],
             (string) $settings['api_key'],
             (string) $settings['model'],
             filled($settings['base_url']) ? (string) $settings['base_url'] : null,
             timeoutSeconds: 45,
             maxTokens: 1500,
-        );
+        ))->logAs(AiUsage::EMAIL_AUTO, (int) $company->getKey());
 
         try {
             $answer = $client->chat($instructions, [['role' => 'user', 'content' => $conversation]], []);

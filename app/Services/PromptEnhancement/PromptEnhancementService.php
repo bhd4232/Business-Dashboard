@@ -3,6 +3,7 @@
 namespace App\Services\PromptEnhancement;
 
 use App\Models\Company;
+use App\Services\Ai\AiUsage;
 use App\Services\Crm\AiLlmClient;
 use RuntimeException;
 
@@ -58,12 +59,12 @@ class PromptEnhancementService
             throw new RuntimeException(__('The Prompt Enhancer is not set up. A super admin can configure it under Settings → Integrations → Prompt Enhancer.'));
         }
 
-        $client = new AiLlmClient(
+        $client = (new AiLlmClient(
             $config['api_format'],
             $config['api_key'],
             $config['model'],
             $config['base_url'] ?: null,
-        );
+        ))->logAs(AiUsage::PROMPT_ENHANCER, (int) $company->getKey());
 
         $result = $client->chat(
             $this->systemPrompt($contextKey, $targetApiFormat, $company),

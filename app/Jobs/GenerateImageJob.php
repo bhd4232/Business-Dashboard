@@ -6,6 +6,8 @@ use App\Filament\Pages\ImageGeneration;
 use App\Jobs\Concerns\KeepsRequesterLocale;
 use App\Models\GeneratedImage;
 use App\Models\Media;
+use App\Services\Ai\AiBudgetExceeded;
+use App\Services\Ai\AiUsage;
 use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
@@ -121,18 +123,35 @@ class GenerateImageJob implements ShouldQueue
                 ? 1
                 : max(1, min((int) $record->variations_requested, GeneratedImage::MAX_VARIATIONS));
 
-            $result = $adapter->generate(new ImageGenerationRequest(
-                prompt: (string) $record->prompt,
-                model: (string) $profile['model'],
-                apiKey: $profile['api_key'] ?? null,
-                baseUrl: $profile['base_url'] ?: null,
-                size: $record->pixelSize(),
-                aspectRatio: $record->aspect_ratio ?: GeneratedImage::DEFAULT_ASPECT_RATIO,
-                count: $count,
-                operation: $operation,
-                referenceImage: $reference,
-                strength: $this->strength ?? 0.6,
-            ));
+            app(AiUsage::class)->ensureAllowed((int) $record->company_id, AiUsage::IMAGE, (string) $profile['model'], $record->user_id);
+            $started = microtime(true);
+
+            try {
+                $result = $adapter->generate(new ImageGenerationRequest(
+                    prompt: (string) $record->prompt,
+                    model: (string) $profile['model'],
+                    apiKey: $profile['api_key'] ?? null,
+                    baseUrl: $profile['base_url'] ?: null,
+                    size: $record->pixelSize(),
+                    aspectRatio: $record->aspect_ratio ?: GeneratedImage::DEFAULT_ASPECT_RATIO,
+                    count: $count,
+                    operation: $operation,
+                    referenceImage: $reference,
+                    strength: $this->strength ?? 0.6,
+                ));
+            } catch (Throwable $exception) {
+                $this->logCall($record, $profile, ['status' => AiUsage::FAILED, 'error' => $exception->getMessage(), 'duration_ms' => (int) ((microtime(true) - $started) * 1000)]);
+
+                throw $exception;
+            }
+
+            $costPerImage = (float) ($profile['cost_per_image'] ?? 0);
+            $this->logCall($record, $profile, [
+                'status' => AiUsage::OK,
+                'units' => count($result->images),
+                'cost_usd' => $costPerImage > 0 ? round($costPerImage * count($result->images), 6) : null,
+                'duration_ms' => (int) ((microtime(true) - $started) * 1000),
+            ]);
 
             $paths = [];
 
@@ -162,11 +181,14 @@ class GenerateImageJob implements ShouldQueue
 
             $this->notify($notifications, $record, success: true);
         } catch (Throwable $exception) {
-            report($exception);
+            // A spent budget is the company's own limit, not a fault to report.
+            if (! $exception instanceof AiBudgetExceeded) {
+                report($exception);
+            }
 
             $record->forceFill([
                 'status' => GeneratedImage::STATUS_FAILED,
-                'error_message' => $exception instanceof ImageGenerationException
+                'error_message' => $exception instanceof ImageGenerationException || $exception instanceof AiBudgetExceeded
                     ? $exception->getMessage()
                     : __('The image could not be generated. Please try again.'),
             ])->save();
@@ -199,11 +221,29 @@ class GenerateImageJob implements ShouldQueue
                 'status' => GeneratedImage::STATUS_FAILED,
                 'error_message' => __('The image took too long and was stopped. Please try again.'),
             ])->save();
+            app(AiUsage::class)->record((int) $record->company_id, AiUsage::IMAGE, ['status' => AiUsage::FAILED, 'error' => 'Stopped: it took too long.', 'user_id' => $record->user_id, 'model' => $record->model]);
 
             $this->notify(app(BusinessNotificationService::class), $record, success: false);
         } finally {
             $context->clear();
         }
+    }
+
+    /**
+     * One call to the image provider, for the AI usage log.
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>  $fields
+     */
+    protected function logCall(GeneratedImage $record, array $profile, array $fields): void
+    {
+        app(AiUsage::class)->record((int) $record->company_id, AiUsage::IMAGE, [
+            'user_id' => $record->user_id,
+            'provider' => $profile['api_format'],
+            'model' => $profile['model'] ?: null,
+            'cost_usd' => null,
+            ...$fields,
+        ]);
     }
 
     protected function notify(BusinessNotificationService $notifications, GeneratedImage $record, bool $success): void

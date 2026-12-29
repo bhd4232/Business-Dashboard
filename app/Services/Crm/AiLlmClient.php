@@ -2,9 +2,12 @@
 
 namespace App\Services\Crm;
 
+use App\Services\Ai\AiUsage;
 use App\Support\AiModelCatalog;
+use App\Support\SecretScrubber;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 /**
  * Thin format-agnostic tool-calling client — speaks either the Anthropic
@@ -48,6 +51,11 @@ class AiLlmClient
             : __('The AI\'s answer was cut off before it finished. Try again with less text, or ask for something shorter.');
     }
 
+    /** What the call is for and whose it is, when it goes into the AI usage log. */
+    private ?string $feature = null;
+
+    private ?int $companyId = null;
+
     public function __construct(
         protected string $apiFormat,
         protected string $apiKey,
@@ -57,6 +65,15 @@ class AiLlmClient
         protected int $maxTokens = 1024,
     ) {}
 
+    /** Log every call (App\Services\Ai\AiUsage) and stop it when the company's monthly budget is used up. */
+    public function logAs(string $feature, ?int $companyId): static
+    {
+        $this->feature = $feature;
+        $this->companyId = $companyId;
+
+        return $this;
+    }
+
     /**
      * @param  array  $messages  normalized: [['role' => user|assistant, 'content' => string|array], ...]
      * @param  array  $tools  normalized tool definitions: [['name','description','input_schema'], ...]
@@ -65,6 +82,40 @@ class AiLlmClient
     {
         $url = $this->baseUrl ?: ($this->apiFormat === 'openai' ? self::DEFAULT_OPENAI_URL : self::DEFAULT_ANTHROPIC_URL);
 
+        if ($this->feature === null) {
+            return $this->send($url, $system, $messages, $tools);
+        }
+
+        $usage = app(AiUsage::class);
+        $usage->ensureAllowed($this->companyId, $this->feature, $this->model);
+        $row = ['provider' => (string) parse_url($url, PHP_URL_HOST), 'model' => $this->model];
+        $started = microtime(true);
+
+        try {
+            $reply = $this->send($url, $system, $messages, $tools);
+        } catch (Throwable $exception) {
+            $usage->record($this->companyId, $this->feature, [
+                ...$row,
+                'status' => AiUsage::FAILED,
+                'error' => SecretScrubber::scrub($exception->getMessage(), [$this->apiKey]),
+                'duration_ms' => (int) ((microtime(true) - $started) * 1000),
+            ]);
+
+            throw $exception;
+        }
+
+        $usage->record($this->companyId, $this->feature, [
+            ...$row,
+            ...AiUsage::tokens($reply['usage']),
+            'status' => $reply['problem'] ?? AiUsage::OK,
+            'duration_ms' => (int) ((microtime(true) - $started) * 1000),
+        ]);
+
+        return $reply;
+    }
+
+    protected function send(string $url, string $system, array $messages, array $tools): array
+    {
         // Say which model to use instead of letting the provider answer "not found". A proxy may still serve it.
         if (in_array(parse_url($url, PHP_URL_HOST), ['api.openai.com', 'api.anthropic.com'], true) && AiModelCatalog::isRetired($this->model)) {
             throw new RuntimeException((string) AiModelCatalog::message($this->model));

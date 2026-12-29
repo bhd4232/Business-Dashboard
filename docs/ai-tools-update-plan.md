@@ -46,7 +46,7 @@ usage limit resets, do not ask each time."
 - [x] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)
 - [x] 2.8 English-only text on AI pages and notifications
 - [x] 2.9 "Test" button for every AI provider, daily model check, Super Admin warning
-- [ ] 2.10 One AI usage and error log with a monthly budget
+- [x] 2.10 One AI usage and error log with a monthly budget
 - [ ] 2.11 Landing page and ad recommendation generation run in the background
 
 ### Phase 3 — automation
@@ -68,3 +68,5 @@ usage limit resets, do not ask each time."
 - Stability AI profiles are kept (with their keys) but cannot be used or newly chosen.
 - The daily AI model check (07:40) is on without a switch: it only asks each provider's own address about a
   model (free, nothing is made) and tells Super Admins once a week at most. Custom addresses are skipped.
+- The monthly budget is off (0) until a Super Admin sets one under Reports → AI usage, and it only warns
+  unless "Stop AI calls" is switched on. Image and video profile costs are read as US dollars.

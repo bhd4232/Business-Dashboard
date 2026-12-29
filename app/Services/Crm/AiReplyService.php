@@ -11,6 +11,7 @@ use App\Models\ConversationMessage;
 use App\Models\CrmAiRun;
 use App\Models\Product;
 use App\Models\Quotation;
+use App\Services\Ai\AiUsage;
 use App\Services\CourierAlertService;
 use App\Services\ShippingFeeService;
 use App\Services\WhatsAppWeb\WhatsAppWebSendPolicy;
@@ -341,7 +342,7 @@ class AiReplyService
                 $presence->seen($conversation, $sourceMessage, $settings);
                 $presence->typing($conversation, $sourceMessage, $settings);
             }
-            $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true))));
+            $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true)))))->logAs(AiUsage::MESSAGING, (int) $conversation->company_id);
             $usageIndex = count($this->runUsage);
             $this->runUsage[] = ['input_tokens' => $requestBound - 1024, 'output_tokens' => 1024];
             $response = $client->chat($this->systemPrompt($conversation, $settings), $messages, $this->toolDefinitions($settings, $conversation));
@@ -425,6 +426,9 @@ class AiReplyService
         if ($message === '') {
             return $this->dryResult('unavailable', reason: 'Write a customer message first.');
         }
+        if (! app(AiUsage::class)->allowed((int) $company->getKey(), AiUsage::MESSAGING, $settings['model'])) {
+            return $this->dryResult('unavailable', reason: 'This month\'s AI budget is used up.');
+        }
         if ($instructions !== null) {
             foreach (AiInstructionVersion::BLOCKS as $block => $key) {
                 $settings[$key] = (string) ($instructions[$block] ?? '');
@@ -492,7 +496,7 @@ class AiReplyService
             if (microtime(true) >= $deadline || $used >= (int) $settings['max_run_tokens']) {
                 return $this->dryResult('handover', reason: 'AI time or token budget reached.', code: 'ai_error');
             }
-            $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true))));
+            $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true)))))->logAs(AiUsage::MESSAGING, (int) $company->getKey());
             $system = $this->systemPrompt($conversation, $settings);
             $response = $client->chat($system, $messages, $this->toolDefinitions($settings, $conversation));
             $this->runUsage[] = [

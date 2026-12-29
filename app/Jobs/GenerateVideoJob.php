@@ -6,6 +6,8 @@ use App\Filament\Pages\VideoGeneration;
 use App\Jobs\Concerns\KeepsRequesterLocale;
 use App\Models\GeneratedVideo;
 use App\Models\Media;
+use App\Services\Ai\AiBudgetExceeded;
+use App\Services\Ai\AiUsage;
 use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
@@ -143,14 +145,28 @@ class GenerateVideoJob implements ShouldQueue
     /** Marks the row failed and tells the requester. */
     protected function fail(GeneratedVideo $record, Throwable $exception, BusinessNotificationService $notifications): void
     {
-        report($exception);
+        // A spent budget is the company's own limit, not a fault to report.
+        if (! $exception instanceof AiBudgetExceeded) {
+            report($exception);
+        }
 
         $record->forceFill([
             'status' => GeneratedVideo::STATUS_FAILED,
-            'error_message' => $exception instanceof VideoGenerationException
+            'error_message' => $exception instanceof VideoGenerationException || $exception instanceof AiBudgetExceeded
                 ? $exception->getMessage()
                 : __('The video could not be generated. Please try again.'),
         ])->save();
+
+        // A failed submit is logged where it happens; this is the provider accepting a video it then did not deliver.
+        if (filled($record->external_job_id)) {
+            app(AiUsage::class)->record((int) $record->company_id, AiUsage::VIDEO, [
+                'user_id' => $record->user_id,
+                'provider' => $record->api_format,
+                'model' => $record->model,
+                'status' => AiUsage::FAILED,
+                'error' => $exception->getMessage(),
+            ]);
+        }
 
         $this->notify($notifications, $record, success: false);
     }
@@ -184,7 +200,16 @@ class GenerateVideoJob implements ShouldQueue
             throw new VideoGenerationException(__('The starting image for this video could not be found.'));
         }
 
-        $result = $adapter->submit($this->buildRequest($record, $profile, $sourceBytes));
+        app(AiUsage::class)->ensureAllowed((int) $record->company_id, AiUsage::VIDEO, (string) ($profile['model'] ?? ''), $record->user_id);
+        $started = microtime(true);
+
+        try {
+            $result = $adapter->submit($this->buildRequest($record, $profile, $sourceBytes));
+        } catch (Throwable $exception) {
+            $this->logCall($record, $profile, ['status' => AiUsage::FAILED, 'error' => $exception->getMessage(), 'duration_ms' => (int) ((microtime(true) - $started) * 1000)]);
+
+            throw $exception;
+        }
 
         $record->forceFill([
             'status' => GeneratedVideo::STATUS_PROCESSING,
@@ -306,6 +331,9 @@ class GenerateVideoJob implements ShouldQueue
             'error_message' => null,
             'generated_at' => now(),
         ])->save();
+
+        $cost = (float) ($profile['cost_per_video'] ?? 0);
+        $this->logCall($record, $profile, ['status' => AiUsage::OK, 'units' => 1, 'cost_usd' => $cost > 0 ? $cost : null]);
     }
 
     /**
@@ -365,10 +393,37 @@ class GenerateVideoJob implements ShouldQueue
                 'error_message' => __('The video did not finish in time.').($lastError !== '' ? " {$lastError}" : ''),
             ])->save();
 
+            if (filled($record->external_job_id)) {
+                app(AiUsage::class)->record((int) $record->company_id, AiUsage::VIDEO, [
+                    'user_id' => $record->user_id,
+                    'provider' => $record->api_format,
+                    'model' => $record->model,
+                    'status' => AiUsage::FAILED,
+                    'error' => 'Stopped: it did not finish in time.',
+                ]);
+            }
+
             $this->notify(app(BusinessNotificationService::class), $record, success: false);
         } finally {
             app(CompanyContext::class)->clear();
         }
+    }
+
+    /**
+     * One call to the video provider, for the AI usage log.
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>  $fields
+     */
+    protected function logCall(GeneratedVideo $record, array $profile, array $fields): void
+    {
+        app(AiUsage::class)->record((int) $record->company_id, AiUsage::VIDEO, [
+            'user_id' => $record->user_id,
+            'provider' => $profile['api_format'],
+            'model' => $profile['model'] ?: null,
+            'cost_usd' => null,
+            ...$fields,
+        ]);
     }
 
     protected function notify(BusinessNotificationService $notifications, GeneratedVideo $record, bool $success): void

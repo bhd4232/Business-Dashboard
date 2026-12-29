@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Offer;
 use App\Models\OfferItem;
+use App\Services\Ai\AiUsage;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use Illuminate\Support\Str;
@@ -25,17 +26,27 @@ class OfferLandingPageAiGenerator
 
     public function __construct(protected AiSettingsService $aiSettings) {}
 
+    /** What is missing before a page can be written, in words for the person, or null when it is ready. */
+    public function problem(Offer $offer): ?string
+    {
+        $settings = $this->aiSettings->all($offer->company, AiSettingsService::TOOL_LANDING_PAGE);
+
+        return blank($settings['api_key'] ?? null)
+            ? __('No AI provider/API key is configured for this company. Set one up on Settings → Integrations → AI Integration → Landing Page Builder first.')
+            : null;
+    }
+
     public function generate(Offer $offer): array
     {
+        if (($problem = $this->problem($offer)) !== null) {
+            throw new RuntimeException($problem);
+        }
+
         $company = $offer->company;
         $settings = $this->aiSettings->all($company, AiSettingsService::TOOL_LANDING_PAGE);
 
-        if (blank($settings['api_key'] ?? null)) {
-            throw new RuntimeException(__('No AI provider/API key is configured for this company. Set one up on Settings → Integrations → AI Integration → Landing Page Builder first.'));
-        }
-
         // A full page of Bangla copy needs far more room than a chat reply, and more time.
-        $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, self::TIMEOUT_SECONDS, self::MAX_TOKENS);
+        $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, self::TIMEOUT_SECONDS, self::MAX_TOKENS))->logAs(AiUsage::LANDING_PAGE, $company?->getKey());
 
         $productContext = $offer->items->map(fn (OfferItem $item): array => [
             'name' => $item->product->name,

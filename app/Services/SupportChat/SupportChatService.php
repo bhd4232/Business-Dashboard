@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Product;
 use App\Models\SupportChatMessage;
 use App\Models\SupportChatThread;
+use App\Services\Ai\AiUsage;
 use App\Services\CourierAlertService;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiReplyService;
@@ -243,7 +244,7 @@ class SupportChatService
             ."\n\nPassages you may quote:\n- ".implode("\n- ", array_map(fn (string $item): string => str_replace("\n", ' ', $item), $quotable));
 
         try {
-            $client = new AiLlmClient($ai['api_format'], $ai['api_key'], $ai['model'], $ai['base_url'] ?: null, 25, 1500);
+            $client = (new AiLlmClient($ai['api_format'], $ai['api_key'], $ai['model'], $ai['base_url'] ?: null, 25, 1500))->logAs(AiUsage::SUPPORT_CHAT, (int) $company->getKey());
             $reply = $client->chat($system, $this->history($thread, $text), []);
             $answer = $reply['problem'] === null ? trim((string) ($reply['text'] ?? '')) : '';
         } catch (\Throwable $exception) {

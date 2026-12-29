@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\Ai\AiUsage;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use App\Services\CustomerAccountService;
@@ -90,7 +91,7 @@ class OrderAutofillService
         $accounts = OrderPayment::accountOptions();
         $today = CarbonImmutable::now(\App\Support\LocalTime::zone());
 
-        $client = new AiLlmClient($config['api_format'], (string) $config['api_key'], (string) $config['model'], $config['base_url'] ?: null, 60, 3000);
+        $client = (new AiLlmClient($config['api_format'], (string) $config['api_key'], (string) $config['model'], $config['base_url'] ?: null, 60, 3000))->logAs(AiUsage::ORDER_AUTOFILL, (int) $company->getKey());
 
         try {
             $response = $client->chat(

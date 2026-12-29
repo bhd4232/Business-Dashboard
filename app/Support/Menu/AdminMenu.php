@@ -166,7 +166,7 @@ final class AdminMenu
             new MenuSection('reports', 'Reports', 'heroicon-o-chart-bar', self::MONEY, [
                 new MenuTab('Business', [Pages\Reports::class]),
                 new MenuTab('Supplier', [Pages\SupplierReport::class, Pages\SupplierProductAccount::class]),
-                new MenuTab('Chat & AI', [Pages\AiInboxReport::class, Pages\ConversationActivity::class]),
+                new MenuTab('Chat & AI', [Pages\AiInboxReport::class, Pages\ConversationActivity::class, Pages\AiUsage::class]),
                 new MenuTab('SMS cost', [Pages\SmsDashboard::class]),
                 new MenuTab('Reseller sales report', [Pages\ResellerSalesReport::class], more: true),
             ]),

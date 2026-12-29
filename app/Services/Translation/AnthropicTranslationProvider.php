@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /** Anthropic Claude through the Messages API. The model name is the admin's setting. */
-final class AnthropicTranslationProvider implements TranslationProvider
+final class AnthropicTranslationProvider implements CountsTokens, TranslationProvider
 {
     public const ENDPOINT = 'https://api.anthropic.com/v1/messages';
 
@@ -21,6 +21,14 @@ final class AnthropicTranslationProvider implements TranslationProvider
         private readonly string $apiKey,
         private readonly string $model,
     ) {}
+
+    /** @var array<string, mixed> */
+    private array $usage = [];
+
+    public function lastUsage(): array
+    {
+        return $this->usage;
+    }
 
     public function translate(string $text, bool $asHtml): string
     {
@@ -38,6 +46,7 @@ final class AnthropicTranslationProvider implements TranslationProvider
             ]);
 
         $response->throw();
+        $this->usage = (array) $response->json('usage', []);
 
         // A half translation must not be saved as the Bangla version of a page.
         if (in_array($response->json('stop_reason'), ['max_tokens', 'model_context_window_exceeded', 'refusal'], true)) {

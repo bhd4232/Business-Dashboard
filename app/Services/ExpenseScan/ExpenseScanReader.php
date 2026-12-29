@@ -5,6 +5,7 @@ namespace App\Services\ExpenseScan;
 use App\Models\Account;
 use App\Models\ExpenseCategory;
 use App\Models\ExpenseScan;
+use App\Services\Ai\AiUsage;
 use App\Services\CompanyStorageService;
 use App\Services\Crm\AiLlmClient;
 use Carbon\CarbonImmutable;
@@ -62,14 +63,14 @@ class ExpenseScanReader
         $accounts = Account::query()->manual()->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $today = CarbonImmutable::now(\App\Support\LocalTime::zone());
 
-        $client = new AiLlmClient(
+        $client = (new AiLlmClient(
             $config['api_format'],
             (string) $config['api_key'],
             (string) $config['model'],
             $config['base_url'] ?: null,
             180,
             16000,
-        );
+        ))->logAs(AiUsage::EXPENSE_SCAN, (int) $company->getKey());
 
         $response = $client->chat(
             $this->systemPrompt($categories->pluck('name', 'id')->all(), $accounts->pluck('name', 'id')->all(), $today),

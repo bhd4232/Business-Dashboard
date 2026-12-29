@@ -1,5 +1,5 @@
 # AI & Marketing Tools
-> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test and daily model check)
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test, daily model check, usage log and monthly budget)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -55,6 +55,15 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Services/Ai/AiConnectionCheck.php` | Tries one AI connection (text, voice) or asks a provider about an image/video model for free. |
 | `app/Services/Ai/AiModelCheck.php` | Every switched-on AI connection of a company, and what is wrong with it. |
 | `app/Filament/Support/AiTestAction.php` | The "Test" button beside AI key fields. |
+
+### Usage log and monthly budget
+| Path | What it does |
+| --- | --- |
+| `app/Services/Ai/AiUsage.php` | Records every AI call (`ai_usage_logs`) and stops it when the month's budget is used up and blocking is on. |
+| `app/Services/Ai/AiBudget.php` | Per-company monthly budget and default token prices (`ai_tools.budget`), cost estimates, 80% / 100% warnings. |
+| `app/Services/Ai/AiBudgetExceeded.php` | Thrown before a call the budget stops. |
+| `app/Models/AiUsageLog.php` | One logged call; pruned after 13 months. |
+| `app/Filament/Pages/AiUsage.php` | Reports → AI usage: this month (`AiUsageOverview` widget), the calls, the budget action (Super Admin). |
 
 ### Prompt Enhancement & Creative Services
 | Path | What it does |
@@ -161,6 +170,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 ## Data
 - `generated_images`: Generated image assets. Key columns: `id`, `company_id`, `user_id`, `tool`, `context`, `original_prompt`, `prompt`, `provider_profile_id`, `provider_label`, `api_format`, `model`, `reference_image_path`, `aspect_ratio`, `variations_requested`, `output_paths` (JSON), `status`, `review_status`, `reviewed_by`, `reviewed_at`, `review_note`, `operation`, `created_at`, `updated_at`.
 - `generated_videos`: Generated video clips. Key columns: `id`, `company_id`, `user_id`, `tool`, `operation`, `original_prompt`, `prompt`, `source_image_path`, `source_generated_image_id`, `provider_profile_id`, `provider_label`, `api_format`, `model`, `aspect_ratio`, `duration_preset`, `external_job_id`, `video_path`, `thumbnail_path`, `review_status`, `reviewed_by`, `status`, `drive_status`, `drive_file_id`, `drive_url`, `created_at`, `updated_at`.
+- `ai_usage_logs`: One row per AI call. Key columns: `company_id`, `user_id`, `feature`, `provider`, `model`, `status`, `error`, `input_tokens`, `output_tokens`, `units`, `cost_usd`, `duration_ms`, `created_at`.
 - `meta_ad_accounts`: Connected Meta ad accounts. Key columns: `id`, `company_id`, `name`, `credentials` (JSON), `currency`, `exchange_rate_to_company_currency`, `is_active`, `is_default`, `token_expires_at`, `last_synced_at`, `created_at`, `updated_at`.
 - `meta_ad_campaigns`: Ad campaigns. Key columns: `id`, `company_id`, `meta_ad_account_id`, `meta_id`, `name`, `objective`, `status`, `effective_status`, `daily_budget`, `lifetime_budget`, `buying_type`, `spend`, `impressions`, `clicks`, `reach`, `created_at`, `updated_at`.
 - `meta_ad_sets`: Ad targeting sets. Key columns: `id`, `company_id`, `meta_ad_campaign_id`, `meta_id`, `name`, `status`, `effective_status`, `daily_budget`, `targeting` (JSON), `spend`, `impressions`, `clicks`, `reach`, `created_at`, `updated_at`.
