@@ -17,9 +17,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -52,16 +52,11 @@ class PayoutAccounts extends Page implements HasTable
         return __('Payout accounts');
     }
 
-    public function getSubheading(): ?string
-    {
-        return __('Where your earnings are sent');
-    }
-
     public function getHeading(): string|Htmlable
     {
         return InfoTip::heading(
             __('Saved payout accounts'),
-            __('Save the numbers you get paid on once, then pick one when you request a withdrawal. A saved account can be changed or removed at any time — requests you already sent are not affected.'),
+            __('Where your earnings are sent').' · '.__('Save the numbers you get paid on once, then pick one when you request a withdrawal. A saved account can be changed or removed at any time — requests you already sent are not affected.'),
         );
     }
 

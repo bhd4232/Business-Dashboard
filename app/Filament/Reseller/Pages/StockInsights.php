@@ -7,6 +7,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ResellerProduct;
+use App\Support\BanglaDigits;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -14,6 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -47,9 +50,12 @@ class StockInsights extends Page implements HasTable
         return __('Stock insight');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Based on your own sales in the last 30 days.');
+        return InfoTip::heading(
+            __('Stock insight'),
+            __('Based on your own sales in the last 30 days.'),
+        );
     }
 
     /** Pieces this reseller sold of each product in the last 30 days. */
@@ -73,6 +79,7 @@ class StockInsights extends Page implements HasTable
         $sold = $this->soldLast30Days();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => Product::query()
                 ->whereIn('id', ResellerProduct::query()
                     ->where('customer_id', $resellerId)
@@ -87,10 +94,12 @@ class StockInsights extends Page implements HasTable
                     ->searchable(),
                 TextColumn::make('stock')
                     ->label(__('Stock'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd()
                     ->sortable(),
                 TextColumn::make('sold_30_days')
                     ->label(__('You sold (30 days)'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd()
                     ->state(fn (Product $record): int => $sold[(int) $record->getKey()] ?? 0),
                 TextColumn::make('days_left')
@@ -109,7 +118,7 @@ class StockInsights extends Page implements HasTable
 
                         $days = (int) floor(((int) $record->stock) / ($pieces / 30));
 
-                        return $days.' '.__('days');
+                        return BanglaDigits::number($days).' '.__('days');
                     }),
             ])
             ->defaultSort('stock', 'asc')

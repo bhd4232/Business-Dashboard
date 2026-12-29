@@ -14,7 +14,6 @@
     <form wire:submit="save" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div class="space-y-6">
             <div class="flex flex-wrap items-center gap-2" data-edit-order-status>
-                <span class="font-semibold">{{ $order->order_number }}</span>
                 <x-filament::badge :color="in_array($stage, [Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED], true) ? 'danger' : 'gray'">
                     {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$stage] ?? $stage) }}
                 </x-filament::badge>

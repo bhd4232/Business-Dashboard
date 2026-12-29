@@ -4,7 +4,7 @@
     <div class="fi-page-header-main-ctn">
         
                     
-                            <header class="fi-header fi-header-has-subheading">
+                            <header class="fi-header">
     
                     
 
@@ -14,14 +14,10 @@
         
 
                     <h1 class="fi-header-heading">
-                {{ __('Payout accounts') }}
+                {{ __('Payout accounts') }} <x-info-tip :text="__('Where your earnings are sent')" />
             </h1>
         
         
-
-                    <p class="fi-header-subheading">
-                {{ __('Where your earnings are sent') }}
-            </p>
             
             </div>
     

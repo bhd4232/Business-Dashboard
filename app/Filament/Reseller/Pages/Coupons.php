@@ -4,6 +4,9 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerCoupon;
+use App\Support\BanglaDigits;
+use App\Support\InfoTip;
+use App\Support\MoneyFormatter;
 use App\Support\TypeToConfirmDelete;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -47,9 +51,12 @@ class Coupons extends Page implements HasTable
         return __('My coupons');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Discount codes for your own store. The discount comes off your own profit on that order, never more than your profit on it.');
+        return InfoTip::heading(
+            __('My coupons'),
+            __('Discount codes for your own store. The discount comes off your own profit on that order, never more than your profit on it.'),
+        );
     }
 
     public function table(Table $table): Table
@@ -57,6 +64,7 @@ class Coupons extends Page implements HasTable
         $resellerId = (int) $this->reseller()->getKey();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => ResellerCoupon::query()
                 ->where('reseller_customer_id', $resellerId))
             ->defaultSort('created_at', 'desc')
@@ -67,15 +75,15 @@ class Coupons extends Page implements HasTable
                 TextColumn::make('discount')
                     ->label(__('Discount'))
                     ->state(fn (ResellerCoupon $record): string => $record->type === ResellerCoupon::TYPE_FIXED
-                        ? number_format((float) $record->value, 2)
-                        : rtrim(rtrim(number_format((float) $record->value, 2), '0'), '.').'%'),
+                        ? MoneyFormatter::screenCurrency((float) $record->value, $this->currency())
+                        : BanglaDigits::number(rtrim(rtrim(number_format((float) $record->value, 2), '0'), '.')).'%'),
                 TextColumn::make('is_active')
                     ->label(__('Status'))
                     ->state(fn (ResellerCoupon $record): string => $record->is_active ? __('On') : __('Off')),
                 TextColumn::make('used')
                     ->label(__('Used'))
-                    ->state(fn (ResellerCoupon $record): string => $record->usedCount()
-                        .($record->usage_limit !== null ? ' / '.$record->usage_limit : '')),
+                    ->state(fn (ResellerCoupon $record): string => BanglaDigits::number($record->usedCount()
+                        .($record->usage_limit !== null ? ' / '.$record->usage_limit : ''))),
                 TextColumn::make('expires_at')
                     ->label(__('Expires'))
                     ->dateTime('j M Y')

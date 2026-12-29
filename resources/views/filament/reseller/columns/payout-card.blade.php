@@ -25,7 +25,7 @@
         </div>
         <div class="truncate text-sm text-gray-500 dark:text-gray-400">{{ __(ResellerPayoutRequest::METHODS[$record->method] ?? $record->method) }} · {{ PayoutAccountMask::mask($record->method, $record->account_details) }}</div>
         <div class="text-sm text-gray-500 dark:text-gray-400">
-            {{ $record->created_at?->translatedFormat('j F, Y') }}@if (filled($reference)) · {{ __('Reference') }} {{ $reference }}@endif @if (filled($reason)) · {{ $reason }}@endif
+            {{ ($record->created_at ? \App\Support\BanglaDigits::formatDate($record->created_at, 'j F, Y') : null) }}@if (filled($reference)) · {{ __('Reference') }} {{ $reference }}@endif @if (filled($reason)) · {{ $reason }}@endif
         </div>
     </div>
 </div>

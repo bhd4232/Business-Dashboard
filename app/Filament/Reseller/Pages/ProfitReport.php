@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerExpense;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\Carbon;
@@ -74,7 +75,7 @@ class ProfitReport extends Page
                 'delivered' => $figures['delivered'],
                 'returned' => $figures['returned'],
                 'return_rate' => $closed > 0
-                    ? round($figures['returned'] / $closed * 100).'%'
+                    ? BanglaDigits::number(round($figures['returned'] / $closed * 100)).'%'
                     : '—',
             ];
         }, $ranges);

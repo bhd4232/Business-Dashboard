@@ -4,9 +4,11 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Concerns\ChecksCourierFraud;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * Reseller portal: the same courier fraud check as the admin Fraud Checker,
@@ -42,9 +44,12 @@ class FraudChecker extends Page
         return __('Fraud Checker');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Look at the customer\'s delivery history before you take the order');
+        return InfoTip::heading(
+            __('Fraud Checker'),
+            __('Look at the customer\'s delivery history before you take the order'),
+        );
     }
 
     public function showsStoreData(): bool

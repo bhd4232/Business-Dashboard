@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 212–234: reseller portal title hints, stacked phone lists, profit report cards, Bangla digits)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 110–118: Bangla numbers on the admin reseller cards; `tests/Feature/ResellerListsBanglaTest.php`)
 > Last checked: 2026-12-25 (a lowered order gives money paid from the earnings back to the earnings: `ResellerOwnCourierService::surplusToEarnings()`; `ResellerOrderPlacementService::place(..., separate:)` and the portal's duplicate question, chip and mark through `DuplicateOrderService`; `Filament/Reseller/Support/TransactionIdHint.php`)
 > Last checked: 2026-12-24 (audit fixes: `isApprovedReseller()` also needs `is_active`, public stores use `Customer::openStores()`; `ResellerOwnCourierService::openBalance()` = what an order still holds of the balance; commission is cancelled while the order is in Trash; a reseller's buyer comes from `OrderBuyerService`; payout expenses are left out of the company's profit by `App\Support\ResellerPayoutExpenses`)

@@ -16,7 +16,7 @@
     <div class="flex items-start gap-2">
         <div class="min-w-0">
             <div class="font-semibold">#{{ $record->order?->order_number ?? '—' }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $record->created_at?->translatedFormat('j F, Y') }}</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400">{{ ($record->created_at ? \App\Support\BanglaDigits::formatDate($record->created_at, 'j F, Y') : null) }}</div>
         </div>
         <span class="flex-1"></span>
         <x-filament::badge :color="$color" size="sm">{{ ResellerCommission::portalLabel($record->status) }}</x-filament::badge>
@@ -39,7 +39,7 @@
         </div>
         <div class="text-xs text-gray-500 dark:text-gray-400">
             @if ($record->status === ResellerCommission::STATUS_PAYABLE && $record->payable_at)
-                {{ __('Became payable on :date', ['date' => $record->payable_at->translatedFormat('j F, Y')]) }}
+                {{ __('Became payable on :date', ['date' => \App\Support\BanglaDigits::formatDate($record->payable_at, 'j F, Y')]) }}
             @else
                 {{ __('Payable once the order is delivered') }}
             @endif

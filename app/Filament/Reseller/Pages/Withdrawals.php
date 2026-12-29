@@ -6,6 +6,7 @@ use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerPayoutAccount;
 use App\Models\ResellerPayoutRequest;
 use App\Services\ResellerCommissionService;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use App\Support\PayoutAccountMask;
 use BackedEnum;
@@ -224,7 +225,7 @@ class Withdrawals extends Page implements HasTable
             ->extraAttributes(['class' => 'rp-card-table rp-list-table'])
             ->header(fn (): View => view('filament.reseller.partials.list-header', [
                 'title' => __('Withdrawal history'),
-                'count' => trans_choice(':count request|:count requests', ($count = $this->reseller()->resellerPayoutRequests()->count()), ['count' => $count]),
+                'count' => trans_choice(':count request|:count requests', ($count = $this->reseller()->resellerPayoutRequests()->count()), ['count' => BanglaDigits::number($count)]),
             ]))
             ->query(fn (): Builder => ResellerPayoutRequest::query()
                 ->where('customer_id', $this->reseller()->getKey()))

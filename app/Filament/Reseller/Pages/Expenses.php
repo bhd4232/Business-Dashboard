@@ -4,6 +4,7 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerExpense;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use App\Support\TypeToConfirmDelete;
 use BackedEnum;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -48,9 +50,12 @@ class Expenses extends Page implements HasTable
         return __('My expenses');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Your own shop expenses. Net profit on the Profit report page subtracts these from your profit.');
+        return InfoTip::heading(
+            __('My expenses'),
+            __('Your own shop expenses. Net profit on the Profit report page subtracts these from your profit.'),
+        );
     }
 
     public function table(Table $table): Table
@@ -59,6 +64,7 @@ class Expenses extends Page implements HasTable
         $currency = $this->currency();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => ResellerExpense::query()
                 ->where('customer_id', $resellerId))
             ->defaultSort('expense_date', 'desc')

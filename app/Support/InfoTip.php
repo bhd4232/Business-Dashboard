@@ -127,6 +127,7 @@ final class InfoTip
             return new HtmlString(e(__($title)));
         }
 
-        return new HtmlString(e(__($title)).' '.self::html($text)->toHtml());
+        // A non-breaking space: the icon never drops to a line of its own under the title.
+        return new HtmlString(e(__($title)).'&nbsp;'.trim(self::html($text)->toHtml()));
     }
 }

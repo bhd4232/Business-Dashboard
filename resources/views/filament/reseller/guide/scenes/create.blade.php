@@ -8,7 +8,7 @@
     <div class="fi-page-header-main-ctn">
         
                     
-                            <header class="fi-header fi-header-has-subheading">
+                            <header class="fi-header">
     
                     
 
@@ -18,14 +18,10 @@
         
 
                     <h1 class="fi-header-heading">
-                {{ __('Create order') }}
+                {{ __('Create order') }} <x-info-tip :text="__('Send your customer\'s order through the store')" />
             </h1>
         
         
-
-                    <p class="fi-header-subheading">
-                {{ __('Send your customer\'s order through the store') }}
-            </p>
             
             </div>
     

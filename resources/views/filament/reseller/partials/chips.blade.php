@@ -8,6 +8,6 @@
             aria-selected="{{ $active === $key ? 'true' : 'false' }}"
             {{ $itemAttr }}="{{ $key }}"
             @class(['rp-chip', 'rp-chip-danger' => ($chip['tone'] ?? null) === 'danger'])
-        >{{ $chip['label'] }} <b>{{ $chip['count'] }}</b></button>
+        >{{ $chip['label'] }} <b>{{ \App\Support\BanglaDigits::number($chip['count']) }}</b></button>
     @endforeach
 </div>

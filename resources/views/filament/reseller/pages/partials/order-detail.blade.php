@@ -42,7 +42,7 @@
     <div class="flex flex-wrap items-center gap-2">
         <x-filament::badge :color="$stageColor">{{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$stage] ?? $stage) }}</x-filament::badge>
         <span class="text-sm text-gray-500 dark:text-gray-400">
-            {{ $order->order_date?->translatedFormat('j F, Y') }} · {{ $own ? __('Own courier') : __('Store delivery (cash on delivery)') }}
+            {{ ($order->order_date ? \App\Support\BanglaDigits::formatDate($order->order_date, 'j F, Y') : null) }} · {{ $own ? __('Own courier') : __('Store delivery (cash on delivery)') }}
         </span>
     </div>
 
@@ -109,7 +109,7 @@
                     <div class="space-y-2 p-4 text-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-semibold">{{ __(\App\Support\Lang::map(\App\Models\OrderExtraShipment::REASONS)[$shipment->reason] ?? $shipment->reason) }}</span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $shipment->sent_on?->translatedFormat('j F Y') }}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ ($shipment->sent_on ? \App\Support\BanglaDigits::formatDate($shipment->sent_on, 'j F Y') : null) }}</span>
                         </div>
                         <div>{{ $shipment->itemsText() }}</div>
                         @if ($shipment->charge_paid_by !== 'none')
@@ -158,7 +158,7 @@
     <section class="{{ $card }}">
         <div class="{{ $head }} flex items-center justify-between">
             <span>{{ __('Items') }}</span>
-            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ trans_choice(':count item|:count items', $order->items->count(), ['count' => $order->items->count()]) }}</span>
+            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ trans_choice(':count item|:count items', $order->items->count(), ['count' => \App\Support\BanglaDigits::number($order->items->count())]) }}</span>
         </div>
         <div class="divide-y divide-gray-100 px-4 dark:divide-white/10">
             @foreach ($order->items as $item)
@@ -174,7 +174,7 @@
                     <div class="min-w-0 flex-1">
                         <div class="truncate font-semibold">{{ $item->product?->name ?? '—' }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400">
-                            @if ($item->variant_label){{ $item->variant_label }} · @endif{{ $item->quantity }} × {{ MoneyFormatter::screenCurrency($item->buyerUnitPrice(), $currency) }}
+                            @if ($item->variant_label){{ $item->variant_label }} · @endif{{ \App\Support\BanglaDigits::number($item->quantity) }} × {{ MoneyFormatter::screenCurrency($item->buyerUnitPrice(), $currency) }}
                         </div>
                     </div>
                     <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($item->buyerSubtotal(), $currency) }}</div>
@@ -201,7 +201,7 @@
                     <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Still to send') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($outstanding, $currency) }}</span></div>
                 @endif
                 <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Advance payment') }}</span><span>{{ \App\Services\ResellerOwnCourierService::paymentStateLabels()[$courier->paymentState($order)] }}</span></div>
-                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packed') }}</span><span>{{ $order->reseller_parcel_packed_at?->translatedFormat('j F, h:i A') ?? __('Not yet') }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packed') }}</span><span>{{ ($order->reseller_parcel_packed_at ? \App\Support\BanglaDigits::formatDate($order->reseller_parcel_packed_at, 'j F, h:i A') : null) ?? __('Not yet') }}</span></div>
             @else
                 <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span></div>
                 @if ($showMoney && $commission)

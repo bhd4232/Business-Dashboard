@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\ResellerStorePage;
 use App\Models\StorefrontPage;
+use App\Support\InfoTip;
 use App\Support\TypeToConfirmDelete;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -20,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -50,9 +52,12 @@ class StorePages extends Page implements HasTable
         return __('My pages');
     }
 
-    public function getSubheading(): ?string
+    public function getHeading(): string|Htmlable
     {
-        return __('Pages for your own store, for example delivery information or your return policy. A published page shows only on your store.');
+        return InfoTip::heading(
+            __('My pages'),
+            __('Pages for your own store, for example delivery information or your return policy. A published page shows only on your store.'),
+        );
     }
 
     public function table(Table $table): Table
@@ -60,6 +65,7 @@ class StorePages extends Page implements HasTable
         $resellerId = (int) $this->reseller()->getKey();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => ResellerStorePage::query()
                 ->where('reseller_customer_id', $resellerId))
             ->defaultSort('sort_order')

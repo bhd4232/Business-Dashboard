@@ -4,7 +4,7 @@
     <div class="fi-page-header-main-ctn">
         
                     
-                            <header class="fi-header fi-header-has-subheading">
+                            <header class="fi-header">
     
                     
 
@@ -14,14 +14,10 @@
         
 
                     <h1 class="fi-header-heading">
-                {{ __('Fraud Checker') }}
+                {{ __('Fraud Checker') }} <x-info-tip :text="__('Look at the customer\'s delivery history before you take the order')" />
             </h1>
         
         
-
-                    <p class="fi-header-subheading">
-                {{ __('Look at the customer\'s delivery history before you take the order') }}
-            </p>
             
             </div>
     

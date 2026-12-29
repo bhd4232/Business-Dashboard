@@ -5,6 +5,7 @@ namespace App\Filament\Reseller\Pages;
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\StorefrontCartRecord;
 use App\Services\ResellerIncompleteOrderService;
+use App\Support\BanglaDigits;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -60,6 +61,7 @@ class IncompleteOrders extends Page implements HasTable
         $currency = $this->currency();
 
         return $table
+            ->stackedOnMobile()
             ->query(fn (): Builder => StorefrontCartRecord::query()
                 ->where('reseller_customer_id', $resellerId)
                 ->whereIn('status', [
@@ -81,6 +83,7 @@ class IncompleteOrders extends Page implements HasTable
                     ->placeholder('—'),
                 TextColumn::make('items_count')
                     ->label(__('Pieces'))
+                    ->formatStateUsing(fn ($state): string => BanglaDigits::number($state ?? 0))
                     ->alignEnd()
                     ->state(fn (StorefrontCartRecord $record): int => $record->itemCount()),
                 TextColumn::make('subtotal')

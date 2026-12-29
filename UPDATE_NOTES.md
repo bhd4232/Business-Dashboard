@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 212–234: reseller portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`).
+
+- Page subheadings (coupons, team, fraud checker, expenses, stock insight, store pages, create order, payout accounts) moved into the title's ⓘ with the same text; the advance-payment state of a create order stays visible. The video guide screens match.
+- `stackedOnMobile()` on the plain reseller lists, with one line per field (CSS in the reseller theme); profit report periods are cards below 768px.
+- Counts, dates and the coupon discount use `BanglaDigits` / `MoneyFormatter`; identifiers and input values stay Latin.
+- `InfoTip::heading()` puts a non-breaking space before the icon (all panels). The payout accounts header uses the small guide button.
+- Nothing was hidden or removed, apart from the repeated order number on the edit-order page. Referral team (223) is off in the demo data and could not be opened.
+
+Verification: 1695 related tests passed; `npm run build`; phone screenshots and a digit scan with a demo reseller on a throwaway database; desktop spot check of the lists and the profit report.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 192–211: investor portal
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). The portal was already in good shape; the statement's date boxes showed the browser's US format, and a few figures on the home were in English digits.
