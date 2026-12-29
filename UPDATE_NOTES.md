@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-29 — API 404s reach the caller as JSON (StorX staging, Part A)
+
+Reason: on staging.storx.cc the StorX panel's Support and Referral team pages showed the error page, and an unknown store address gave a 500. The ERP answered those with its JSON 404 (`store_not_found`, `team_off`, the support chat being off), but the portal received nginx's HTML "404 Not Found" page.
+
+- Cause: `nginx.template.conf` sets `error_page 404 /index.php` for the server and `fastcgi_intercept_errors on` in the PHP locations (since the updating page, 2026-11-07). nginx caught the app's 404, sent it to `/index.php` again, and the second 404, which may not be caught twice, came out as nginx's own page. Every API 404 behind this template was affected, not only StorX.
+- Fix: the two PHP locations name `error_page 500 502 503 504 @updating;` themselves, so they no longer inherit the 404 rule. 5xx handling is the same as before. `docker/nginx.conf` does not intercept errors in `/index.php` and is unchanged.
+- Files: `nginx.template.conf`, `tests/Feature/UpdatingPageTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`. No migration, no new text, no code change in the app.
+- Verification: the template rendered the way Nixpacks does and served with nginx 1.24 + PHP-FPM 8.3 and a stub `index.php`, in a cloud container: before, a JSON 404 (GET and POST) arrived as nginx's `text/html` page; after, as the stub's JSON with status 404; a 500 still answers 503. The new test fails on the old template and passes on the new one. `UpdatingPageTest`, `SecurityHardeningTest`, `LivewireTemporaryUploadConfigurationTest`: 23 passed.
+- The StorX portal also reads a non-JSON refusal safely now (portal branch `claude/great-dirac-35jd28`), so either fix alone ends the error pages; this one also gives the portal the `store_moved` and `store_not_found` answers it needs for its 308 and 404.
+- Full suite on Linux (cloud container, PHP 8.4, sqlite in memory set by phpunit.xml, `.env.testing` and the shell; no other database present): 6,775 tests, 6,767 passed, 7 skipped, 1 failed: `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations` (the card picture is null). It fails the same on the branch without this change: this container lacks the image tool the picture needs.
+- Commit status: on `feature/storx-json-404` (from `feature/storx-reseller-api-release` at `616dfbfa`), pushed, pull request into `feature/storx-reseller-api-release`; not on `main`.
+
 ## 2026-12-29 — StorX release branch merged with `main` v2.194.0
 
 Reason: the owner asked for it (2026-12-29); `main` had gained the page-by-page redesign (79 commits) and ten files conflicted. Only the release branch is changed; `main` is not.
