@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.194.0] - 2026-12-29
+
+**Release type:** Minor Feature Update
+
 ### Changed
 
 - **Sign-in and password pages (page-by-page redesign, page 249):** on a phone the sign-in button of the IMS office and investor pages is on the first screen (the three step cards are left out there); the Trade Portal's sign-in box no longer shows the app's English name above "Sign in"; every language switch now reads বাংলা first, then English.
@@ -88,7 +92,6 @@
 - `docs/redesign-checklist.md` numbers every panel page (249) for the page-by-page redesign (owner request 2026-12-28).
 - `main` (v2.189.1) merged into the redesign. The Transaction ID column stays open on the payments list, because `main` now marks a repeated ID there; the 30 language keys that only named old menu paths stay removed.
 - The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.
-
 ## [2.193.1] - 2026-12-28
 
 **Release type:** Patch/Fix Update
