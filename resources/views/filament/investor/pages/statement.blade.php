@@ -1,33 +1,6 @@
 <x-filament-panels::page>
     <x-filament::section>
-        <div class="flex flex-wrap items-end gap-4">
-            <label class="text-sm">
-                <span class="mb-1 block text-gray-500 dark:text-gray-400">{{ __('From') }}</span>
-                <x-filament::input.wrapper>
-                    <x-filament::input type="date" wire:model.live="from" />
-                </x-filament::input.wrapper>
-            </label>
-            <label class="text-sm">
-                <span class="mb-1 block text-gray-500 dark:text-gray-400">{{ __('Until') }}</span>
-                <x-filament::input.wrapper>
-                    <x-filament::input type="date" wire:model.live="until" />
-                </x-filament::input.wrapper>
-            </label>
-            @php $projects = $this->projectOptions(); @endphp
-            @if (count($projects) > 1)
-                <label class="text-sm">
-                    <span class="mb-1 block text-gray-500 dark:text-gray-400">{{ __('Project') }}</span>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="project" data-ims-project-filter>
-                            <option value="">{{ __('All projects') }}</option>
-                            @foreach ($projects as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </label>
-            @endif
-        </div>
+        {{ $this->filtersForm }}
     </x-filament::section>
 
     <x-filament::section>

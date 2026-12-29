@@ -1,6 +1,7 @@
 @php
     use App\Models\ProjectSettlement;
     use App\Services\InvestorPortalCards;
+    use App\Support\ImsNumbers;
     use App\Support\MoneyFormatter;
 
     $state = $card['state'];
@@ -51,7 +52,7 @@
             @if ($running)
                 <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
                     <span>{{ __('Progress') }}</span>
-                    <span class="font-bold tabular-nums text-gray-950 dark:text-white">{{ $card['progress'] }}%</span>
+                    <span class="font-bold tabular-nums text-gray-950 dark:text-white">{{ ImsNumbers::percent($card['progress']) }}</span>
                 </div>
                 @if ($card['ends_on'])
                     <div class="text-sm text-gray-600 dark:text-gray-400">{{ __('Ends on :date', ['date' => $card['ends_on']->localFormat('d M Y')]) }}</div>
@@ -59,7 +60,7 @@
             @else
                 <div class="flex items-center gap-1.5 text-sm font-semibold text-[#1d5b33] dark:text-[#cdeaa9]">
                     <x-filament::icon icon="heroicon-o-check-circle" class="h-4 w-4" />
-                    {{ $card['number'] ? __('Project :number completed', ['number' => $card['number']]) : __('Project completed') }}
+                    {{ $card['number'] ? __('Project :number completed', ['number' => ImsNumbers::digits((string) $card['number'])]) : __('Project completed') }}
                 </div>
             @endif
         </div>

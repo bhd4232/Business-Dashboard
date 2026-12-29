@@ -4,7 +4,7 @@
         $links = collect([
             [\App\Filament\Ims\Portal\Pages\Kyc::class, __('KYC'), 'heroicon-o-identification'],
             [\App\Filament\Ims\Portal\Pages\Nominees::class, __('Nominees'), 'heroicon-o-users'],
-            [\App\Filament\Investor\Pages\BankAccounts::class, __('Bank accounts'), 'heroicon-o-building-library'],
+            [\App\Filament\Investor\Pages\BankAccounts::class, __('Payment accounts'), 'heroicon-o-building-library'],
             [\App\Filament\Investor\Pages\Agreements::class, __('Agreements'), 'heroicon-o-document-check'],
             [\App\Filament\Investor\Pages\Documents::class, __('Documents'), 'heroicon-o-folder'],
             [\App\Filament\Ims\Portal\Pages\Feed::class, __('Feed'), 'heroicon-o-newspaper'],

@@ -6,7 +6,10 @@ use App\Filament\Investor\Concerns\InvestorPortalPage;
 use App\Services\InvestorPortfolio;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Pages\Page;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -68,6 +71,27 @@ class Statement extends Page
         return app(InvestorPortfolio::class)->projectOptions($this->account());
     }
 
+    /** The date and project filters. Filament's picker shows the date in the app's local style, not the browser's. */
+    public function filtersForm(Schema $schema): Schema
+    {
+        $projects = $this->projectOptions();
+
+        return $schema
+            ->columns(['default' => 2, 'md' => 3])
+            ->components([
+                DatePicker::make('from')->label(__('From'))->closeOnDateSelection()->live(),
+                DatePicker::make('until')->label(__('Until'))->closeOnDateSelection()->live(),
+                Select::make('project')
+                    ->label(__('Project'))
+                    ->options($projects)
+                    ->placeholder(__('All projects'))
+                    ->visible(count($projects) > 1)
+                    ->columnSpan(['default' => 2, 'md' => 1])
+                    ->extraInputAttributes(['data-ims-project-filter' => 'true'])
+                    ->live(),
+            ]);
+    }
+
     public function showsCompanies(): bool
     {
         return app(InvestorPortfolio::class)->spansCompanies($this->account());
@@ -91,7 +115,8 @@ class Statement extends Page
         }
 
         try {
-            return Carbon::createFromFormat('Y-m-d', $value)->startOfDay();
+            // The picker's live value may carry a time ("2026-07-01 00:00:00").
+            return Carbon::createFromFormat('Y-m-d', substr($value, 0, 10))->startOfDay();
         } catch (\Throwable) {
             return null;
         }

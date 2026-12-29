@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-12-29 — Redesign pages 192–211: investor portal
+
+Reason: page-by-page redesign (`docs/redesign-checklist.md`). The portal was already in good shape; the statement's date boxes showed the browser's US format, and a few figures on the home were in English digits.
+
+- `Investor\Pages\Statement`: the filters are a Filament form (date picker in the local style, project select); the date value may carry a time.
+- Project calendar, next payout steps, project card and card titles use `ImsNumbers`.
+- Profile menu: "Payment accounts" (was "Bank accounts"). Nominees: one ⓘ with the same text.
+- Nothing was hidden or removed. My businesses (193) needs a person with two businesses and could not be opened with the demo data.
+
+Verification: 347 related tests passed; `npm run build`; phone screenshots and a digit scan at 390px (investor and channel partner demo logins).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign pages 167–191: IMS office portal
 
 Reason: page-by-page redesign (`docs/redesign-checklist.md`). On a phone the office investor, group, partner, project, settlement and draft lists showed every record twice: the card, and under it the table cells the panel stacks for phones (the same happens on the live site). Record pages gave a third of the screen to an empty icon box.
