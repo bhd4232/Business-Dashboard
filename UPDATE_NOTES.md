@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-29 — StorX panel: online advance
+
+Reason: the owner's rule (2026-10-14) offers the store's gateway for an advance; the StorX panel had only send-money numbers and the balance.
+
+- API: `payment_method_id: "online"` with `return_url` on `POST orders` and `PATCH orders/{number}`; new `POST orders/{number}/payment` (send again) and `POST orders/{number}/payment/finish` (back from the gateway); `online` on `order-options`; `can_pay`, `pay_url` on an order. `return_url` must be `https://app.<STORX_DOMAIN>` (no query).
+- `ResellerOwnCourierService::returningTo()` changes only the return address for that call; the portal's own return page is unchanged. No migration.
+- Tests: new `StorxOnlineAdvanceApiTest` (3; the gateway faked). `ResellerOnlineAdvancePaymentTest` and `ResellerApiTest` still pass.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
 ## 2026-12-28 — StorX panel: support chat
 
 Reason: the owner asked (2026-12-28) for the support chat in the StorX panel, using only what the ERP has.

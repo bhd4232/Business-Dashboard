@@ -54,6 +54,35 @@ class ResellerOwnCourierService
     public const ONLINE_GATEWAYS = ['zinipay' => 'ZiniPay', 'paystation' => 'PayStation'];
 
     /**
+     * Where the gateway sends the reseller back, for the payments started inside returningTo(): the StorX panel's
+     * own page instead of the portal's (see Api\V1\Reseller\OrderController). Null: the portal's.
+     *
+     * @var (\Closure(StorefrontPayment): string)|null
+     */
+    private static ?\Closure $returnTo = null;
+
+    /**
+     * Runs $run with online payments returning to $url($payment), and puts the portal's return page back after.
+     *
+     * @template T
+     *
+     * @param  \Closure(StorefrontPayment): string  $url
+     * @param  \Closure(): T  $run
+     * @return T
+     */
+    public static function returningTo(\Closure $url, \Closure $run): mixed
+    {
+        $previous = self::$returnTo;
+        self::$returnTo = $url;
+
+        try {
+            return $run();
+        } finally {
+            self::$returnTo = $previous;
+        }
+    }
+
+    /**
      * The send-money / bank channels a reseller can pay an advance into
      * (owner decision 2026-10-12): the store's manual methods the admin chose
      * in Reseller Settings, plus the methods that exist only for resellers.
@@ -259,7 +288,9 @@ class ResellerOwnCourierService
         });
 
         $reseller = Customer::withoutGlobalScopes()->findOrFail($order->reseller_customer_id);
-        $returnUrl = URL::temporarySignedRoute('reseller.portal.orders.payment-return', now()->addHour(), ['payment' => $payment]);
+        $returnUrl = self::$returnTo
+            ? (self::$returnTo)($payment)
+            : URL::temporarySignedRoute('reseller.portal.orders.payment-return', now()->addHour(), ['payment' => $payment]);
         // The gateway calls the webhook on the store's own domain: the portal host serves only the portal.
         $webhookPath = route($gateway.'.webhook', $payment, false);
         $webhookUrl = filled($company->domain) ? 'https://'.$company->domain.$webhookPath : url($webhookPath);

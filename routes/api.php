@@ -779,6 +779,8 @@ Route::prefix('v1/reseller')
             Route::get('orders/{number}/edit', [ResellerOrderEditController::class, 'edit']);
             Route::patch('orders/{number}', [ResellerOrderEditController::class, 'update']);
             Route::post('orders/{number}/quote', [ResellerOrderEditController::class, 'quoteEdit']);
+            Route::post('orders/{number}/payment', [ResellerOrderController::class, 'pay'])->middleware('throttle:20,1');
+            Route::post('orders/{number}/payment/finish', [ResellerOrderController::class, 'finishPayment'])->middleware('throttle:30,1');
             Route::get('orders/{number}/invoice', [ResellerOrderEditController::class, 'invoice']);
             Route::get('order-options', [ResellerOrderController::class, 'options']);
             Route::post('fraud-check', ResellerFraudCheckController::class);

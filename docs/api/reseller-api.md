@@ -34,11 +34,13 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `GET dashboard` | balances, this year by month (sales, profit, expense), level, regular customers, latest 4 orders | owner |
 | `GET products` | `q`, `category`, `show` (`all`/`mine`/`not_mine`), `page`; 24 a page, with `counts` and `categories` | owner |
 | `PATCH products/{id}` | `in_store`, and `price` or `option_prices` (`{variation id: price}`); null = the suggested price | owner |
-| `GET order-options` | products in the reseller's store, regular customers, where to send an advance | |
+| `GET order-options` | products in the reseller's store, regular customers, where to send an advance (`pay_to`), and `online`: the store's gateway name, or null | |
 | `POST orders/quote` | `method` (`store`/`own`/`zero`), `address`, `items[]` (`product_id`, `variant_id`, `quantity`, `price`) → totals; saves nothing | |
-| `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`; `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`), `sender`, `transaction_id`, `amount`; `separate_order` (see below) → `number` | |
+| `POST orders` | the quote's fields plus `name`, `phone`, `address`, `note`; `own`: `courier_name`, `parcel_id`; `own`/`zero`: `payment_method_id` (or `balance` for `zero`, or `online` with `return_url`, see below), `sender`, `transaction_id`, `amount`; `separate_order` (see below) → `number`, and `payment_url` when paying online | |
+| `POST orders/{number}/payment` | sends the advance again (after `rejected`, `short`, `paying`, `missing`): `payment_method_id` + `sender`, `transaction_id`, `amount`, or `online` + `return_url` → `number`, `payment_url`. 422 `nothing_to_pay` otherwise | |
+| `POST orders/{number}/payment/finish` | back from the gateway: `payment`, `ref` (both from the return address), `trx_id` → `paid` (true/false). Safe to repeat | |
 | `GET orders` | `stage`, `q`, `page`; 20 a page, with `counts` per stage | |
-| `GET orders/{number}` | one order; `can_edit` says whether it may still be changed | |
+| `GET orders/{number}` | one order; `can_edit` says whether it may still be changed, `can_pay` whether the advance can be sent again, `pay_url` the gateway's page of an online payment not finished | |
 | `GET orders/{number}/edit` | the order for the edit form: method, buyer, courier, `items[]` with `item_id` and the lowest price per method (`least_store`, `least_advance`) | |
 | `POST orders/{number}/quote` | as `orders/quote`, for the changed order; saves nothing. See below | |
 | `PATCH orders/{number}` | the fields of `POST orders` without `note` → `number`. See below | |
@@ -127,9 +129,13 @@ Limits: 3000 requests a minute per key, 240 per login, and the shared login limi
 
 The rules are the portal's own pages' (`ResellerProfileService`, `PayoutAccounts::store()/change()/makeDefault()`, `ResellerBalanceVoucherPdfController::pdf()`, `Statement::csv()/pdf()`). Another reseller's account or voucher is 404.
 
-## Not here yet
+## Online advance
 
-Online payment of an advance: the gateway's return page is still the old portal's, so the StorX panel offers send-money numbers and the balance only.
+Owner decision 2026-10-14, as in the reseller portal (`ResellerOwnCourierService::startOnlinePayment()`): when the store has an online gateway switched on (`order-options` → `online`), an advance can be paid there. Send `payment_method_id: "online"` and `return_url`, the panel's own page: `https://app.<STORX_DOMAIN>/…` (while developing also `http://app.localhost/…`), with no query. Anything else is 422 on `return_url`.
+
+- The answer has `payment_url`, the gateway's page. Nothing is paid until the gateway confirms it.
+- The gateway sends the reseller to `return_url?payment=…&ref=…`. The panel then calls `POST orders/{number}/payment/finish` with those two; the gateway itself is asked whether the money arrived, nothing on the address is trusted. The webhook enters it on its own as well, so a reseller who never comes back loses nothing.
+- Another reseller's order or payment, or a wrong `ref`, is 404.
 
 ## Code
 

@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerCommission;
 use App\Models\ResellerProduct;
+use App\Models\StorefrontPayment;
 use App\Models\StorefrontPaymentMethod;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderPlacementService;
@@ -16,12 +17,17 @@ use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerPricing;
 use App\Services\StorefrontCheckoutPolicyService;
 use App\Services\StorefrontOrderTrackingService;
+use App\Services\StorefrontPaymentService;
 use App\Support\ResellerBuyingRate;
+use App\Support\StorefrontApi\Signing;
+use App\Support\StorxStoreAddress;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A reseller's own orders, and placing one for their customer. Every figure
@@ -130,6 +136,8 @@ class OrderController extends ResellerApiController
                 'number' => $method->account_number,
                 'instructions' => $method->instructions,
             ])->values()->all(),
+            // The store's active online gateway, when it has one set up (owner decision 2026-10-14): id "online".
+            'online' => ($gateway = $this->courier->onlineGateway($reseller->company)) ? ResellerOwnCourierService::ONLINE_GATEWAYS[$gateway] : null,
         ]]);
     }
 
@@ -172,7 +180,7 @@ class OrderController extends ResellerApiController
         $data = $request->validate($this->lineRules() + $this->buyerRules() + $this->advanceRules() + ['note' => ['nullable', 'string', 'max:1000'], 'separate_order' => ['nullable', 'boolean']]);
         $reseller = $this->reseller($request);
 
-        return $this->once($request, 'order', fn (): array => $this->apiErrors(function () use ($reseller, $data): array {
+        return $this->once($request, 'order', fn (): array => $this->apiErrors(fn (): array => $this->returningToPanel($data, function () use ($reseller, $data): array {
             $payment = $this->payment($data);
             $order = $this->placement->place(
                 $reseller,
@@ -184,8 +192,97 @@ class OrderController extends ResellerApiController
                 (bool) ($data['separate_order'] ?? false),
             );
 
-            return ['number' => $order->order_number];
-        }));
+            return ['number' => $order->order_number] + $this->onlinePage($order);
+        })));
+    }
+
+    /**
+     * Sends the advance of an order already made again: after a rejected or short payment, or to pay online instead
+     * (the portal's "Send payment again"). Only while the order still asks for one.
+     */
+    public function pay(Request $request, string $number): JsonResponse
+    {
+        $data = $request->validate($this->advanceRules());
+        $order = $this->ownOrder($request, $number);
+
+        if (! $order->isResellerPrepaid() || $order->status === Order::STATUS_CANCELLED
+            || ! in_array($this->courier->paymentState($order), ['rejected', 'short', 'paying', 'missing'], true)) {
+            return $this->fail('nothing_to_pay', 422);
+        }
+
+        return $this->once($request, 'order-payment-'.$order->getKey(), fn (): array => $this->apiErrors(fn (): array => $this->returningToPanel($data, function () use ($order, $data): array {
+            $this->courier->submitPayment($order, $this->payment($data), '');
+
+            return ['number' => $order->order_number] + $this->onlinePage($order->fresh());
+        })));
+    }
+
+    /**
+     * Back from the gateway: the gateway itself is asked whether the money arrived (nothing on the address is
+     * trusted), as on the portal's return page. Safe to repeat; the webhook enters it as well.
+     */
+    public function finishPayment(Request $request, string $number): JsonResponse
+    {
+        $data = $request->validate(['payment' => ['required', 'integer'], 'ref' => ['required', 'string', 'max:128'], 'trx_id' => ['nullable', 'string', 'max:100']]);
+        $order = $this->ownOrder($request, $number);
+        $payment = $order->resellerAdvancePayments()->reorder()->whereKey($data['payment'])->first();
+
+        if (! $payment || ! $this->courier->isOnline($payment) || ! Signing::matches(Signing::paymentRef($payment), $data['ref'])) {
+            return $this->fail('payment_not_found', 404);
+        }
+
+        if ($payment->status !== StorefrontPayment::STATUS_COMPLETED) {
+            try {
+                app(StorefrontPaymentService::class)->verifyAndFinalize($payment, $payment->siteSetting(), transactionId: $data['trx_id'] ?? null);
+            } catch (\Throwable $exception) {
+                Log::warning('StorX reseller online advance could not be verified on return', ['payment' => $payment->getKey(), 'error' => $exception->getMessage()]);
+            }
+        }
+
+        return response()->json(['data' => ['paid' => $payment->refresh()->status === StorefrontPayment::STATUS_COMPLETED]]);
+    }
+
+    /** This reseller's order with that number, or a 404 (another reseller's too). */
+    protected function ownOrder(Request $request, string $number): Order
+    {
+        return Order::query()->where('reseller_customer_id', $this->reseller($request)->getKey())->where('order_number', $number)->firstOrFail();
+    }
+
+    /**
+     * An online payment returns to the StorX panel's own page for the order, never to an address of the caller's
+     * choosing: `return_url` must be https on `app.<STORX_DOMAIN>` (http on app.localhost while developing).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function returningToPanel(array $data, Closure $run): mixed
+    {
+        if (($data['payment_method_id'] ?? null) !== ResellerOwnCourierService::ONLINE) {
+            return $run();
+        }
+
+        $base = (string) ($data['return_url'] ?? '');
+        $parts = parse_url($base) ?: [];
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $local = app()->environment(['local', 'testing']) && $scheme === 'http' && $host === 'app.localhost';
+
+        if (! $local && ! ($scheme === 'https' && $host === StorxStoreAddress::host('app') && ! isset($parts['port']))
+            || isset($parts['user']) || isset($parts['query']) || isset($parts['fragment'])) {
+            throw ValidationException::withMessages(['return_url' => 'The return address must be the StorX panel\'s own.']);
+        }
+
+        return ResellerOwnCourierService::returningTo(
+            fn (StorefrontPayment $payment): string => $base.'?'.http_build_query(['payment' => $payment->getKey(), 'ref' => Signing::paymentRef($payment)]),
+            $run,
+        );
+    }
+
+    /** @return array{payment_url?: string} the gateway's page, when this order waits for an online payment */
+    protected function onlinePage(Order $order): array
+    {
+        $url = $this->courier->pendingOnlinePayment($order)?->payload['payment_url'] ?? null;
+
+        return is_string($url) && str_starts_with($url, 'https://') ? ['payment_url' => $url] : [];
     }
 
     /** One order in a list. @return array<string, mixed> */
@@ -238,6 +335,10 @@ class OrderController extends ResellerApiController
             'parcel' => $order->reseller_own_courier ? $order->reseller_parcel_id : $booking?->tracking_id,
             'history' => $this->history($order),
             'can_edit' => $this->courier->canEdit($order),
+            // An online payment started and not finished: back to the gateway's page (the portal's "Pay now").
+            'pay_url' => $prepaid && $order->status !== Order::STATUS_CANCELLED ? ($this->onlinePage($order)['payment_url'] ?? null) : null,
+            // The advance can be sent again (the portal's "Send payment again").
+            'can_pay' => $prepaid && $order->status !== Order::STATUS_CANCELLED && in_array($this->courier->paymentState($order), ['rejected', 'short', 'paying', 'missing'], true),
         ];
     }
 
@@ -344,8 +445,9 @@ class OrderController extends ResellerApiController
         return [
             'courier_name' => ['nullable', 'string', 'max:100'],
             'parcel_id' => ['nullable', 'string', 'max:100'],
-            // A send-money method's id, or "balance". Paying online is not offered here yet: its return page is the old portal's.
-            'payment_method_id' => ['nullable', 'regex:/^(\d{1,18}|balance)$/'],
+            // A send-money method's id, "balance", or "online" (the store's gateway; then `return_url` is needed).
+            'payment_method_id' => ['nullable', 'regex:/^(\d{1,18}|balance|online)$/'],
+            'return_url' => ['nullable', 'string', 'max:500'],
             'sender' => ['nullable', 'string', 'max:40'],
             'transaction_id' => ['nullable', 'string', 'max:100'],
             'amount' => ['nullable', 'numeric', 'min:0', 'max:999999999'],

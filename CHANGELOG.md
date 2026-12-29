@@ -2,6 +2,7 @@
 
 ### Added
 
+- **StorX panel: paying an advance online (owner decision 2026-10-14, request 2026-12-28).** When the store has an online gateway switched on, a reseller can pay an order's advance through it in the StorX panel, as in the reseller portal, and send a turned-down payment again. The gateway confirms the money; the payment is entered once.
 - **StorX panel: the reseller portal's support chat (owner request 2026-12-28).** The same chat, answers and phone number as in the portal, and the same conversation for the same login.
 - **StorX store: banner, the reseller's own pages, Google Analytics and Meta Pixel ids, and a corrected address that leads to the new one (owner request 2026-12-28).** The same rules as the portal's My Store and Store pages: pictures only as JPEG, PNG or WebP, pages as plain text, ids only in their own shape. When the store corrects a reseller's StorX address, links to the one before go to the new one, and nobody else can take it.
 - **StorX panel: customers, unfinished orders, reviews, training links, many prices at once, product photos and CSV orders (owner request 2026-12-28).** The same rules as the reseller portal's pages: a reseller sees only their own customers' counts and their own unfinished orders, an unfinished order becomes one order however often it is tapped, and a CSV file makes all its orders or none.
