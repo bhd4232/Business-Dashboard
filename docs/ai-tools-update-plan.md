@@ -30,8 +30,8 @@ usage limit resets, do not ask each time."
 - [x] 1.3 Text AI: enough room for the answer (thinking models), clear message when cut off or refused, `max_completion_tokens` for OpenAI
 - [x] 1.4 Landing page generator fails on long Bangla output
 - [x] 1.5 Retired-model list, model presets, clear message for a retired model
-- [ ] 1.6 OpenAI images: current models, real aspect ratios, `image[]`
-- [ ] 1.7 Google images: rewrite for the Interactions API
+- [x] 1.6 OpenAI images: current models, real aspect ratios, `image[]`
+- [x] 1.7 Google images: rewrite for the Interactions API
 - [ ] 1.8 Stability (image + video) marked retired; background removal through OpenAI / Google
 - [ ] 1.9 Video: Google Gemini Omni provider
 - [ ] 1.10 Voice notes: `gpt-transcribe` replaces `whisper-1`
@@ -40,7 +40,7 @@ usage limit resets, do not ask each time."
 - [ ] 2.1 A temporary error while polling a video marks it failed for good
 - [ ] 2.2 Custom video provider `status: failed` is ignored for 30 minutes
 - [ ] 2.3 Unreviewed or rejected AI images can be used for video (review gate bypass)
-- [ ] 2.4 Image job timeout leaves the row "processing"
+- [x] 2.4 Image job timeout leaves the row "processing"
 - [x] 2.5 Meta create requests are retried automatically (duplicate campaigns / ads)
 - [ ] 2.6 Monthly image / video allowance can be exceeded by parallel requests
 - [ ] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)

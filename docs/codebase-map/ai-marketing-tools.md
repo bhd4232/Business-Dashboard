@@ -1,4 +1,5 @@
 # AI & Marketing Tools
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image adapters)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -35,7 +36,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | Path | What it does |
 | --- | --- |
 | `app/Services/ImageGeneration/ImageGenerationClient.php` | Orchestrates image generation through resolved provider drivers. |
-| `app/Services/ImageGeneration/ImageProviderResolver.php` | Factory resolving active driver (Google, OpenAI, Stability, OpenRouter, Custom). |
+| `app/Services/ImageGeneration/ImageProviderResolver.php` | Factory resolving the adapter (OpenAI GPT Image, Google Gemini "Nano Banana" via the Interactions API, OpenRouter, Custom; Stability is switched off) and which operations a profile's model supports. |
 | `app/Services/ImageGeneration/ImageProviderSettingsService.php` | Manages encrypted API credentials, model names, and resolution limits. |
 | `app/Services/ImageGeneration/ImageGovernanceService.php` | Evaluates prompt safety, logs usage, and manages staff review status (`approved`, `flagged`). |
 | `app/Services/ImageGeneration/GeneratedImageAttacher.php` | Attaches approved generated images to catalog products or storefront slides. |
@@ -74,7 +75,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Filament/Pages/ImageGeneration.php` | Creative studio for generating images with aspect ratio and style selectors. |
 | `app/Filament/Pages/ImageLibrary.php` | Gallery of previously generated AI imagery with search and download filters. |
 | `app/Filament/Pages/ImageGovernance.php` | Moderation queue for reviewing, approving, or discarding generated images. |
-| `app/Filament/Pages/ImageProviderSettings.php` | Admin page for configuring API keys for OpenAI, Google, and Stability. |
+| `app/Filament/Pages/ImageProviderSettings.php` | Admin page for the image provider profiles (OpenAI, Google, OpenRouter, custom); warns about switched-off services and models. |
 | `app/Filament/Pages/VideoGeneration.php` | Studio for generating short video clips from text or starter images. |
 | `app/Filament/Pages/VideoLibrary.php` | Video gallery with embedded video player and Google Drive export buttons. |
 | `app/Filament/Pages/VideoGovernance.php` | Moderation queue for staff review of synthesized videos. |
@@ -159,7 +160,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `offer_items`: Combo line items. Key columns: `id`, `company_id`, `offer_id`, `product_id`, `product_variant_id`, `quantity`, `sort_order`, `deal_price`, `created_at`, `updated_at`.
 
 ## Rules that matter
-- **Multi-Provider Resolution & Encrypted Secrets**: Provider credentials (OpenAI, Google Gemini/Imagen, Stability AI, OpenRouter) are managed via `ImageProviderSettingsService` and stored encrypted in `app_settings`. Generation drivers resolve dynamically through `ImageProviderResolver` and `VideoProviderResolver`. Enforced by `app/Services/ImageGeneration/ImageProviderResolver.php` and `app/Services/VideoGeneration/VideoProviderResolver.php`.
+- **Multi-Provider Resolution & Encrypted Secrets**: Provider credentials (OpenAI, Google Gemini, OpenRouter, custom endpoints) are managed via `ImageProviderSettingsService` and stored encrypted in `app_settings`. Generation drivers resolve dynamically through `ImageProviderResolver` and `VideoProviderResolver`. Enforced by `app/Services/ImageGeneration/ImageProviderResolver.php` and `app/Services/VideoGeneration/VideoProviderResolver.php`.
 - **Mandatory Content Governance Gate**: All generated images and videos start in `governance_status = 'pending'`. Media cannot be published to storefront product carousels or attached to live ads until staff with the `ai_tools.image_generation.review` permission explicitly reviews and approves the asset via `ImageGovernanceService`. Enforced by `app/Services/ImageGeneration/ImageGovernanceService.php`.
 - **Asynchronous Video Synthesis & Drive Archival**: Video generation is asynchronous; submission stores a `task_id` and queues `GenerateVideoJob` to poll external APIs until rendering completes. Heavy video files can be offloaded to Google Drive via `SaveVideoToDriveJob` and `VideoDriveExporter` to keep local disk usage low. Enforced by `app/Jobs/GenerateVideoJob.php` and `app/Services/VideoGeneration/VideoDriveExporter.php`.
 - **Prompt Enhancement Rules**: Basic prompts submitted by users are automatically expanded with professional lighting, composition, and e-commerce keywords loaded from `config/prompt_guides.php` before being sent to generation APIs. Enforced by `app/Services/PromptEnhancement/PromptEnhancementService.php` and `config/prompt_guides.php`.

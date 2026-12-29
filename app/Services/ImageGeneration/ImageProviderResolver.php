@@ -42,16 +42,17 @@ class ImageProviderResolver
     }
 
     /**
-     * The `api_format`s whose adapter can run the given operation
+     * Whether a stored profile (its format and model) can run the operation
      * (self::OP_* — 'image_to_image', 'background_removal', ...).
      *
-     * @return array<int, string>
+     * @param  array<string, mixed>  $profile
      */
-    public function formatsSupporting(string $operation): array
+    public function profileSupports(array $profile, string $operation): bool
     {
-        return collect($this->providers)
-            ->filter(fn (string $class): bool => app($class)->supportsOperation($operation))
-            ->keys()
-            ->all();
+        $class = $this->providers[$profile['api_format'] ?? ''] ?? null;
+
+        return $class !== null
+            && ! ImageProviderSettingsService::isRetired($profile['api_format'])
+            && app($class)->supportsOperation($operation, $profile['model'] ?? null);
     }
 }

@@ -2,14 +2,17 @@
 
 ### Added
 
+- AI images: remove backgrounds with OpenAI GPT Image 2.6 or Google Gemini Nano Banana 3, and change a photo from a prompt with Google Gemini.
 - AI settings pages warn under a model field when the provider has switched that model off (or will within 90 days) and name the model to use instead.
 
 ### Changed
 
+- AI images: Google now uses the Gemini image models (Imagen has been switched off by Google); Stability AI, which switched its image service off on 10 Dec 2026, can no longer be chosen and says so.
 - AI model quick picks list the current Claude and OpenAI models.
 
 ### Fixed
 
+- AI images: portrait and landscape pictures from OpenAI are no longer made square; a source photo is sent with its own file type; a job stopped for running too long is marked failed instead of staying "processing".
 - AI answers that the provider cut off or declined are no longer used as if complete: the chat hands over to staff, the email reply, order autofill, expense scan, landing page and website translation say what happened instead of saving half a text.
 - AI models that think before answering (Claude 5 and newer, OpenAI o-series and GPT-5 and newer) get extra room, so long answers are no longer cut short; OpenAI's own address gets `max_completion_tokens`, and `gpt-6-luna` can use the chat's tools.
 - AI landing page: Bangla pages have room for the whole page (8,192 tokens, 100 seconds).

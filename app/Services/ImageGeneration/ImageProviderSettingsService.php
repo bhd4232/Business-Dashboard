@@ -3,7 +3,9 @@
 namespace App\Services\ImageGeneration;
 
 use App\Models\Company;
+use App\Support\LocalTime;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
@@ -31,14 +33,37 @@ class ImageProviderSettingsService
 
     /** @var array<string, string> */
     public const API_FORMATS = [
-        'openai' => 'OpenAI Images (gpt-image-1 / DALL·E)',
-        'google' => 'Google Gemini / Imagen',
-        'stability' => 'Stability AI (text-to-image)',
+        'openai' => 'OpenAI Images (GPT Image)',
+        'google' => 'Google Gemini (Nano Banana images)',
+        'stability' => 'Stability AI (switched off on 10 Dec 2026)',
         'openrouter' => 'OpenRouter (unified image API)',
         'custom' => 'Custom (OpenAI-images-compatible endpoint)',
     ];
 
     public const DEFAULT_SIZE = '1024x1024';
+
+    /**
+     * Formats whose provider has switched the service off (name, date). Stored
+     * profiles keep their settings but cannot be used or newly chosen.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const RETIRED_FORMATS = ['stability' => ['Stability AI', '2026-12-10']];
+
+    public static function isRetired(?string $format): bool
+    {
+        return array_key_exists((string) $format, self::RETIRED_FORMATS);
+    }
+
+    public static function retiredMessage(string $format): string
+    {
+        [$provider, $date] = self::RETIRED_FORMATS[$format];
+
+        return __(':provider switched off its image service on :date. Choose another provider on Settings → Integrations → Image Providers.', [
+            'provider' => $provider,
+            'date' => LocalTime::date(Carbon::parse($date, LocalTime::zone())),
+        ]);
+    }
 
     /**
      * Every profile with its API key decrypted — for the resolver / job.
@@ -74,17 +99,18 @@ class ImageProviderSettingsService
 
     /**
      * The profile the user gets when they do not pick one explicitly: the
-     * one flagged default, else the first configured, else null.
+     * one flagged default, else the first configured, else null. A provider
+     * that switched its service off is never picked.
      *
      * @return array<string, mixed>|null
      */
     public function default(Company $company): ?array
     {
-        $profiles = $this->all($company);
+        $profiles = collect($this->all($company))
+            ->reject(fn (array $profile): bool => self::isRetired($profile['api_format']))
+            ->values();
 
-        return collect($profiles)->firstWhere('is_default', true)
-            ?? $profiles[0]
-            ?? null;
+        return $profiles->firstWhere('is_default', true) ?? $profiles->first();
     }
 
     /**
@@ -103,15 +129,17 @@ class ImageProviderSettingsService
     }
 
     /**
-     * A profile is usable only once it has a model and an API key. A custom
-     * self-hosted endpoint may legitimately run without a key.
+     * A profile is usable only once it has a model and an API key, and its
+     * provider still offers the service. A custom self-hosted endpoint may
+     * legitimately run without a key. Takes the shape of all() or list().
      *
      * @param  array<string, mixed>  $profile
      */
     public function isConfigured(array $profile): bool
     {
-        return filled($profile['model'] ?? null)
-            && (filled($profile['api_key'] ?? null) || ($profile['api_format'] ?? null) === 'custom');
+        return ! self::isRetired($profile['api_format'] ?? null)
+            && filled($profile['model'] ?? null)
+            && (filled($profile['api_key'] ?? null) || ($profile['has_api_key'] ?? false) || ($profile['api_format'] ?? null) === 'custom');
     }
 
     public function hasAnyConfigured(Company $company): bool

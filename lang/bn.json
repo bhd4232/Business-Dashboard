@@ -12705,5 +12705,11 @@
     "This model has been switched off": "এই মডেলটি বন্ধ হয়ে গেছে",
     "This model will be switched off soon": "এই মডেলটি শিগগিরই বন্ধ হবে",
     "The model :model was switched off by its provider on :date. Choose :replacement (or another current model) in the settings.": "প্রোভাইডার :date তারিখে :model মডেলটি বন্ধ করে দিয়েছে। সেটিংসে :replacement (বা চালু অন্য কোনো মডেল) বেছে নিন।",
-    "The model :model will be switched off on :date. Change it to :replacement before then.": ":date তারিখে :model মডেলটি বন্ধ হবে। তার আগেই :replacement মডেলে বদলে নিন।"
+    "The model :model will be switched off on :date. Change it to :replacement before then.": ":date তারিখে :model মডেলটি বন্ধ হবে। তার আগেই :replacement মডেলে বদলে নিন।",
+    "OpenAI Images (GPT Image)": "OpenAI Images (GPT Image)",
+    "Google Gemini (Nano Banana images)": "Google Gemini (Nano Banana ছবি)",
+    "Stability AI (switched off on 10 Dec 2026)": "Stability AI (১০ ডিসেম্বর ২০২৬ থেকে বন্ধ)",
+    ":provider switched off its image service on :date. Choose another provider on Settings → Integrations → Image Providers.": ":date তারিখে :provider তাদের ছবি বানানোর সেবা বন্ধ করে দিয়েছে। সেটিংস → ইন্টিগ্রেশন → Image Providers থেকে অন্য প্রোভাইডার বেছে নিন।",
+    "This service has been switched off": "এই সেবাটি বন্ধ হয়ে গেছে",
+    "The image took too long and was stopped. Please try again.": "ছবি তৈরিতে অনেক বেশি সময় লাগছিল, তাই থামানো হয়েছে। আবার চেষ্টা করুন।"
 }

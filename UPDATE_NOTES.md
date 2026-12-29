@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: image providers (OpenAI, Google Gemini, Stability retired)
+
+Reason: items 1.6, 1.7, 1.8 and 2.4 of `docs/ai-tools-update-plan.md`.
+
+- Google image adapter rewritten for the Interactions API (`/v1beta/interactions`, `Api-Revision: 2026-05-20`, `store: false`); one request per picture; image-to-image for every Gemini image model, transparent background with `gemini-nano-banana-3`. A saved Imagen `:predict` address is ignored.
+- OpenAI: 2.5 / 2.6 models get the app's own sizes, others the closest fixed shape (before: square); edits send `image[]`; background removal with GPT Image 2.6. Retired models are refused with the replacement.
+- Stability AI: every call refused with the date; profiles keep their settings and keys but are not offered (`ImageProviderSettingsService::RETIRED_FORMATS`).
+- What a profile can do now depends on its model (`supportsOperation($operation, $model)`, `ImageProviderResolver::profileSupports()`).
+- `GenerateImageJob`: 600 s limit, `failed()` marks the row; queue `retry_after` default 660 s (several jobs already run longer than the old 90 s).
+
+To check after deploy: OpenAI GPT Image may ask for organisation verification on the OpenAI account before it answers.
+
+Verification: adapter, job, page and settings tests updated for the new calls (old Imagen / Stability call tests replaced by the new behaviour); 175 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: cut-off and refused answers, room for thinking models, switched-off models
 
 Reason: items 1.3, 1.4 and 1.5 of `docs/ai-tools-update-plan.md`.

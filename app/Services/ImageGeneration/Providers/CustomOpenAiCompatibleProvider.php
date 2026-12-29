@@ -18,6 +18,18 @@ class CustomOpenAiCompatibleProvider extends OpenAiImageProvider
         return 'Custom image provider';
     }
 
+    /** A server behind this format is not known to make a transparent background. */
+    protected function operations(?string $model = null): array
+    {
+        return [ImageGenerationRequest::OP_GENERATE, ImageGenerationRequest::OP_IMAGE_TO_IMAGE];
+    }
+
+    /** Most compatible servers take the single `image` field. */
+    protected function sourceField(): string
+    {
+        return 'image';
+    }
+
     protected function requiresApiKey(): bool
     {
         return false;

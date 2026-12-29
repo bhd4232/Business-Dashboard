@@ -12705,5 +12705,11 @@
     "This model has been switched off": "This model has been switched off",
     "This model will be switched off soon": "This model will be switched off soon",
     "The model :model was switched off by its provider on :date. Choose :replacement (or another current model) in the settings.": "The model :model was switched off by its provider on :date. Choose :replacement (or another current model) in the settings.",
-    "The model :model will be switched off on :date. Change it to :replacement before then.": "The model :model will be switched off on :date. Change it to :replacement before then."
+    "The model :model will be switched off on :date. Change it to :replacement before then.": "The model :model will be switched off on :date. Change it to :replacement before then.",
+    "OpenAI Images (GPT Image)": "OpenAI Images (GPT Image)",
+    "Google Gemini (Nano Banana images)": "Google Gemini (Nano Banana images)",
+    "Stability AI (switched off on 10 Dec 2026)": "Stability AI (switched off on 10 Dec 2026)",
+    ":provider switched off its image service on :date. Choose another provider on Settings → Integrations → Image Providers.": ":provider switched off its image service on :date. Choose another provider on Settings → Integrations → Image Providers.",
+    "This service has been switched off": "This service has been switched off",
+    "The image took too long and was stopped. Please try again.": "The image took too long and was stopped. Please try again."
 }

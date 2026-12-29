@@ -39,7 +39,8 @@ class GenerateImageJob implements ShouldQueue
     /** A failed generation is surfaced to the user with its reason, not retried blindly. */
     public int $tries = 1;
 
-    public int $timeout = 240;
+    /** Several variations of a slow model can take minutes. */
+    public int $timeout = 600;
 
     /** @param  ?float  $strength  image_to_image only: 0 (keep source) → 1 (ignore it) */
     public function __construct(public int $generatedImageId, public ?float $strength = null) {}
@@ -69,6 +70,10 @@ class GenerateImageJob implements ShouldQueue
                 throw new ImageGenerationException(__('The selected image provider profile no longer exists — reconfigure it on Settings → Integrations → Image Providers.'));
             }
 
+            if (ImageProviderSettingsService::isRetired($profile['api_format'])) {
+                throw new ImageGenerationException(ImageProviderSettingsService::retiredMessage($profile['api_format']));
+            }
+
             if (! $providerSettings->isConfigured($profile)) {
                 throw new ImageGenerationException('The selected image provider profile is missing a model or API key.');
             }
@@ -76,7 +81,7 @@ class GenerateImageJob implements ShouldQueue
             $operation = $record->operation ?: GeneratedImage::OPERATION_GENERATE;
             $adapter = $resolver->byFormat($profile['api_format']);
 
-            if (! $adapter->supportsOperation($operation)) {
+            if (! $adapter->supportsOperation($operation, $profile['model'])) {
                 throw new ImageGenerationException(__(
                     'The ":provider" provider cannot do :operation. Pick a provider that supports it on Settings → Integrations → Image Providers.',
                     [
@@ -151,6 +156,30 @@ class GenerateImageJob implements ShouldQueue
             ])->save();
 
             $this->notify($notifications, $record, success: false);
+        } finally {
+            $context->clear();
+        }
+    }
+
+    /** A worker stopped for running too long must not leave the row "processing" for good. */
+    public function failed(?Throwable $exception): void
+    {
+        $record = GeneratedImage::withoutGlobalScopes()->with(['company', 'user'])->find($this->generatedImageId);
+
+        if (! $record || ! $record->company || $record->isTerminal()) {
+            return;
+        }
+
+        $context = app(CompanyContext::class);
+        $context->set($record->company);
+
+        try {
+            $record->forceFill([
+                'status' => GeneratedImage::STATUS_FAILED,
+                'error_message' => __('The image took too long and was stopped. Please try again.'),
+            ])->save();
+
+            $this->notify(app(BusinessNotificationService::class), $record, success: false);
         } finally {
             $context->clear();
         }

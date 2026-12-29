@@ -18,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -119,21 +120,33 @@ class ImageProviderSettings extends Page
                 ->placeholder(__('e.g. OpenAI — high quality')),
             Select::make('api_format')
                 ->label(__('Provider type'))
-                ->options(Lang::map(ImageProviderSettingsService::API_FORMATS))
+                // A switched-off service stays listed only for a profile that already uses it.
+                ->options(fn (Get $get): array => array_filter(
+                    Lang::map(ImageProviderSettingsService::API_FORMATS),
+                    fn (string $format): bool => ! ImageProviderSettingsService::isRetired($format) || $get('api_format') === $format,
+                    ARRAY_FILTER_USE_KEY,
+                ))
                 ->default('openai')
                 ->required()
                 ->native(false)
                 ->live(),
+            Callout::make(__('This service has been switched off'))
+                ->description(fn (Get $get): ?string => ImageProviderSettingsService::isRetired($get('api_format'))
+                    ? ImageProviderSettingsService::retiredMessage($get('api_format'))
+                    : null)
+                ->status('danger')
+                ->visible(fn (Get $get): bool => ImageProviderSettingsService::isRetired($get('api_format')))
+                ->columnSpanFull(),
             TextInput::make('model')
                 ->label(__('Model'))
                 ->required()
                 ->maxLength(120)
                 ->live(onBlur: true)
                 ->placeholder(fn (Get $get): string => match ($get('api_format')) {
-                    'google' => 'imagen-4.0-generate-001',
+                    'google' => 'gemini-3.1-flash-image',
                     'stability' => 'core',
                     'openrouter' => 'google/gemini-2.5-flash-image',
-                    default => 'gpt-image-1',
+                    default => 'gpt-image-2.6-flare',
                 }),
             ModelEndCallout::for('model'),
             TextInput::make('default_size')

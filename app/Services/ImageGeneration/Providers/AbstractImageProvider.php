@@ -5,6 +5,8 @@ namespace App\Services\ImageGeneration\Providers;
 use App\Services\ImageGeneration\ImageGenerationClient;
 use App\Services\ImageGeneration\ImageGenerationException;
 use App\Services\ImageGeneration\ImageGenerationRequest;
+use App\Support\AiModelCatalog;
+use App\Support\SecretScrubber;
 use Illuminate\Http\Client\Response;
 use Throwable;
 
@@ -20,24 +22,42 @@ abstract class AbstractImageProvider implements ImageGenerationClient
     abstract protected function providerName(): string;
 
     /**
-     * Operations this adapter can run. Text-to-image only by default;
+     * Operations this adapter can run with a model. Text-to-image only by default;
      * subclasses widen it.
      *
      * @return array<int, string>
      */
-    protected function operations(): array
+    protected function operations(?string $model = null): array
     {
         return [ImageGenerationRequest::OP_GENERATE];
     }
 
-    public function supportsOperation(string $operation): bool
+    public function supportsOperation(string $operation, ?string $model = null): bool
     {
-        return in_array($operation, $this->operations(), true);
+        return in_array($operation, $this->operations($model), true);
+    }
+
+    /** Refuses a model the provider has switched off before calling the provider's own address. */
+    protected function assertModelStillServed(string $model, string $url): void
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (in_array($host, ['api.openai.com', 'generativelanguage.googleapis.com'], true) && AiModelCatalog::isRetired($model)) {
+            throw new ImageGenerationException((string) AiModelCatalog::message($model));
+        }
+    }
+
+    /** The source image's own type, so it is not sent under the wrong one. */
+    protected function mimeType(string $bytes): string
+    {
+        $info = @getimagesizefromstring($bytes);
+
+        return is_array($info) && ! empty($info['mime']) ? $info['mime'] : 'image/png';
     }
 
     protected function assertOperationSupported(ImageGenerationRequest $request): void
     {
-        if (! $this->supportsOperation($request->operation)) {
+        if (! $this->supportsOperation($request->operation, $request->model)) {
             throw new ImageGenerationException(
                 "{$this->providerName()} does not support the \"{$request->operation}\" operation."
             );
@@ -58,9 +78,9 @@ abstract class AbstractImageProvider implements ImageGenerationClient
         } catch (ImageGenerationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
+            // No previous exception: its message and trace can carry a key that a custom address holds.
             throw new ImageGenerationException(
-                "{$this->providerName()} could not be reached: {$exception->getMessage()}",
-                previous: $exception,
+                "{$this->providerName()} could not be reached: ".SecretScrubber::scrub($exception->getMessage())
             );
         }
 
