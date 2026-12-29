@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-29 — AI tools update: plan
+
+Reason: the owner asked for the AI tools to be repaired, made reliable and automated, one item at a time.
+
+- `docs/ai-tools-update-plan.md`: checklist, verified provider facts and the decisions taken without asking.
+
+Verification: documentation only.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — Redesign goes to `main`
 
 Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").

@@ -1,0 +1,68 @@
+# AI tools update — plan and progress
+
+Started 2026-12-29. Owner request: "finish every task one by one, restart after the
+usage limit resets, do not ask each time."
+
+- Branch: `claude/zealous-franklin-fdl70r`. **Never push or merge to `main`.**
+- Resuming: take the first unchecked item. After each item: affected tests,
+  `CHANGELOG.md` + `UPDATE_NOTES.md`, commit, push, then tick it here.
+- Full suite: plain `php artisan test`. Baseline before this work: see `UPDATE_NOTES.md`.
+- Nothing here may publish or spend money on its own. New automation is **off** until an
+  admin turns it on.
+
+## Verified facts (read 2026-12-29 from the providers' own documentation)
+
+| Topic | Fact |
+|---|---|
+| OpenAI images | `gpt-image-1` shut down 2026-10-23. Current: `gpt-image-2.6-sunburst` / `-flare`, `gpt-image-2.5-sunburst` / `-flare`. Custom sizes: edges multiples of 16, at most 3840, ratio 1:3 to 3:1, 655,360 to 8,294,400 pixels. Always base64. Edits take `image[]`. `background: transparent` (2.6) needs `png` or `webp`. |
+| OpenAI Chat | `max_tokens` is deprecated in favour of `max_completion_tokens` and is refused by o-series models. |
+| OpenAI voice | `whisper-1` shuts down 2027-02-26. `gpt-transcribe` uses the same `/v1/audio/transcriptions` request (no `language` field). |
+| Google images | Imagen shut down 2026-08-17. Current: `gemini-nano-banana-3` / `-2.1`, `gemini-3.1-flash-lite-image`, `gemini-3.1-flash-image`, `gemini-3-pro-image`. Interactions API (`POST /v1beta/interactions`, `Api-Revision: 2026-05-20`); image in `steps[type=model_output].content[type=image].data`; one image per call. Transparent background: `gemini-nano-banana-3` only, PNG. |
+| Google video | Veo shut down (last on 2026-10-22). Current: `gemini-omni-1.2-flash`, same Interactions API, 16:9 or 9:16, 3s to 15s, `steps[..].content[type=video].data`. Background mode exists in the API but is not listed for Omni. |
+| Stability | Every `/v2beta/stable-image` endpoint retired 2026-12-10 (answers 410). Stable Video discontinued 2025-07-24. |
+| Meta Graph | Token in an `Authorization` header is not documented; keep the `access_token` parameter and redact it from errors. |
+
+## Checklist
+
+### Phase 1 — broken things
+- [ ] 1.1 Tool call with no arguments is echoed back as `[]` instead of `{}` (inbox auto reply, Meta Ads assistant)
+- [ ] 1.2 Meta access token appears in stored / shown errors; redact, and scrub what is stored
+- [ ] 1.3 Text AI: enough room for the answer (thinking models), clear message when cut off or refused, `max_completion_tokens` for OpenAI
+- [ ] 1.4 Landing page generator fails on long Bangla output
+- [ ] 1.5 Retired-model list, model presets, clear message for a retired model
+- [ ] 1.6 OpenAI images: current models, real aspect ratios, `image[]`
+- [ ] 1.7 Google images: rewrite for the Interactions API
+- [ ] 1.8 Stability (image + video) marked retired; background removal through OpenAI / Google
+- [ ] 1.9 Video: Google Gemini Omni provider
+- [ ] 1.10 Voice notes: `gpt-transcribe` replaces `whisper-1`
+
+### Phase 2 — reliability
+- [ ] 2.1 A temporary error while polling a video marks it failed for good
+- [ ] 2.2 Custom video provider `status: failed` is ignored for 30 minutes
+- [ ] 2.3 Unreviewed or rejected AI images can be used for video (review gate bypass)
+- [ ] 2.4 Image job timeout leaves the row "processing"
+- [ ] 2.5 Meta create requests are retried automatically (duplicate campaigns / ads)
+- [ ] 2.6 Monthly image / video allowance can be exceeded by parallel requests
+- [ ] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)
+- [ ] 2.8 English-only text on AI pages and notifications
+- [ ] 2.9 "Test" button for every AI provider, daily model check, Super Admin warning
+- [ ] 2.10 One AI usage and error log with a monthly budget
+- [ ] 2.11 Landing page and ad recommendation generation run in the background
+
+### Phase 3 — automation
+- [ ] 3.1 Brand voice and ad copy language settings
+- [ ] 3.2 "Content Creation" tool (menu says "Coming soon" today)
+- [ ] 3.3 Product to marketing, one step at a time with approval (never publishes or spends)
+- [ ] 3.4 Weekly Meta Ads analysis with notification (off by default)
+- [ ] 3.5 Nightly draft images for products without a photo, into review (off by default)
+
+### Wrap up
+- [ ] 4.1 Codebase map, `PROJECT_GUIDE.md`, full test run, report to the owner, delete the resume task
+
+## Decisions taken without asking
+
+(Each one is listed in the final report so the owner can change it.)
+
+- A stored provider profile that names a retired model is not switched silently: it stops with a message
+  naming the replacement, because price and output differ.
+- Stability AI profiles are kept (with their keys) but cannot be used or newly chosen.

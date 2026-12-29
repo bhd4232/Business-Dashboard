@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`.
+
 ## [2.194.0] - 2026-12-29
 
 **Release type:** Minor Feature Update
