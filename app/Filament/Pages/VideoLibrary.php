@@ -293,7 +293,7 @@ class VideoLibrary extends Page implements HasTable
                     ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
-                    ->visible(fn (GeneratedVideo $record): bool => $this->canReview() && $record->review_status === GeneratedVideo::REVIEW_PENDING)
+                    ->visible(fn (GeneratedVideo $record): bool => $this->canApprove($record))
                     ->requiresConfirmation()
                     ->modalDescription(__('Approve this video so its creator can put it on a product or offer.'))
                     ->action(function (GeneratedVideo $record): void {
@@ -323,6 +323,13 @@ class VideoLibrary extends Page implements HasTable
                 ? __('Try clearing the search or filters.')
                 : __('Videos you create in the Video Generation tool are collected here.'))
             ->emptyStateIcon(Heroicon::OutlinedFilm);
+    }
+
+    public function canApprove(GeneratedVideo $record): bool
+    {
+        return $this->canReview()
+            && $record->review_status === GeneratedVideo::REVIEW_PENDING
+            && app(VideoGovernanceService::class)->mayApprove(app(CompanyContext::class)->company(), $record, Auth::user());
     }
 
     public function canReview(): bool

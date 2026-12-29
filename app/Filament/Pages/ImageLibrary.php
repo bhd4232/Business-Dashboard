@@ -252,7 +252,7 @@ class ImageLibrary extends Page implements HasTable
                     ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
-                    ->visible(fn (GeneratedImage $record): bool => $this->canReview() && $record->review_status === GeneratedImage::REVIEW_PENDING)
+                    ->visible(fn (GeneratedImage $record): bool => $this->canApprove($record))
                     ->requiresConfirmation()
                     ->modalDescription(__('Approve this image so its creator can attach it to a product or offer.'))
                     ->action(function (GeneratedImage $record): void {
@@ -282,6 +282,13 @@ class ImageLibrary extends Page implements HasTable
                 ? __('Try clearing the search or filters.')
                 : __('Images you create in the Image Generation tool are collected here.'))
             ->emptyStateIcon(Heroicon::OutlinedPhoto);
+    }
+
+    public function canApprove(GeneratedImage $record): bool
+    {
+        return $this->canReview()
+            && $record->review_status === GeneratedImage::REVIEW_PENDING
+            && app(ImageGovernanceService::class)->mayApprove(app(CompanyContext::class)->company(), $record, Auth::user());
     }
 
     public function canReview(): bool

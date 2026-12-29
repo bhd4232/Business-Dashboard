@@ -86,10 +86,12 @@
                             </button>
                         @endif
                         @if ($canReview)
-                            <button type="button" class="zz-image-library-menu-item is-approve" wire:click="mountTableAction('approveReview', '{{ $key }}')">
-                                <x-filament::icon icon="heroicon-o-check-circle" />
-                                {{ __('Approve') }}
-                            </button>
+                            @if ($livewire->canApprove($image))
+                                <button type="button" class="zz-image-library-menu-item is-approve" wire:click="mountTableAction('approveReview', '{{ $key }}')">
+                                    <x-filament::icon icon="heroicon-o-check-circle" />
+                                    {{ __('Approve') }}
+                                </button>
+                            @endif
                             <button type="button" class="zz-image-library-menu-item is-reject" wire:click="mountTableAction('rejectReview', '{{ $key }}')">
                                 <x-filament::icon icon="heroicon-o-x-circle" />
                                 {{ __('Reject') }}

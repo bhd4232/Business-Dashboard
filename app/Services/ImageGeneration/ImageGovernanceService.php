@@ -48,7 +48,7 @@ class ImageGovernanceService
     }
 
     /**
-     * @return array{monthly_caps: array<string, int>, review_roles: array<int, string>}
+     * @return array{monthly_caps: array<string, int>, review_roles: array<int, string>, allow_self_approval: bool}
      */
     public function all(Company $company): array
     {
@@ -65,7 +65,11 @@ class ImageGovernanceService
             ->values()
             ->all();
 
-        return ['monthly_caps' => $caps, 'review_roles' => $reviewRoles];
+        return [
+            'monthly_caps' => $caps,
+            'review_roles' => $reviewRoles,
+            'allow_self_approval' => (bool) ($stored['allow_self_approval'] ?? true),
+        ];
     }
 
     /**
@@ -91,12 +95,15 @@ class ImageGovernanceService
 
         $settings = (array) $company->settings;
 
-        if ($caps === [] && $reviewRoles === []) {
+        $allowSelf = (bool) ($data['allow_self_approval'] ?? true);
+
+        if ($caps === [] && $reviewRoles === [] && $allowSelf) {
             data_forget($settings, self::SETTINGS_PATH);
         } else {
             data_set($settings, self::SETTINGS_PATH, [
                 'monthly_caps' => $caps,
                 'review_roles' => $reviewRoles,
+                'allow_self_approval' => $allowSelf,
             ]);
         }
 
@@ -172,6 +179,12 @@ class ImageGovernanceService
             ->block(10, fn (): ?GeneratedImage => $this->wouldExceedCap($company, $user, $requested) ? null : $create());
     }
 
+    /** A reviewer's own image can be cleared only when the owner allows self approval. */
+    public function mayApprove(Company $company, GeneratedImage $image, User $reviewer): bool
+    {
+        return (int) $image->user_id !== (int) $reviewer->getKey() || $this->all($company)['allow_self_approval'];
+    }
+
     /**
      * A reviewer clears a pending generation for use, or blocks it. No-op on a
      * generation that was never pending. Writes an audit-trail entry either
@@ -180,6 +193,10 @@ class ImageGovernanceService
     public function review(GeneratedImage $image, User $reviewer, bool $approved, ?string $note = null): void
     {
         if ($image->review_status !== GeneratedImage::REVIEW_PENDING) {
+            return;
+        }
+
+        if ($approved && ! $this->mayApprove($image->company, $image, $reviewer)) {
             return;
         }
 

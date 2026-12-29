@@ -12716,5 +12716,7 @@
     "Leave blank to use :model.": ":model ব্যবহার করতে ফাঁকা রাখুন।",
     "Google Gemini (Omni video)": "Google Gemini (Omni ভিডিও)",
     "Stability AI (switched off on 24 Jul 2025)": "Stability AI (২৪ জুলাই ২০২৫ থেকে বন্ধ)",
-    "A reviewer has not approved this image, so it cannot start a video.": "রিভিউয়ার এই ছবিটি অনুমোদন করেননি, তাই এটি দিয়ে ভিডিও শুরু করা যাবে না।"
+    "A reviewer has not approved this image, so it cannot start a video.": "রিভিউয়ার এই ছবিটি অনুমোদন করেননি, তাই এটি দিয়ে ভিডিও শুরু করা যাবে না।",
+    "Reviewers may approve their own work": "রিভিউয়ার নিজের কাজ নিজেই অনুমোদন করতে পারবেন",
+    "On by default. Turn off so another reviewer has to approve what a reviewer makes.": "ডিফল্টভাবে চালু। বন্ধ করলে কোনো রিভিউয়ারের বানানো কাজ অন্য রিভিউয়ারকে অনুমোদন করতে হবে।"
 }

@@ -126,6 +126,24 @@ class ImageGovernanceServiceTest extends TestCase
         $this->assertSame(2, $service->imagesUsedThisMonth($company, $staff));
     }
 
+    public function test_self_approval_can_be_switched_off(): void
+    {
+        $service = app(ImageGovernanceService::class);
+        $reviewer = $this->user('manager');
+        $image = $this->generation($reviewer, ['review_status' => GeneratedImage::REVIEW_PENDING]);
+
+        // Allowed by default.
+        $this->assertTrue($service->mayApprove($this->company, $image, $reviewer));
+
+        $service->save($this->company, ['monthly_caps' => [], 'review_roles' => ['manager'], 'allow_self_approval' => false]);
+
+        $service->review($image->fresh(), $reviewer, approved: true);
+        $this->assertSame(GeneratedImage::REVIEW_PENDING, $image->fresh()->review_status);
+
+        $service->review($image->fresh(), $this->user('manager'), approved: true);
+        $this->assertSame(GeneratedImage::REVIEW_APPROVED, $image->fresh()->review_status);
+    }
+
     public function test_usage_summary_breaks_down_by_user_and_provider(): void
     {
         $a = $this->user('manager');

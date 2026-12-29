@@ -43,7 +43,7 @@ usage limit resets, do not ask each time."
 - [x] 2.4 Image job timeout leaves the row "processing"
 - [x] 2.5 Meta create requests are retried automatically (duplicate campaigns / ads)
 - [x] 2.6 Monthly image / video allowance can be exceeded by parallel requests
-- [ ] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)
+- [x] 2.7 Reviewer can approve their own generation (setting, current behaviour kept by default)
 - [ ] 2.8 English-only text on AI pages and notifications
 - [ ] 2.9 "Test" button for every AI provider, daily model check, Super Admin warning
 - [ ] 2.10 One AI usage and error log with a monthly budget

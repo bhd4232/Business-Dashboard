@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-29 — AI tools: self approval switch
+
+Reason: item 2.7 of `docs/ai-tools-update-plan.md` (a reviewer could approve their own output). The default keeps today's behaviour; the owner decides.
+
+- Governance settings keep `allow_self_approval` (default true); both services refuse an own approval when it is off, and the libraries hide the Approve button.
+
+Verification: governance, both libraries, translation and info tip tests: 165 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: monthly allowance
 
 Reason: item 2.6 of `docs/ai-tools-update-plan.md`: the cap was checked, then the row was created, so parallel requests could both pass.

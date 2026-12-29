@@ -12716,5 +12716,7 @@
     "Leave blank to use :model.": "Leave blank to use :model.",
     "Google Gemini (Omni video)": "Google Gemini (Omni video)",
     "Stability AI (switched off on 24 Jul 2025)": "Stability AI (switched off on 24 Jul 2025)",
-    "A reviewer has not approved this image, so it cannot start a video.": "A reviewer has not approved this image, so it cannot start a video."
+    "A reviewer has not approved this image, so it cannot start a video.": "A reviewer has not approved this image, so it cannot start a video.",
+    "Reviewers may approve their own work": "Reviewers may approve their own work",
+    "On by default. Turn off so another reviewer has to approve what a reviewer makes.": "On by default. Turn off so another reviewer has to approve what a reviewer makes."
 }
