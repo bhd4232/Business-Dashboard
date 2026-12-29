@@ -64,6 +64,7 @@
 
 ### Fixed
 
+- ZamZam One web: when something goes wrong, the app no longer stays on a blank white screen. It says what happened and offers "Try again", and you stay signed in. A slow Bangla font no longer holds the app back. (বাংলা: সমস্যা হলে অ্যাপ আর সাদা পাতায় আটকে থাকে না। কারণ দেখায় আর "আবার চেষ্টা করুন" বাটন দেয়, লগ ইন থাকে।)
 - **Tab numbers on To chase, Needs attention and Sales follow-ups stayed one step behind:** after removing a filter, or closing or cancelling a row, the number on the tab changed only at the next refresh. It now changes at once.
 - **An amount asked for without decimals kept only its first digits:** 500 was written as "5" and 4,500 as "4,5". No screen asked for it that way before; the number formatter now strips zeros only after a decimal point.
 - **Bangla times name the part of the day first:** "রাত ১০:০৬", no longer "১০:০৬ রাত", on every screen that writes a time in Bangla (tables, detail pages, hand-written dates, quoted e-mail lines). The words now follow common use: রাত (8pm to 4am), ভোর (4 to 6), সকাল (6 to 12), দুপুর (12 to 3), বিকাল (3 to 6), সন্ধ্যা (6 to 8); before, 10 in the morning read "দুপুর". The order timeline, reseller order pages and the e-mail snooze / schedule times use the same style.
@@ -83,6 +84,7 @@
 
 ### Technical Notes
 
+- The redesign goes to `main` with the owner's approval (2026-12-29); `main`'s ZamZam One web white-screen fix is merged in first.
 - `docs/redesign-checklist.md` numbers every panel page (249) for the page-by-page redesign (owner request 2026-12-28).
 - `main` (v2.189.1) merged into the redesign. The Transaction ID column stays open on the payments list, because `main` now marks a repeated ID there; the 30 language keys that only named old menu paths stay removed.
 - The menu is one table, `App\Support\Menu\AdminMenu`; clusters stay for addresses, access and breadcrumbs only. A new admin page must be added to it (`AdminMenuTest` fails until every page is placed once). `InEmailsMenu` and `InWebsiteContentMenu` are removed. No migration.

@@ -22,6 +22,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.await
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Uint8Array
@@ -46,6 +47,9 @@ private val APP_FONTS = listOf(
  * so the web app carries the same font (resources/fonts, SIL Open Font License) as the fallback.
  */
 private const val BANGLA_FONT = "fonts/NotoSansBengali.ttf"
+
+/** The longest the first page waits for the Bangla fallback font. */
+private const val BANGLA_WAIT_MS = 6_000L
 
 private fun jsFetchBytes(url: String): Promise<ArrayBuffer> =
     js("fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + url); return r.arrayBuffer(); })")
@@ -73,7 +77,13 @@ fun main() {
                 if (banglaBytes != null) {
                     // A preloaded family is what Compose on the web falls back to for letters the
                     // app's fonts do not have (Bangla), as the phone's own fonts do on Android.
-                    runCatching { resolver.preload(FontFamily(Font("NotoSansBengali", banglaBytes))) }
+                    // Never waited for longer than a few seconds (owner 2026-12-28: a white screen that stayed):
+                    // past that the app opens anyway, and the preload goes on in the background.
+                    launch {
+                        runCatching { resolver.preload(FontFamily(Font("NotoSansBengali", banglaBytes))) }
+                        fallbackReady = true
+                    }
+                    delay(BANGLA_WAIT_MS)
                 }
                 fallbackReady = true
             }
