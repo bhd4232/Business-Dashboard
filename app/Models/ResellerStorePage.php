@@ -45,6 +45,33 @@ class ResellerStorePage extends Model
         });
     }
 
+    /**
+     * Why $slug cannot be this reseller's page address ("reserved" or "taken"), or null. Used by the portal's Store
+     * pages and the StorX panel API alike.
+     */
+    public static function slugProblem(Customer $reseller, string $slug, ?int $exceptId = null): ?string
+    {
+        $slug = StorefrontPage::normalizeSlug($slug);
+
+        if (in_array($slug, self::RESERVED_SLUGS, true)) {
+            return 'reserved';
+        }
+
+        return static::query()
+            ->withoutGlobalScopes()
+            ->where('reseller_customer_id', $reseller->getKey())
+            ->where('slug', $slug)
+            ->when($exceptId !== null, fn (Builder $query): Builder => $query->whereKeyNot($exceptId))
+            ->exists() ? 'taken' : null;
+    }
+
+    public static function slugMessage(string $problem): string
+    {
+        return $problem === 'reserved'
+            ? __('That address is already used by your About, Privacy or Contact page.')
+            : __('You already have a page with this address.');
+    }
+
     public function reseller(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'reseller_customer_id');

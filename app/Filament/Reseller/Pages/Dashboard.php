@@ -2,6 +2,7 @@
 
 namespace App\Filament\Reseller\Pages;
 
+use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Models\Company;
 use App\Models\CourierBooking;
 use App\Models\Customer;
@@ -9,7 +10,9 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ResellerCommission;
+use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Services\ResellerApplicationService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerPricing;
 use App\Services\ResellerTeamLeaderService;
@@ -21,7 +24,6 @@ use App\Support\LocalTime;
 use App\Support\QrCodeSvg;
 use App\Support\ResellerBuyingRate;
 use App\Support\ResellerContact;
-use App\Filament\Reseller\Concerns\WarnsWhenStoreNotSetUp;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -400,15 +402,7 @@ class Dashboard extends Page
                     ->maxLength(1000),
             ])
             ->action(function (array $data): void {
-                $reseller = $this->reseller();
-
-                abort_unless($reseller->reseller_status === 'rejected' && $reseller->is_active, 403);
-
-                $reseller->update([
-                    'reseller_status' => 'pending',
-                    'business_name' => $data['business_name'],
-                    'reseller_note' => $data['note'] ?? null,
-                ]);
+                abort_unless(app(ResellerApplicationService::class)->applyAgain($this->reseller(), $data['business_name'], $data['note'] ?? null), 403);
 
                 Notification::make()->success()->title(__('Your application has been sent again.'))->send();
             });
@@ -425,7 +419,17 @@ class Dashboard extends Page
      */
     public function trainingLinks(): array
     {
-        return collect($this->company()?->storefrontSetting?->reseller_training_links ?? [])
+        return static::trainingLinksOf($this->company()?->storefrontSetting);
+    }
+
+    /**
+     * The same, for the StorX panel's API too.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    public static function trainingLinksOf(?StorefrontSetting $setting): array
+    {
+        return collect($setting?->reseller_training_links ?? [])
             ->filter(fn ($link): bool => filled($link['title'] ?? null) && preg_match('#^https?://#i', (string) ($link['url'] ?? '')) === 1)
             ->values()
             ->all();
@@ -433,8 +437,12 @@ class Dashboard extends Page
 
     public function announcement(): ?string
     {
-        $setting = $this->company()?->storefrontSetting;
+        return static::announcementOf($this->company()?->storefrontSetting);
+    }
 
+    /** The same, for the StorX panel's API too. */
+    public static function announcementOf(?StorefrontSetting $setting): ?string
+    {
         if (! $setting || ! $setting->reseller_announcement_enabled || blank($setting->reseller_announcement)) {
             return null;
         }

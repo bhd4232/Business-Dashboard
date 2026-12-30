@@ -8,7 +8,7 @@
 </head>
 <body>
     <div class="print-actions">
-        <button class="print-button" id="invoice-print-button" type="button">@include('partials.print-icon')Print</button>
+        <button class="print-button" id="invoice-print-button" type="button">@include('partials.print-icon'){{ __('Print') }}</button>
     </div>
 
     @include('orders.partials.invoice', ['order' => $order, 'company' => $company ?? null, 'invoice' => $invoice ?? null])

@@ -21,6 +21,26 @@ class UpdatingPageTest extends TestCase
         $this->assertStringContainsString('Cache-Control "no-store"', $template);
     }
 
+    /**
+     * A location that lets nginx catch the app's errors names its own 5xx pages. Without them it inherits the server's
+     * "error_page 404 /index.php", and a 404 the app sent (the StorX store and reseller APIs' JSON "not found") came
+     * back as nginx's own HTML page (staging, 2026-12-29).
+     */
+    public function test_nginx_never_catches_a_404_the_app_sent(): void
+    {
+        $template = (string) preg_replace('/#[^\n]*/', '', (string) file_get_contents(base_path('nginx.template.conf')));
+
+        // Each location block; "$!{nginx}" inside one is the only nested brace.
+        preg_match_all('/^\s*location [^{\n]*\{(?:[^{}]|\{[^{}]*\})*\}/m', $template, $blocks);
+        $catching = array_values(array_filter($blocks[0], fn (string $block): bool => str_contains($block, 'fastcgi_intercept_errors on;')));
+
+        $this->assertCount(2, $catching, 'The /index.php and the media upload locations.');
+        foreach ($catching as $block) {
+            $this->assertStringContainsString('error_page 500 502 503 504 @updating;', $block);
+            $this->assertDoesNotMatchRegularExpression('/error_page[^;]*\b404\b/', $block);
+        }
+    }
+
     public function test_the_updating_page_stands_alone_and_speaks_both_languages(): void
     {
         $html = (string) file_get_contents(public_path('updating.html'));

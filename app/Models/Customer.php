@@ -76,6 +76,8 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_note',
         'reseller_rejection_reason',
         'reseller_slug',
+        'storx_label',
+        'storx_previous_label',
         'reseller_subdomain',
         'reseller_subdomain_changed_at',
         'reseller_subdomain_live_at',
@@ -193,6 +195,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
             // A rejection reason belongs to the rejection it was written for.
             if ($customer->isDirty('reseller_status') && $customer->reseller_status !== 'rejected') {
                 $customer->reseller_rejection_reason = null;
+            }
+
+            // A corrected StorX address: the old one is kept so its links lead here (one step back only).
+            $oldLabel = $customer->getOriginal('storx_label');
+            if ($customer->exists && $customer->isDirty('storx_label') && filled($oldLabel)) {
+                $customer->storx_previous_label = $customer->storx_label === $customer->storx_previous_label ? null : $oldLabel;
             }
         });
 
