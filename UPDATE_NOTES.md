@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-30 — Agent rules: no English of the app's own on a Bangla screen
+
+Reason: the owner asked for the rule followed in the Bangla work to be written into the agent rules.
+
+- `CLAUDE.md` → "Bilingual (Bangla + English) rule": sentences the app writes into records are stored in English and translated on screen (which translator each kind uses); no raw code values; what stays as written; the Bangla error wording (already rule 8 of `docs/i18n-bangla-english-plan.md`).
+
+Important files: `CLAUDE.md`.
+
+Verification: documentation only; the named translators, the test and the automatic-label translation were checked against the code.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-30 — Redesign: the last two portal pages, field text, reseller figures
 
 Reason: the investor's "My businesses" and the reseller's "Referral team" had not been seen with demo data (`docs/redesign-checklist.md` 193 and 223). Opening them showed layout faults that were on other screens too.
