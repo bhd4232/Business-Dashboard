@@ -83,9 +83,9 @@
                                         <p class="whitespace-pre-line">{{ $entry['text'] }}</p>
                                     @elseif ($entry['kind'] === 'handover')
                                         <p class="zz-agent-entry-label is-warning">{{ __('The AI would hand this chat to the team') }}@if (! empty($entry['code'])) — {{ $this->handoverLabel($entry['code']) }}@endif</p>
-                                        <p>{{ $entry['text'] }}@if (! empty($entry['source'])) <span class="text-xs text-gray-500 dark:text-gray-400">({{ $this->sourceLabel($entry['source']) }})</span>@endif</p>
+                                        <p>{{ \App\Models\ConversationModeEvent::noteForScreen($entry['text']) }}@if (! empty($entry['source'])) <span class="text-xs text-gray-500 dark:text-gray-400">({{ $this->sourceLabel($entry['source']) }})</span>@endif</p>
                                     @else
-                                        <p>{{ $entry['text'] }}</p>
+                                        <p>{{ __($entry['text']) }}</p>
                                     @endif
 
                                     @if (! empty($entry['tools']))

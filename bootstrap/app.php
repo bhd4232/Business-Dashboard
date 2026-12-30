@@ -8,6 +8,7 @@ use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Http\Middleware\SignOutInactiveStaff;
+use App\Models\AiUsageLog;
 use App\Models\BackupRun;
 use App\Models\MobileCrashReport;
 use App\Services\GoogleDriveBackupService;
@@ -126,6 +127,12 @@ return Application::configure(basePath: dirname(__DIR__))
             ->everyFifteenMinutes()
             ->withoutOverlapping()
             ->onOneServer();
+        // Free questions to each AI provider: a switched-off model or a refused key is told to the Super Admins.
+        $schedule->command('ai:check-models')->dailyAt('07:40')->withoutOverlapping()->onOneServer();
+        // Off until an admin switches them on: a weekly look at each Meta ad account, and a few draft product
+        // pictures each night. Both only make drafts and tell a person.
+        $schedule->command('ads:weekly-review')->weeklyOn(0, '09:15')->withoutOverlapping()->onOneServer();
+        $schedule->command('ai:draft-product-images')->dailyAt('01:40')->withoutOverlapping()->onOneServer();
         // Unfinished website forms: "not sent" after 15 minutes (staff told), removed after 90 days.
         $schedule->command('crm:process-form-leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:process-sales-follow-ups')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
@@ -170,8 +177,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('ims:owner-digest')->dailyAt('08:05')->withoutOverlapping()->onOneServer();
         $schedule->command('ims:monthly-statements')->monthlyOn(1, '09:00')->withoutOverlapping()->onOneServer();
         $schedule->command('ims:shipment-delays')->hourly()->withoutOverlapping()->onOneServer();
-        // The crash-report endpoint is public; reports older than 90 days go.
-        $schedule->command('model:prune', ['--model' => [MobileCrashReport::class]])
+        // The crash-report endpoint is public; reports older than 90 days go. AI usage rows go after 13 months.
+        $schedule->command('model:prune', ['--model' => [MobileCrashReport::class, AiUsageLog::class]])
             ->dailyAt('03:40')->withoutOverlapping()->onOneServer();
         $schedule->command('release:notify-deploy')
             ->everyFiveMinutes()

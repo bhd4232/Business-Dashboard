@@ -37,9 +37,9 @@ interface VideoGenerationClient
     public function supportsOperation(string $operation): bool;
 
     /**
-     * Whether this provider sends the text prompt at all. Stability's
-     * image-to-video takes only the starting image, so its prompt is kept
-     * for the record but never reaches the model.
+     * The aspect ratios this provider can make, as GeneratedVideo::ASPECT_RATIOS keys.
+     *
+     * @return array<int, string>
      */
-    public function usesTextPrompt(): bool;
+    public function aspectRatios(): array;
 }

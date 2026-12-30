@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Ads;
+use App\Jobs\GenerateAdRecommendationsJob;
 use App\Models\MetaAdAccount;
 use App\Models\MetaAdProposal;
 use App\Services\CompanyContext;
@@ -27,9 +28,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
-use Throwable;
 
 /**
  * Phase D: lists AI-drafted campaign recommendations
@@ -108,7 +107,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                 ->label(__('Generate Recommendations'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.create') ?? false)
-                ->disabled(fn (): bool => $this->selectedAccount() === null)
+                ->disabled(fn (): bool => $this->selectedAccount() === null || $this->isGenerating())
                 ->action(function (MetaAdsAiAssistantService $service): void {
                     $account = $this->selectedAccount();
 
@@ -116,22 +115,22 @@ class MetaAdsAiAssistant extends Page implements HasTable
                         return;
                     }
 
-                    try {
-                        $proposals = $service->generateRecommendations($account);
-                    } catch (Throwable $exception) {
+                    if (($problem = $service->problem($account)) !== null) {
                         Notification::make()
                             ->title(__('Could not generate recommendations'))
-                            ->body($this->exceptionMessage($exception))
+                            ->body($problem)
                             ->danger()
                             ->send();
 
                         return;
                     }
 
+                    $started = GenerateAdRecommendationsJob::start($account, Auth::id());
+
                     Notification::make()
-                        ->title(__('Recommendations ready'))
-                        ->body(BanglaDigits::localize(__(':count draft proposals — review before launching any of them.', ['count' => $proposals->count()])))
-                        ->success()
+                        ->title($started ? __('The AI is working on it') : __('Already working on it'))
+                        ->body(__('You will get a notification when the recommendations are ready.'))
+                        ->info()
                         ->send();
 
                     $this->resetTable();
@@ -144,6 +143,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
         return $table
             ->heading(__('AI Recommendations'))
             ->query($this->currentQuery())
+            ->poll(fn (): ?string => $this->isGenerating() ? '5s' : null)
             ->columns([
                 TextColumn::make('product.name')->label(__('Product'))->searchable()->limit(40)->placeholder('-'),
                 IconColumn::make('is_recommended')->label(__('Recommended'))->boolean(),
@@ -235,6 +235,12 @@ class MetaAdsAiAssistant extends Page implements HasTable
         return $this->accounts()->firstWhere('id', $this->accountId);
     }
 
+    /** A recommendation run for the chosen account is queued or running. */
+    public function isGenerating(): bool
+    {
+        return $this->accountId !== null && GenerateAdRecommendationsJob::running($this->accountId);
+    }
+
     protected function currentQuery(): Builder
     {
         if (! $this->accountId) {
@@ -244,12 +250,5 @@ class MetaAdsAiAssistant extends Page implements HasTable
         return MetaAdProposal::query()
             ->where('meta_ad_account_id', $this->accountId)
             ->whereIn('status', [MetaAdProposal::STATUS_DRAFT, MetaAdProposal::STATUS_LAUNCHED]);
-    }
-
-    protected function exceptionMessage(Throwable $exception): string
-    {
-        return $exception instanceof ValidationException
-            ? collect($exception->errors())->flatten()->implode(' ')
-            : $exception->getMessage();
     }
 }

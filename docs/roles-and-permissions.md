@@ -114,9 +114,13 @@ default now. An Accountant never makes an investment active or shares out
 profit. An "office staff" person (support replies, project updates) is set up
 with custom permissions.
 
-`ai_tools.content_creation` is reserved for a future tool — the key exists now
-so role setup does not need revisiting when it ships, but nothing is gated by
-it yet. `ai_tools.video_generation` gates the Video Generation tool the same
+`ai_tools.content_creation` gates Content Creation (AI Tools): AI drafts of
+posts, product descriptions, ad text and SMS offers, approving them, and going
+on to a picture (with `ai_tools.image_generation`) or a paused ad (with
+`marketing.create`). No built-in role holds it except Super Admin (via `*`);
+grant it to a custom role.
+
+`ai_tools.video_generation` gates the Video Generation tool the same
 way `ai_tools.image_generation` gates Image Generation (generate + attach to a
 product or offer, plus the Video Library).
 `ai_tools.image_generation.review` lets a user approve or reject other

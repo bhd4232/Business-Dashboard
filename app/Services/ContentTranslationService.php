@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Services\Ai\AiUsage;
 use App\Services\Translation\AnthropicTranslationProvider;
 use App\Services\Translation\AzureTranslationProvider;
+use App\Services\Translation\CountsTokens;
 use App\Services\Translation\GoogleTranslationProvider;
 use App\Services\Translation\OpenAiCompatibleTranslationProvider;
 use App\Services\Translation\TranslationEngine;
@@ -11,6 +13,7 @@ use App\Services\Translation\TranslationProvider;
 use App\Services\Translation\TranslationSettings;
 use App\Support\Locale\ContentLocale;
 use App\Support\ModuleGuard;
+use App\Support\SecretScrubber;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 use Throwable;
@@ -29,11 +32,14 @@ final class ContentTranslationService
     /** The longest English text sent in one request. */
     public const MAX_CHARACTERS = 25000;
 
-    public function __construct(private readonly TranslationSettings $settings) {}
+    public function __construct(
+        private readonly TranslationSettings $settings,
+        private readonly ?int $companyId = null,
+    ) {}
 
     public static function forCompany(?int $companyId): self
     {
-        return new self(TranslationSettings::forCompany($companyId));
+        return new self(TranslationSettings::forCompany($companyId), $companyId);
     }
 
     /** What is missing before the engine can work, in words for the admin, or null when it is ready. */
@@ -80,15 +86,47 @@ final class ContentTranslationService
             return null;
         }
 
+        $translated = $this->translate($text, $html ?? self::looksLikeHtml($text));
+
+        return $translated !== null && $translated !== '' ? $translated : null;
+    }
+
+    /** One call to the engine, logged in the AI usage log; null when it failed or the AI budget is used up. */
+    private function translate(string $text, bool $asHtml): ?string
+    {
+        $usage = app(AiUsage::class);
+        $model = $this->settings->model ?? $this->settings->engine->value;
+
+        if (! $usage->allowed($this->companyId, AiUsage::TRANSLATION, $model)) {
+            return null;
+        }
+
+        $provider = $this->provider();
+        $row = ['provider' => $this->settings->engine->value, 'model' => $model];
+        $started = microtime(true);
+
         try {
-            $translated = trim($this->provider()->translate($text, $html ?? self::looksLikeHtml($text)));
+            $translated = trim($provider->translate($text, $asHtml));
         } catch (Throwable $exception) {
+            $usage->record($this->companyId, AiUsage::TRANSLATION, [
+                ...$row,
+                'status' => AiUsage::FAILED,
+                'error' => SecretScrubber::scrub($exception->getMessage(), [(string) $this->settings->apiKey]),
+                'duration_ms' => (int) ((microtime(true) - $started) * 1000),
+            ]);
             ModuleGuard::report('storefront-translation', $exception);
 
             return null;
         }
 
-        return $translated !== '' ? $translated : null;
+        $usage->record($this->companyId, AiUsage::TRANSLATION, [
+            ...$row,
+            ...($provider instanceof CountsTokens ? AiUsage::tokens($provider->lastUsage()) : []),
+            'status' => AiUsage::OK,
+            'duration_ms' => (int) ((microtime(true) - $started) * 1000),
+        ]);
+
+        return $translated;
     }
 
     /**

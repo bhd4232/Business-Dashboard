@@ -9,6 +9,8 @@ use App\Models\MetaAdProposal;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\Ai\AiUsage;
+use App\Services\Ai\AiWritingStyle;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiSettingsService;
 use App\Support\MoneyFormatter;
@@ -38,12 +40,11 @@ use stdClass;
  */
 class MetaAdsAiAssistantService
 {
-    /**
-     * Lower than AiReplyService's 6 — this runs synchronously inside a
-     * user-initiated Filament action, not a queued job, so the worst case
-     * must stay well under typical web timeouts.
-     */
+    /** Lower than AiReplyService's 6, so a run stays within its queued job's time limit. */
     protected const MAX_TOOL_ROUNDS = 4;
+
+    /** Room for one recommendation and two alternatives, each with its reasons. */
+    protected const MAX_TOKENS = 4096;
 
     protected const ALLOWED_CALL_TO_ACTIONS = ['SHOP_NOW', 'BUY_NOW', 'ORDER_NOW', 'LEARN_MORE'];
 
@@ -54,27 +55,33 @@ class MetaAdsAiAssistantService
 
     public function __construct(protected AiSettingsService $settings) {}
 
+    /** What is missing before a run can start, in words for the person, or null when it is ready. */
+    public function problem(MetaAdAccount $account): ?string
+    {
+        if (! $account->aiGuardrailsConfigured()) {
+            return __('Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account before generating recommendations.');
+        }
+
+        $settings = $this->settings->all($account->company, AiSettingsService::TOOL_AD_ASSISTANT);
+
+        if (! $settings['enabled'] || blank($settings['api_key'])) {
+            return __('Turn on and configure the Ad Assistant (provider + API key) on Settings → Integrations → AI Integration → Ad Assistant first.');
+        }
+
+        return null;
+    }
+
     /** @return Collection<int, MetaAdProposal> */
     public function generateRecommendations(MetaAdAccount $account): Collection
     {
-        if (! $account->aiGuardrailsConfigured()) {
-            throw ValidationException::withMessages([
-                'account' => __('Set a Max Daily Budget under "AI Marketing Assistant Guardrails" on this ad account before generating recommendations.'),
-            ]);
+        if (($problem = $this->problem($account)) !== null) {
+            throw ValidationException::withMessages(['account' => $problem]);
         }
 
-        $company = $account->company;
-        $settings = $this->settings->all($company, AiSettingsService::TOOL_AD_ASSISTANT);
-
-        if (! $settings['enabled'] || blank($settings['api_key'])) {
-            throw ValidationException::withMessages([
-                'account' => __('Turn on and configure the Ad Assistant (provider + API key) on Settings → Integrations → AI Integration → Ad Assistant first.'),
-            ]);
-        }
-
+        $settings = $this->settings->all($account->company, AiSettingsService::TOOL_AD_ASSISTANT);
         $this->groundedProductIds = [];
 
-        $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null);
+        $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, 60, self::MAX_TOKENS))->logAs(AiUsage::AD_ASSISTANT, (int) $account->company_id);
         $messages = [[
             'role' => 'user',
             'content' => 'Recommend which in-stock product(s) are worth advertising on Meta right now.',
@@ -83,8 +90,12 @@ class MetaAdsAiAssistantService
         for ($round = 0; $round < self::MAX_TOOL_ROUNDS; $round++) {
             $response = $client->chat($this->systemPrompt($account), $messages, $this->toolDefinitions());
 
+            if ($response['problem'] !== null) {
+                throw new RuntimeException(AiLlmClient::problemMessage($response['problem']));
+            }
+
             if (empty($response['tool_calls'])) {
-                throw new RuntimeException('The AI did not produce a structured recommendation.');
+                throw new RuntimeException(__('The AI did not produce a structured recommendation.'));
             }
 
             $results = [];
@@ -107,7 +118,7 @@ class MetaAdsAiAssistantService
             $this->appendToolExchange($messages, $settings['api_format'], $response, $results);
         }
 
-        throw new RuntimeException('The AI could not reach a recommendation within the tool budget.');
+        throw new RuntimeException(__('The AI could not reach a recommendation within the tool budget.'));
     }
 
     /** @return Collection<int, MetaAdProposal> */
@@ -116,7 +127,7 @@ class MetaAdsAiAssistantService
         $recommended = $this->normalizeProposal($account, (array) ($input['recommended'] ?? []));
 
         if (! $recommended) {
-            throw new RuntimeException('The AI recommendation referenced a product that was never actually looked up — rejected.');
+            throw new RuntimeException(__('The AI recommendation referenced a product that was never actually looked up — rejected.'));
         }
 
         $comparisonReasoning = trim((string) ($input['comparison_reasoning'] ?? ''));
@@ -210,7 +221,7 @@ class MetaAdsAiAssistantService
             'description_text' => filled($raw['description_text'] ?? null) ? trim((string) $raw['description_text']) : null,
             'call_to_action' => $callToAction,
             'targeting' => ['age_min' => $ageMin, 'age_max' => $ageMax, 'gender' => $gender],
-            'reasoning_text' => trim((string) ($raw['reasoning'] ?? '')) ?: 'No reasoning provided.',
+            'reasoning_text' => trim((string) ($raw['reasoning'] ?? '')) ?: __('No reasoning provided.'),
         ];
     }
 
@@ -228,7 +239,7 @@ NON-NEGOTIABLE RULES:
 4. Your suggested daily_budget and duration_days are a starting point only — the app enforces the account's own configured min/max, so don't worry about exact limits, just propose something reasonable.
 5. If nothing in stock is realistically worth advertising (e.g. everything is near-zero margin or dead stock), call report_no_candidates instead of forcing a recommendation.
 6. You MUST finish by calling submit_recommendation or report_no_candidates — never answer with plain text.
-PROMPT;
+PROMPT.app(AiWritingStyle::class)->instructions($account->company);
     }
 
     protected function toolDefinitions(): array

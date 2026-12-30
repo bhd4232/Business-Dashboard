@@ -22,7 +22,7 @@
     $reviewLabel = in_array($image->review_status, [GeneratedImage::REVIEW_PENDING, GeneratedImage::REVIEW_REJECTED, GeneratedImage::REVIEW_APPROVED], true)
         ? __($image->reviewStatusLabel())
         : null;
-    $canMarkReference = ! $image->is_video_reference && $status === GeneratedImage::STATUS_COMPLETED;
+    $canMarkReference = ! $image->is_video_reference && $status === GeneratedImage::STATUS_COMPLETED && $image->isAttachable();
     $canReview = $livewire->canReview() && $reviewPending;
 @endphp
 
@@ -86,10 +86,12 @@
                             </button>
                         @endif
                         @if ($canReview)
-                            <button type="button" class="zz-image-library-menu-item is-approve" wire:click="mountTableAction('approveReview', '{{ $key }}')">
-                                <x-filament::icon icon="heroicon-o-check-circle" />
-                                {{ __('Approve') }}
-                            </button>
+                            @if ($livewire->canApprove($image))
+                                <button type="button" class="zz-image-library-menu-item is-approve" wire:click="mountTableAction('approveReview', '{{ $key }}')">
+                                    <x-filament::icon icon="heroicon-o-check-circle" />
+                                    {{ __('Approve') }}
+                                </button>
+                            @endif
                             <button type="button" class="zz-image-library-menu-item is-reject" wire:click="mountTableAction('rejectReview', '{{ $key }}')">
                                 <x-filament::icon icon="heroicon-o-x-circle" />
                                 {{ __('Reject') }}

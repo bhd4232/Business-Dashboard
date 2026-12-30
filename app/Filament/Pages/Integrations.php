@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Support\AiTestAction;
+use App\Filament\Support\ModelEndCallout;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Livewire\MetaEventLogTable;
 use App\Livewire\SmsTemplatesForm;
@@ -13,7 +15,10 @@ use App\Models\Order;
 use App\Models\SmsLog;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Services\Ai\AiConnectionCheck;
+use App\Services\Ai\AiWritingStyle;
 use App\Services\Crm\AiSettingsService;
+use App\Services\Crm\AiVoiceTranscriber;
 use App\Services\PayStationClient;
 use App\Services\SmsLogService;
 use App\Services\StorefrontMetaTrackingService;
@@ -23,6 +28,7 @@ use App\Services\WooCommerceOrderSyncService;
 use App\Services\ZiniPayClient;
 use App\Support\BulkSmsBdPolicy;
 use App\Support\InfoTip;
+use App\Support\Lang;
 use App\Support\SmsGatewayUrl;
 use BackedEnum;
 use Closure;
@@ -38,10 +44,11 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions as SchemaActions;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Livewire as SchemaLivewire;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -54,7 +61,6 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
-use App\Support\Lang;
 
 /**
  * Single, complete editable settings page for every integration this app
@@ -147,6 +153,7 @@ class Integrations extends Page
         // fail validation on first save with no visible reason otherwise.
         $this->form->fill([
             ...$this->aiToolFillState($aiSettings, $company),
+            ...$this->writingStyleFillState($company),
             'site_setting_id' => $setting?->getKey(),
             'woocommerce_base_url' => $setting?->woocommerce_base_url,
             'woocommerce_credentials' => $setting?->woocommerce_credentials ?? [],
@@ -403,6 +410,17 @@ class Integrations extends Page
         return $fill;
     }
 
+    /** @return array<string, string> the shop's writing style for AI-written marketing text */
+    protected function writingStyleFillState(Company $company): array
+    {
+        $style = app(AiWritingStyle::class)->settings($company);
+
+        return [
+            'ai_writing_language' => $style['language'] ?: 'default',
+            'ai_writing_brand_voice' => $style['brand_voice'],
+        ];
+    }
+
     /**
      * The shared "provider connection" field set for one AI tool, reused for
      * Auto Messaging / Ad Assistant / Landing Page Builder so the same ~10
@@ -459,7 +477,7 @@ class Integrations extends Page
             'openrouter' => [
                 'label' => 'OpenRouter',
                 'base_url' => 'https://openrouter.ai/api/v1/chat/completions',
-                'models' => ['deepseek/deepseek-v4-pro', 'anthropic/claude-opus-5', 'google/gemini-3-flash-preview', 'x-ai/grok-4.6', 'openai/gpt-5-mini'],
+                'models' => ['deepseek/deepseek-v4-pro', 'anthropic/claude-opus-5', 'google/gemini-3-flash-preview', 'x-ai/grok-4.6', 'openai/gpt-6.2-sol'],
             ],
             'mistral' => [
                 'label' => 'Mistral',
@@ -492,7 +510,8 @@ class Integrations extends Page
             'openai' => [
                 'label' => 'OpenAI',
                 'base_url' => '',
-                'models' => ['gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'o3'],
+                // Checked on developers.openai.com on 2026-12-29: o3 and gpt-5 are switched off.
+                'models' => ['gpt-6.2-sol', 'gpt-6-luna', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.4-mini'],
             ],
             'ollama' => [
                 'label' => 'Self-hosted (Ollama / vLLM)',
@@ -506,10 +525,13 @@ class Integrations extends Page
     protected function anthropicModels(): array
     {
         return [
-            'claude-opus-5' => 'Claude Opus 5',
-            'claude-sonnet-5' => 'Claude Sonnet 5',
+            'claude-haiku-5-5' => 'Claude Haiku 5.5',
             'claude-haiku-4-5-20251001' => 'Claude Haiku 4.5',
-            'claude-fable-5-1' => 'Claude Fable 5.1',
+            'claude-sonnet-5-6' => 'Claude Sonnet 5.6',
+            'claude-opus-5-6' => 'Claude Opus 5.6',
+            'claude-fable-5-2' => 'Claude Fable 5.2',
+            'claude-sonnet-5' => 'Claude Sonnet 5',
+            'claude-opus-5' => 'Claude Opus 5',
         ];
     }
 
@@ -583,7 +605,8 @@ class Integrations extends Page
                 ->infoTip(__('Off: the photo is sent straight to the model above, which must itself be vision-capable. On: a dedicated model/provider below reads the photo first and hands the agent a text description — useful when your main model has no vision support, or a different provider does a better or cheaper job just on photos.'));
             $imageFieldsActive = fn (Get $get): bool => (bool) $get("{$prefix}vision_enabled") && (bool) $get("{$prefix}image_model_enabled");
             foreach ($this->providerConnectionFields("{$prefix}image_", $imageFieldsActive) as $field) {
-                $fields[] = $field->visible($imageFieldsActive);
+                // The model warning already follows the block's visibility, and hides itself when there is nothing to say.
+                $fields[] = $field instanceof Callout ? $field : $field->visible($imageFieldsActive);
             }
             $fields[] = Toggle::make("{$prefix}voice_enabled")
                 ->label(__('Transcribe voice messages'))
@@ -605,14 +628,20 @@ class Integrations extends Page
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_model")
                 ->label(__('Model'))
-                ->placeholder(__('whisper-1'))
+                ->placeholder(AiVoiceTranscriber::OPENAI_MODEL)
+                ->infoTip(__('Leave blank to use :model.', ['model' => AiVoiceTranscriber::OPENAI_MODEL]))
                 ->maxLength(100)
+                ->live(onBlur: true)
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
+            // OpenAI's switch-off dates apply only to its own endpoint.
+            $fields[] = ModelEndCallout::for("{$prefix}voice_model", fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled")
+                && parse_url($get("{$prefix}voice_base_url") ?: AiVoiceTranscriber::DEFAULT_URL, PHP_URL_HOST) === 'api.openai.com');
             $fields[] = TextInput::make("{$prefix}voice_api_key")
                 ->label(__('API Key'))
                 ->password()
                 ->revealable()
                 ->maxLength(500)
+                ->hintAction(AiTestAction::make("{$prefix}voice_test", fn (Get $get): array => $this->testVoiceConnection($prefix, $get)))
                 ->placeholder(fn (Get $get): string => $get("{$prefix}voice_has_api_key") ? '••••••••' : 'sk-...')
                 ->infoTip(fn (Get $get): string => $get("{$prefix}voice_has_api_key")
                     ? __('Already saved and encrypted — leave blank to keep it.')
@@ -776,17 +805,52 @@ class Integrations extends Page
                 ->label(__('Model'))
                 ->placeholder(__('claude-haiku-4-5-20251001'))
                 ->required($requiredWhen)
+                ->live(onBlur: true)
                 ->maxLength(100),
+            ModelEndCallout::for("{$prefix}model", $requiredWhen instanceof Closure ? $requiredWhen : null),
             TextInput::make("{$prefix}api_key")
                 ->label(__('API Key'))
                 ->password()
                 ->revealable()
                 ->maxLength(500)
+                ->hintAction(AiTestAction::make("{$prefix}test", fn (Get $get): array => $this->testTextConnection($prefix, $get)))
                 ->placeholder(fn (Get $get): string => $get("{$prefix}has_api_key") ? '••••••••' : 'sk-...')
                 ->infoTip(fn (Get $get): string => $get("{$prefix}has_api_key")
                     ? __('Already saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.')),
         ];
+    }
+
+    /** Tries a text connection as typed: the tool's main model, or the model that reads customer photos. */
+    protected function testTextConnection(string $prefix, Get $get): array
+    {
+        abort_unless($this->canManageAi(), 403);
+
+        // "ai_messaging_" or "ai_messaging_image_": the photo model keeps its own key and address.
+        $image = str_ends_with($prefix, '_image_');
+        $tool = substr($prefix, 3, $image ? -7 : -1);
+        $saved = app(AiSettingsService::class)->all($this->selectedCompany(), $tool);
+        $field = $image ? 'image_' : '';
+
+        return app(AiConnectionCheck::class)->text(
+            (string) $get("{$prefix}api_format"),
+            AiTestAction::key($get("{$prefix}api_key"), $saved["{$field}api_key"], $get("{$prefix}base_url"), $saved["{$field}base_url"]),
+            trim((string) $get("{$prefix}model")),
+            trim((string) $get("{$prefix}base_url")),
+        );
+    }
+
+    protected function testVoiceConnection(string $prefix, Get $get): array
+    {
+        abort_unless($this->canManageAi(), 403);
+
+        $saved = app(AiSettingsService::class)->all($this->selectedCompany(), substr($prefix, 3, -1));
+
+        return app(AiConnectionCheck::class)->voice(
+            AiTestAction::key($get("{$prefix}voice_api_key"), $saved['voice_api_key'], $get("{$prefix}voice_base_url"), $saved['voice_base_url']),
+            trim((string) $get("{$prefix}voice_model")),
+            trim((string) $get("{$prefix}voice_base_url")),
+        );
     }
 
     protected function getHeaderActions(): array
@@ -1374,6 +1438,27 @@ class Integrations extends Page
                                                     ->infoTip(__('After this many "Fill with AI" uses in a day the button stops until tomorrow, so a busy day cannot overspend your key or your free plan.')),
                                             ])
                                             ->columns(2),
+                                        Tab::make(__('Content Creation'))
+                                            ->icon(Heroicon::OutlinedDocumentText)
+                                            ->schema($this->aiToolFields('ai_content_creation_', __('Enable AI for writing content'), false))
+                                            ->columns(2),
+                                        Tab::make(__('Writing style'))
+                                            ->icon(Heroicon::OutlinedPencilSquare)
+                                            ->schema([
+                                                InfoTip::note(__('How AI-written marketing text should read. Content Creation, the Ad Assistant and the Landing Page Builder follow it. Leave both as they are to keep each tool as it is now.')),
+                                                Select::make('ai_writing_language')
+                                                    ->label(__('Language'))
+                                                    ->options(['default' => __('As each tool does now')] + array_map(__(...), AiWritingStyle::LANGUAGES))
+                                                    ->selectablePlaceholder(false)
+                                                    ->native(false),
+                                                Textarea::make('ai_writing_brand_voice')
+                                                    ->label(__('Brand voice'))
+                                                    ->rows(4)
+                                                    ->maxLength(AiWritingStyle::MAX_BRAND_VOICE)
+                                                    ->columnSpanFull()
+                                                    ->infoTip(__('For example: warm and simple, polite to the customer, no hard selling.')),
+                                            ])
+                                            ->columns(2),
                                     ]),
                             ]),
 
@@ -1930,6 +2015,8 @@ class Integrations extends Page
                     'voice_api_key' => $state["{$prefix}voice_api_key"] ?? null,
                 ]);
             }
+
+            app(AiWritingStyle::class)->save($company, $state['ai_writing_language'] ?? null, $state['ai_writing_brand_voice'] ?? null);
         }
 
         $active = $this->activeSetting();

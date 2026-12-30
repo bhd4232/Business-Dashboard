@@ -6,6 +6,8 @@ use App\Models\Company;
 use App\Models\GeneratedVideo;
 use App\Models\User;
 use App\Services\AuditLogService;
+use Closure;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md §7.4 / Phase 5 — the Video
@@ -47,7 +49,7 @@ class VideoGovernanceService
     }
 
     /**
-     * @return array{monthly_caps: array<string, int>, review_roles: array<int, string>}
+     * @return array{monthly_caps: array<string, int>, review_roles: array<int, string>, allow_self_approval: bool}
      */
     public function all(Company $company): array
     {
@@ -64,7 +66,11 @@ class VideoGovernanceService
             ->values()
             ->all();
 
-        return ['monthly_caps' => $caps, 'review_roles' => $reviewRoles];
+        return [
+            'monthly_caps' => $caps,
+            'review_roles' => $reviewRoles,
+            'allow_self_approval' => (bool) ($stored['allow_self_approval'] ?? true),
+        ];
     }
 
     /**
@@ -90,12 +96,15 @@ class VideoGovernanceService
 
         $settings = (array) $company->settings;
 
-        if ($caps === [] && $reviewRoles === []) {
+        $allowSelf = (bool) ($data['allow_self_approval'] ?? true);
+
+        if ($caps === [] && $reviewRoles === [] && $allowSelf) {
             data_forget($settings, self::SETTINGS_PATH);
         } else {
             data_set($settings, self::SETTINGS_PATH, [
                 'monthly_caps' => $caps,
                 'review_roles' => $reviewRoles,
+                'allow_self_approval' => $allowSelf,
             ]);
         }
 
@@ -156,12 +165,39 @@ class VideoGovernanceService
     }
 
     /**
+     * Run $create only while the user is under the cap, one request at a time
+     * for that user, so two requests at once cannot both pass the check.
+     *
+     * @param  Closure(): GeneratedVideo  $create
+     * @return GeneratedVideo|null null when the cap is used up
+     */
+    public function createWithinCap(Company $company, ?User $user, Closure $create): ?GeneratedVideo
+    {
+        if ($user === null || $this->monthlyCapForRole($company, $user->effectiveRole()) === 0) {
+            return $create();
+        }
+
+        return Cache::lock("ai-video-cap:{$company->getKey()}:{$user->getKey()}", 30)
+            ->block(10, fn (): ?GeneratedVideo => $this->wouldExceedCap($company, $user) ? null : $create());
+    }
+
+    /** A reviewer's own video can be cleared only when the owner allows self approval. */
+    public function mayApprove(Company $company, GeneratedVideo $video, User $reviewer): bool
+    {
+        return (int) $video->user_id !== (int) $reviewer->getKey() || $this->all($company)['allow_self_approval'];
+    }
+
+    /**
      * A reviewer clears a pending video for attaching, or blocks it. No-op on
      * a video that was never pending. Writes an audit-trail entry either way.
      */
     public function review(GeneratedVideo $video, User $reviewer, bool $approved, ?string $note = null): void
     {
         if ($video->review_status !== GeneratedVideo::REVIEW_PENDING) {
+            return;
+        }
+
+        if ($approved && ! $this->mayApprove($video->company, $video, $reviewer)) {
             return;
         }
 

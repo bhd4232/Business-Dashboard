@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Filament\Pages\VideoLibrary;
+use App\Jobs\Concerns\KeepsRequesterLocale;
 use App\Models\GeneratedVideo;
 use App\Models\User;
 use App\Services\AuditLogService;
@@ -26,15 +27,28 @@ use Throwable;
  */
 class SaveVideoToDriveJob implements ShouldQueue
 {
+    use KeepsRequesterLocale;
     use Queueable;
 
     public int $tries = 1;
 
     public int $timeout = 360;
 
-    public function __construct(public int $generatedVideoId, public ?int $requestedByUserId = null) {}
+    public function __construct(public int $generatedVideoId, public ?int $requestedByUserId = null)
+    {
+        $this->rememberLocale();
+    }
 
     public function handle(
+        CompanyContext $context,
+        VideoDriveExporter $exporter,
+        CompanyStorageService $storage,
+        BusinessNotificationService $notifications,
+    ): void {
+        $this->inRequesterLocale(fn () => $this->process($context, $exporter, $storage, $notifications));
+    }
+
+    protected function process(
         CompanyContext $context,
         VideoDriveExporter $exporter,
         CompanyStorageService $storage,
@@ -82,6 +96,11 @@ class SaveVideoToDriveJob implements ShouldQueue
 
     /** Safety net for a timeout or crash outside handle()'s own catch. */
     public function failed(?Throwable $exception): void
+    {
+        $this->inRequesterLocale(fn () => $this->markFailed($exception));
+    }
+
+    protected function markFailed(?Throwable $exception): void
     {
         $record = GeneratedVideo::withoutGlobalScopes()->find($this->generatedVideoId);
 

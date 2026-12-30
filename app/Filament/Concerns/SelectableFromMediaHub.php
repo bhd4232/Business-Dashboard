@@ -5,6 +5,7 @@ namespace App\Filament\Concerns;
 use App\Models\Company;
 use App\Models\Media;
 use App\Support\CompanyMedia;
+use App\Support\UnclearedAiMedia;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\BaseFileUpload;
@@ -109,6 +110,7 @@ trait SelectableFromMediaHub
                 // field.
                 $media = Media::withoutGlobalScopes()
                     ->where('company_id', $company->getKey())
+                    ->whereNotIn('path', UnclearedAiMedia::paths((int) $company->getKey()))
                     ->find($data['media_id'] ?? null);
 
                 if (! $media) {
@@ -143,6 +145,8 @@ trait SelectableFromMediaHub
     {
         return Media::withoutGlobalScopes()
             ->where('company_id', $company->getKey())
+            // AI output a reviewer has not cleared is not offered.
+            ->whereNotIn('path', UnclearedAiMedia::paths((int) $company->getKey()))
             ->when($search !== '', fn ($query) => $query->where('original_filename', 'like', "%{$search}%"))
             ->latest()
             ->limit(40)

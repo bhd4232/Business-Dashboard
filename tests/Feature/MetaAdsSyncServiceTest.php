@@ -10,6 +10,7 @@ use App\Models\MetaAdSet;
 use App\Services\CompanyContext;
 use App\Services\MetaAdsSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -83,6 +84,26 @@ class MetaAdsSyncServiceTest extends TestCase
         $this->assertSame(1, $account->sync_failure_count);
         $this->assertStringContainsString('Invalid OAuth access token', (string) $account->last_sync_error);
         $this->assertSame(0, MetaAdCampaign::query()->count());
+    }
+
+    public function test_a_network_error_is_stored_without_the_token_and_old_rows_are_cleaned(): void
+    {
+        $company = $this->company();
+        $account = $this->account($company);
+        Http::fake(function ($request) {
+            throw new ConnectionException('cURL error 6: Could not resolve host for '.$request->url());
+        });
+
+        app(MetaAdsSyncService::class)->sync($account);
+
+        $stored = (string) $account->fresh()->last_sync_error;
+        $this->assertStringContainsString('Could not resolve host', $stored);
+        $this->assertStringNotContainsString('access_token=test', $stored);
+
+        $account->forceFill(['last_sync_error' => 'failed for https://graph.facebook.com/x?access_token=EAAOLD1234567890abcdefghij'])->save();
+        (require database_path('migrations/2026_12_29_100000_scrub_tokens_from_meta_sync_errors.php'))->up();
+
+        $this->assertSame('failed for https://graph.facebook.com/x?access_token=[redacted]', $account->fresh()->last_sync_error);
     }
 
     protected function fakeFullTree(): void

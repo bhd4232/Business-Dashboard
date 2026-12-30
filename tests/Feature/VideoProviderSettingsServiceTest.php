@@ -34,7 +34,7 @@ class VideoProviderSettingsServiceTest extends TestCase
         $service = app(VideoProviderSettingsService::class);
 
         $service->save($company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-secret', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'goog-secret', 'is_default' => true],
             [
                 'label' => 'Self-hosted',
                 'api_format' => 'custom',
@@ -49,12 +49,12 @@ class VideoProviderSettingsServiceTest extends TestCase
 
         // Stored key is ciphertext, never plaintext.
         $rawKey = data_get($company->settings, 'ai_tools.video_generation.0.api_key');
-        $this->assertNotSame('stab-secret', $rawKey);
-        $this->assertSame('stab-secret', Crypt::decryptString($rawKey));
+        $this->assertNotSame('goog-secret', $rawKey);
+        $this->assertSame('goog-secret', Crypt::decryptString($rawKey));
 
         $all = $service->all($company);
         $this->assertCount(2, $all);
-        $this->assertSame('stab-secret', $all[0]['api_key']);
+        $this->assertSame('goog-secret', $all[0]['api_key']);
         $this->assertSame('custom-secret', $all[1]['api_key']);
         $this->assertSame('https://x.local/jobs/{job_id}', $all[1]['poll_url_template']);
         $this->assertTrue($all[0]['is_default']);
@@ -71,8 +71,8 @@ class VideoProviderSettingsServiceTest extends TestCase
         $service = app(VideoProviderSettingsService::class);
 
         $service->save($company, [
-            ['label' => 'A', 'api_format' => 'stability', 'api_key' => 'k', 'cost_per_video' => 0.0421567],
-            ['label' => 'B', 'api_format' => 'stability', 'api_key' => 'k', 'cost_per_video' => -3],
+            ['label' => 'A', 'api_format' => 'google', 'api_key' => 'k', 'cost_per_video' => 0.0421567],
+            ['label' => 'B', 'api_format' => 'google', 'api_key' => 'k', 'cost_per_video' => -3],
         ]);
 
         $all = $service->all($company->fresh());
@@ -86,18 +86,18 @@ class VideoProviderSettingsServiceTest extends TestCase
         $service = app(VideoProviderSettingsService::class);
 
         $service->save($company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-original', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'goog-original', 'is_default' => true],
         ]);
 
         $id = $service->list($company)[0]['id'];
 
         $service->save($company, [
-            ['id' => $id, 'label' => 'Stability renamed', 'api_format' => 'stability', 'api_key' => '', 'is_default' => true],
+            ['id' => $id, 'label' => 'Gemini renamed', 'api_format' => 'google', 'api_key' => '', 'is_default' => true],
         ]);
 
         $profile = $service->find($company, $id);
-        $this->assertSame('Stability renamed', $profile['label']);
-        $this->assertSame('stab-original', $profile['api_key']);
+        $this->assertSame('Gemini renamed', $profile['label']);
+        $this->assertSame('goog-original', $profile['api_key']);
     }
 
     public function test_exactly_one_profile_ends_up_default(): void
@@ -107,16 +107,16 @@ class VideoProviderSettingsServiceTest extends TestCase
 
         // None flagged → first becomes default.
         $service->save($company, [
-            ['label' => 'A', 'api_format' => 'stability', 'api_key' => 'k'],
-            ['label' => 'B', 'api_format' => 'stability', 'api_key' => 'k'],
+            ['label' => 'A', 'api_format' => 'google', 'api_key' => 'k'],
+            ['label' => 'B', 'api_format' => 'google', 'api_key' => 'k'],
         ]);
         $this->assertSame('A', $service->default($company)['label']);
 
         // Two flagged → first flagged wins, others cleared.
         $service->save($company, [
-            ['label' => 'A', 'api_format' => 'stability', 'api_key' => 'k', 'is_default' => false],
-            ['label' => 'B', 'api_format' => 'stability', 'api_key' => 'k', 'is_default' => true],
-            ['label' => 'C', 'api_format' => 'stability', 'api_key' => 'k', 'is_default' => true],
+            ['label' => 'A', 'api_format' => 'google', 'api_key' => 'k', 'is_default' => false],
+            ['label' => 'B', 'api_format' => 'google', 'api_key' => 'k', 'is_default' => true],
+            ['label' => 'C', 'api_format' => 'google', 'api_key' => 'k', 'is_default' => true],
         ]);
         $defaults = collect($service->all($company))->where('is_default', true);
         $this->assertCount(1, $defaults);
@@ -131,13 +131,13 @@ class VideoProviderSettingsServiceTest extends TestCase
         $this->assertFalse($service->hasAnyConfigured($company));
 
         $service->save($company, [
-            ['label' => 'No key', 'api_format' => 'stability', 'api_key' => ''],
+            ['label' => 'No key', 'api_format' => 'google', 'api_key' => ''],
         ]);
         $this->assertFalse($service->hasAnyConfigured($company));
 
         $service->save($company, [
-            ['label' => 'No key', 'api_format' => 'stability', 'api_key' => ''],
-            ['label' => 'Configured Stability', 'api_format' => 'stability', 'api_key' => 'stab-key'],
+            ['label' => 'No key', 'api_format' => 'google', 'api_key' => ''],
+            ['label' => 'Configured Gemini', 'api_format' => 'google', 'api_key' => 'goog-key'],
         ]);
         $this->assertTrue($service->hasAnyConfigured($company));
     }
@@ -170,5 +170,20 @@ class VideoProviderSettingsServiceTest extends TestCase
         $company = $this->company();
         $this->assertNull(app(VideoProviderSettingsService::class)->default($company));
         $this->assertSame([], app(VideoProviderSettingsService::class)->all($company));
+    }
+
+    public function test_a_switched_off_service_keeps_its_profile_but_is_never_used(): void
+    {
+        $company = $this->company();
+        $service = app(VideoProviderSettingsService::class);
+
+        $service->save($company, [
+            ['label' => 'Old', 'api_format' => 'stability', 'api_key' => 'stab-key', 'is_default' => true],
+        ]);
+
+        $this->assertSame('stab-key', $service->all($company)[0]['api_key']);
+        $this->assertFalse($service->hasAnyConfigured($company));
+        $this->assertNull($service->default($company));
+        $this->assertStringContainsString('Stability AI', VideoProviderSettingsService::retiredMessage('stability'));
     }
 }

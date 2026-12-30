@@ -3,6 +3,7 @@
 namespace App\Services\PromptEnhancement;
 
 use App\Models\Company;
+use App\Services\Ai\AiUsage;
 use App\Services\Crm\AiLlmClient;
 use RuntimeException;
 
@@ -49,7 +50,7 @@ class PromptEnhancementService
         $rawPrompt = trim($rawPrompt);
 
         if ($rawPrompt === '') {
-            throw new RuntimeException('Write a prompt first, then enhance it.');
+            throw new RuntimeException(__('Write a prompt first, then enhance it.'));
         }
 
         $config = $this->config->all($company);
@@ -58,18 +59,22 @@ class PromptEnhancementService
             throw new RuntimeException(__('The Prompt Enhancer is not set up. A super admin can configure it under Settings → Integrations → Prompt Enhancer.'));
         }
 
-        $client = new AiLlmClient(
+        $client = (new AiLlmClient(
             $config['api_format'],
             $config['api_key'],
             $config['model'],
             $config['base_url'] ?: null,
-        );
+        ))->logAs(AiUsage::PROMPT_ENHANCER, (int) $company->getKey());
 
         $result = $client->chat(
             $this->systemPrompt($contextKey, $targetApiFormat, $company),
             [['role' => 'user', 'content' => $rawPrompt]],
             [],
         );
+
+        if ($result['problem'] !== null) {
+            throw new RuntimeException(AiLlmClient::problemMessage($result['problem']));
+        }
 
         $enhanced = $this->stripWrapping(trim((string) ($result['text'] ?? '')));
 

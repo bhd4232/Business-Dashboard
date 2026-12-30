@@ -3,10 +3,48 @@
 ### Added
 
 - **Investor Google Sheet sync (owner request 2026-12-30).** Investments → **Google Sheet sync** connects the company's investor sheet to the ERP, so the sheet no longer has to be downloaded and uploaded. Every 10 minutes (or with **Sync now**) the sheet is read: a **new row makes the investor at once**, with the bank account as the approved payment account and, when the row has a group and an amount, the **group deposit** (voucher and all, as on the group page); a **corrected row corrects the investor** in the ERP (name, phone, NID, address, nominee, bank account …). The sheet stays private: it is shared only with a Google service account whose key is stored encrypted. Money already booked is never changed from the sheet — a deposit amount that differs from the ERP, or new money for a group that is already running, is listed under "Rows that need attention". Nothing is deleted because a row is gone, and the ERP never writes to the sheet. When in doubt the sync changes nothing and lists the row: money the ERP already has that the sheet does not show (for example a group written wrongly and then corrected), a deposit removed in the ERP, a phone number or NID that belongs to someone else, NID and phone both changed at once, the same person twice for one group. Two runs never overlap. Setup steps: `docs/investor-google-sheet-sync.md`.
+- Content Creation (AI Tools): AI writes drafts of social posts, product descriptions, ad text and SMS offers from a product's real details and your notes. You edit and approve each one, can then make a picture of the product, and open the new-ad form filled from it, with that company's ad account chosen (the ad is created paused). Nothing is posted or spent by itself. It has its own key under Settings → Integrations → AI Integration → Content Creation and the permission "AI Tools: Content Creation" (no built-in role but Super Admin has it).
+- A shop-wide writing style (language and brand voice) under Settings → Integrations → AI Integration → Writing style, followed by Content Creation, the Ad Assistant and the landing page builder. Nothing changes until it is set.
+- A weekly AI review for each Meta ad account that switches it on (off by default): on Sunday the marketing team gets last week's spend, clicks and purchases and new draft ideas. Nothing is launched or changed on Meta.
+- Draft pictures for products without a photo (off by default, AI Tools → Image Governance): a few each night, every one waiting for review and never added to a product by itself.
+- AI images: remove backgrounds with OpenAI GPT Image 2.6 or Google Gemini Nano Banana 3, and change a photo from a prompt with Google Gemini.
+- AI videos: Google Gemini (Omni) as a video provider — 5 or 10 second clips from a starting image, landscape or story.
+- AI settings pages warn under a model field when the provider has switched that model off (or will within 90 days) and name the model to use instead.
+- A **Test** button beside every AI key (chat, photo reading, voice, ad assistant, landing page, order fill, prompt enhancer, expense scan, image and video providers). Image and video tests are free: they only ask about the model.
+- A daily check of every AI model and key: Super Admins are told when a model is switched off or a key is refused.
+- Reports → AI usage: every AI call with its tool, model, result and estimated cost in US dollars; a monthly budget per company with a warning to Super Admins at 80% and 100%, and (if switched on) a stop when it is used up.
+
+### Changed
+
+- The offer's AI landing page and the Meta Ads AI recommendations are now made in the background: the button returns at once, you are told when the result is ready, and pressing it again does not start (or pay for) a second run. If the page arrives while you are editing the offer, saving keeps the AI page and tells you.
+- AI tool messages, errors and notifications that were only in English are now in Bangla too, in the language of the person who asked.
+- Image and Video Governance have a switch "Reviewers may approve their own work" (on, as before).
+- The monthly AI image and video allowance can no longer be passed by sending two requests at once.
+- AI pictures and videos that are waiting for a reviewer, or were rejected, can no longer be used through Select From Media, the video-reference pool or "use again".
+- Voice notes are written out with OpenAI's newer gpt-transcribe model (whisper-1 is switched off on 26 Feb 2027); custom speech servers keep their model.
+- AI videos: Stability AI stopped its video service in July 2025 and can no longer be chosen; square video is offered only where the provider can make it.
+- AI images: Google now uses the Gemini image models (Imagen has been switched off by Google); Stability AI, which switched its image service off on 10 Dec 2026, can no longer be chosen and says so.
+- AI model quick picks list the current Claude and OpenAI models.
+
+### Fixed
+
+- AI videos: a provider that is briefly busy no longer fails the video, and a custom service that reports "failed" is stopped at once instead of after 30 minutes.
+- AI images: portrait and landscape pictures from OpenAI are no longer made square; a source photo is sent with its own file type; a job stopped for running too long is marked failed instead of staying "processing".
+- AI answers that the provider cut off or declined are no longer used as if complete: the chat hands over to staff, the email reply, order autofill, expense scan, landing page and website translation say what happened instead of saving half a text.
+- AI models that think before answering (Claude 5 and newer, OpenAI o-series and GPT-5 and newer) get extra room, so long answers are no longer cut short; OpenAI's own address gets `max_completion_tokens`, and `gpt-6-luna` can use the chat's tools.
+- AI landing page: Bangla pages have room for the whole page (8,192 tokens, 100 seconds).
+- A switched-off AI model is reported by name with its replacement instead of the provider's "not found" answer.
+- AI inbox replies and the Meta Ads assistant no longer stop with an error when the AI uses a tool that takes no arguments: the empty argument list is sent back the way the provider sent it.
+- Meta Ads: a request that creates a campaign, ad set, image, creative, ad or audience is sent once; a time-out no longer sends it a second time (which could create a duplicate). Status and budget changes are still retried.
+
+### Security
+
+- Meta Ads: the access token no longer appears in error messages, in the account's stored sync error or in logs; a migration cleans errors stored earlier.
 
 ### Technical Notes
 
 - New tables `investor_sheet_syncs` (one per company: spreadsheet id, tabs with an optional group per tab, encrypted service account JSON, payment method, run-as user, last result) and `investor_sheet_rows` (per row: content hash, investor, status, messages; a row is applied again only when it changed). Models `InvestorSheetSync`, `InvestorSheetRow` (company-scoped). `App\Ims\Sheets\GoogleSheetsClient` (service-account JWT, read-only scope, formatted values); `InvestorSheetSyncService`; command `investments:sync-sheets` (every 10 minutes, per company, `ModuleGuard`); page `InvestorSheetSyncSettings` (`investments.manage`; ERP admin menu and IMS office menu → People). `InvestorImportService::sheetRecords()` reads a tab with the file import's column matching; new column aliases `group` and `invested_at` in `config/investor_import.php`. Test: `InvestorSheetSyncTest`.
+- AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`. Every item on it is done; the codebase map lists the new tables' migrations.
 
 ## [2.194.0] - 2026-12-29
 

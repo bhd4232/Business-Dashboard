@@ -24,6 +24,10 @@ interface ImageGenerationClient
      */
     public function generate(ImageGenerationRequest $request): ImageGenerationResult;
 
-    /** @param  ImageGenerationRequest::OP_*  $operation */
-    public function supportsOperation(string $operation): bool;
+    /**
+     * Some operations depend on the model; without one, only what every model can do counts.
+     *
+     * @param  ImageGenerationRequest::OP_*  $operation
+     */
+    public function supportsOperation(string $operation, ?string $model = null): bool;
 }

@@ -111,6 +111,7 @@ class GeneratedImage extends Model
         'output_paths',
         'linked_type',
         'linked_id',
+        'for_product_id',
         'is_video_reference',
         'is_favorite',
         'estimated_cost',

@@ -59,10 +59,10 @@ class GenerateImageJobTest extends TestCase
         return $bytes;
     }
 
-    private function configureOpenAiProfile(float $costPerImage = 0): string
+    private function configureOpenAiProfile(float $costPerImage = 0, string $model = 'gpt-image-2.5-flare'): string
     {
         app(ImageProviderSettingsService::class)->save($this->company, [
-            ['label' => 'OpenAI', 'api_format' => 'openai', 'model' => 'gpt-image-1', 'api_key' => 'sk-live', 'cost_per_image' => $costPerImage, 'is_default' => true],
+            ['label' => 'OpenAI', 'api_format' => 'openai', 'model' => $model, 'api_key' => 'sk-live', 'cost_per_image' => $costPerImage, 'is_default' => true],
         ]);
 
         return app(ImageProviderSettingsService::class)->list($this->company)[0]['id'];
@@ -182,11 +182,19 @@ class GenerateImageJobTest extends TestCase
     public function test_a_background_removal_run_produces_one_image(): void
     {
         Notification::fake();
-        $png = $this->pngBytes();
-        Http::fake(['api.stability.ai/*' => Http::response(['image' => base64_encode($png)], 200)]);
+        // A cut-out: the left half is see-through, as the provider returns it.
+        $image = imagecreatetruecolor(16, 16);
+        imagesavealpha($image, true);
+        imagealphablending($image, false);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagefilledrectangle($image, 8, 0, 15, 15, imagecolorallocatealpha($image, 200, 10, 10, 0));
+        ob_start();
+        imagepng($image);
+        $cutOut = (string) ob_get_clean();
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode($cutOut)]]], 200)]);
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(),
+            'provider_profile_id' => $this->configureOpenAiProfile(model: 'gpt-image-2.6-flare'),
             'operation' => GeneratedImage::OPERATION_BACKGROUND_REMOVAL,
             'prompt' => '',
             'reference_image_path' => $this->storeReference(),
@@ -200,7 +208,27 @@ class GenerateImageJobTest extends TestCase
 
         $this->assertSame(GeneratedImage::STATUS_COMPLETED, $row->status);
         $this->assertCount(1, $row->output_paths);
-        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/edit/remove-background'));
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/v1/images/edits')
+            && collect($request->data())->contains(fn ($part) => ($part['name'] ?? null) === 'background' && $part['contents'] === 'transparent'));
+
+        // Stored as WebP with the see-through part kept.
+        $stored = imagecreatefromstring((string) app(CompanyStorageService::class)->readPublic($row->output_paths[0], $this->company));
+        $this->assertSame(127, (imagecolorat($stored, 2, 8) >> 24) & 0x7F);
+    }
+
+    public function test_a_switched_off_provider_fails_with_the_reason_and_sends_nothing(): void
+    {
+        Notification::fake();
+        Http::fake();
+
+        $row = $this->queueRow(['provider_profile_id' => $this->configureStabilityProfile()]);
+
+        $this->runJob($row);
+
+        app(CompanyContext::class)->set($this->company);
+        $this->assertSame(GeneratedImage::STATUS_FAILED, $row->fresh()->status);
+        $this->assertStringContainsString('Stability AI switched off', (string) $row->fresh()->error_message);
+        Http::assertNothingSent();
     }
 
     public function test_a_derived_run_fails_when_the_reference_image_is_missing(): void
@@ -209,7 +237,7 @@ class GenerateImageJobTest extends TestCase
         Http::fake();
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(),
+            'provider_profile_id' => $this->configureOpenAiProfile(model: 'gpt-image-2.6-flare'),
             'operation' => GeneratedImage::OPERATION_BACKGROUND_REMOVAL,
             'reference_image_path' => 'companies/'.$this->company->storage_key.'/public/ai-generated-images/gone.webp',
         ]);
@@ -287,5 +315,36 @@ class GenerateImageJobTest extends TestCase
         $this->runJob($row);
 
         $this->assertFalse(app(CompanyContext::class)->hasCompany());
+    }
+
+    public function test_a_stopped_worker_marks_the_row_failed_instead_of_leaving_it_processing(): void
+    {
+        Notification::fake();
+
+        $row = $this->queueRow(['provider_profile_id' => $this->configureOpenAiProfile(), 'status' => GeneratedImage::STATUS_PROCESSING]);
+
+        (new GenerateImageJob($row->getKey()))->failed(new \RuntimeException('timed out'));
+
+        app(CompanyContext::class)->set($this->company);
+        $this->assertSame(GeneratedImage::STATUS_FAILED, $row->fresh()->status);
+        $this->assertStringContainsString('took too long', (string) $row->fresh()->error_message);
+    }
+
+    /** A worker has no session: the job writes in the language of whoever asked. */
+    public function test_the_job_writes_in_the_requesters_language(): void
+    {
+        Notification::fake();
+
+        app()->setLocale('bn');
+        $row = $this->queueRow(['provider_profile_id' => 'missing']);
+        $job = new GenerateImageJob($row->getKey());
+        app()->setLocale('en');
+
+        app()->call([$job, 'handle']);
+
+        $this->assertSame('en', app()->getLocale());
+        app(CompanyContext::class)->set($this->company);
+        $this->assertStringContainsString('প্রোভাইডার', (string) $row->fresh()->error_message);
+        Notification::assertSentTo($this->user, BusinessAlert::class, fn (BusinessAlert $alert): bool => str_contains(json_encode($alert->toDatabase($this->user), JSON_UNESCAPED_UNICODE), 'ছবি তৈরি ব্যর্থ হয়েছে'));
     }
 }

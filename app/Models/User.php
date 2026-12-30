@@ -411,7 +411,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'ai_tools.image_generation.review' => 'AI Tools: Image Generation — approve others’ images for attaching',
         'ai_tools.video_generation' => 'AI Tools: Video Generation (generate + attach)',
         'ai_tools.video_generation.review' => 'AI Tools: Video Generation — approve others’ videos for attaching',
-        'ai_tools.content_creation' => 'AI Tools: Content Creation (reserved — not built yet)',
+        'ai_tools.content_creation' => 'AI Tools: Content Creation',
         'notifications.orders' => 'Notifications: New Orders',
         'notifications.order_status' => 'Notifications: Order Status Changes',
         'notifications.staff' => 'Notifications: New Staff/User Added',

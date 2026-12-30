@@ -13,6 +13,218 @@
 
 Commit status: committed and pushed on `feature/investor-google-sheet-sync`; the owner approved the push to `main` once tests pass (2026-12-30).
 
+## 2026-12-30 — AI tools update: finished
+
+Reason: item 4.1 of `docs/ai-tools-update-plan.md`; every item of the plan is now done.
+
+Verification: full suite 6747 passed, 2 skipped; the MySQL 8.4 migration check on GitHub is green for the last migration commit (`2ced2ccc`). Before this work (`8a1128a2`): 6677 passed, 2 skipped. No frontend asset changed, so no `npm run build` was needed. Nothing was tried against real AI providers or Meta (no keys here).
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: the ad form takes the draft company's ad account
+
+Reason: item 3.3 of `docs/ai-tools-update-plan.md`, found in the final review. A Super Admin looking at all companies at once could open the new-ad form from one company's draft with another company's ad account already chosen.
+
+Important files: `app/Filament/Pages/CreateMetaAdCampaign.php`, `tests/Feature/ContentCreationTest.php`.
+
+Verification: `ContentCreationTest` and `CreateMetaAdCampaignPageTest` 12 passed; the new check fails without the fix.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: weekly ad review and nightly draft pictures
+
+Reason: items 3.4 and 3.5 of `docs/ai-tools-update-plan.md`. Both are off until an admin switches them on.
+
+- Meta ad account → "AI Marketing Assistant Guardrails" → **Weekly AI review** (`meta_ad_accounts.ai_weekly_review`). `ads:weekly-review` (Sunday 09:15) queues `App\Jobs\RunWeeklyAdReviewJob`: last 7 days read from Meta (saved figures are not changed), new drafts from the AI Assistant, a notification to people with `marketing.create`.
+- AI Tools → Image Governance → **Draft pictures for products without a photo** (5 products a night, at most 20). `ai:draft-product-images` (01:40) makes one review draft per active product with no photo and no earlier draft; after 3 failures a product is left alone; it stops when the AI budget is used up. Reviewers are told. A rejected picture is not made again.
+- Both need the production queue worker; each run costs money with the AI providers.
+
+Important files: `app/Jobs/RunWeeklyAdReviewJob.php`, `app/Console/Commands/SendWeeklyAdReviews.php`, `app/Console/Commands/DraftProductImages.php`, `bootstrap/app.php`, `tests/Feature/AiAutomationTest.php`.
+
+Verification: `AiAutomationTest` (4); governance, ad account, content, parity, info-tip and date tests 188 passed. Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: Content Creation, writing style, product to ad
+
+Reason: items 3.1–3.3 of `docs/ai-tools-update-plan.md`.
+
+- New table `ai_content_drafts` (`App\Models\AiContentDraft`, soft-deleted, Trash page) and column `generated_images.for_product_id`.
+- AI Tools → Content Creation (`App\Filament\Resources\AiContentDrafts`): "Write drafts" (`App\Services\Ai\ContentWriter`) uses only the product's real name, description and price plus the person's notes. Each draft is edited and approved by a person; a changed text needs approval again.
+- Next steps, one press each: **Make a picture** (`App\Services\Ai\ProductImageDrafter`: from the product photo when a provider can, with the image allowance, budget and review rules; needs `ai_tools.image_generation`; nothing is attached by itself) and **Create ad** (opens New Meta Ad Campaign filled from the draft; the campaign is created paused; needs `marketing.create` and a product photo).
+- Own AI settings ("Content Creation" tab; never borrows the old shared key) and a "Writing style" tab (`App\Services\Ai\AiWritingStyle`, `ai_tools.writing_style`), also followed by the Ad Assistant and the landing page builder.
+- The template ad studio of `14_AI_TOOL_MENU_CONTENT_CREATION_PLAN.md` (Phases 1–3) is still not built; this is that plan's AI copy part.
+
+Important files: `app/Services/Ai/`, `app/Filament/Resources/AiContentDrafts/`, `app/Filament/Pages/Integrations.php`, `app/Filament/Pages/CreateMetaAdCampaign.php`, `tests/Feature/ContentCreationTest.php`.
+
+Verification: `ContentCreationTest` (6); content, menu, settings, Trash, isolation, info-tip and parity tests 273 passed. Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: landing page and ad ideas run in the background
+
+Reason: item 2.11 of `docs/ai-tools-update-plan.md`; both waited on the web request for several slow AI calls.
+
+- `App\Jobs\GenerateLandingPageJob` and `App\Jobs\GenerateAdRecommendationsJob`: one attempt, one run at a time per offer / ad account (cache lock, 10 minutes), the person who asked is notified, in their language. They need the production queue worker, as pictures and videos already do.
+- Offer edit page: if the AI page was written while the form was open, saving keeps the new page instead of the old form's and says so.
+- AI Assistant page: the button is off while a run is going and the list refreshes by itself.
+
+Important files: `app/Jobs/`, `app/Filament/Resources/Offers/Pages/EditOffer.php`, `app/Filament/Pages/MetaAdsAiAssistant.php`, `tests/Feature/BackgroundAiGenerationTest.php`.
+
+Verification: `BackgroundAiGenerationTest` (5); full suite with these changes in the tree 6732 passed, 2 skipped. Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: one usage log and a monthly budget
+
+Reason: item 2.10 of `docs/ai-tools-update-plan.md`.
+
+- New table `ai_usage_logs` (`App\Models\AiUsageLog`, pruned after 13 months by the nightly `model:prune`). No prompt or answer is stored.
+- `App\Services\Ai\AiUsage`: every text call (`AiLlmClient::logAs()`), voice note, translation, image and video is recorded with tokens or units, result and estimated cost. A blocked budget stops the call before it is sent.
+- `App\Services\Ai\AiBudget`: per company, `ai_tools.budget` (monthly USD, stop or only warn, default price per 1M tokens). Super Admins are told once at 80% and at 100%. No budget by default, so nothing changes until one is set.
+- Page Reports → AI usage (`App\Filament\Pages\AiUsage`): this month's cost and budget, the calls, filters and totals. Seeing it needs `reports.view`; changing the budget is Super Admin only.
+- Costs are estimates: text from each tool's token prices (else the default prices), images and videos from each provider profile's "Approx. cost per image / video" (read as USD). Voice has no cost (priced by the minute).
+
+Important files: `app/Services/Ai/`, `app/Services/Crm/AiLlmClient.php`, `app/Jobs/GenerateImageJob.php`, `app/Jobs/GenerateVideoJob.php`, `tests/Feature/AiUsageTest.php`.
+
+Verification: `AiUsageTest` (10); full suite (run with the next change already in the tree) 6732 passed, 2 skipped (before the work: 6677 passed). Not tried against real providers.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: "Test" buttons and a daily model check
+
+Reason: item 2.9 of `docs/ai-tools-update-plan.md`.
+
+- `App\Services\Ai\AiConnectionCheck` + `App\Filament\Support\AiTestAction`: Test button on Integrations (every text model, the photo model and voice), Prompt Enhancer, Expense Scan and each image / video provider row. Image and video tests only ask the provider about the model (free). The saved key is used only when the address has not changed.
+- `ai:check-models` (`App\Console\Commands\CheckAiModels`, `App\Services\Ai\AiModelCheck`, daily 07:40): per company, switched-off or soon-switched-off models and refused keys go to Super Admins, once a week for the same list. Custom addresses are not asked.
+- Translation engine already had its own Test button.
+
+Verification: `AiProviderCheckTest` (10) and settings, parity, info-tip and guard tests: 367 passed, 2 skipped. Not tried against real providers (no keys here).
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: Bangla for errors and notifications
+
+Reason: item 2.8 of `docs/ai-tools-update-plan.md` (English-only text on AI pages and notifications).
+
+- Provider adapters, attachers, jobs, pages and provider settings use `__()`; 53 keys added to `lang/en.json` and `lang/bn.json`.
+- `App\Jobs\Concerns\KeepsRequesterLocale`: the image, video and Drive jobs run in the requester's language.
+- Not changed: the inbox auto reply's stored run reasons (staff audit data) and model-facing prompts.
+
+Verification: AI image/video/provider/library/attacher/Meta/prompt tests, translation parity and info tips: 313 and 184 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: self approval switch
+
+Reason: item 2.7 of `docs/ai-tools-update-plan.md` (a reviewer could approve their own output). The default keeps today's behaviour; the owner decides.
+
+- Governance settings keep `allow_self_approval` (default true); both services refuse an own approval when it is off, and the libraries hide the Approve button.
+
+Verification: governance, both libraries, translation and info tip tests: 165 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: monthly allowance
+
+Reason: item 2.6 of `docs/ai-tools-update-plan.md`: the cap was checked, then the row was created, so parallel requests could both pass.
+
+- `ImageGovernanceService::createWithinCap()` and `VideoGovernanceService::createWithinCap()` re-check and create under a per-user cache lock (only when a cap is set).
+- The image page's allowance messages on the regenerate path are now translated.
+
+Verification: image and video governance, both generation pages, translation and info tip tests: 178 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: review gate
+
+Reason: item 2.3 of `docs/ai-tools-update-plan.md`: an image or video that needed approval could still be used before approval.
+
+- `App\Support\UnclearedAiMedia`: files of pending and rejected generations. The Media Hub picker (every image field) and Video Generation leave them out.
+- Video Generation: the reference pool, the pick and Generate check approval; "Mark as video reference" is hidden until approved; the source image link is kept only when the starting frame is that image.
+
+Verification: video page, Media Hub, image library, image page, image governance, video library, translation and info tip tests: 186 passed. Full suite on the tree before this work (`8a1128a2`): 6677 passed, 2 skipped.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: voice note model
+
+Reason: item 1.10 of `docs/ai-tools-update-plan.md` (OpenAI switches `whisper-1` off on 26 Feb 2027).
+
+- `AiVoiceTranscriber`: a blank voice model means `gpt-transcribe` on OpenAI's endpoint and `whisper-1` on a custom one; failures are scrubbed and reported to Super Admins.
+- Migration `2026_12_29_110000_stop_pinning_whisper_1_for_voice_notes` blanks the stored old default where no voice Base URL is set.
+
+Verification: CRM automation, AI settings, Integrations, auto reply, model catalog, translation and info tip tests: 228 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: video (Google Gemini Omni, Stability video retired)
+
+Reason: items 1.8, 1.9, 2.1 and 2.2 of `docs/ai-tools-update-plan.md`.
+
+- New `GoogleVideoProvider` (`gemini-omni-1.2-flash`, Interactions API): asks for a background render; if the API refuses that (HTTP 400) it waits for the answer in the request (job limit now 600 s). The clip is delivered as a Files API file, streamed to storage and then deleted from Google. 720p, 5 or 10 seconds, 16:9 or 9:16.
+- Stability video: refused with its switch-off date; profiles keep their keys but are not used (`VideoProviderSettingsService::RETIRED_FORMATS`). New profiles default to Google Gemini.
+- Status checks that hit a network error, HTTP 429 or 5xx are tried again until the 30-minute deadline (the last error is shown if it never finishes). Custom endpoint `status: failed/error/cancelled` fails at once.
+- The now-unused "provider ignores the prompt" switch (only Stability used it) is removed.
+
+To check after deploy: add a Google Gemini profile on Settings → Integrations → Video Providers and make one short video. Omni's background mode is not documented, so the first run shows whether the worker waits in the request (the queue is busy for those minutes).
+
+Verification: video adapter, job, page and settings tests updated (Stability call tests replaced); video, model catalog, translation, info tip and enhancer tests: 256 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: image providers (OpenAI, Google Gemini, Stability retired)
+
+Reason: items 1.6, 1.7, 1.8 and 2.4 of `docs/ai-tools-update-plan.md`.
+
+- Google image adapter rewritten for the Interactions API (`/v1beta/interactions`, `Api-Revision: 2026-05-20`, `store: false`); one request per picture; image-to-image for every Gemini image model, transparent background with `gemini-nano-banana-3`. A saved Imagen `:predict` address is ignored.
+- OpenAI: 2.5 / 2.6 models get the app's own sizes, others the closest fixed shape (before: square); edits send `image[]`; background removal with GPT Image 2.6. Retired models are refused with the replacement.
+- Stability AI: every call refused with the date; profiles keep their settings and keys but are not offered (`ImageProviderSettingsService::RETIRED_FORMATS`).
+- What a profile can do now depends on its model (`supportsOperation($operation, $model)`, `ImageProviderResolver::profileSupports()`).
+- `GenerateImageJob`: 600 s limit, `failed()` marks the row; queue `retry_after` default 660 s (several jobs already run longer than the old 90 s).
+
+To check after deploy: OpenAI GPT Image may ask for organisation verification on the OpenAI account before it answers.
+
+Verification: adapter, job, page and settings tests updated for the new calls (old Imagen / Stability call tests replaced by the new behaviour); 175 passed.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: cut-off and refused answers, room for thinking models, switched-off models
+
+Reason: items 1.3, 1.4 and 1.5 of `docs/ai-tools-update-plan.md`.
+
+- `AiLlmClient` returns `problem` (`cut_off` / `refused`) for both API styles; every caller handles it (hand over, fail with the reason, or show nothing) instead of using a half answer. The two translation providers throw the same sentence.
+- Thinking models (Claude 5+, OpenAI o-series / GPT-5+) get 4,096 tokens more than the answer limit; `api.openai.com` and those models get `max_completion_tokens`; `gpt-6-luna` gets `reasoning_effort: none` when tools are sent (OpenAI's model page says it takes tools on Chat Completions only that way).
+- `App\Support\AiModelCatalog`: shutdown dates and replacements read from each provider's documentation on 2026-12-29. A retired model sent to the provider's own address fails with the replacement's name; a proxy or gateway still gets the call. Saved settings are not changed by themselves.
+- Settings pages (Integrations, image / video providers, expense scan, prompt enhancer, website translation) show a warning under a model field (`App\Filament\Support\ModelEndCallout`).
+- Quick picks: current Claude models; OpenAI `gpt-6.2-sol`, `gpt-6-luna`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.4-mini` (`o3` and `gpt-5` are switched off). Saved defaults are unchanged.
+
+Verification: new tests in `AiLlmClientTest`, `AiModelCatalogTest` and `PromptEnhancerSettingsPageTest`; the AI, email, translation, settings page, InfoTip and translation parity tests pass.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools: tool calls without arguments, Meta token in errors, duplicate creates
+
+Reason: found while reviewing the AI tools (`docs/ai-tools-update-plan.md`, items 1.1, 1.2, 2.5).
+
+- `AiLlmClient` sends a tool call back with the same JSON objects the provider sent (`{}` stayed `{}`; PHP had turned it into `[]`, which the API refuses).
+- `MetaMarketingApiClient` sends every call through one method that removes the token from a network error (`App\Support\SecretScrubber`); creating calls are not retried. `MetaAdsSyncService` also reports the error to Deploy Error Logs.
+- Migration `2026_12_29_100000_scrub_tokens_from_meta_sync_errors` cleans stored sync errors. If a sync error ever showed `access_token=...` on screen, make a new Meta token.
+
+Verification: new tests fail without the fix and pass with it; the Meta, AI reply and ad assistant test files pass.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
+## 2026-12-29 — AI tools update: plan
+
+Reason: the owner asked for the AI tools to be repaired, made reliable and automated, one item at a time.
+
+- `docs/ai-tools-update-plan.md`: checklist, verified provider facts and the decisions taken without asking.
+
+Verification: documentation only.
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — Redesign goes to `main`
 
 Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").
