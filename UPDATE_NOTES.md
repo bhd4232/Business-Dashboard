@@ -9,9 +9,9 @@ Reason: the owner approved it on 2026-12-30 ("main-এ তোলো").
 - The third merge had moved this branch's `CHANGELOG.md` notes under `## [2.196.0]`; they are back under `## [Unreleased]`.
 - On `main` the `## [Unreleased]` heading had terminal control text in front of it, so the release cut could not see it; the heading is repaired.
 
-Verification: after the first merge 6753 passed and after the second 6776 passed (2 skipped each), MySQL migrations check green. After the third: `npm run build`, the five `npm run test:*` checks and the guard tests passed, and the release cut dry run sees the notes (v2.196.1); the full suite's result is recorded here before `main` moves.
+Verification (each merged tree): full suite 6753, 6776 and finally 6872 passed (2 skipped each), MySQL migrations check green each time, `npm run build` and the five `npm run test:*` checks passed; the release cut dry run sees the notes (v2.196.1).
 
-Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`, then fast-forwarded to `main`.
 
 ## 2026-12-30 (latest) — Investor Google Sheet sync
 
