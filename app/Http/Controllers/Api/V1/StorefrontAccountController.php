@@ -8,7 +8,6 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\StorefrontCustomerActivity;
-use App\Models\StorefrontCustomerToken;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
 use App\Services\StorefrontCustomerActivityService;
@@ -95,10 +94,8 @@ class StorefrontAccountController extends Controller
             return $this->fail('current_password_incorrect', 422);
         }
 
-        $this->accounts->updatePassword($customer, $data['password']);
-
         // Every other device is signed out; this one stays.
-        StorefrontCustomerToken::revokeAllFor($customer, $request->attributes->get('storefront_customer_token')?->getKey());
+        $this->accounts->updatePassword($customer, $data['password'], $request->attributes->get('storefront_customer_token')?->getKey());
 
         $this->activities->record($customer, StorefrontCustomerActivity::TYPE_PASSWORD_CHANGED, 'Password changed', 'Your account password was changed successfully.');
 

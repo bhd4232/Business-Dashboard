@@ -3,10 +3,7 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
-use App\Models\StorefrontCustomerActivity;
-use App\Services\CustomerAccountService;
-use App\Services\StorefrontCustomerActivityService;
-use App\Support\EmailFormat;
+use App\Services\ResellerProfileService;
 use BackedEnum;
 use Closure;
 use Filament\Facades\Filament;
@@ -18,10 +15,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Reseller portal Phase 5 (13_RESELLER_PORTAL_PLAN.md §3 row 7): name, business
@@ -40,9 +34,6 @@ class Profile extends Page
 
     protected string $view = 'filament.reseller.pages.profile';
 
-    /** Wrong current-password guesses allowed per reseller before a 15-minute lock. */
-    protected const PASSWORD_ATTEMPTS = 5;
-
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
@@ -60,13 +51,7 @@ class Profile extends Page
     {
         $reseller = $this->reseller();
 
-        $this->form->fill([
-            'name' => $reseller->name,
-            'business_name' => $reseller->business_name,
-            'sms' => ! $reseller->reseller_sms_off,
-            'phone' => $reseller->phone,
-            'email' => $reseller->email,
-        ]);
+        $this->form->fill(app(ResellerProfileService::class)->show($reseller));
     }
 
     public function form(Schema $schema): Schema
@@ -96,16 +81,9 @@ class Profile extends Page
                         TextInput::make('email')
                             ->label(__('Email'))
                             ->maxLength(255)
-                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                                if (filled($value) && ! preg_match(EmailFormat::PATTERN, (string) $value)) {
-                                    $fail(__(EmailFormat::MESSAGE));
-                                }
-                            })
                             ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($reseller): void {
-                                if (filled($value)
-                                    && $value !== $reseller->email
-                                    && ! app(CustomerAccountService::class)->emailAvailable($value, $reseller->getKey())) {
-                                    $fail(__('That email address is already in use by another account.'));
+                                if ($problem = app(ResellerProfileService::class)->emailProblem($reseller, filled($value) ? trim((string) $value) : null)) {
+                                    $fail($problem);
                                 }
                             }),
                     ]),
@@ -152,55 +130,21 @@ class Profile extends Page
     {
         $data = $this->form->getState();
         $reseller = $this->reseller();
-        $activities = app(StorefrontCustomerActivityService::class);
-
+        $profiles = app(ResellerProfileService::class);
         $changingPassword = filled($data['password'] ?? null);
 
+        // The current password is checked first, so a wrong one changes nothing.
         if ($changingPassword) {
-            $this->ensureCurrentPasswordMatches((string) ($this->data['current_password'] ?? ''));
-        }
-
-        $profile = [
-            'name' => trim($data['name']),
-            'business_name' => filled($data['business_name'] ?? null) ? trim($data['business_name']) : null,
-            'reseller_sms_off' => ! ($data['sms'] ?? true),
-            'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
-        ];
-
-        $changedFields = collect($profile)
-            ->filter(fn ($value, string $field): bool => $reseller->getAttribute($field) !== $value)
-            ->keys()
-            ->values()
-            ->all();
-
-        $reseller->update($profile);
-
-        if ($changedFields !== []) {
-            $activities->record(
-                $reseller,
-                StorefrontCustomerActivity::TYPE_PROFILE_UPDATED,
-                'Profile updated',
-                'Your customer information was updated.',
-                ['fields' => $changedFields],
-            );
-        }
-
-        if ($changingPassword) {
-            app(CustomerAccountService::class)->updatePassword($reseller, $data['password']);
+            $profiles->changePassword($reseller, (string) ($this->data['current_password'] ?? ''), $data['password'], field: 'data.current_password');
 
             // The panel's AuthenticateSession middleware signs a session out
             // when the stored password hash stops matching -- without this the
             // reseller would be logged out by their own password change
             // (same step Filament's own EditProfile page takes).
             session()->put('password_hash_'.Filament::getAuthGuard(), $reseller->getAuthPassword());
-
-            $activities->record(
-                $reseller,
-                StorefrontCustomerActivity::TYPE_PASSWORD_CHANGED,
-                'Password changed',
-                'Your account password was changed successfully.',
-            );
         }
+
+        $profiles->update($reseller, $data, 'data.email');
 
         $this->data['current_password'] = null;
         $this->data['password'] = null;
@@ -210,31 +154,5 @@ class Profile extends Page
             ->title(__('Your profile has been updated.'))
             ->success()
             ->send();
-    }
-
-    /**
-     * A wrong current password is throttled per reseller, so a hijacked
-     * session can't be used to guess it.
-     */
-    protected function ensureCurrentPasswordMatches(string $current): void
-    {
-        $reseller = $this->reseller();
-        $key = 'reseller-portal-password:'.$reseller->getKey();
-
-        if (RateLimiter::tooManyAttempts($key, self::PASSWORD_ATTEMPTS)) {
-            throw ValidationException::withMessages([
-                'data.current_password' => __('Too many attempts. Please try again later.'),
-            ]);
-        }
-
-        if (! Hash::check($current, (string) $reseller->password)) {
-            RateLimiter::hit($key, 15 * 60);
-
-            throw ValidationException::withMessages([
-                'data.current_password' => __('Your current password is incorrect.'),
-            ]);
-        }
-
-        RateLimiter::clear($key);
     }
 }

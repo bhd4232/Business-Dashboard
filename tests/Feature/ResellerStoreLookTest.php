@@ -13,6 +13,8 @@ use App\Services\CompanyContext;
 use App\Support\ResellerStoreSetup;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -234,7 +236,7 @@ class ResellerStoreLookTest extends TestCase
         [$company, $reseller] = $this->shop('logo-type.example.test');
         $this->asPortal($company, $reseller);
 
-        $svg = \Illuminate\Http\UploadedFile::fake()->createWithContent(
+        $svg = UploadedFile::fake()->createWithContent(
             'logo.svg',
             '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>',
         );
@@ -245,5 +247,24 @@ class ResellerStoreLookTest extends TestCase
             ->assertHasFormErrors(['reseller_logo']);
 
         $this->assertNull($reseller->fresh()->reseller_logo);
+    }
+
+    public function test_a_banner_is_kept_wide_enough_for_a_large_screen_and_a_logo_small(): void
+    {
+        Storage::fake('public');
+        [$company, $reseller] = $this->shop('banner-size.example.test');
+        $this->asPortal($company, $reseller);
+
+        Livewire::test(MyStore::class)
+            ->fillForm([
+                'reseller_banner_image' => UploadedFile::fake()->image('banner.png', 3000, 1000),
+                'reseller_logo' => UploadedFile::fake()->image('logo.png', 3000, 1000),
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $width = fn (string $path): int => getimagesizefromstring(Storage::disk('public')->get($path))[0];
+        $this->assertSame(1600, $width($reseller->fresh()->reseller_banner_image));
+        $this->assertSame(800, $width($reseller->fresh()->reseller_logo));
     }
 }
