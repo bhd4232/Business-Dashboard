@@ -88,7 +88,8 @@ class InvestorSheetSyncService
      */
     public function run(InvestorSheetSync $sync, ?User $by = null): array
     {
-        $by ??= $sync->runAs;
+        // The person who set the sync up, while they can still work (not in Trash, not switched off).
+        $by ??= $sync->runAs?->is_active ? $sync->runAs : null;
         $previousUser = Auth::user();
 
         if ($by !== null) {
@@ -439,7 +440,7 @@ class InvestorSheetSyncService
     {
         $text = trim(strtr((string) $value, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']));
 
-        foreach (['d/m/Y', 'd-m-Y', 'd.m.Y', 'Y-m-d', 'd/m/y', 'j M Y', 'd M Y', 'M j, Y'] as $format) {
+        foreach (['d/m/Y', 'd-m-Y', 'd.m.Y', 'Y-m-d', 'd/m/y', 'j M Y', 'd M Y'] as $format) {
             try {
                 $date = Carbon::createFromFormat('!'.$format, $text);
             } catch (Throwable) {

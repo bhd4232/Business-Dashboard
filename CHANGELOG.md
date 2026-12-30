@@ -6,7 +6,7 @@
 
 ### Technical Notes
 
-- New tables `investor_sheet_syncs` (one per company: spreadsheet id, tabs with an optional group per tab, encrypted service account JSON, payment method, run-as user, last result) and `investor_sheet_rows` (per row: content hash, investor, status, messages; a row is applied again only when it changed). Models `InvestorSheetSync`, `InvestorSheetRow` (company-scoped). `App\Ims\Sheets\GoogleSheetsClient` (service-account JWT, read-only scope, formatted values); `InvestorSheetSyncService`; command `investments:sync-sheets` (every 10 minutes, per company, `ModuleGuard`); page `InvestorSheetSyncSettings` (`investments.manage`). `InvestorImportService::sheetRecords()` reads a tab with the file import's column matching; new column aliases `group` and `invested_at` in `config/investor_import.php`. Test: `InvestorSheetSyncTest`.
+- New tables `investor_sheet_syncs` (one per company: spreadsheet id, tabs with an optional group per tab, encrypted service account JSON, payment method, run-as user, last result) and `investor_sheet_rows` (per row: content hash, investor, status, messages; a row is applied again only when it changed). Models `InvestorSheetSync`, `InvestorSheetRow` (company-scoped). `App\Ims\Sheets\GoogleSheetsClient` (service-account JWT, read-only scope, formatted values); `InvestorSheetSyncService`; command `investments:sync-sheets` (every 10 minutes, per company, `ModuleGuard`); page `InvestorSheetSyncSettings` (`investments.manage`; ERP admin menu and IMS office menu → People). `InvestorImportService::sheetRecords()` reads a tab with the file import's column matching; new column aliases `group` and `invested_at` in `config/investor_import.php`. Test: `InvestorSheetSyncTest`.
 
 ## [2.194.0] - 2026-12-29
 

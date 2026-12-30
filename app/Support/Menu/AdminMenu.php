@@ -301,6 +301,7 @@ final class AdminMenu
                     Pages\CustomerRiskSettings::class,
                     Pages\ResellerSettings::class,
                     Pages\InvestorPortalSettings::class,
+                    Pages\InvestorSheetSyncSettings::class,
                     Resources\AgreementTemplates\AgreementTemplateResource::class,
                 ], icon: 'heroicon-o-truck'),
                 new MenuTab('App & system', [

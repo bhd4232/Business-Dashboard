@@ -118,6 +118,9 @@ class UserTrashService
         // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
         // A user in Trash or without the right is skipped and the voucher goes to the first super admin.
         'storefront_settings.reseller_payout_user_id',
+        // The person the investor Google Sheet sync records its work under (owner 2026-12-30): a setting. A user in
+        // Trash or switched off is not used; the sync then leaves new bank accounts waiting for approval.
+        'investor_sheet_syncs.run_as_user_id',
     ];
 
     /**
