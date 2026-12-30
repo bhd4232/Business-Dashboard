@@ -1,4 +1,4 @@
-## [Unreleased]
+]633;E;sed -n '1,4p' CHANGELOG.md;20a5064b-bda4-4f35-9877-73a28a826580]633;C## [Unreleased]
 
 ### Changed
 
@@ -66,6 +66,38 @@
 ### Technical Notes
 
 - AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`. Every item on it is done; the codebase map lists the new tables' migrations.
+
+- **StorX stores: a reseller's own domain, off until the company turns own domains on (owner plan 2026-12-28).** A reseller can save their own domain in the StorX panel, point it at their StorX address and check it; once it points there, the store opens on that domain too. The same rules as the portal's own domain. Nothing changes while the setting is off.
+- **StorX panel: the referral team page (owner request 2026-12-28).** While the team program is on, a reseller sees in the StorX panel how far they are from becoming a team leader and applies there; a leader sees their code, their members and their share, order by order. While it is off only a leader still sees it. The same rules as the reseller portal's page.
+- **StorX panel: paying an advance online (owner decision 2026-10-14, request 2026-12-28).** When the store has an online gateway switched on, a reseller can pay an order's advance through it in the StorX panel, as in the reseller portal, and send a turned-down payment again. The gateway confirms the money; the payment is entered once.
+- **StorX panel: the reseller portal's support chat (owner request 2026-12-28).** The same chat, answers and phone number as in the portal, and the same conversation for the same login.
+- **StorX store: banner, the reseller's own pages, Google Analytics and Meta Pixel ids, and a corrected address that leads to the new one (owner request 2026-12-28).** The same rules as the portal's My Store and Store pages: pictures only as JPEG, PNG or WebP, pages as plain text, ids only in their own shape. When the store corrects a reseller's StorX address, links to the one before go to the new one, and nobody else can take it.
+- **StorX panel: customers, unfinished orders, reviews, training links, many prices at once, product photos and CSV orders (owner request 2026-12-28).** The same rules as the reseller portal's pages: a reseller sees only their own customers' counts and their own unfinished orders, an unfinished order becomes one order however often it is tapped, and a CSV file makes all its orders or none.
+- **StorX panel: own account (owner request 2026-12-28).** A reseller can change their name, business name, e-mail and SMS choice and their password, keep their payout accounts, see and download their vouchers, and download their balance statement as CSV or PDF in the StorX panel, by the same rules as the reseller portal. Staff logins can change only their own password.
+- **StorX panel follows the newer reseller rules (owner request 2026-12-28).** Applying in the StorX panel needs the terms tick, shows the company's terms, and takes a team leader's code while the team program is on (off by default). A turned-down applicant who signs in sees the reason and can apply again. A team member's cost in the StorX panel is the team price.
+
+- **API for the StorX reseller panel (owner request 2026-12-24).** A new reseller panel (`storx.cc`) can show and place a reseller's real orders, show and set product prices, and show balances and request withdrawals, beside the reseller portal and with the same figures. It is off until a key of the new type **Reseller panel (StorX)** is made under Settings → Integrations → Website API.
+- **StorX stores (owner request 2026-12-24).** A reseller can set up their own store in the StorX panel: a name and address chosen once (`name.storx.cc`), logo, colour, contact details and text. The store shows the products they picked at their prices, and orders placed there go to the reseller like orders from the present store. Staff can correct a wrong store name or StorX address on the reseller's page. The present reseller stores and the websites work as before.
+- **Applying and "forgot password" in the StorX panel (owner request 2026-12-24).** The same rules as the reseller portal: a new number applies at once, a number that already belongs to a customer is proven with an SMS code first, and a forgotten password is reset with an SMS code.
+- **Changing an order, printing the invoice and the courier check in the StorX panel (owner request 2026-12-24).** A reseller or their staff can change a placed order until the courier is booked, print its invoice, and see what the couriers know about a customer's phone before taking an order. The same rules as the reseller portal.
+- **Reports, expenses, stock, staff logins, coupons and notifications in the StorX panel (owner request 2026-12-24).** Resellers see sales and profit after their own expenses, how long their stock lasts, add staff and coupons, and read their notifications. Customers can enter a reseller's coupon at the checkout of a StorX store. The same rules and figures as the reseller portal; a percent coupon made in the StorX panel can be at most 100%.
+- **StorX follows the reseller rules added since (2026-12-28).** A member of a team leader's team sees and pays the team price in the StorX panel and store, and the leader gets their share. The panel asks before a second order for the same customer and product on one day; the same order sent twice in a StorX store is made once. Staff logins do not see the profit in a quote, and the report takes off what returns cost.
+
+### Fixed
+
+- **API "not found" answers reach their caller as JSON again (found on the StorX staging server, 2026-12-29).** Every 404 the app sent through `/index.php` (an unknown store, a support chat or team program that is off, a product a website asks for that is gone) came back as nginx's own HTML page, so the StorX panel showed its error page on Support and Referral team, and an unknown store address gave a blank 500. Other answers, and the page shown while a new version starts, are unchanged.
+- **A reseller store's banner is no longer blurry on a large screen.** Banners were shrunk to 800 px like a logo; they are now kept up to 1600 px, from the StorX panel and from My Store in the reseller portal. A banner uploaded before has to be uploaded again. Logos stay as they were.
+- **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
+
+### Technical Notes
+
+- `nginx.template.conf`: `location = /index.php` and `location = /api/v1/purchase-import/media` now name their own `error_page 500 502 503 504 @updating;`. Without it they inherited the server-level `error_page 404 /index.php`, and with `fastcgi_intercept_errors on` nginx caught the app's 404, ran it through PHP again and sent its built-in HTML page for the second 404 (checked with nginx 1.24 and PHP-FPM against the rendered template: before, a JSON 404 arrived as `text/html`; after, as the app's JSON, for GET and POST; a 500 still becomes the 503 / updating page). New `UpdatingPageTest::test_nginx_never_catches_a_404_the_app_sent`. `docker/nginx.conf` does not intercept errors in `/index.php` and is unchanged.
+- `/api/v1/stores/{label}/*` (`docs/api/store-api.md`) and `/api/v1/reseller/store*`, middleware `ResolveStorxStore`, limiter `store-api`, env `STORX_DOMAIN` (default `storx.cc`). Migration `2026_12_24_200000_add_storx_label_to_customers` (one nullable unique column). `StorefrontCheckoutService` can be told the reseller instead of reading the web session.
+- `/api/v1/reseller/*` (`docs/api/reseller-api.md`), key scope `reseller_portal`, middleware `AuthenticateResellerPortal`, limiter `reseller-api`. Orders and withdrawals need an `Idempotency-Key`. No migration. The portal's Products page and the API share `ResellerCatalogService` for "in my store" and prices.
+- New services `ResellerShopReportService` and `ResellerStaffService`, moved out of the portal's Profit report, Stock insight and My team pages, which use them now. `POST stores/{label}/quote` and `checkout` take `coupon_code`. No migration.
+- StorX API merged with v2.193.1. `ResellerTeamService` was the name of two classes: the team leaders' money keeps it, the staff logins are `ResellerStaffService`. New in the API: `separate_order`, `credit_earnings`, `return_cost`, `repeated` (`docs/api/reseller-api.md`, `docs/api/store-api.md`). `STORX_DOMAIN` is in the example env files.
+
+
 ## [2.194.0] - 2026-12-29
 
 **Release type:** Minor Feature Update

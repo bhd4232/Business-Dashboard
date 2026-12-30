@@ -187,22 +187,8 @@ class StorePages extends Page implements HasTable
                         return;
                     }
 
-                    $slug = StorefrontPage::normalizeSlug((string) $value);
-
-                    if (in_array($slug, ResellerStorePage::RESERVED_SLUGS, true)) {
-                        $fail(__('That address is already used by your About, Privacy or Contact page.'));
-
-                        return;
-                    }
-
-                    $exists = ResellerStorePage::query()
-                        ->where('reseller_customer_id', $this->reseller()->getKey())
-                        ->where('slug', $slug)
-                        ->when($record !== null, fn (Builder $query): Builder => $query->whereKeyNot($record->getKey()))
-                        ->exists();
-
-                    if ($exists) {
-                        $fail(__('You already have a page with this address.'));
+                    if ($problem = ResellerStorePage::slugProblem($this->reseller(), (string) $value, $record?->getKey())) {
+                        $fail(ResellerStorePage::slugMessage($problem));
                     }
                 }),
             Textarea::make('content')

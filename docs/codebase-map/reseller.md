@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-12-29 (StorX online advance; StorX API merged with `main` v2.193.1: staff logins are `ResellerStaffService`, `ResellerTeamService` is only the team leaders' money; the StorX panel and stores use `ResellerBuyingRate`; `ResellerShopReportService` has the return cost)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 212–234: reseller portal title hints, stacked phone lists, profit report cards, Bangla digits)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 110–118: Bangla numbers on the admin reseller cards; `tests/Feature/ResellerListsBanglaTest.php`)
 > Last checked: 2026-12-25 (a lowered order gives money paid from the earnings back to the earnings: `ResellerOwnCourierService::surplusToEarnings()`; `ResellerOrderPlacementService::place(..., separate:)` and the portal's duplicate question, chip and mark through `DuplicateOrderService`; `Filament/Reseller/Support/TransactionIdHint.php`)
@@ -271,6 +272,18 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 - **storefront-blade.md**: The Blade storefront renders reseller-branded shops when accessed via custom reseller subdomains.
 
 ## Related docs
+- `docs/api/reseller-api.md` — the StorX reseller panel's API; `ResellerCatalogService` is the one place that puts a product in a reseller's store or saves their price.
+- `ResellerApplicationService` saves an application from the portal's form and the StorX panel; changing a password anywhere through `CustomerAccountService` also ends website and StorX logins.
+- `Api\V1\Reseller\OrderEditController` and `FraudCheckController` — changing and printing an order and the courier check in the StorX panel, with the portal's own services (`canEdit()`, `quoteEdit()`, `updateOrder()`, `ExternalCourierFraudService`).
+- `Api\V1\Reseller\CustomerController` (customers, incomplete orders through `ResellerIncompleteOrderService`, reviews, training links via `Dashboard::trainingLinksOf()/announcementOf()`), `OrderImportController` (`ResellerOrderImportService`) and `ProductController::prices()/photos()` (`ResellerCatalogService::setFromSuggested()`, `ResellerProductPhotosController::zip()`, both also used by the portal) serve the StorX panel.
+- StorX store setup (`Api\V1\Reseller\StoreController`): banner, `ga`/`meta_pixel` ids (`ResellerPixels::valid()`), own pages (`ResellerStorePage::slugProblem()`, shared with the Store pages page). `customers.storx_previous_label` keeps the address before a correction; `ResolveStorxStore` answers `store_moved` for it and `StorxStoreAddress::problem()` keeps it taken.
+- The StorX panel's online advance (`Api\V1\Reseller\OrderController::pay()/finishPayment()/returningToPanel()`) uses the portal's `startOnlinePayment()`; `ResellerOwnCourierService::returningTo()` swaps the gateway's return address to the panel's for that call only.
+- `Api\V1\Reseller\ReferralTeamController` is the portal's Referral team page for the StorX panel, with the same services (`ResellerTeamLeaderService`, `ResellerTeamOverviewService`). The StorX join link is the panel's `/apply?code=`; its visits are not counted as clicks.
+- Own domains: `App\Support\ResellerOwnDomain` holds the rules (My Store and the StorX panel) and finds a StorX store by its live domain; `ResellerDomainDnsChecker::pointsToHost()` checks a StorX domain against the store's StorX address; `Api\V1\Store\StorxDomainController` answers `by-domain` and the server's `tls-ask`.
+- `SupportChatController::owner()` takes the StorX token's `reseller_login` on the `reseller` surface, so `/api/v1/reseller/support-chat*` opens the portal's own thread.
+- `ResellerProfileService` (name, e-mail, SMS choice and password change with its lockout) serves the portal's Profile page and the StorX panel's `Api\V1\Reseller\SelfServiceController`, which also serves saved payout accounts (`PayoutAccounts::store()/change()/makeDefault()`), vouchers (`ResellerBalanceVoucherPdfController::pdf()`) and the statement file (`Statement::csv()/pdf()`).
+- `ResellerShopReportService` (profit report, stock insight) and `ResellerStaffService` (staff logins) serve both the portal's pages and the StorX panel (`Api\V1\Reseller\{ReportController,TeamController}`); `CouponController` and `AlertController` are the panel's coupons and notifications.
+- `docs/api/store-api.md` — StorX stores. `StorxStoreAddress` holds the rules for `customers.storx_label`; `ResellerStoreCatalog` what a store shows; `ResellerStoreCartResolver` the prices of a cart; `ResellerPricing::activate()` is on for the whole request (`ResolveStorxStore`).
 - `13_RESELLER_PORTAL_PLAN.md` — Original architecture specification for the standalone reseller portal.
 - `docs/reseller-subdomain-setup.md` — DNS configuration guide for subdomains and custom domains.
 

@@ -236,6 +236,187 @@ Verification: documentation only.
 
 Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
 
+## 2026-12-29 — API 404s reach the caller as JSON (StorX staging, Part A)
+
+Reason: on staging.storx.cc the StorX panel's Support and Referral team pages showed the error page, and an unknown store address gave a 500. The ERP answered those with its JSON 404 (`store_not_found`, `team_off`, the support chat being off), but the portal received nginx's HTML "404 Not Found" page.
+
+- Cause: `nginx.template.conf` sets `error_page 404 /index.php` for the server and `fastcgi_intercept_errors on` in the PHP locations (since the updating page, 2026-11-07). nginx caught the app's 404, sent it to `/index.php` again, and the second 404, which may not be caught twice, came out as nginx's own page. Every API 404 behind this template was affected, not only StorX.
+- Fix: the two PHP locations name `error_page 500 502 503 504 @updating;` themselves, so they no longer inherit the 404 rule. 5xx handling is the same as before. `docker/nginx.conf` does not intercept errors in `/index.php` and is unchanged.
+- Files: `nginx.template.conf`, `tests/Feature/UpdatingPageTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`. No migration, no new text, no code change in the app.
+- Verification: the template rendered the way Nixpacks does and served with nginx 1.24 + PHP-FPM 8.3 and a stub `index.php`, in a cloud container: before, a JSON 404 (GET and POST) arrived as nginx's `text/html` page; after, as the stub's JSON with status 404; a 500 still answers 503. The new test fails on the old template and passes on the new one. `UpdatingPageTest`, `SecurityHardeningTest`, `LivewireTemporaryUploadConfigurationTest`: 23 passed.
+- The StorX portal also reads a non-JSON refusal safely now (portal branch `claude/great-dirac-35jd28`), so either fix alone ends the error pages; this one also gives the portal the `store_moved` and `store_not_found` answers it needs for its 308 and 404.
+- Full suite on Linux (cloud container, PHP 8.4, sqlite in memory set by phpunit.xml, `.env.testing` and the shell; no other database present): 6,775 tests, 6,767 passed, 7 skipped, 1 failed: `OrderVariationsTest::test_the_pdf_and_the_picture_of_the_card_draw_with_a_group_of_variations` (the card picture is null). It fails the same on the branch without this change: this container lacks the image tool the picture needs.
+- Commit status: on `feature/storx-json-404` (from `feature/storx-reseller-api-release` at `616dfbfa`), pushed, pull request into `feature/storx-reseller-api-release`; not on `main`.
+
+## 2026-12-29 — StorX release branch merged with `main` v2.194.0
+
+Reason: the owner asked for it (2026-12-29); `main` had gained the page-by-page redesign (79 commits) and ten files conflicted. Only the release branch is changed; `main` is not.
+
+- Profit report, Stock insight, My team and Profile in the reseller portal: `main`'s redesign (title hint, stacked phone lists, Bangla digits, translated messages) on top of the branch's shared services (`ResellerShopReportService`, `ResellerStaffService`, `ResellerProfileService`), so the portal and the StorX panel still show the same figures.
+- `lang/bn.json`, `lang/en.json`, `CHANGELOG.md`, `UPDATE_NOTES.md` and the two codebase maps keep the entries of both sides. The ZamZam One white-screen line is left only under 2.194.0, where `main` released it.
+- No new migration from this merge.
+- `main`'s rule that every error is translated found two StorX messages without Bangla (the return address of an online advance, the return URL of a store payment); both are now in both language files.
+
+Verification: full suite in four parts on Windows, 6,774 tests: 27 did not pass. 19 are the ones that also fail on this PC without the StorX banner change (SES, backup, PDF and path tests). One was the two messages above, fixed. Seven were tests of parallel parts sharing one fake storage folder; they pass on their own. The StorX panel and a store were opened against this code locally. Not run on Linux.
+
+## 2026-12-29 — Reseller store banner kept at 1600 px
+
+Reason: found while trying the StorX panel; the owner asked for the change (2026-12-29). The form asks for about 1200 x 400, but the banner was saved at 800 px.
+
+- `Api\V1\Reseller\StoreController::picture()` and `MyStore::logoUpload()`: the banner uses `ImageOptimizerService::MAX_WIDTH_STANDARD`; logos and the share picture keep 800. Limits on type and file size are unchanged. No migration, no new text.
+- Banners saved before stay at 800 px until uploaded again (the original is not kept).
+- Tests: a size test in `StorxStoreApiTest` and in `ResellerStoreLookTest`. Full suite on a Windows PC: 6,658 tests, 19 not passing, the same 19 without this change (SES certificates, backup and MySQL client, Imagick, and `LocalTimeGuardTest` for `InvestorImportService.php:840`).
+- Commit status: on `feature/storx-banner-size` (from `feature/storx-portal-complete`), local only, not pushed.
+
+## 2026-12-29 — StorX: own domains (behind the company switch)
+
+Reason: the own-domain plan (portal `docs/06-OWN-DOMAIN-PLAN.md`), built switched off; the owner decides who gets it and any fee before turning it on.
+
+- New `App\Support\ResellerOwnDomain` (the portal's domain rules, moved out of My Store, which uses it; StorX store lookup), `ResellerDomainDnsChecker::pointsToHost()`, `Api\V1\Store\StorxDomainController`.
+- API: `GET/PATCH store/domain`, `POST store/domain/check` (owner); `GET /api/v1/storx/by-domain/{host}` (StorX key); `GET /api/v1/storx/tls-ask?domain=` (no key, 200/404); `domain` on `GET /api/v1/stores/{label}`; checkout return addresses may be on the live domain. No migration (the portal's columns).
+- One field for both: a domain serves whichever server it points at. While `reseller_custom_domains_enabled` is off, nothing is answered.
+- New env `STORX_DOMAIN_TARGET` (empty by default): the host resellers point their domain at, for a server behind Cloudflare's proxy, which can not take a CNAME to a proxied record of another account.
+- Tests: new `StorxOwnDomainApiTest` (3: off by default; portal rules, live only once it points at the StorX address; down when switched off). `ResellerCustomDomainTest`, `ResellerSubdomainSetupCheckTest`, `StorxStoreApiTest` still pass.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-29 — StorX panel: referral team
+
+Reason: the owner asked (2026-12-28) for the team leader's page in the StorX panel; it stays hidden while the program is off (default).
+
+- API (owner only): `GET referral-team`, `POST referral-team/apply`. New `Api\V1\Reseller\ReferralTeamController`, using `ResellerTeamLeaderService` and `ResellerTeamOverviewService` unchanged. No migration.
+- Known gap: the StorX join link (`app.<STORX_DOMAIN>/apply?code=`) does not record a click, so `funnel.clicks` counts only the portal's link.
+- Tests: new `StorxReferralTeamApiTest` (3: leader sees only their team and no member phone; a member applies by the rules, once; with the program off only a leader sees it).
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-29 — StorX panel: online advance
+
+Reason: the owner's rule (2026-10-14) offers the store's gateway for an advance; the StorX panel had only send-money numbers and the balance.
+
+- API: `payment_method_id: "online"` with `return_url` on `POST orders` and `PATCH orders/{number}`; new `POST orders/{number}/payment` (send again) and `POST orders/{number}/payment/finish` (back from the gateway); `online` on `order-options`; `can_pay`, `pay_url` on an order. `return_url` must be `https://app.<STORX_DOMAIN>` (no query).
+- `ResellerOwnCourierService::returningTo()` changes only the return address for that call; the portal's own return page is unchanged. No migration.
+- Tests: new `StorxOnlineAdvanceApiTest` (3; the gateway faked). `ResellerOnlineAdvancePaymentTest` and `ResellerApiTest` still pass.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel: support chat
+
+Reason: the owner asked (2026-12-28) for the support chat in the StorX panel, using only what the ERP has.
+
+- `SupportChatController::routes(SupportSurface::RESELLER)` is also inside the reseller API (any login), and `owner()` reads the StorX token's login there. No new chat rules: the surface, knowledge, limits, AI switch and phone number are the portal's.
+- Tests: new `StorxSupportChatApiTest` (2: off until switched on; own thread only, same as the portal's, no outside call without the AI). `SupportChatTest` still passes.
+- Not done: a chat for visitors of a reseller's StorX store. The website surface speaks as the company's own shop, which a reseller's customer must not see.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX store: banner, own pages, tracking ids, corrected address
+
+Reason: the owner asked (2026-12-28) for these on the StorX stores.
+
+- Panel API: `POST/DELETE store/banner`, `ga` and `meta_pixel` on `PATCH store`, `GET/POST store/pages`, `PATCH/DELETE store/pages/{id}`. Store API: `tracking` and `pages` on `GET /`, own pages on `GET pages/{slug}`, `store_moved` for an old address., and `GET sitemap` (own pages; products only once resellers can write their own text).
+- **Migration** `2026_12_28_100000_add_storx_previous_label_to_customers` (one nullable unique column; `down()` removes it). Filled by `Customer::booted()` when `storx_label` changes; the admin's reseller form says links to the address before now lead to the new one.
+- Shared rules: `ResellerStorePage::slugProblem()/slugMessage()` (moved from the Store pages page), `ResellerPixels::valid()` (now public).
+- Tests: 3 new in `StorxStoreApiTest` (script-like ids and SVG refused; another reseller's page 404; old address moves, stays taken, ends when switched back or switched off). StorX and store page tests: 30 passed.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel API: customers, unfinished orders, reviews, help, products, CSV
+
+Reason: the owner asked (2026-12-28) for these portal features in the StorX panel.
+
+- New `Api\V1\Reseller\CustomerController` and `OrderImportController`; `ProductController::prices()` and `photos()`. 11 routes, see `docs/api/reseller-api.md`.
+- Moved out of pages so both use one rule: `ResellerCatalogService::setFromSuggested()` (was the Products page's "suggested + %"), `ResellerProductPhotosController::zip()`, `Dashboard::trainingLinksOf()` and `announcementOf()`.
+- Tests: new `StorxCustomersApiTest` (4), `StorxProductToolsApiTest` (2), `StorxOrderImportApiTest` (2): another reseller's records are refused, a double tap makes one order. All reseller and StorX tests: 849 passed.
+- Note: StorX stores do not record unfinished checkouts yet, so the list shows those from the present reseller stores only.
+- No migration. Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel API: own account
+
+Reason: the owner asked (2026-12-28) for profile, password, saved payout accounts, vouchers and statement download in the StorX panel.
+
+- New `app/Services/ResellerProfileService.php`: the profile and password rules that were inside the portal's `Profile` page; the page now uses it.
+- `PayoutAccounts::change()` (was inline in the page's edit action), `ResellerBalanceVoucherPdfController::pdf()` and `Statement::csv()/pdf()` (were inside the download handlers), so the API reuses them.
+- New `Api\V1\Reseller\SelfServiceController` and 10 routes (see `docs/api/reseller-api.md` "Own account").
+- Tests: new `tests/Feature/StorxSelfServiceApiTest.php` (7), including another reseller's account and voucher being 404 and staff being refused; the portal's own page tests pass unchanged.
+- No migration. Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX panel API: terms, team code, turned-down applicants
+
+Reason: the owner asked (2026-12-28) that StorX follows the reseller rules of ERP `main` it lacked.
+
+- `AccountController`: `GET apply/terms`, `terms` and `referral_code` on `POST apply`, "switched off stays off" after the code, `POST apply/again`. `AuthController::login()`: a turned-down applicant with the right password gets 403 `application_rejected` with the reason.
+- `ResellerApplicationService::applyAgain()` is the one rule for applying again; the portal's dashboard action uses it too.
+- Paying a new zero-condition order from the balance and the team price already went through the shared services; now covered by tests.
+- Tests: `tests/Feature/StorxResellerRulesApiTest.php` (8), `ResellerAccountApiTest` sends the tick.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX portal branch: the release branch merged in
+
+Reason: `feature/storx-reseller-api-release` appeared while this branch was being made; the owner asked for it to be merged in when it did.
+
+- This branch had merged `origin/main` itself first. Where both merges resolved the same conflict, the release branch's version is kept (it adds `StorxTeamPriceTest`, the team share in the store cart and the staff-cost rules); the terms, team code and apply-again work of this branch is kept on top.
+- A switched-off reseller applying is refused on `phone` (422), as on the release branch.
+- Commit status: on `feature/storx-portal-complete`, not merged.
+
+## 2026-12-28 — StorX API brought up to date with `main` (ready to test, not released)
+
+Reason: the owner asked for the StorX branch to be merged with `main` (v2.193.1), tested on Linux and reported, without releasing it.
+- Branch `feature/storx-reseller-api-release`, made from `feature/storx-reseller-api`; `origin/main` merged into it with a normal merge. Eleven files conflicted; both sides' behaviour is kept.
+- Two classes had the name `ResellerTeamService`. The team leaders' money keeps it; the staff logins are now `app/Services/ResellerStaffService.php`.
+- Broken by the merge without a conflict, and fixed: the StorX panel and stores used the old cost rule, so a team member's price and the leader's share were missing (`ResellerBuyingRate`, `ResellerStoreCartResolver::teamShare()`); the typed name and address were not shown for a buyer with an account; staff logins saw the profit in a quote; applying gave a switched-off reseller a login again; a staff password could be set for somebody who had become a reseller.
+- New in the API: `separate_order`, `credit_earnings`, `return_cost`, `repeated`. See `docs/api/reseller-api.md` and `docs/api/store-api.md`.
+- For the StorX app before go-live: ask "is this another order?" on a 422 for `separate_order`, and do not show staff logins the cost (`cost`, `least_store`, `least_advance`).
+- Migration: only `2026_12_24_200000_add_storx_label_to_customers` (nullable unique column) is new for production. On MySQL 8.4: all migrations from empty; `main` first and then this one with 900 customers in the table; a second run finds nothing; rollback works.
+- `STORX_DOMAIN` (default `storx.cc`) added to the two example env files.
+- Tests: new `tests/Feature/StorxTeamPriceTest.php`; more cases in `StorxStoreApiTest`, `ResellerApiTest`, `ResellerAccountApiTest`, `ResellerOrderEditApiTest`, `ResellerPanelToolsApiTest`.
+- Verification: full suite on Linux (PHP 8.4, in-memory SQLite, no network) in four parts: 6615 passed, 0 failed, 3 skipped (two tests for a server without Imagick; `NoCommittedSecretsTest` needs a git checkout and passes there). `LocalTimeGuardTest`, `OrderSummaryCardPdfTest`, `OrderVariationsTest` and `ResellerPortalProductsTest` pass, so their failures were the Windows PC's. `npm run build` passes. Not tested here: the StorX app itself, and production's own data.
+- Seen, not changed: four tests of `CourierIntegrationTest` (already on `main`) ask Steadfast's real server for a balance, with made-up keys, because the call is not faked. The network was closed for these runs.
+- Commit status: `feature/storx-reseller-api-release` pushed; not merged to `main`, waiting for the owner.
+
+## 2026-12-24 — Reports, notifications, staff and coupons for the StorX panel
+
+Owner: reports, notifications, staff, coupons and a help page next, on the local PC only.
+- New: `Api\V1\Reseller\{ReportController,TeamController,CouponController,AlertController}`, `ResellerShopReportService`, `ResellerTeamService` (now `ResellerStaffService`), `tests/Feature/ResellerPanelToolsApiTest.php`; routes in `routes/api.php`.
+- Changed: the portal's Profit report, Stock insight and My team pages use the two services; `StoreCheckoutController` takes a coupon; `me` sends `unread`; Bangla for eight messages.
+- No migration. The approval notification still names the old portal's address; it moves at the switch-over.
+- Verification: `ResellerPanelToolsApiTest` 6 passed. Reseller, storefront, coupon, order, customer, API, language and guard groups pass, except on the Windows PC used: `LocalTimeGuardTest`, `OrderSummaryCardPdfTest` and `OrderVariationsTest` as before. One photo download test failed once while three groups ran side by side, and passed in four runs after that. The full suite still has to run on Linux before merging. Checked in a browser: expenses, stock, staff (add, new password, off while signed in), coupons, a coupon order at the store checkout with a double tap, a coupon turned off during checkout, notifications, staff access, phone width, English.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
+## 2026-12-24 — Order editing, invoice and courier check for the StorX panel
+
+Owner: order editing, print and courier fraud check next, on the local PC only.
+- New: `Api\V1\Reseller\{OrderEditController,FraudCheckController}`, `tests/Feature/ResellerOrderEditApiTest.php`; routes in `routes/api.php`.
+- Changed: `Api\V1\Reseller\OrderController` shares its field rules with editing and sends `can_edit`; the Print button on `orders/print.blade.php` is translated.
+- Fixed: `ResellerOrderPlacementService::buyer()` never updated an existing customer's name and address (see CHANGELOG). This also changes the reseller portal.
+- No migration.
+- Verification: `ResellerOrderEditApiTest` 8 passed. Reseller, storefront, order, customer, courier, invoice, language and guard groups pass, except on the Windows PC used: `LocalTimeGuardTest` as before, and `OrderSummaryCardPdfTest` and `OrderVariationsTest` one picture test each (no Imagick). The full suite still has to run on Linux before merging. Checked in a browser with made-up courier records: changing all three order types, paying the extra, a lowered total, a closed order, print, staff, phone width, English.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
+## 2026-12-24 — Applying and password reset for the StorX panel
+
+Owner: application and password reset next, on the local PC only.
+- New: `Api\V1\Reseller\AccountController` (`apply`, `password/forgot`, `password/reset`), `RequireResellerModule`, `ResellerApplicationService` (moved out of the portal's `Apply` page, which now uses it), `tests/Feature/ResellerAccountApiTest.php`.
+- Changed: `CustomerAccountService::resetPassword()` and `updatePassword()` delete the customer's `StorefrontCustomerToken`s (`updatePassword` can keep the one making the change); the portal's Team page resets a staff password through `setPasswordByStaff()`.
+- No migration. The approval SMS and the reset link staff e-mail still point to the old portal; they move at the switch-over.
+- Verification: `ResellerAccountApiTest` 9 passed; reseller, website account and guard groups pass (865 tests), except `LocalTimeGuardTest` on Windows as before. The full suite still has to run on Linux before merging. Checked in a browser with test SMS: new number, existing customer, wrong and expired codes, reset for an approved and a waiting reseller.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
+## 2026-12-24 — StorX stores: setup, pages and checkout
+
+Owner: connect store setup, the store pages and checkout of the StorX app to the ERP, on the local PC first.
+- New: `Api\V1\Store\{StoreController,StoreCheckoutController}`, `Api\V1\Reseller\StoreController`, `ResolveStorxStore`, `ResellerStoreCatalog`, `ResellerStoreCartResolver`, `StorxStoreAddress`, `docs/api/store-api.md`, `tests/Feature/StorxStoreApiTest.php`.
+- Changed: `StorefrontApiCartResolver` has overridable steps (website behaviour unchanged); `StorefrontCheckoutService` takes an optional reseller; `MyStore` (old portal) keeps the store name fixed once a StorX address is chosen; staff can correct both in `ResellerForm`; `me` and `dashboard` send `store_label`.
+- Migration: `customers.storx_label`, nullable, unique.
+- Not built: coupons, tracking IDs and banner upload on StorX stores; a redirect from a corrected address; the old store links do not point to StorX yet.
+- Verification: `StorxStoreApiTest` 12 passed; website API, reseller API, reseller portal, Market Hub and checkout groups pass (649 tests). `LocalTimeGuardTest` fails on Windows for `InvestorImportService.php`, a file this change does not touch. The full suite still has to run on Linux before merging. Checked in a browser on a throwaway database: setup, store, options, stock limit, price change during checkout, double tap, order page, phone width, English.
+- Commit status: on `feature/storx-reseller-api` locally, not pushed or merged.
+
+## 2026-12-24 — API for the StorX reseller panel
+
+Owner: connect the new reseller panel (separate Next.js app, `storx.cc`) to the ERP: real products, prices, orders and money.
+- New: `app/Http/Controllers/Api/V1/Reseller/*`, `AuthenticateResellerPortal`, `ResellerCatalogService`, `docs/api/reseller-api.md`, `tests/Feature/ResellerApiTest.php`; routes in `routes/api.php`; key type in `CompanyApiKey`; limiter in `AppServiceProvider`.
+- Changed: `app/Filament/Reseller/Pages/Products.php` saves through `ResellerCatalogService` (same rules and messages).
+- No migration. Nothing answers until a "Reseller panel (StorX)" key is made.
+- Verification: `ResellerApiTest` 13 passed; full suite run in ten parts: 18 failures, all of which fail the same way on `main` without this change on the Windows PC used (no MySQL client, Imagick or working OpenSSL config; symlinks; Windows path in `LocalTimeGuardTest`), so run the suite on Linux before merging. Checked in a browser with the new panel on a throwaway database: sign-in (owner, staff, pending, wrong password), prices, all three order types, withdrawal, sign-out.
+- Commit status: on `feature/storx-reseller-api`, not merged.
+
+
 ## 2026-12-29 — Redesign goes to `main`
 
 Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").

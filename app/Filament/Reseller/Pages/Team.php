@@ -3,11 +3,9 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
-use App\Models\Customer;
 use App\Models\ResellerStaff;
-use App\Services\CustomerAccountService;
+use App\Services\ResellerStaffService;
 use App\Support\InfoTip;
-use App\Support\StorefrontApi\Phone;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -21,9 +19,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Phase 3: the reseller's own team (staff logins). Owner only -- the
@@ -111,41 +107,7 @@ class Team extends Page implements HasTable
                             ->required(),
                     ])
                     ->action(function (array $data): void {
-                        $owner = $this->reseller();
-                        // One spelling of a number, as everywhere else: +8801…, 01… and 01…-… are the same person.
-                        $phone = Phone::normalize((string) $data['phone']);
-                        $email = filled($data['email'] ?? null) ? trim((string) $data['email']) : null;
-
-                        // Login matches by phone OR email, so both must be
-                        // unique in this company or the login is ambiguous.
-                        $taken = app(CustomerAccountService::class)->findByPhone($phone) !== null
-                            || ($email !== null && Customer::query()
-                                ->where('company_id', $owner->company_id)
-                                ->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])
-                                ->exists());
-
-                        if ($taken) {
-                            throw ValidationException::withMessages([
-                                'phone' => __('This phone or email already has an account.'),
-                            ]);
-                        }
-
-                        $staff = new Customer([
-                            'name' => trim((string) $data['name']),
-                            'phone' => $phone,
-                            'email' => $email,
-                            'reseller_status' => 'none',
-                            'is_active' => true,
-                        ]);
-                        $staff->company_id = $owner->company_id;
-                        $staff->forceFill(['password' => Hash::make((string) $data['password'])])->save();
-
-                        ResellerStaff::query()->create([
-                            'company_id' => $owner->company_id,
-                            'reseller_customer_id' => $owner->getKey(),
-                            'customer_id' => $staff->getKey(),
-                            'is_active' => true,
-                        ]);
+                        app(ResellerStaffService::class)->add($this->reseller(), $data);
 
                         Notification::make()
                             ->success()
@@ -187,19 +149,13 @@ class Team extends Page implements HasTable
                     ->action(function (ResellerStaff $record, array $data): void {
                         abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
 
-                        $staff = $record->staff;
-
-                        // Somebody who has become a reseller owns their account now: their former employer cannot set its password.
-                        if (! $staff instanceof Customer || $staff->isReseller()) {
+                        if (! app(ResellerStaffService::class)->setPassword($record, (string) $data['password'])) {
                             Notification::make()->danger()
                                 ->title(__('This person now has a reseller account of their own, so you cannot change their password.'))
                                 ->send();
 
                             return;
                         }
-
-                        // Signs their other devices out as well.
-                        app(CustomerAccountService::class)->updatePassword($staff, (string) $data['password']);
 
                         Notification::make()
                             ->success()

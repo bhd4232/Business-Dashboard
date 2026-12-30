@@ -3,6 +3,8 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\ForApprovedResellers;
+use App\Models\Company;
+use App\Models\Customer;
 use App\Services\ResellerBalanceStatementService;
 use App\Support\BanglaPdf;
 use App\Support\CsvSafe;
@@ -94,45 +96,66 @@ class Statement extends Page
 
     protected function downloadCsv(): StreamedResponse
     {
-        $rows = $this->rows();
+        $csv = static::csv($this->rows());
 
-        return response()->streamDownload(function () use ($rows): void {
-            $handle = fopen('php://output', 'w');
-            // Byte-order mark: Excel then reads the file as UTF-8, so Bangla stays readable.
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, [__('Date'), __('Type'), __('Description'), __('Order'), __('Amount'), __('Balance')]);
-
-            foreach ($rows as $row) {
-                fputcsv($handle, CsvSafe::row([
-                    $row['date']?->copy()->setTimezone(LocalTime::zone())->format('Y-m-d H:i'),
-                    $row['part'] === ResellerBalanceStatementService::PART_DEPOSIT ? __('Deposit') : __('Earnings'),
-                    $row['description'],
-                    $row['order'],
-                    number_format($row['amount'], 2, '.', ''),
-                    number_format($row['balance'], 2, '.', ''),
-                ]));
-            }
-
-            fclose($handle);
+        return response()->streamDownload(function () use ($csv): void {
+            echo $csv;
         }, 'balance-statement-'.LocalTime::today().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     protected function downloadPdf(): StreamedResponse
     {
-        $html = view('reseller.statement-pdf', [
-            'reseller' => $this->reseller(),
-            'company' => $this->company(),
-            'statement' => $this->statement(),
-            'rows' => $this->rows(),
-            'from' => $this->range['from'] ?? null,
-            'until' => $this->range['until'] ?? null,
-            'currency' => $this->currency(),
-        ])->render();
-        $pdf = BanglaPdf::render($html, __('Balance statement'), 'A4');
+        $pdf = static::pdf($this->reseller(), $this->company(), $this->statement(), $this->rows(), $this->range['from'] ?? null, $this->range['until'] ?? null);
 
         return response()->streamDownload(function () use ($pdf): void {
             echo $pdf;
         }, 'balance-statement-'.LocalTime::today().'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
+    /** The lines as a CSV file: here and in the StorX panel's API. */
+    public static function csv(Collection $rows): string
+    {
+        $handle = fopen('php://temp', 'w+');
+        // Byte-order mark: Excel then reads the file as UTF-8, so Bangla stays readable.
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, [__('Date'), __('Type'), __('Description'), __('Order'), __('Amount'), __('Balance')]);
+
+        foreach ($rows as $row) {
+            fputcsv($handle, CsvSafe::row([
+                $row['date']?->copy()->setTimezone(LocalTime::zone())->format('Y-m-d H:i'),
+                $row['part'] === ResellerBalanceStatementService::PART_DEPOSIT ? __('Deposit') : __('Earnings'),
+                $row['description'],
+                $row['order'],
+                number_format($row['amount'], 2, '.', ''),
+                number_format($row['balance'], 2, '.', ''),
+            ]));
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return $csv;
+    }
+
+    /**
+     * The lines as a PDF: here and in the StorX panel's API.
+     *
+     * @param  array<string, mixed>  $statement  ResellerBalanceStatementService::build()
+     */
+    public static function pdf(Customer $reseller, ?Company $company, array $statement, Collection $rows, ?string $from, ?string $until): string
+    {
+        $html = view('reseller.statement-pdf', [
+            'reseller' => $reseller,
+            'company' => $company,
+            'statement' => $statement,
+            'rows' => $rows,
+            'from' => $from,
+            'until' => $until,
+            'currency' => $company?->currency ?: 'BDT',
+        ])->render();
+
+        return BanglaPdf::render($html, __('Balance statement'), 'A4');
     }
 
     public function getTitle(): string

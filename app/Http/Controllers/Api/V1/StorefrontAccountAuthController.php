@@ -247,9 +247,6 @@ class StorefrontAccountAuthController extends Controller
             return $this->fail('reset_code_invalid', 422);
         }
 
-        // Anyone who had the old password is signed out everywhere.
-        StorefrontCustomerToken::revokeAllFor($customer);
-
         $this->activities->record($customer, StorefrontCustomerActivity::TYPE_PASSWORD_RESET, 'Password reset', 'Your account password was reset successfully.');
 
         return $this->signedIn($request, $customer, false);

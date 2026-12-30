@@ -75,7 +75,8 @@ final class ResellerPixels
         ];
     }
 
-    private static function valid(?string $id, string $shape): ?string
+    /** $id when it has the shape, else null. Also used by the StorX store API. */
+    public static function valid(?string $id, string $shape): ?string
     {
         $id = trim((string) $id);
 

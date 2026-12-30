@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\StorefrontCustomerToken;
 use App\Models\StorefrontSetting;
 use App\Support\LoginClient;
 use App\Support\LoginThrottled;
@@ -442,6 +443,7 @@ class CustomerAccountService
             // sessions are signed out by InvalidateStaleCustomerSession.
             'remember_token' => Str::random(60),
         ])->save();
+        StorefrontCustomerToken::revokeAllFor($customer);
 
         return true;
     }
@@ -503,13 +505,15 @@ class CustomerAccountService
         RateLimiter::clear('storefront-reset:'.$customer->getKey());
     }
 
-    public function updatePassword(Customer $customer, string $newPassword): void
+    /** @param  int|null  $keepTokenId  the website or StorX login making the change; every other one is signed out */
+    public function updatePassword(Customer $customer, string $newPassword, ?int $keepTokenId = null): void
     {
         $customer->forceFill([
             'password' => Hash::make($newPassword),
             // See resetPassword(): other devices must sign in again.
             'remember_token' => Str::random(60),
         ])->save();
+        StorefrontCustomerToken::revokeAllFor($customer, $keepTokenId);
     }
 
     public function emailAvailable(string $email, ?int $ignoreCustomerId = null): bool
