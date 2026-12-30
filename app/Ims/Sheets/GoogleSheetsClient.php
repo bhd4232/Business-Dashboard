@@ -4,6 +4,7 @@ namespace App\Ims\Sheets;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -133,10 +134,18 @@ class GoogleSheetsClient
             return;
         }
 
-        throw new RuntimeException(match ($response->status()) {
-            403 => __('The sheet is not shared with the service account. Share it with :email (Viewer is enough).', ['email' => (string) $this->key['client_email']]),
-            404 => __('The sheet was not found. Check the sheet link.'),
-            default => __('Google Sheets answered with an error (:status). Try again in a few minutes.', ['status' => $response->status()]),
+        // Google's own words tell the common set-up mistakes apart; they are never the key or a token.
+        $detail = (string) $response->json('error.message');
+        $status = $response->status();
+        $email = ['email' => (string) $this->key['client_email']];
+
+        throw new RuntimeException(match (true) {
+            $status === 400 && str_contains($detail, 'not supported for this document') => __('This file is an Excel file, not a Google Sheet. Open it, choose File → Save as Google Sheets, share the new file with :email, and paste its link here.', $email),
+            $status === 400 && str_contains($detail, 'Unable to parse range') => __('A tab named under "Tabs to read" was not found in the sheet. Check the tab names.'),
+            $status === 403 && (str_contains($detail, 'has not been used') || str_contains($detail, 'is disabled')) => __('The Google Sheets API is not turned on for the project of the service account. Enable it in Google Cloud, wait a few minutes and try again.'),
+            $status === 403 => __('The sheet is not shared with the service account. Share it with :email (Viewer is enough).', $email),
+            $status === 404 => __('The sheet was not found. Check the sheet link.'),
+            default => __('Google Sheets answered with an error (:status). Try again in a few minutes.', ['status' => $status]).($detail !== '' ? ' — '.Str::limit($detail, 200) : ''),
         });
     }
 }

@@ -28,6 +28,8 @@ Owner request and decisions, 2026-12-30. Code: `app/Services/Investment/Investor
 
 ## Setting it up (once)
 
+**The file must be a real Google Sheet.** An uploaded Excel file opened in Google Sheets (it shows **.XLSX** beside the name) cannot be read: use **File → Save as Google Sheets**, share the new file and paste its link. From then on the team writes in the new file.
+
 1. Google Cloud console → make a project → **APIs & Services → Enable APIs → Google Sheets API → Enable**.
 2. **IAM & Admin → Service accounts → Create service account** (no roles needed) → open it → **Keys → Add key → JSON** → a `.json` file downloads.
 3. In the ERP: **Investments → Google Sheet sync**: paste the sheet link, paste the whole `.json` file into "Service account key", pick the payment method, Save.

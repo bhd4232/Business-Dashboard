@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-30 (latest) — Google Sheet sync: clear messages when Google refuses the sheet
+
+Reason: the owner's first "Test connection" answered only "error (400)". The linked file is most likely an uploaded Excel file, which the Sheets API cannot read; the page did not say so.
+
+Important files: `app/Ims/Sheets/GoogleSheetsClient.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/InvestorSheetSyncTest.php`, `docs/investor-google-sheet-sync.md`.
+
+Verification: InvestorSheetSyncTest, TranslationParity, InfoTip and LocalTimeGuard 139 passed; the full suite runs before any push to `main`. Not confirmed against the owner's sheet (no access from here).
+
+Commit status: committed and pushed to `feature/investor-google-sheet-sync` (not on `main`).
+
 ## 2026-12-30 (latest) — Investor Google Sheet sync
 
 - **Reason:** the owner (Bangla) keeps every investor entry in Google Sheets; downloading and uploading the sheet is a hassle, so the ERP should read the sheet directly and new or corrected rows should come in on their own.

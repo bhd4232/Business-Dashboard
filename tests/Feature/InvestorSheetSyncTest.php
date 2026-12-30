@@ -396,6 +396,36 @@ class InvestorSheetSyncTest extends TestCase
         }
     }
 
+    public function test_googles_refusals_say_what_to_do(): void
+    {
+        app(InvestorSheetSyncService::class)->useClient(fn (string $key): GoogleSheetsClient => new GoogleSheetsClient($key));
+        $sync = $this->connect();
+        $answers = [
+            [400, 'This operation is not supported for this document', 'Excel file, not a Google Sheet'],
+            [400, "Unable to parse range: 'INV 9'", 'was not found in the sheet'],
+            [403, 'Google Sheets API has not been used in project 123 before or it is disabled.', 'is not turned on'],
+            [500, 'Internal error encountered.', 'Internal error encountered.'],
+        ];
+        $next = 0;
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'token-3', 'expires_in' => 3600]),
+            'sheets.googleapis.com/*' => function () use (&$next, $answers) {
+                return Http::response(['error' => ['code' => $answers[$next][0], 'message' => $answers[$next][1]]], $answers[$next][0]);
+            },
+        ]);
+
+        foreach ($answers as $index => [, , $expected]) {
+            $next = $index;
+
+            try {
+                app(InvestorSheetSyncService::class)->testConnection($sync);
+                $this->fail('the connection should fail');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString($expected, $exception->getMessage());
+            }
+        }
+    }
+
     public function test_the_settings_page_saves_the_key_encrypted_and_shows_whom_to_share_with(): void
     {
         Livewire::test(InvestorSheetSyncSettings::class)
