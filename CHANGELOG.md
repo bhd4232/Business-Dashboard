@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.195.0] - 2026-12-30
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - Content Creation (AI Tools): AI writes drafts of social posts, product descriptions, ad text and SMS offers from a product's real details and your notes. You edit and approve each one, can then make a picture of the product, and open the new-ad form filled from it, with that company's ad account chosen (the ad is created paused). Nothing is posted or spent by itself. It has its own key under Settings → Integrations → AI Integration → Content Creation and the permission "AI Tools: Content Creation" (no built-in role but Super Admin has it).
@@ -43,7 +47,6 @@
 ### Technical Notes
 
 - AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`. Every item on it is done; the codebase map lists the new tables' migrations.
-
 ## [2.194.0] - 2026-12-29
 
 **Release type:** Minor Feature Update
