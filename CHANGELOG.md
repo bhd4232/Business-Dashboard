@@ -2,6 +2,12 @@
 
 ### Fixed
 
+- **Typed text sits in the middle of the taller fields:** on the investor and office sign-in and password-reset pages, the trade sign-in on a computer, every field of the reseller portal, the office header's search and the phone search of list pages, the text sat high in its box.
+- **Reseller tables:** the search box of Vouchers and Referral team no longer touches the top edge of its card.
+- **A reseller balance below zero is red** (dashboard, Earnings, Withdrawals; on Earnings it was green).
+- **Reseller dashboard on a phone:** an amount no longer breaks after the taka sign (smaller figure and padding, as on Earnings).
+- **Reseller dashboard:** the summary's explanation is in an ⓘ beside its title, no longer a grey line under it.
+- **Reseller order form:** the quantity − 1 + sits in the middle of its box, which is now as tall as the price box beside it.
 - **An order's Extra shipments tab: "Edit" on a saved shipment answered with an error page (500).** It opens now.
 - **Stock history, stock movements and account ledgers name where a line came from** ("অর্ডার · MAIN-…") instead of a code name ("App\Models\Order") with a separate ID column.
 - **English words on Bangla screens:** payment, voucher, order, delivery, quotation, fund transfer and withdrawal-notice statuses and payment methods in tables and phone cards; an order's payment, cost and status history; many field and column labels that showed the raw column name; the reseller portal's top bar on the edit-order page.

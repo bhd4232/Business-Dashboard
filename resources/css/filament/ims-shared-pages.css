@@ -434,6 +434,7 @@
     .zz-list-page .fi-ta-header-ctn { display: contents; }
     .zz-list-page .fi-ta-search-field { order: 1; flex: 1 1 0; max-width: none; }
     .zz-list-page .fi-ta-search-field .fi-input-wrp { height: 2.75rem; border-radius: 0.75rem; background: var(--ol-surface); }
+    .zz-list-page .fi-ta-search-field .fi-input-wrp-content-ctn { display: flex; flex-direction: column; justify-content: center; }
     .zz-list-page .fi-ta-header-ctn > .fi-ta-header { display: none; }
     .zz-list-page .fi-ta-col-manager-dropdown { display: none; }
     .zz-list-page .fi-ta-filters-dropdown { order: 2; }

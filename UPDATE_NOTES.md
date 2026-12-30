@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-12-30 — Redesign: the last two portal pages, field text, reseller figures
+
+Reason: the investor's "My businesses" and the reseller's "Referral team" had not been seen with demo data (`docs/redesign-checklist.md` 193 and 223). Opening them showed layout faults that were on other screens too.
+
+- Seen on screen with demo records on a throwaway database: "My businesses" (a second business) had no fault; "Referral team" as applicant and as leader.
+- A field box taller than Filament's 36px input (52px on the IMS sign-in pages, 48px trade, 46px reseller, 44px list and header search) now centres its content; the trade portal already did this on a phone.
+- Reseller card tables with no status chips (vouchers, team share) get the card's top padding above the search row.
+- A reseller balance below zero (possible after return charges) is shown in the danger colour (`ResellerOverview`, Earnings, Withdrawals).
+- Reseller dashboard under 1024px: the figure cards use the padding and figure size of the Earnings cards, so amounts stay on one line.
+- Reseller dashboard: the line under "Overview" is an ⓘ tooltip (the instruction-text rule), in the video guide's copy of the screen too.
+- Reseller order form: the quantity box is 46px like the price box and its buttons are centred.
+
+Important files: `resources/css/filament/admin/theme.css`, `resources/css/filament/ims/theme.css`, `resources/css/filament/ims-shared-pages.css`, `resources/css/filament/reseller/portal-ui.css`, `resources/css/filament/trade/theme.css`, `app/Filament/Reseller/Widgets/ResellerOverview.php`, `resources/views/filament/reseller/pages/earnings.blade.php`, `resources/views/filament/reseller/pages/withdrawals.blade.php`, `resources/views/filament/reseller/partials/stat-grid.blade.php`, `resources/views/filament/reseller/guide/scenes/dash.blade.php`, `docs/redesign-checklist.md`.
+
+Verification: on a throwaway database the field text measured centred on the investor and office sign-in and password pages, the trade sign-in, the reseller portal and the phone list search; the reseller dashboard figures take one line at 360 and 390 px, and the admin dashboard, expense, account, stock desk and report cards stay on one line with large amounts; the Overview ⓘ opens in Bangla and English. Tests for these styles and screens: 359 passed; full suite (`php artisan test`): 6683 passed, 2 skipped, 0 failed; `npm run build` succeeded. Screenshots were taken in a browser, not on a real phone.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-30 — Redesign: the system's own sentences read in Bangla
 
 Reason: after the edit-screen pass, Bangla screens still showed English sentences that the app writes into records by itself (owner asked to keep going and finish everything).

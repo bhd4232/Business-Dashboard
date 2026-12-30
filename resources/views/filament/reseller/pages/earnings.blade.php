@@ -7,7 +7,7 @@
 
 <x-filament-panels::page>
     @include('filament.reseller.partials.stat-grid', ['stats' => array_values(array_filter([
-        ['label' => __('Payable'), 'value' => MoneyFormatter::screenCurrency($figures['available'], $currency), 'note' => __('Available to withdraw'), 'color' => 'success'],
+        ['label' => __('Payable'), 'value' => MoneyFormatter::screenCurrency($figures['available'], $currency), 'note' => __('Available to withdraw'), 'color' => $figures['available'] < 0 ? 'danger' : 'success'],
         ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::screenCurrency($figures['pending'], $currency), 'note' => trans_choice(':count order|:count orders', $figures['pending_orders'], ['count' => \App\Support\BanglaDigits::number($figures['pending_orders'])])],
         ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::screenCurrency($figures['in_process'], $currency), 'note' => trans_choice(':count request|:count requests', $figures['in_process_requests'], ['count' => \App\Support\BanglaDigits::number($figures['in_process_requests'])])],
         ['label' => __('Total withdrawn'), 'value' => MoneyFormatter::screenCurrency($figures['withdrawn'], $currency), 'note' => __('So far')],
