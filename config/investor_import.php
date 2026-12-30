@@ -42,6 +42,10 @@ return [
         // Not an investor field: the amount is shown to the reviewer as a
         // note so the investment can be entered after confirming.
         'investment_amount' => ['investment', 'investment amount', 'amount', 'বিনিয়োগ', 'বিনিয়োগের পরিমাণ', 'ইনভেস্টমেন্ট', 'ইনভেস্টমেন্ট এমাউন্ট'],
+        // Read by the Google Sheet sync (InvestorSheetSyncService): the group the amount belongs to
+        // (group code, e.g. "G1", or the group's name) and the day the money came in.
+        'group' => ['group', 'group code', 'group name', 'investor group', 'গ্রুপ', 'গ্রুপের নাম', 'গ্রুপ কোড', 'গ্রুপ নং'],
+        'invested_at' => ['investment date', 'invested on', 'date of investment', 'deposit date', 'date', 'বিনিয়োগের তারিখ', 'ইনভেস্টমেন্টের তারিখ', 'জমার তারিখ', 'তারিখ'],
     ],
 
     // Known columns that are not imported and not reported as unknown.

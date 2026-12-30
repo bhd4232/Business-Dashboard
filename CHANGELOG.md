@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Investor Google Sheet sync (owner request 2026-12-30).** Investments → **Google Sheet sync** connects the company's investor sheet to the ERP, so the sheet no longer has to be downloaded and uploaded. Every 10 minutes (or with **Sync now**) the sheet is read: a **new row makes the investor at once**, with the bank account as the approved payment account and, when the row has a group and an amount, the **group deposit** (voucher and all, as on the group page); a **corrected row corrects the investor** in the ERP (name, phone, NID, address, nominee, bank account …). The sheet stays private: it is shared only with a Google service account whose key is stored encrypted. Money already booked is never changed from the sheet — a deposit amount that differs from the ERP, or new money for a group that is already running, is listed under "Rows that need attention". Nothing is deleted because a row is gone, and the ERP never writes to the sheet. Setup steps: `docs/investor-google-sheet-sync.md`.
+
+### Technical Notes
+
+- New tables `investor_sheet_syncs` (one per company: spreadsheet id, tabs with an optional group per tab, encrypted service account JSON, payment method, run-as user, last result) and `investor_sheet_rows` (per row: content hash, investor, status, messages; a row is applied again only when it changed). Models `InvestorSheetSync`, `InvestorSheetRow` (company-scoped). `App\Ims\Sheets\GoogleSheetsClient` (service-account JWT, read-only scope, formatted values); `InvestorSheetSyncService`; command `investments:sync-sheets` (every 10 minutes, per company, `ModuleGuard`); page `InvestorSheetSyncSettings` (`investments.manage`). `InvestorImportService::sheetRecords()` reads a tab with the file import's column matching; new column aliases `group` and `invested_at` in `config/investor_import.php`. Test: `InvestorSheetSyncTest`.
+
 ## [2.194.0] - 2026-12-29
 
 **Release type:** Minor Feature Update

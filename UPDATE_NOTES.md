@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-12-30 (latest) — Investor Google Sheet sync
+
+- **Reason:** the owner (Bangla) keeps every investor entry in Google Sheets; downloading and uploading the sheet is a hassle, so the ERP should read the sheet directly and new or corrected rows should come in on their own.
+- **Owner decisions (asked in the conversation, 2026-12-30):** connect with a Google **service account** (not a public link); a **new row makes the investor at once** (no review); a **correction in the sheet corrects the ERP**; the sheet holds **investor details plus the investment amount and group**. Written down in `docs/investor-google-sheet-sync.md`.
+- **Where the rule stops (mine, explained to the owner):** money already booked (a deposit's amount, money for a group that is already running) is not changed from the sheet, because vouchers, settled profit and payouts depend on it; such rows are listed under "Rows that need attention". New money from the sheet joins only an open group, through `InvestorGroupService::addMember` (voucher and KYC "pending" rule as on the group page). An assigned channel partner is not changed from the sheet. Nothing is deleted because a row is gone; the ERP never writes to the sheet.
+- **Files:** migration `2026_12_30_100000_create_investor_sheet_sync_tables.php`; `app/Models/InvestorSheetSync.php`, `InvestorSheetRow.php`; `app/Ims/Sheets/GoogleSheetsClient.php`; `app/Services/Investment/InvestorSheetSyncService.php`; `InvestorImportService::sheetRecords()` (shared column reading); `config/investor_import.php` (`group`, `invested_at` aliases); `app/Console/Commands/SyncInvestorSheets.php` + schedule in `bootstrap/app.php`; `app/Filament/Pages/InvestorSheetSyncSettings.php` + view; 51 new lang keys (en + bn).
+- **Needs Bangla review:** the Google Sheet sync texts in `lang/bn.json` (page, ⓘ texts and row messages) are mine.
+- **Not done:** not tried against a real Google sheet from here (no Google key in this session; the Google calls are tested with faked answers, the JWT signing with a real RSA key). The page was not looked at in a browser.
+- **Verification:** `InvestorSheetSyncTest` 15 passed (new row → investor + bank + deposit; unchanged row left alone; corrected row; corrected NID found by phone; booked money not changed; running group waits; one person in two groups; tab = group; missing NID; real client JWT + formatted values; not-shared message; settings page key encrypted; bad key refused; permission; command + schedule). Related suites (import, isolation, translation, ⓘ, module guard, migration names) 176 passed; full suite below.
+
+Commit status: committed and pushed on `feature/investor-google-sheet-sync` (not on `main`).
+
 ## 2026-12-29 — Redesign goes to `main`
 
 Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").
