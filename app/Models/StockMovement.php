@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Services\NuportHistoryStockService;
 use App\Services\StockMovementService;
 use App\Services\WebsiteWebhookDispatcher;
 use App\Support\Lang;
@@ -43,6 +44,76 @@ class StockMovement extends Model
     public const DAMAGE_SOURCE_SHIPMENT = 'shipment';
 
     public const DAMAGE_SOURCE_OTHER = 'other';
+
+    /**
+     * The reasons and notes the system writes itself. They are stored in English; a screen shows them in its own
+     * language (textForScreen). What a person typed stays as typed.
+     */
+    public const SYSTEM_TEXTS = [
+        'Opening stock setup',
+        'Opening stock from product form',
+        'Product form stock correction',
+        'Stock adjustment from product form',
+        'Shared stock pass-through',
+        'Opening stock',
+        'Sample',
+        'Stock added from the order form',
+        NuportHistoryStockService::MARKER,
+    ];
+
+    /**
+     * The same, where the text carries a number: the pattern of the stored text and the key it is shown with. A number
+     * is one word with a digit in it, so a note a person typed ("Purchase from the market") is never taken for one.
+     */
+    private const SYSTEM_PATTERNS = [
+        '/^Invoice (\S*\d\S*)$/' => 'Invoice :number',
+        '/^Purchase (\S*\d\S*)$/' => 'Purchase :number',
+        '/^Sample for invoice (\S*\d\S*)$/' => 'Sample for invoice :number',
+        '/^Extra shipment for invoice (\S*\d\S*)$/' => 'Extra shipment for invoice :number',
+        '/^Returned goods checked: invoice (\S*\d\S*)$/' => 'Returned goods checked: invoice :number',
+        '/^Returned goods checked \(damaged\): invoice (\S*\d\S*)$/' => 'Returned goods checked (damaged): invoice :number',
+        '/^Customer returned it damaged: invoice (\S*\d\S*)$/' => 'Customer returned it damaged: invoice :number',
+        '/^Customer return: invoice (\S*\d\S*)$/' => 'Customer return: invoice :number',
+    ];
+
+    public static function textForScreen(?string $text): ?string
+    {
+        if ($text === null || $text === '') {
+            return $text;
+        }
+
+        if (in_array($text, self::SYSTEM_TEXTS, true)) {
+            return __($text);
+        }
+
+        foreach (self::SYSTEM_PATTERNS as $pattern => $key) {
+            if (preg_match($pattern, $text, $match) === 1) {
+                return __($key, ['number' => $match[1]]);
+            }
+        }
+
+        if (preg_match('/^Warehouse transfer: (.+) → (.+)$/u', $text, $match) === 1) {
+            return __('Warehouse transfer: :from → :to', ['from' => $match[1], 'to' => $match[2]]);
+        }
+
+        if (preg_match('/^Auto-mirrors this product\'s own (\w+) movement #(\d+)\.$/', $text, $match) === 1) {
+            return __('Auto-mirrors this product\'s own :type movement #:number.', [
+                'type' => Lang::map(self::TYPES)[$match[1]] ?? $match[1],
+                'number' => $match[2],
+            ]);
+        }
+
+        if (preg_match('/^Auto-mirrors a (\w+) movement #(\d+) recorded against "(.+)" \((.*)\)\.$/', $text, $match) === 1) {
+            return __('Auto-mirrors a :type movement #:number recorded against ":product" (:company).', [
+                'type' => Lang::map(self::TYPES)[$match[1]] ?? $match[1],
+                'number' => $match[2],
+                'product' => $match[3],
+                'company' => $match[4],
+            ]);
+        }
+
+        return $text;
+    }
 
     /**
      * Where damaged pieces came from (owner decision 2026-10-15): a customer

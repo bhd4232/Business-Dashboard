@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-12-29 — Redesign: every edit screen opened again (edit pages and pop-up forms)
+
+Reason: the owner asked for the remaining edit screens to be opened, checked and fixed (`docs/redesign-checklist.md`, "সম্পাদনা স্ক্রিন আবার খুলে দেখা").
+
+- **Error fixed:** "Edit" on a saved row of an order's Extra shipments tab answered with a 500 (`ExtraShipmentsRelationManager`; test in `OrderExtraShipmentTest`).
+- **Save at the top, right-most**, on every create and edit page of the admin panel (`HasStickyHeaderFormActions`, shared header view). Containers and shipments also got two titled sections.
+- **Phone:** the floating save bar comes up only after a change and no longer covers Cancel; pop-up forms end above the bottom bar; the open tab's name inside a pop-up can be read; the investor draft's button bar stays in view; lead follow-ups and quotations are cards.
+- **Bangla:** raw statuses, payment methods and column names; reasons and notes the system writes into stock history (translated when shown, `StockMovement::textForScreen()`, stored values unchanged); numbers in stock history, history headings and Trash buttons.
+- A stock or ledger line names its source by number (`app/Support/RecordReference.php`) instead of a class name and an ID.
+- Fewer header buttons: purchase PI / CI / PL and a few rarely used actions are under ⋯. Pop-up buttons say what they do.
+- The popup CSS now ends the popup's scroll area above the bottom bar, so one assertion in `AdminBottomNavigationTest` checks `bottom` instead of `padding-bottom` and reads the whole media query instead of 2600 characters.
+
+Important files: `resources/css/filament/admin/theme.css`, `resources/css/filament/ims-shared-pages.css`, `resources/views/vendor/filament-panels/components/header/index.blade.php`, `resources/views/filament/partials/floating-save.blade.php`, `app/Support/RecordReference.php`, `app/Models/StockMovement.php`, the create / edit pages and relation managers, `lang/en.json`, `lang/bn.json`, `lang/vendor/filament-actions/bn/`.
+
+Verification: all 72 edit pages of the admin, office, trade and reseller panels opened at desktop and phone width with demo records on a throwaway database (all answered 200, no sideways overflow), and 23 pop-up edit forms (46 views). Full test suite (`php artisan test`): 6677 passed, 2 skipped, 1 failed — the popup assertion named above, which was then updated; `AdminBottomNavigationTest` passes on its own (19 tests). `npm run build` succeeded. Screenshots were taken in a browser, not on a real phone.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign goes to `main`
 
 Reason: the owner approved it on 2026-12-29 ("main-এ তোলো").

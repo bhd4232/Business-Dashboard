@@ -89,6 +89,7 @@ class InvestmentProjectResource extends Resource
                     ->infoTip(__('Write the name or reference of the specific machine, shipment or business deal the money is being raised for. Example: “Shearing Machine (Taiwan Made)”.'))
                     ->maxLength(255),
                 Select::make('purchase_id')
+                    ->label(__('Purchase'))
                     ->infoTip(__('Choose the existing Purchase record made with this investment\'s money. This makes it easy to trace the purchase invoice, costing and project expenses. Leave empty if the Purchase has not been created yet.'))
                     ->relationship('purchase', 'purchase_number')->searchable()->preload(),
                 Select::make('duration_type')
@@ -117,6 +118,7 @@ class InvestmentProjectResource extends Resource
                     ->infoTip(__('The amount the company filled in itself when investors gave less than the target. This part also earns profit at the investor-pool rate, which is added to the company\'s net. Keep 0 if there is no gap.'))
                     ->numeric()->prefix('৳')->minValue(0)->default(0)->required()->live(debounce: 500),
                 TextInput::make('company_contribution_note')
+                    ->label(__('Company contribution note'))
                     ->infoTip(__('A short note on why the company filled the gap (optional).'))
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => (float) $get('company_contribution_amount') > 0),

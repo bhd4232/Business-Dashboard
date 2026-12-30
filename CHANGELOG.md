@@ -1,5 +1,35 @@
 ## [Unreleased]
 
+### Fixed
+
+- **An order's Extra shipments tab: "Edit" on a saved shipment answered with an error page (500).** It opens now.
+- **Stock history, stock movements and account ledgers name where a line came from** ("অর্ডার · MAIN-…") instead of a code name ("App\Models\Order") with a separate ID column.
+- **English words on Bangla screens:** payment, voucher, order, delivery, quotation, fund transfer and withdrawal-notice statuses and payment methods in tables and phone cards; an order's payment, cost and status history; many field and column labels that showed the raw column name; the reseller portal's top bar on the edit-order page.
+- **Phone:** the save bar no longer appears on a form where nothing was changed, and no longer covers Cancel; pop-up forms end above the bottom bar instead of showing under their buttons or behind the bar; the name of the open tab inside a pop-up can be read again.
+- A purchase's shipment pop-up uses the full width instead of half of it; a product's stock history shows the date, the kind and the stock change on a phone ("View" opens the rest), with one heading and no sideways scrolling.
+- **Phone, investor draft edit:** the Cancel / Save draft / Save and confirm bar stays in view while scrolling; the ≡ menu lists its actions directly instead of under a second "আরও", and the delete entry reads "ড্রাফট মুছুন" instead of a second "বাতিল".
+- **Phone, lead page:** follow-ups and quotations are cards instead of a table that scrolled sideways.
+- **Text the system writes itself reads in Bangla:** the reasons and notes in stock history (opening stock, sales, purchases, samples, returns, extra shipments, warehouse transfers, shared stock), the Facebook page ID hint of an ad account, and the numbers in stock history, history headings and Trash buttons.
+
+### Changed
+
+- **Save is at the top, right-most, on every create and edit page of the admin panel.** Containers, shipments, customer blacklist, documentation articles and the website content sections had it only at the bottom of the form.
+- **Pop-up buttons say what they do** (পরিবর্তন সংরক্ষণ করুন, যোগ করুন, পাঠান, পাসওয়ার্ড সেট করুন) instead of "জমা দিন"; the reseller's "Change extra shipment" opens with the recorded shipment already filled in.
+- Rarely used header buttons are under ⋯: a reseller's password actions and block / unblock; the extra actions of expense scans, agreement templates, payout batches and settlements use the same ⋯ as the other pages.
+- A stock movement's reference (the order or purchase behind it) is shown, not typed.
+- The long permission lists (role form, "new role" pop-up) and a user's role picker can be searched; a new investor's nominee section has one ⓘ, not two.
+- Wording: "নির্বাচিত" reads "সিলেক্ট করা" (about 30 places) and the framework's own select / export / import texts say "সিলেক্ট"; sort-order boxes are "সাজানোর ক্রম"; the agreement form's "চুক্তি (ডিড পেপার)"; an order payment's pop-up is named "পেমেন্ট সম্পাদনা · ৳ amount"; a reseller's page pop-up says "পেজ সম্পাদনা" and "পেজের লিংক".
+- Purchase edit and view pages: Generate PI / CI / PL are under ⋯.
+- Container and shipment forms are in two titled sections (the record itself, and its dates).
+- A stock line that came from a product names it by SKU instead of a database number.
+
+### Technical Notes
+
+- New `app/Support/RecordReference.php` (the source of a stock or ledger line as its number). The shared page header view moves a page's submit button to the end of the row.
+- `StockMovement::textForScreen()` translates system-written reasons and notes at display time; the stored values are unchanged.
+- New `lang/vendor/filament-actions/bn/export.php` and `import.php` overrides. New tests in `OrderExtraShipmentTest` and `PageHeaderMobileMenuTest`.
+- No migration, no new package and no new environment setting.
+
 ## [2.194.0] - 2026-12-29
 
 **Release type:** Minor Feature Update

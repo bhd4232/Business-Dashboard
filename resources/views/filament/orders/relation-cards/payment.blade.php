@@ -3,7 +3,7 @@
     use App\Support\MoneyFormatter;
     use Illuminate\Support\Carbon;
 
-    $type = OrderPayment::TYPES[$record->type] ?? str($record->type)->headline()->toString();
+    $type = __(OrderPayment::TYPES[$record->type] ?? str($record->type)->headline()->toString());
     $method = $record->account?->name ?? OrderPayment::methodLabel($record->method);
     $paidAt = $record->paid_at ? Carbon::parse($record->paid_at)->localFormat('d M Y') : '—';
 @endphp

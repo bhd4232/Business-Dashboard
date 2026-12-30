@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StockMovements\Tables;
 use App\Filament\Resources\StockMovements\StockMovementResource;
 use App\Models\StockMovement;
 use App\Support\BanglaDigits;
+use App\Support\RecordReference;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -50,6 +51,7 @@ class StockMovementsTable
 
                 TextColumn::make('reason')
                     ->label(__('Reason'))
+                    ->formatStateUsing(fn (?string $state): ?string => StockMovement::textForScreen($state))
                     ->limit(40)
                     ->placeholder('-')
                     ->searchable()
@@ -69,11 +71,9 @@ class StockMovementsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('reference_type')
-                    ->label(__('Reference type'))
-                    ->toggleable(isToggledHiddenByDefault: true),
-
-                TextColumn::make('reference_id')
-                    ->label(__('Reference ID'))
+                    ->label(__('Reference'))
+                    ->formatStateUsing(fn (?string $state, StockMovement $record): ?string => RecordReference::label($state, $record->reference_id))
+                    ->placeholder(__('Manual'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 ViewColumn::make('phone_card')

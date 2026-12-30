@@ -53,6 +53,7 @@ class ViewDeliveryChallan extends ViewRecord
                 ->icon('heroicon-o-qr-code')
                 ->color('gray')
                 ->visible(fn (): bool => ! $this->getRecord()->isCancelled() && app(MachineSerialService::class)->optionsFor($this->getRecord()) !== [])
+                ->modalSubmitActionLabel(__('Save changes'))
                 ->fillForm(fn (): array => ['serials' => $this->getRecord()->serials()->pluck('id')->map(fn ($id): string => (string) $id)->all()])
                 ->schema([
                     CheckboxList::make('serials')

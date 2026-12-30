@@ -70,6 +70,12 @@ class EditOrder extends Page
         return 'orders.edit';
     }
 
+    /** The name at the top of the portal; without it the class name shows, in English. */
+    public static function getNavigationLabel(): string
+    {
+        return __('Edit order');
+    }
+
     public function getTitle(): string
     {
         return __('Change order :number', ['number' => $this->order()->order_number]);

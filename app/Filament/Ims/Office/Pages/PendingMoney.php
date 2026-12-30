@@ -9,6 +9,7 @@ use App\Models\Investment;
 use App\Models\Investor;
 use App\Models\InvestorGroupMember;
 use App\Support\ImsNumbers;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -78,7 +79,8 @@ class PendingMoney extends Page implements HasActions, HasSchemas, HasTable
                 TextColumn::make('investor.name')->label(__('Investor'))->searchable()->wrap(),
                 TextColumn::make('group.name')->label(__('Group'))->wrap(),
                 TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => ImsNumbers::money($state)),
-                TextColumn::make('payment_method')->label(__('Paid by'))->placeholder('—'),
+                TextColumn::make('payment_method')->label(__('Paid by'))->placeholder('—')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Investment::PAYMENT_METHODS)[$state ?? ''] ?? (string) $state),
                 TextColumn::make('payment_reference')->label(__('Reference'))->placeholder('—'),
                 TextColumn::make('investor.kyc_status')->label(__('KYC'))->badge()
                     ->formatStateUsing(fn (?string $state): string => Investor::kycStatusLabel($state))

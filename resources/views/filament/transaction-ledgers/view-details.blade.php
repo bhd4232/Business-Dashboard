@@ -2,9 +2,7 @@
     use App\Models\TransactionLedger;
 
     $ledger = $getLivewire()->getRecord();
-    $reference = filled($ledger->reference_type)
-        ? class_basename($ledger->reference_type).($ledger->reference_id ? ' #'.$ledger->reference_id : '')
-        : null;
+    $reference = \App\Support\RecordReference::label($ledger->reference_type, $ledger->reference_id);
 @endphp
 
 <div class="zz-pv">

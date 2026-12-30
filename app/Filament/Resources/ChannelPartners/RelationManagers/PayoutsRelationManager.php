@@ -44,7 +44,12 @@ class PayoutsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('settlement.project.project_code')->label(__('Project')),
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
-                TextColumn::make('payment_status')->label(__('Status'))->badge()->color(fn (string $state): string => $state === 'paid' ? 'success' : 'warning'),
+                TextColumn::make('payment_status')->label(__('Status'))->badge()->color(fn (string $state): string => $state === 'paid' ? 'success' : 'warning')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'paid' => __('Paid'),
+                        'pending' => __('Pending'),
+                        default => (string) $state,
+                    }),
                 TextColumn::make('paid_at')->label(__('Paid at'))->date()->placeholder('-'),
                 TextColumn::make('voucher.voucher_number')
                     ->label(__('Voucher'))

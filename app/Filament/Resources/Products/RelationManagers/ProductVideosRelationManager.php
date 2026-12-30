@@ -39,7 +39,7 @@ class ProductVideosRelationManager extends ProductLedgerRelationManager
         return $table
             ->columns([
                 TextColumn::make('sort_order')
-                    ->label(__('Order'))
+                    ->label(__('Sort order'))
                     ->numeric()
                     ->sortable(),
 

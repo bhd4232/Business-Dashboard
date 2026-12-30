@@ -2,7 +2,7 @@
     use App\Models\OrderCost;
     use App\Support\MoneyFormatter;
 
-    $head = OrderCost::HEADS[$record->cost_head] ?? str($record->cost_head)->headline()->toString();
+    $head = __(OrderCost::HEADS[$record->cost_head] ?? str($record->cost_head)->headline()->toString());
 @endphp
 
 <div class="zz-ov-ledger-row">

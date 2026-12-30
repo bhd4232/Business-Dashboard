@@ -3274,10 +3274,14 @@
         display: none;
     }
 
-    .zz-draft-page .zz-draft-form-actions {
+    /* The wrapper the bar sits in is what sticks: the bar's own box is only as tall as the bar, so it could not. */
+    .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions) {
         position: sticky;
         bottom: 0;
         z-index: 20;
+    }
+
+    .zz-draft-page .zz-draft-form-actions {
         flex-wrap: wrap;
         margin-inline: -1rem;
         padding: 0.75rem 1rem;
@@ -3290,7 +3294,8 @@
         background: var(--gray-900);
     }
 
-    body:has(.zz-bottom-nav) .zz-draft-page .zz-draft-form-actions {
+    body:has(.zz-bottom-nav) .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions),
+    body:has(.ims-tabbar) .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions) {
         bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
     }
 }

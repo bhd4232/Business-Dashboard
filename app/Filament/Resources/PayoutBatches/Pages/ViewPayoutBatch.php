@@ -5,8 +5,8 @@ namespace App\Filament\Resources\PayoutBatches\Pages;
 use App\Filament\Resources\PayoutBatches\PayoutBatchResource;
 use App\Models\PayoutBatch;
 use App\Services\Investment\PayoutBatchService;
+use App\Support\ListHeaderActions;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -72,7 +72,7 @@ class ViewPayoutBatch extends ViewRecord
                     DatePicker::make('paid_on')->label(__('Paid on'))->default(now()->toDateString())->required(),
                 ])
                 ->action(fn (array $data) => $this->run(fn (PayoutBatchService $service) => $service->complete($this->record, auth()->user(), (string) $data['bank_reference'], $data['paid_on'] ?? null), __('Batch recorded as paid'))),
-            ActionGroup::make([
+            ListHeaderActions::menu([
                 Action::make('cancel')
                     ->label(__('Cancel batch'))
                     ->icon(Heroicon::OutlinedXCircle)
@@ -82,9 +82,6 @@ class ViewPayoutBatch extends ViewRecord
                     ->schema([Textarea::make('cancel_reason')->label(__('Reason'))->required()->maxLength(2000)])
                     ->action(fn (array $data) => $this->run(fn (PayoutBatchService $service) => $service->cancel($this->record, auth()->user(), (string) $data['cancel_reason']), __('Batch cancelled'))),
             ])
-                ->icon('heroicon-o-ellipsis-horizontal')
-                ->color('gray')
-                ->iconButton()
                 ->visible(fn (): bool => $this->record->isLive() && ($can('investments.payout_batch_create') || $can('investments.payout_batch_approve'))),
         ];
     }

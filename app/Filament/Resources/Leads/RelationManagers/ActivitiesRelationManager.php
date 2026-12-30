@@ -70,6 +70,7 @@ class ActivitiesRelationManager extends RelationManager
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
+            ->stackedOnMobile()
             ->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()

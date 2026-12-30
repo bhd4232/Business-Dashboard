@@ -51,6 +51,7 @@ class ExtraShipmentsRelationManager extends OrderLedgerRelationManager
             DatePicker::make('sent_on')->label(__('Sent on'))->default(now())->required(),
             Repeater::make('items')
                 ->label(__('What is being sent'))
+                ->addActionLabel(__('Add item'))
                 ->schema([
                     Select::make('product_id')
                         ->label(__('Product (leaves stock)'))
@@ -80,7 +81,8 @@ class ExtraShipmentsRelationManager extends OrderLedgerRelationManager
                 ->required()
                 ->native(false)
                 ->live()
-                ->infoTip(fn (?Order $record): ?string => $record?->reseller_customer_id
+                // In a tab's form `$record` is the shipment being changed, not the order.
+                ->infoTip(fn (): ?string => $this->getOwnerRecord()->reseller_customer_id
                     ? __('This is a reseller\'s order: a charge we paid is taken from the reseller\'s balance.')
                     : __('A charge we paid is added to this order\'s costs.')),
             TextInput::make('delivery_charge')

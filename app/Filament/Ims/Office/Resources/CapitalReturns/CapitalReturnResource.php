@@ -7,7 +7,9 @@ use App\Filament\Ims\Office\Resources\CapitalReturns\Pages\ListCapitalReturns;
 use App\Ims\Capital\CapitalReturnService;
 use App\Ims\Capital\MaturityQueue;
 use App\Models\CapitalReturn;
+use App\Models\Voucher;
 use App\Support\ImsNumbers;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -76,7 +78,8 @@ class CapitalReturnResource extends Resource
                     ->formatStateUsing(fn (string $state): string => $state === CapitalReturn::STATUS_PAID ? __('Paid') : __('Voided'))
                     ->color(fn (string $state): string => $state === CapitalReturn::STATUS_PAID ? 'success' : 'gray')
                     ->description(fn (CapitalReturn $record): ?string => $record->void_reason),
-                TextColumn::make('voucher.status')->label(__('Voucher'))->badge()->placeholder('—'),
+                TextColumn::make('voucher.status')->label(__('Voucher'))->badge()->placeholder('—')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Voucher::STATUSES)[$state ?? ''] ?? (string) $state),
             ])
             ->recordActions([
                 Action::make('proof')

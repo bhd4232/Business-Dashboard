@@ -67,23 +67,39 @@
                 const id = formElement.closest('[wire\\:id]')?.getAttribute('wire:id');
                 const data = id && window.Livewire ? window.Livewire.find(id)?.$get('data') : undefined;
 
-                return data === undefined ? '' : JSON.stringify(data);
+                // An emptied box holds '' where it started as null: the same value.
+                return data === undefined ? '' : JSON.stringify(data, (key, value) => value ?? '');
             } catch (error) {
                 return '';
             }
         };
 
+        /*
+         * Only inputs that carry a saved value are compared: the Livewire-bound ones and chosen
+         * files. A widget's own controls (the file upload box, the month and year of a date
+         * picker) appear a moment after the page, and counting them showed the bar on a page
+         * nobody had touched.
+         */
         const serialize = (formElement) => {
             const parts = [];
 
-            formElement.querySelectorAll('input, select, textarea').forEach((element, index) => {
+            formElement.querySelectorAll('input, select, textarea').forEach((element) => {
                 if (element.type === 'file') {
                     const files = Array.from(element.files ?? [])
                         .map((file) => `${file.name}:${file.size}`)
                         .join(',');
 
-                    parts.push(`${element.id || index}=${files}`);
+                    if (files) {
+                        parts.push(`file=${files}`);
+                    }
 
+                    return;
+                }
+
+                const modelAttribute = element.getAttributeNames()
+                    .find((name) => name.startsWith('wire:model'));
+
+                if (! modelAttribute) {
                     return;
                 }
 
@@ -91,14 +107,7 @@
                     return;
                 }
 
-                const modelAttribute = element.getAttributeNames()
-                    .find((name) => name.startsWith('wire:model'));
-                const key = element.name
-                    || (modelAttribute ? element.getAttribute(modelAttribute) : null)
-                    || element.id
-                    || index;
-
-                parts.push(`${key}=${element.value}`);
+                parts.push(`${element.getAttribute(modelAttribute)}=${element.value}`);
             });
 
             return parts.join('&') + '|' + livewireState(formElement);
@@ -168,18 +177,17 @@
             bind(document.querySelector('.fi-header-actions-ctn button[type="submit"][form]'));
         };
 
-        /* Any field edit shows the bar; reverting the value hides it again. */
-        document.addEventListener('input', (event) => {
+        /* Any field edit shows the bar; reverting the value hides it again. These listeners run
+           before Livewire takes the new value, so each edit is looked at once more a moment later
+           (a pasted or dictated value fires no key press to do it). */
+        const edited = (event) => {
             if (form?.contains(event.target)) {
                 update();
+                scheduleUpdate();
             }
-        }, true);
-
-        document.addEventListener('change', (event) => {
-            if (form?.contains(event.target)) {
-                update();
-            }
-        }, true);
+        };
+        document.addEventListener('input', edited, true);
+        document.addEventListener('change', edited, true);
 
         /* Selects, toggles and pickers change Livewire state without an input event: look again
            a moment after a click or key press inside the form, and after any change of the form's markup

@@ -202,6 +202,7 @@ class WhatsAppWebLogin extends Page
             ->color('gray')
             ->size('sm')
             ->modalHeading(__('Sending limits'))
+            ->modalSubmitActionLabel(__('Save changes'))
             ->fillForm(fn (array $arguments): array => $this->findChannel((int) $arguments['channel'])->webSendLimits())
             ->schema(collect([
                 'gap_seconds' => [__('Seconds between messages'), __('The shortest pause between two messages. Between different customers the pause is up to twice this.')],

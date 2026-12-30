@@ -303,7 +303,7 @@ class InvestorDraftResource extends Resource
                             Notification::make()->title($message)->success()->send();
                         }),
                     static::rejectApplicationAction(),
-                    DeleteAction::make()->label(__('Discard'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
+                    DeleteAction::make()->label(__('Delete draft'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
                 ])
                     ->icon('heroicon-o-ellipsis-horizontal')
                     ->color('gray')

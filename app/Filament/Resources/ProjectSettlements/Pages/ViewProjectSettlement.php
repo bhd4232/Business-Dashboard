@@ -6,8 +6,8 @@ use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
 use App\Services\Investment\SettlementService;
 use App\Support\ImsPanelLinks;
+use App\Support\ListHeaderActions;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -43,7 +43,7 @@ class ViewProjectSettlement extends ViewRecord
                     $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $this->record]));
                 }),
 
-            ActionGroup::make([Action::make('void')
+            ListHeaderActions::menu([Action::make('void')
                 ->label(__('Redo this account'))
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('gray')
@@ -59,11 +59,7 @@ class ViewProjectSettlement extends ViewRecord
                     app(SettlementService::class)->voidSettlement($this->record, (string) $data['reason'], (int) auth()->id());
                     Notification::make()->success()->title(__('Ready to redo'))->body(__('The project is ready for a new account. You can also bring the earlier one back from the project page.'))->send();
                     $this->redirect(InvestmentProjectResource::getUrl('view', ['record' => $projectId]));
-                })])
-                ->label(__('More'))
-                ->icon('heroicon-m-ellipsis-vertical')
-                ->color('gray')
-                ->iconButton(),
+                })]),
         ];
     }
 }

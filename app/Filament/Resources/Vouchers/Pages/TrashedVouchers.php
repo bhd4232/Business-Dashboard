@@ -68,7 +68,8 @@ class TrashedVouchers extends ListRecords
                 TextColumn::make('type')->label(__('Type'))->badge()->formatStateUsing(fn (?string $state): string => __(Lang::map(Voucher::TYPES)[$state] ?? (string) $state)),
                 TextColumn::make('transaction_type')->label(__('Transaction type'))->formatStateUsing(fn (?string $state): string => __(Lang::map(Voucher::TRANSACTION_TYPES)[$state] ?? (string) $state)),
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT'),
-                TextColumn::make('status')->label(__('Status'))->badge(),
+                TextColumn::make('status')->label(__('Status'))->badge()
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Voucher::STATUSES)[$state ?? ''] ?? (string) $state),
                 TextColumn::make('purpose')->label(__('Purpose'))->limit(50)->placeholder('-'),
                 TextColumn::make('deleter.name')->label(__('Moved to trash by'))->placeholder('-'),
                 TextColumn::make('deleted_at')->label(__('Moved to trash at'))->dateTime()->sortable(),

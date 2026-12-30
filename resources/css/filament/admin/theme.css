@@ -3988,7 +3988,7 @@
 /* Edit purchase (owner request 2026-11-05, redesign; PurchaseForm::configure() / EditPurchase). A top card with the live
    status and totals (.zz-pe-head), a main column and a side column that stays in view on a wide screen (.zz-pe-side).
    Reuses the Purchase page's colour tokens from .zz-pv and the summary lines of the create wizard (.zz-pw-sum). On a
-   phone the Save / Cancel row sticks to the bottom of the screen above the app's bottom bar. */
+   phone the Save / Cancel row sits at the end of the form; the floating Save bar comes up once something has changed. */
 .zz-pe-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.875rem 1.5rem; background: var(--pv-surface); border: 1px solid var(--pv-line); border-inline-start: 0.25rem solid var(--pv-accent); border-radius: 1rem; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
 .zz-pe-head-main { min-width: 0; }
 .zz-pe-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
@@ -4020,11 +4020,10 @@
 }
 @media (max-width: 1023px) {
     .zz-pe-footer {
-        position: sticky; bottom: 0; z-index: 20; margin-inline: -1rem; padding: 0.75rem 1rem;
+        margin-inline: -1rem; padding: 0.75rem 1rem;
         background: var(--color-white, #fff); border-top: 1px solid rgb(9 9 11 / 0.1);
     }
     .dark .zz-pe-footer { background: var(--gray-900); border-top-color: rgb(255 255 255 / 0.1); }
-    body:has(.zz-bottom-nav) .zz-pe-footer { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 47.9375rem) {
     .zz-pe-head { padding: 0.875rem; }
@@ -4159,21 +4158,21 @@
 
 /* tabs and table are one white card: the tab strip is its top, the table container its body */
 .zz-list-page .fi-page-content > .fi-grid { row-gap: 0.75rem; }
-.zz-list-page .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+.zz-list-page .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs):not(.fi-modal *) {
     background: var(--ol-surface); border: 1px solid var(--ol-line); border-bottom: 0; border-radius: 1rem 1rem 0 0;
     padding: 0.75rem 0.875rem 0; margin-bottom: -0.75rem; min-width: 0; position: relative; z-index: 1;
 }
-.zz-list-page .fi-sc-tabs { margin: 0; }
-.zz-list-page .fi-tabs { display: flex; gap: 0.25rem; max-width: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border-radius: 0; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
-.zz-list-page .fi-tabs::-webkit-scrollbar { display: none; }
-.zz-list-page .fi-tabs-item { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; background: transparent; color: var(--ol-tab-ink); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
-.zz-list-page .fi-tabs-item:hover { background: var(--ol-hover); }
-.zz-list-page .fi-tabs-item .fi-tabs-item-label { color: inherit; font-weight: inherit; }
-.zz-list-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); color: var(--ol-tab-onink); }
-.zz-list-page .fi-tabs-item .fi-badge { min-width: 0; padding: 1px 0.5rem; border-radius: 999px; background: var(--ol-chip); color: var(--ol-chipink); font-size: 0.75rem; font-weight: 700; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
-.zz-list-page .fi-tabs-item.fi-active .fi-badge { background: rgb(255 255 255 / 0.18); color: var(--ol-tab-onink); }
-.dark .zz-list-page .fi-tabs-item.fi-active .fi-badge { background: rgb(0 0 0 / 0.12); }
-.zz-list-page .fi-tabs-item .fi-badge-label { color: inherit; }
+.zz-list-page .fi-sc-tabs:not(.fi-modal *) { margin: 0; }
+.zz-list-page .fi-tabs:not(.fi-modal *) { display: flex; gap: 0.25rem; max-width: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border-radius: 0; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+.zz-list-page .fi-tabs:not(.fi-modal *)::-webkit-scrollbar { display: none; }
+.zz-list-page .fi-tabs-item:not(.fi-modal *) { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; background: transparent; color: var(--ol-tab-ink); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
+.zz-list-page .fi-tabs-item:hover:not(.fi-modal *) { background: var(--ol-hover); }
+.zz-list-page .fi-tabs-item .fi-tabs-item-label:not(.fi-modal *) { color: inherit; font-weight: inherit; }
+.zz-list-page .fi-tabs-item.fi-active:not(.fi-modal *) { background: var(--ol-tab-on); color: var(--ol-tab-onink); }
+.zz-list-page .fi-tabs-item .fi-badge:not(.fi-modal *) { min-width: 0; padding: 1px 0.5rem; border-radius: 999px; background: var(--ol-chip); color: var(--ol-chipink); font-size: 0.75rem; font-weight: 700; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+.zz-list-page .fi-tabs-item.fi-active .fi-badge:not(.fi-modal *) { background: rgb(255 255 255 / 0.18); color: var(--ol-tab-onink); }
+.dark .zz-list-page .fi-tabs-item.fi-active .fi-badge:not(.fi-modal *) { background: rgb(0 0 0 / 0.12); }
+.zz-list-page .fi-tabs-item .fi-badge-label:not(.fi-modal *) { color: inherit; }
 
 .zz-list-page .fi-ta-ctn { background: var(--ol-surface); border: 1px solid var(--ol-line); border-top: 0; border-radius: 0 0 1rem 1rem; box-shadow: none; --tw-ring-shadow: 0 0 #0000; overflow: hidden; }
 
@@ -4249,9 +4248,9 @@
 .zz-list-page .zz-ol-ic-i { width: 0.75rem; height: 0.75rem; }
 /* an order that may be a duplicate: a red edge, a light red row and the other order's number under the invoice */
 .zz-ol-dup-chip { display: block; width: fit-content; margin-top: 0.25rem; padding: 0.0625rem 0.4375rem; border-radius: 0.375rem; background: var(--ol-badbg, var(--color-red-100)); color: var(--ol-badink, var(--color-red-700)); font-size: 0.6875rem; line-height: 1rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
-.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active),
-.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active) .fi-icon { color: var(--ol-badink); }
-.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active) .fi-badge { background: var(--ol-badbg); color: var(--ol-badink); }
+.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active):not(.fi-modal *),
+.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active) .fi-icon:not(.fi-modal *) { color: var(--ol-badink); }
+.zz-list-page .fi-tabs-item.zz-ol-dup-tab:not(.fi-active) .fi-badge:not(.fi-modal *) { background: var(--ol-badbg); color: var(--ol-badink); }
 .zz-list-page .fi-ta-row.zz-ol-dup { background: color-mix(in oklab, var(--danger-500) 7%, var(--ol-surface)); box-shadow: inset 3px 0 0 var(--danger-500); }
 .zz-list-page .fi-ta-row.zz-ol-dup:hover { background: color-mix(in oklab, var(--danger-500) 11%, var(--ol-surface)); }
 .zz-ol-due { font-weight: 600; }
@@ -4368,13 +4367,13 @@
     .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn .fi-badge { display: none; }
     .zz-list-page .fi-ta-selection-indicator,
     .zz-list-page .fi-ta-header-ctn > div:not(.fi-ta-header):not(.fi-ta-header-toolbar) { order: 5; flex: 0 0 100%; }
-    .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+    .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs):not(.fi-modal *) {
         order: 4; flex: 0 0 100%; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; min-width: 0;
     }
-    .zz-list-page .fi-tabs { gap: 0.375rem; }
-    .zz-list-page .fi-tabs-item { height: 1.75rem; padding: 0 0.625rem; border-radius: 999px; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); gap: 0.25rem; font-size: 0.75rem; }
-    .zz-list-page .fi-tabs-item .fi-badge { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
-    .zz-list-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
+    .zz-list-page .fi-tabs:not(.fi-modal *) { gap: 0.375rem; }
+    .zz-list-page .fi-tabs-item:not(.fi-modal *) { height: 1.75rem; padding: 0 0.625rem; border-radius: 999px; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); gap: 0.25rem; font-size: 0.75rem; }
+    .zz-list-page .fi-tabs-item .fi-badge:not(.fi-modal *) { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
+    .zz-list-page .fi-tabs-item.fi-active:not(.fi-modal *) { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
     .zz-list-page .fi-ta-content-ctn { order: 6; flex: 0 0 100%; min-width: 0; background: transparent; border: 0; box-shadow: none; }
     /* an empty list takes the rows' place under the search field and tabs, not a column beside them */
     .zz-list-page .fi-ta-empty-state { order: 6; flex: 0 0 100%; }
@@ -4826,13 +4825,32 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* The phone's Save bar floats above the bottom bar once the form has changed: leave room for it, so
+   the last buttons of the form (Cancel) can still be scrolled clear of it. */
+@media (max-width: 1023px) {
+    body:has(.zz-floating-save.is-visible) .fi-main-ctn {
+        padding-bottom: calc(9.25rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has(.zz-floating-save.is-visible [data-floating-save-another]:not([hidden])) .fi-main-ctn {
+        padding-bottom: calc(12.75rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 /* Popups on a phone (owner request 2026-11-28). The bottom bar (z-index 45) is drawn over every Filament popup (z-index 40), so the
    buttons of a tall popup (Create New Order: Cancel / Create Order) ended up under it. On a phone every popup leaves room for the
    bar, and its button row stays in view just above the bar instead of at the very end of a long form. Phone only: the bar itself
    is hidden from 1024px, so a computer is unchanged. */
 @media (max-width: 1023px) {
+    /* The popup scrolls in the space above the bar. Padding alone left the form showing under its button row. */
     body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn {
-        padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+        min-height: 0;
+        padding-bottom: 0;
+    }
+
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen):is(.fi-modal-has-sticky-header, .fi-modal-has-sticky-footer) > .fi-modal-window-ctn > .fi-modal-window {
+        max-height: calc(100dvh - 7.75rem - env(safe-area-inset-bottom, 0px));
     }
 
     body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer,
@@ -4859,8 +4877,13 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
         display: none !important;
     }
 
-    /* A slide-over and a full-screen popup fill the screen: their window ends above the bar. */
-    body:has(.zz-bottom-nav) .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window {
+    /* A slide-over and a full-screen popup fill the screen: their window ends above the bar. The padding keeps the grid
+       from centring the shorter window, which put its button row under the bar. */
+    body:has(.zz-bottom-nav) .fi-modal:is(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn {
+        padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has(.zz-bottom-nav) .fi-modal:is(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
         height: calc(100dvh - 4.75rem - env(safe-area-inset-bottom, 0px));
     }
 }
@@ -6915,6 +6938,14 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 
 .zz-pd-ledger-body .fi-ta-header-ctn {
     background: transparent;
+}
+
+/* The fold's own summary already says what the table is. */
+.zz-pd-ledger-body .fi-ta-header-heading,
+.zz-pd-ledger-body .fi-ta-header-description,
+.zz-pd-ledger-body .fi-ta-header:not(:has(.fi-btn, .fi-icon-btn, .fi-link)),
+.zz-pd-ledger-body .fi-ta-header-toolbar > .fi-ta-actions:not(:has(.fi-btn, .fi-icon-btn, .fi-link)) {
+    display: none;
 }
 
 @media (max-width: 767px) {
@@ -17226,10 +17257,14 @@ a.zz-ai-tool-card:hover {
         display: none;
     }
 
-    .zz-draft-page .zz-draft-form-actions {
+    /* The wrapper the bar sits in is what sticks: the bar's own box is only as tall as the bar, so it could not. */
+    .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions) {
         position: sticky;
         bottom: 0;
         z-index: 20;
+    }
+
+    .zz-draft-page .zz-draft-form-actions {
         flex-wrap: wrap;
         margin-inline: -1rem;
         padding: 0.75rem 1rem;
@@ -17242,7 +17277,7 @@ a.zz-ai-tool-card:hover {
         background: var(--gray-900);
     }
 
-    body:has(.zz-bottom-nav) .zz-draft-page .zz-draft-form-actions {
+    body:has(.zz-bottom-nav) .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions) {
         bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
     }
 }

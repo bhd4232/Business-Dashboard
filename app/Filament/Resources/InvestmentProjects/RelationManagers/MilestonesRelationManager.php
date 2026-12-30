@@ -46,7 +46,7 @@ class MilestonesRelationManager extends RelationManager
             TextInput::make('title')->label(__('Step'))->required()->maxLength(255),
             DatePicker::make('due_on')->label(__('Planned for')),
             DatePicker::make('done_on')->label(__('Done on')),
-            TextInput::make('sort')->label(__('Order'))->numeric()->integer()->default(fn (): int => (int) $this->getOwnerRecord()->milestones()->max('sort') + 1),
+            TextInput::make('sort')->label(__('Sort order'))->numeric()->integer()->default(fn (): int => (int) $this->getOwnerRecord()->milestones()->max('sort') + 1),
         ]);
     }
 

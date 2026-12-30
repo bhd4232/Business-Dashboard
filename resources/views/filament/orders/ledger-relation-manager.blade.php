@@ -7,7 +7,7 @@
 <details class="zz-ov-ledger" @if ($ledgerOpen) open @endif>
     <summary>
         <span class="zz-ov-ledger-title">{{ $ledgerTitle }}</span>
-        <span class="zz-ov-ledger-summary">{{ $ledgerSummary }}</span>
+        <span class="zz-ov-ledger-summary">{{ \App\Support\BanglaDigits::localize($ledgerSummary) }}</span>
         <x-filament::icon icon="heroicon-o-chevron-down" class="zz-ov-ledger-chevron" />
     </summary>
 

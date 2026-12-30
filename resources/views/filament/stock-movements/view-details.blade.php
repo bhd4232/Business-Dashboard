@@ -12,11 +12,10 @@
             {{ __('Movement details') }}
         </h3>
         <dl class="zz-pd-kv zz-movement-kv">
-            <div><dt>{{ __('Reason') }}</dt><dd>{{ $movement->reason ?: __('No reason') }}</dd></div>
+            <div><dt>{{ __('Reason') }}</dt><dd>{{ StockMovement::textForScreen($movement->reason) ?: __('No reason') }}</dd></div>
             <div><dt>{{ __('Damage source') }}</dt><dd>{{ $damageSource }}</dd></div>
-            <div><dt>{{ __('Reference type') }}</dt><dd>{{ $movement->reference_type ?: __('No reference') }}</dd></div>
-            <div><dt>{{ __('Reference ID') }}</dt><dd>{{ $movement->reference_id ?: '—' }}</dd></div>
-            <div class="zz-movement-full"><dt>{{ __('Note') }}</dt><dd>{{ $movement->note ?: __('No note') }}</dd></div>
+            <div><dt>{{ __('Reference') }}</dt><dd>{{ \App\Support\RecordReference::label($movement->reference_type, $movement->reference_id) ?: __('No reference') }}</dd></div>
+            <div class="zz-movement-full"><dt>{{ __('Note') }}</dt><dd>{{ StockMovement::textForScreen($movement->note) ?: __('No note') }}</dd></div>
         </dl>
     </section>
 </div>

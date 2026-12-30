@@ -6,6 +6,7 @@ use App\Filament\Concerns\HasTrashView;
 use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
 use App\Models\Investment;
 use App\Models\Investor;
+use App\Models\Voucher;
 use App\Services\Investment\InvestmentLedgerService;
 use App\Support\GuardedDelete;
 use App\Support\ImsPanelLinks;
@@ -61,7 +62,7 @@ class InvestmentsRelationManager extends RelationManager
         return $schema->components([
             // 'nid_number' dropped from the search columns -- it is encrypted
             // at rest (v3 P3), so a DB-level LIKE search can never match it.
-            Select::make('investor_id')->relationship('investor', 'name')->searchable(['name', 'phone'])->preload()
+            Select::make('investor_id')->label(__('Investor'))->relationship('investor', 'name')->searchable(['name', 'phone'])->preload()
                 ->createOptionForm([
                     TextInput::make('name')->required(),
                     TextInput::make('phone')->required(),
@@ -110,7 +111,8 @@ class InvestmentsRelationManager extends RelationManager
                 TextColumn::make('coInvestor.name')->label(__('Joint investor'))->placeholder('-')->toggleable(),
                 TextColumn::make('investor.channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
-                TextColumn::make('payment_method')->badge(),
+                TextColumn::make('payment_method')->label(__('Payment Method'))->badge()
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Investment::PAYMENT_METHODS)[$state] ?? (string) $state)),
                 TextColumn::make('invested_at')->date(),
                 TextColumn::make('status')
                     ->label(__('Status'))
@@ -129,6 +131,7 @@ class InvestmentsRelationManager extends RelationManager
                 TextColumn::make('voucher.status')
                     ->label(__('Voucher'))
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Voucher::STATUSES)[$state ?? ''] ?? (string) $state)
                     ->placeholder('-')
                     ->url(fn (Investment $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
                 ViewColumn::make('phone_card')

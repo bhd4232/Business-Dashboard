@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -41,10 +42,27 @@ class ContainerResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('container_number')->required()->maxLength(100), TextInput::make('shipping_line')->maxLength(255),
-            TextInput::make('origin')->maxLength(255), TextInput::make('destination')->maxLength(255), Select::make('status')->options(Lang::map(Container::STATUSES))->required(),
-            DatePicker::make('estimated_departure'), DatePicker::make('actual_departure'), DatePicker::make('estimated_arrival'), DatePicker::make('actual_arrival'), Textarea::make('notes')->columnSpanFull(),
-        ])->columns(2);
+            Section::make(__('Container'))
+                ->icon('heroicon-o-cube')
+                ->columns(2)
+                ->schema([
+                    TextInput::make('container_number')->required()->maxLength(100),
+                    TextInput::make('shipping_line')->maxLength(255),
+                    TextInput::make('origin')->maxLength(255),
+                    TextInput::make('destination')->maxLength(255),
+                    Select::make('status')->options(Lang::map(Container::STATUSES))->required(),
+                ]),
+            Section::make(__('Dates'))
+                ->icon('heroicon-o-calendar-days')
+                ->columns(2)
+                ->schema([
+                    DatePicker::make('estimated_departure'),
+                    DatePicker::make('actual_departure'),
+                    DatePicker::make('estimated_arrival'),
+                    DatePicker::make('actual_arrival'),
+                    Textarea::make('notes')->columnSpanFull(),
+                ]),
+        ])->columns(1);
     }
 
     public static function table(Table $table): Table

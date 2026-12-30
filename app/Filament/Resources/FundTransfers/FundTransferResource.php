@@ -65,11 +65,13 @@ class FundTransferResource extends Resource
                 TextColumn::make('toAccount.name')->label(__('To')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
                 TextColumn::make('transaction_cost')->label(__('Transaction Cost'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
-                    'approved' => 'success',
-                    'rejected' => 'danger',
-                    default => 'warning',
-                }),
+                TextColumn::make('status')->badge()
+                    ->formatStateUsing(fn (string $state): string => Lang::map(FundTransfer::STATUSES)[$state] ?? $state)
+                    ->color(fn (string $state) => match ($state) {
+                        'approved' => 'success',
+                        'rejected' => 'danger',
+                        default => 'warning',
+                    }),
                 TextColumn::make('requester.name')->label(__('Requested By')),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
