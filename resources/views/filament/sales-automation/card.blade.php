@@ -22,7 +22,7 @@
         <span class="zz-sales-run-status is-{{ $run->status }}">{{ __((string) str_replace('_', ' ', ucfirst((string) $run->status))) }}</span>
     </div>
     @if ($run->reason)
-        <p class="zz-sales-run-reason">{{ Str::limit($run->reason, 160) }}</p>
+        <p class="zz-sales-run-reason">{{ Str::limit(\App\Models\ConversationModeEvent::noteForScreen($run->reason), 160) }}</p>
     @endif
     <div class="zz-sales-run-meta">
         @if ($run->model) <span>{{ $run->model }}</span> @endif

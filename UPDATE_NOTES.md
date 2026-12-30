@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-30 — Redesign: the system's own sentences read in Bangla
+
+Reason: after the edit-screen pass, Bangla screens still showed English sentences that the app writes into records by itself (owner asked to keep going and finish everything).
+
+- Translated when shown (stored values unchanged): why the AI did or did not answer (Sales automation) and why a chat needs attention (`ConversationModeEvent::noteForScreen()`); lead, order, payment, cost, deposit and courier sentences (`app/Support/SystemText.php`); the courier history on the order page (`OrderActivityFeedService`).
+- Payment method names and the courier status on the order page are translated too.
+- A person's own words, the AI's words and a courier's or gateway's answers stay as written.
+
+Important files: `app/Support/SystemText.php`, `app/Models/ConversationModeEvent.php`, `app/Services/OrderActivityFeedService.php`, the order / courier / deposit views and tables, `lang/en.json`, `lang/bn.json`, `tests/Feature/SystemNotesTranslationTest.php`.
+
+Verification: targeted tests (`SystemNotesTranslation`, `TranslationParity`, courier activity, cost, extra shipment, COD mismatch, short shipment, `InfoTip`) 164 passed; full suite (`php artisan test`): 6683 passed, 2 skipped, 0 failed. The Bangla screens were opened at 1366 and 390 px on a throwaway database: no English sentence of the app's own on them, no sideways overflow. Screenshots were taken in a browser, not on a real phone.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-29 — Redesign: every edit screen opened again (edit pages and pop-up forms)
 
 Reason: the owner asked for the remaining edit screens to be opened, checked and fixed (`docs/redesign-checklist.md`, "সম্পাদনা স্ক্রিন আবার খুলে দেখা").

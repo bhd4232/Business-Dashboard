@@ -33,6 +33,6 @@
     @endif
 
     @if (filled($record->reason))
-        <div class="zz-ov-ledger-note">{{ $record->reason }}</div>
+        <div class="zz-ov-ledger-note">{{ \App\Support\SystemText::forScreen($record->reason) }}</div>
     @endif
 </div>

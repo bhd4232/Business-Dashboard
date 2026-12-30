@@ -89,6 +89,6 @@
 @if (filled($order->note))
     <div class="zz-od-card">
         <h3 class="zz-od-h">{{ __('Note') }}</h3>
-        <p class="zz-od-note">{{ $order->note }}</p>
+        <p class="zz-od-note">{{ \App\Support\SystemText::forScreen($order->note) }}</p>
     </div>
 @endif

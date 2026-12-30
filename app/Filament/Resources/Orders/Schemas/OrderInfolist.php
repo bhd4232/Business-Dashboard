@@ -17,6 +17,7 @@ use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
+use App\Support\SystemText;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -287,7 +288,7 @@ class OrderInfolist
                         TextEntry::make('latestCourierBooking.status')
                             ->label(__('Courier Status'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? 'Not booked'),
+                            ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? __('Not booked')),
                         TextEntry::make('latestCourierBooking.cod_amount')
                             ->label(__('COD'))
                             ->moneyWithoutTrailingZeroes('BDT')
@@ -423,7 +424,9 @@ class OrderInfolist
                             ->columnSpanFull(),
                     ]),
 
-                TextEntry::make('note')->label(__('Note'))->columnSpanFull(),
+                TextEntry::make('note')->label(__('Note'))
+                    ->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))
+                    ->columnSpanFull(),
 
                 Section::make(__('Activity'))
                     ->columnSpanFull()

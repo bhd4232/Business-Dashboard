@@ -10,6 +10,7 @@
 - **Phone, investor draft edit:** the Cancel / Save draft / Save and confirm bar stays in view while scrolling; the ≡ menu lists its actions directly instead of under a second "আরও", and the delete entry reads "ড্রাফট মুছুন" instead of a second "বাতিল".
 - **Phone, lead page:** follow-ups and quotations are cards instead of a table that scrolled sideways.
 - **Text the system writes itself reads in Bangla:** the reasons and notes in stock history (opening stock, sales, purchases, samples, returns, extra shipments, warehouse transfers, shared stock), the Facebook page ID hint of an ad account, and the numbers in stock history, history headings and Trash buttons.
+- **More of the system's own sentences read in Bangla:** why the AI did or did not answer (Sales automation), why a chat needs attention, a lead's and an order's system notes, payment notes and payment methods, courier and extra-shipment cost notes, reseller deposit lines, the courier history (order page, courier pages) and the courier status on an order. What is stored does not change.
 
 ### Changed
 
@@ -27,6 +28,7 @@
 
 - New `app/Support/RecordReference.php` (the source of a stock or ledger line as its number). The shared page header view moves a page's submit button to the end of the row.
 - `StockMovement::textForScreen()` translates system-written reasons and notes at display time; the stored values are unchanged.
+- New `app/Support/SystemText.php` does the same for courier, cost, payment, deposit and lead sentences (`ConversationModeEvent::noteForScreen()` for chat reasons). New test `SystemNotesTranslationTest`.
 - New `lang/vendor/filament-actions/bn/export.php` and `import.php` overrides. New tests in `OrderExtraShipmentTest` and `PageHeaderMobileMenuTest`.
 - No migration, no new package and no new environment setting.
 

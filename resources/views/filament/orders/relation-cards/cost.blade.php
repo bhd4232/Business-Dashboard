@@ -14,7 +14,7 @@
     </div>
 
     @if (filled($record->note))
-        <div class="zz-ov-ledger-meta">{{ $record->note }}</div>
+        <div class="zz-ov-ledger-meta">{{ \App\Support\SystemText::forScreen($record->note) }}</div>
     @endif
 
     <div class="zz-ov-ledger-note">

@@ -8,6 +8,7 @@ use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerDepositEntry;
 use App\Support\Lang;
 use App\Support\MoneyFormatter;
+use App\Support\SystemText;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -77,7 +78,9 @@ class ResellerDepositResource extends Resource
                     ->color(fn (ResellerDepositEntry $record): string => (float) $record->amount < 0 ? 'danger' : 'success')
                     ->sortable(),
                 TextColumn::make('order.order_number')->label(__('Order'))->placeholder('-')->searchable(),
-                TextColumn::make('note')->label(__('Reason / note'))->placeholder('-')->wrap()->searchable(),
+                TextColumn::make('note')->label(__('Reason / note'))
+                    ->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))
+                    ->placeholder('-')->wrap()->searchable(),
                 TextColumn::make('createdBy.name')->label(__('Done by'))->placeholder(__('Automatic')),
                 ViewColumn::make('phone_card')
                     ->view('filament.reseller-deposits.list-card')

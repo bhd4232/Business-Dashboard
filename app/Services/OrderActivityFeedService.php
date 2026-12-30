@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderCost;
 use App\Models\OrderPayment;
 use App\Support\MoneyFormatter;
+use App\Support\SystemText;
 use Illuminate\Support\Collection;
 
 /**
@@ -65,7 +66,7 @@ class OrderActivityFeedService
     protected function courierEntries(CourierBooking $booking): Collection
     {
         $booking->loadMissing('provider');
-        $courier = $booking->provider?->name ?: 'Courier';
+        $courier = $booking->provider?->name ?: __('Courier');
         $lastRaw = null;
         $entries = collect();
 
@@ -74,17 +75,17 @@ class OrderActivityFeedService
             $raw = $this->rawCourierStatus($note);
             $isCheck = $raw !== null || $note === 'Updated by verified courier webhook.' || preg_match('/^Synced from /', $note) === 1;
             $changed = $log->from_status !== $log->to_status;
-            $to = CourierBooking::STATUSES[$log->to_status] ?? $log->to_status;
+            $to = __(CourierBooking::STATUSES[$log->to_status] ?? $log->to_status);
             $tone = $this->courierTone($log->to_status);
 
             if ($changed) {
                 $lastRaw = $raw ?? $lastRaw;
-                $text = sprintf(
-                    'Courier status changed from %s to %s%s%s.',
-                    CourierBooking::STATUSES[$log->from_status] ?? ($log->from_status ?: 'Not booked'),
+                $text = $this->statusChangeSentence(
+                    __(CourierBooking::STATUSES[$log->from_status] ?? ($log->from_status ?: 'Not booked')),
                     $to,
-                    $raw !== null ? " ({$courier}: {$raw})" : '',
-                    $log->creator ? ' by '.$log->creator->name : '',
+                    $courier,
+                    $raw,
+                    $log->creator?->name,
                 );
             } elseif ($isCheck) {
                 // A check that found the same thing again says nothing new.
@@ -93,13 +94,13 @@ class OrderActivityFeedService
                 }
 
                 $lastRaw = $raw;
-                $text = "{$courier} update: {$raw}.";
+                $text = __(':courier update: :status.', ['courier' => $courier, 'status' => $raw]);
                 $tone = 'info';
             } elseif (str_starts_with($note, 'Amount to collect changed')) {
                 // The order's own audit line already says this.
                 continue;
             } else {
-                $text = $note !== '' ? "Courier: {$note}" : "Courier status noted: {$to}.";
+                $text = $note !== '' ? __('Courier: :note', ['note' => SystemText::forScreen($note)]) : __('Courier status noted: :status.', ['status' => $to]);
                 $tone = 'info';
             }
 
@@ -107,6 +108,19 @@ class OrderActivityFeedService
         }
 
         return $entries;
+    }
+
+    /** "Courier status changed from Booked to In Transit (Steadfast: pending) by Rahim." in the reader's language. */
+    protected function statusChangeSentence(string $from, string $to, string $courier, ?string $raw, ?string $actor): string
+    {
+        $values = ['from' => $from, 'to' => $to, 'courier' => $courier, 'status' => (string) $raw, 'actor' => (string) $actor];
+
+        return match (true) {
+            $raw !== null && $actor !== null => __('Courier status changed from :from to :to (:courier: :status) by :actor.', $values),
+            $raw !== null => __('Courier status changed from :from to :to (:courier: :status).', $values),
+            $actor !== null => __('Courier status changed from :from to :to by :actor.', $values),
+            default => __('Courier status changed from :from to :to.', $values),
+        };
     }
 
     /** The courier's own word out of a stored note ("Synced from Steadfast: hold", "Courier webhook: hold"), or null. */

@@ -25,7 +25,7 @@
     @endif
 
     @if (filled($record->note))
-        <p class="zz-deposit-card-note">{{ $record->note }}</p>
+        <p class="zz-deposit-card-note">{{ \App\Support\SystemText::forScreen($record->note) }}</p>
     @endif
 
     <p class="zz-deposit-card-by">{{ $record->createdBy?->name ?: __('Automatic') }}</p>

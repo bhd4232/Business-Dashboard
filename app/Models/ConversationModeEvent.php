@@ -14,7 +14,7 @@ class ConversationModeEvent extends Model
 
     public const UPDATED_AT = null;
 
-    /** Notes the app writes when it hands a chat to the team; each has its translation. */
+    /** Sentences the app writes about a chat (why the AI did not answer, why a person is needed); each has its translation. */
     private const SYSTEM_NOTES = [
         'AI processing failed; please review this conversation.',
         'AI could not produce a verified reply; staff review is required.',
@@ -30,6 +30,18 @@ class ConversationModeEvent extends Model
         'Customer asked for a booking.',
         'Sales follow-up is ready for staff review.',
         'Sales follow-up delivery needs manual reconciliation.',
+        'AI could not reach an answer within the tool budget.',
+        'AI reply could not be sent on WhatsApp.',
+        'AI reply could not be delivered through Meta.',
+        'AI processing timed out or failed; please review the conversation.',
+        'Daily budget unavailable: check remaining budget and configured token rates.',
+        'AI disabled or conversation held by staff.',
+        'This QR-linked number does not allow an automatic reply in this chat.',
+        'Practice mode: the AI is not live yet, so it answers only test chats.',
+        'Awaiting staff review.',
+        'The reminder could not be delivered.',
+        'No reminder text is saved for this channel.',
+        'The 24-hour window is closed, so only a person can write to this customer now.',
     ];
 
     public const SOURCES = [
@@ -58,8 +70,8 @@ class ConversationModeEvent extends Model
     }
 
     /**
-     * The note on a switch, said in the screen's language when the app wrote it itself. The AI's own words and a
-     * note a person typed stay as they were written.
+     * A note or reason about a chat (a mode switch, an AI run, a Needs attention item), said in the screen's language
+     * when the app wrote it itself. The AI's own words and a note a person typed stay as they were written.
      */
     public static function noteForScreen(?string $note): ?string
     {
@@ -67,6 +79,18 @@ class ConversationModeEvent extends Model
 
         if (preg_match('/^AI confidence (\d+(?:\.\d+)?) below threshold\.$/', $note, $match) === 1) {
             return __('The AI was only :percent% sure of its answer.', ['percent' => BanglaDigits::number((int) round((float) $match[1] * 100))]);
+        }
+
+        if (preg_match('/^Draft quotation (\S+) is ready for review\.$/', $note, $match) === 1) {
+            return __('Draft quotation :number is ready for review.', ['number' => $match[1]]);
+        }
+
+        if (preg_match('/^Reminder (\d+) of (\d+) is due\. (.+)$/', $note, $match) === 1) {
+            return __('Reminder :step of :total is due. :why', [
+                'step' => BanglaDigits::number((int) $match[1]),
+                'total' => BanglaDigits::number((int) $match[2]),
+                'why' => self::noteForScreen($match[3]),
+            ]);
         }
 
         return match (true) {

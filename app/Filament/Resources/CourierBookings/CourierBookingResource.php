@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Validation\ValidationException;
 use App\Support\Lang;
+use App\Support\SystemText;
 
 class CourierBookingResource extends Resource
 {
@@ -122,7 +123,7 @@ class CourierBookingResource extends Resource
                             TextEntry::make('to_status')
                                 ->badge()
                                 ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
-                            TextEntry::make('note')->placeholder('-'),
+                            TextEntry::make('note')->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))->placeholder('-'),
                         ])
                         ->columns(4)
                         ->contained(false),
