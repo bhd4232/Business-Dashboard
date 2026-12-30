@@ -1,4 +1,5 @@
 # Investments & IMS v2
+> Last checked: 2026-12-30, branch `feature/investor-google-sheet-sync` (Google Sheet sync: `InvestorSheetSync`, `InvestorSheetRow`, `GoogleSheetsClient`, `InvestorSheetSyncService`, `InvestorSheetSyncSettings` page, `investments:sync-sheets`, tables `investor_sheet_syncs` / `investor_sheet_rows`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (investor admin screens show localized numbers and dates)
 > Last checked: 2026-12-27, branch `feature/ims-app-owner-test-ceo-quotes` (app only: desktop layout of the CEO Quotations pages, `ui/pages/CeoQuotationsDesktop.kt`; no server change)
 > Last checked: 2026-12-26, branch `feature/ims-app-ceo-quotations` (CEO Quotations in the app: `Api\MobileApp\OfficeCeoQuotationsController`, `App\Ims\Quotations\CeoQuotationFigures`, routes `GET office/ceo-quotations` and `office/ceo-quotations/{company}/{quotation}`, `quotations` block in `office/home`; test `MobileAppCeoQuotationsTest`)
@@ -57,6 +58,8 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Models/AgreementTemplate.php` | Legal agreement contract template with dynamic placeholder tokens. A draft is soft-deleted (T7a, Trash page `TrashedAgreementTemplates`; its version number stays reserved); a published version can never be deleted. |
 | `app/Models/AgreementAcceptance.php` | Audit record of an investor signing a digital agreement with timestamp and IP. |
 | `app/Models/InvestorRequest.php` | Inquiries submitted by investors (capital withdrawal notices, reinvestment requests). |
+| `app/Models/InvestorSheetSync.php` | One company's Google Sheet connection for investors: spreadsheet id, tabs (optional group per tab), encrypted service account key, payment method, run-as user, last result. |
+| `app/Models/InvestorSheetRow.php` | What the sheet sync last did with one row: content hash (applied again only when changed), investor, ok / issue, messages. |
 | `app/Models/InvestorDraft.php` | Staged investor registration awaiting administrative review and KYC approval. |
 | `app/Models/InvestorPortalAccount.php` | Authentication credentials for investors logging into `/investor`. |
 | `app/Models/InvestorInvite.php` | Unique invitation tokens generated to invite new investors to the portal. |
@@ -99,6 +102,8 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Services/Investment/InvestorGroupBackfillUndoService.php` | The way back from the backfill: ungroups the project, keeps its investments, deletes the group and member copies, restores the old code; only for a group still in the backfill's state. |
 | `app/Services/Investment/PayoutProofService.php` | Attaches banking transaction receipts to completed payout batches. |
 | `app/Services/Investment/InvestmentWithdrawalService.php` | Coordinates formal capital withdrawal requests and ledger deductions. |
+| `app/Services/Investment/InvestorSheetSyncService.php` | Google Sheet sync (owner 2026-12-30): new row → investor + approved bank account + open-group deposit; changed row → investor corrected; booked money never changed (listed as needs attention). |
+| `app/Ims/Sheets/GoogleSheetsClient.php` | Reads a private Google Sheet with a service account (JWT, read-only scope, formatted values). |
 | `app/Services/Investment/InvestorImportService.php` | Reads investors (and, from the INV sheets, their investment and bank account) from Excel/CSV/pasted text into `InvestorDraft` rows; `confirm()` makes the investor, the investment and an approved payment account. |
 | `app/Services/InvestorBankAccountService.php` | Investor / channel partner payment accounts: add, approve (default), reject, and `addImported()` for the import (approved, no duplicates, keeps an existing default). |
 | `app/Services/InvestorPortalService.php` | General portal business service resolving company contexts and dashboards. |
@@ -128,6 +133,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Filament/Ims/Office/Pages/Home.php` | IMS Office dashboard with daily KPIs, pending actions, and financial charts. |
 | `app/Filament/Ims/Office/Pages/AllCompanies.php` | `/office/all-companies`: money, waiting items, companies, projects and new investors of every company the person may open; each line opens that company's own page. |
 | `app/Filament/Ims/Office/Pages/ImsSettings.php` | Office configuration for automated schedules, notification rules, and statements. |
+| `app/Filament/Pages/InvestorSheetSyncSettings.php` | Investments → Google Sheet sync: sheet link, service account key, tabs, Test connection, Sync now, last result and rows that need attention (`investments.manage`). |
 | `app/Filament/Pages/InvestorPortalSettings.php` | Admin settings for the investor portal, custom portal domain, IMS/central domains, SMS message pointer and portal account counts. |
 | `app/Filament/Ims/Office/Pages/PendingMoney.php` | Reconciliation queue for incoming bank transfers awaiting verification. |
 | `app/Filament/Ims/Office/Resources/CapitalReturns/CapitalReturnResource.php` | Queue for approving and disbursing matured capital repayments. |
@@ -176,6 +182,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 ### Console Commands & Schedule
 | Path | What it does |
 | --- | --- |
+| `app/Console/Commands/SyncInvestorSheets.php` | `investments:sync-sheets`, every 10 minutes: runs the Google Sheet sync for each company that turned it on. |
 | `app/Console/Commands/AdvanceInvestorGroups.php` | Scheduled hourly job rolling over investment group cycle states. |
 | `app/Console/Commands/BackfillInvestorGroups.php` | One-off CLI command to backfill legacy individual investments into groups (each project becomes P1 of its group and takes its code, e.g. `G2-P01`). |
 | `app/Console/Commands/UndoBackfillInvestorGroups.php` | One-off CLI command (`investments:undo-backfill-groups`, dry-run first) that takes groups made by the backfill out again; refuses a group that has moved on. |
@@ -205,6 +212,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 - `database/migrations/*create_channel_partners_table.php`
 - `database/migrations/*create_investor_requests_table.php`
 - `database/migrations/*create_investor_drafts_table.php`
+- `database/migrations/2026_12_30_100000_create_investor_sheet_sync_tables.php` (`investor_sheet_syncs`, `investor_sheet_rows`)
 
 ### Tests
 | Path | What it does |

@@ -11,6 +11,7 @@ use App\Models\ConversationMessage;
 use App\Models\CrmAiRun;
 use App\Models\Product;
 use App\Models\Quotation;
+use App\Services\Ai\AiUsage;
 use App\Services\CourierAlertService;
 use App\Services\ShippingFeeService;
 use App\Services\WhatsAppWeb\WhatsAppWebSendPolicy;
@@ -341,7 +342,7 @@ class AiReplyService
                 $presence->seen($conversation, $sourceMessage, $settings);
                 $presence->typing($conversation, $sourceMessage, $settings);
             }
-            $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true))));
+            $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true)))))->logAs(AiUsage::MESSAGING, (int) $conversation->company_id);
             $usageIndex = count($this->runUsage);
             $this->runUsage[] = ['input_tokens' => $requestBound - 1024, 'output_tokens' => 1024];
             $response = $client->chat($this->systemPrompt($conversation, $settings), $messages, $this->toolDefinitions($settings, $conversation));
@@ -351,6 +352,15 @@ class AiReplyService
             // Release unused request reservation once the provider reports actual usage.
             // Missing usage keeps the conservative bound for that request.
             $reservedTokens = (int) collect($this->runUsage)->sum(fn (array $entry): int => $entry['input_tokens'] + $entry['output_tokens']);
+
+            if ($response['problem'] !== null) {
+                // A reply that ran out of room or was declined is never acted on: its tool input may be half written.
+                $this->escalate($conversation, $response['problem'] === AiLlmClient::REFUSED
+                    ? 'The AI declined to answer; staff review is required.'
+                    : 'The AI answer was cut off; staff review is required.');
+
+                return;
+            }
 
             if (empty($response['tool_calls'])) {
                 // The model must answer through submit_reply — a bare text
@@ -416,6 +426,9 @@ class AiReplyService
         if ($message === '') {
             return $this->dryResult('unavailable', reason: 'Write a customer message first.');
         }
+        if (! app(AiUsage::class)->allowed((int) $company->getKey(), AiUsage::MESSAGING, $settings['model'])) {
+            return $this->dryResult('unavailable', reason: 'This month\'s AI budget is used up.');
+        }
         if ($instructions !== null) {
             foreach (AiInstructionVersion::BLOCKS as $block => $key) {
                 $settings[$key] = (string) ($instructions[$block] ?? '');
@@ -438,7 +451,7 @@ class AiReplyService
             $result = $this->dryRunAnswer($company, $settings, $turns, $message);
         } catch (\Throwable $exception) {
             Log::warning('AI test chat failed.', ['company_id' => $company->getKey(), 'error' => $exception->getMessage()]);
-            $result = $this->dryResult('handover', reason: 'AI could not produce a verified reply.', code: 'ai_error');
+            $result = $this->dryResult('handover', reason: 'AI could not produce a verified reply; staff review is required.', code: 'ai_error');
         } finally {
             $this->dryRun = false;
         }
@@ -483,13 +496,19 @@ class AiReplyService
             if (microtime(true) >= $deadline || $used >= (int) $settings['max_run_tokens']) {
                 return $this->dryResult('handover', reason: 'AI time or token budget reached.', code: 'ai_error');
             }
-            $client = new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true))));
+            $client = (new AiLlmClient($settings['api_format'], $settings['api_key'], $settings['model'], $settings['base_url'] ?: null, max(1, (int) ($deadline - microtime(true)))))->logAs(AiUsage::MESSAGING, (int) $company->getKey());
             $system = $this->systemPrompt($conversation, $settings);
             $response = $client->chat($system, $messages, $this->toolDefinitions($settings, $conversation));
             $this->runUsage[] = [
                 'input_tokens' => (int) ($response['usage']['input_tokens'] ?? $response['usage']['prompt_tokens'] ?? 0),
                 'output_tokens' => (int) ($response['usage']['output_tokens'] ?? $response['usage']['completion_tokens'] ?? 0),
             ];
+
+            if ($response['problem'] !== null) {
+                return $this->dryResult('handover', reason: $response['problem'] === AiLlmClient::REFUSED
+                    ? 'The AI declined to answer; staff review is required.'
+                    : 'The AI answer was cut off; staff review is required.', code: 'ai_error');
+            }
 
             if (empty($response['tool_calls'])) {
                 return $this->dryResult('handover', reason: 'AI did not produce a structured reply.', code: 'ai_error');

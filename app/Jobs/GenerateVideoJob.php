@@ -3,17 +3,22 @@
 namespace App\Jobs;
 
 use App\Filament\Pages\VideoGeneration;
+use App\Jobs\Concerns\KeepsRequesterLocale;
 use App\Models\GeneratedVideo;
 use App\Models\Media;
+use App\Services\Ai\AiBudgetExceeded;
+use App\Services\Ai\AiUsage;
 use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\VideoGeneration\TransientVideoException;
 use App\Services\VideoGeneration\VideoGenerationClient;
 use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
 use App\Services\VideoGeneration\VideoPollResult;
 use App\Services\VideoGeneration\VideoProviderResolver;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Services\VideoGeneration\VideoSubmissionResult;
 use DateTime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,10 +33,11 @@ use Throwable;
  * what is written to the GeneratedVideo row.
  *
  * retryUntil() is the real governor here, not $tries: Laravel's queue worker
- * ignores $tries/maxTries entirely once retryUntil() is defined. $timeout is
- * deliberately shorter than GenerateImageJob's 240s — each invocation is one
- * submit call or one poll-check-plus-download, never the whole multi-minute
- * wait, which lives in wall-clock time across releases instead.
+ * ignores $tries/maxTries entirely once retryUntil() is defined. Most
+ * invocations are short (one submit or one status check); $timeout leaves room
+ * for a provider that renders the clip while the submit request waits. A
+ * status check the provider cannot answer right now (TransientVideoException)
+ * is tried again until the deadline instead of failing the video.
  *
  * Sets/clears CompanyContext explicitly every invocation (CLAUDE.md rule for
  * queued jobs), exactly like GenerateImageJob — the only difference is this
@@ -39,16 +45,20 @@ use Throwable;
  */
 class GenerateVideoJob implements ShouldQueue
 {
+    use KeepsRequesterLocale;
     use Queueable;
 
     /** Defensive fallback only — retryUntil() below is what actually governs retries. */
     public int $tries = 200;
 
-    public int $timeout = 180;
+    public int $timeout = 600;
 
     public bool $failOnTimeout = true;
 
-    public function __construct(public int $generatedVideoId) {}
+    public function __construct(public int $generatedVideoId)
+    {
+        $this->rememberLocale();
+    }
 
     /**
      * Once this elapses, Laravel fails the job via its own expiry check
@@ -64,6 +74,16 @@ class GenerateVideoJob implements ShouldQueue
     }
 
     public function handle(
+        CompanyContext $context,
+        VideoProviderSettingsService $providerSettings,
+        VideoProviderResolver $resolver,
+        CompanyStorageService $storage,
+        BusinessNotificationService $notifications,
+    ): void {
+        $this->inRequesterLocale(fn () => $this->process($context, $providerSettings, $resolver, $storage, $notifications));
+    }
+
+    protected function process(
         CompanyContext $context,
         VideoProviderSettingsService $providerSettings,
         VideoProviderResolver $resolver,
@@ -89,52 +109,107 @@ class GenerateVideoJob implements ShouldQueue
                 throw new VideoGenerationException(__('The selected video provider profile no longer exists — reconfigure it on Settings → Integrations → Video Providers.'));
             }
 
+            if (VideoProviderSettingsService::isRetired($profile['api_format'])) {
+                throw new VideoGenerationException(VideoProviderSettingsService::retiredMessage($profile['api_format']));
+            }
+
             if (! $providerSettings->isConfigured($profile)) {
-                throw new VideoGenerationException('The selected video provider profile is missing required configuration.');
+                throw new VideoGenerationException(__('The selected video provider profile is missing required configuration.'));
             }
 
             $operation = $record->operation ?: GeneratedVideo::OPERATION_IMAGE_TO_VIDEO;
             $adapter = $resolver->byFormat($profile['api_format']);
 
             if (! $adapter->supportsOperation($operation)) {
-                throw new VideoGenerationException(sprintf(
-                    'The "%s" provider cannot do %s.',
-                    $profile['label'],
-                    GeneratedVideo::OPERATIONS[$operation] ?? $operation,
-                ));
+                throw new VideoGenerationException(__('The ":provider" provider cannot do :operation.', [
+                    'provider' => $profile['label'],
+                    'operation' => __(GeneratedVideo::OPERATIONS[$operation] ?? $operation),
+                ]));
             }
 
             blank($record->external_job_id)
-                ? $this->submit($record, $profile, $adapter, $storage)
+                ? $this->submit($record, $profile, $adapter, $storage, $notifications)
                 : $this->poll($record, $profile, $adapter, $storage, $notifications);
+        } catch (TransientVideoException $exception) {
+            // The provider already has the video: only asking about it failed.
+            filled($record->external_job_id)
+                ? $this->retryPoll($record, $exception)
+                : $this->fail($record, $exception, $notifications);
         } catch (Throwable $exception) {
-            report($exception);
-
-            $record->forceFill([
-                'status' => GeneratedVideo::STATUS_FAILED,
-                'error_message' => $exception instanceof VideoGenerationException
-                    ? $exception->getMessage()
-                    : 'The video could not be generated. Please try again.',
-            ])->save();
-
-            $this->notify($notifications, $record, success: false);
+            $this->fail($record, $exception, $notifications);
         } finally {
             $context->clear();
         }
     }
 
+    /** Marks the row failed and tells the requester. */
+    protected function fail(GeneratedVideo $record, Throwable $exception, BusinessNotificationService $notifications): void
+    {
+        // A spent budget is the company's own limit, not a fault to report.
+        if (! $exception instanceof AiBudgetExceeded) {
+            report($exception);
+        }
+
+        $record->forceFill([
+            'status' => GeneratedVideo::STATUS_FAILED,
+            'error_message' => $exception instanceof VideoGenerationException || $exception instanceof AiBudgetExceeded
+                ? $exception->getMessage()
+                : __('The video could not be generated. Please try again.'),
+        ])->save();
+
+        // A failed submit is logged where it happens; this is the provider accepting a video it then did not deliver.
+        if (filled($record->external_job_id)) {
+            app(AiUsage::class)->record((int) $record->company_id, AiUsage::VIDEO, [
+                'user_id' => $record->user_id,
+                'provider' => $record->api_format,
+                'model' => $record->model,
+                'status' => AiUsage::FAILED,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        $this->notify($notifications, $record, success: false);
+    }
+
+    /** Ask again later; retryUntil() still ends it, with this problem in the message. */
+    protected function retryPoll(GeneratedVideo $record, TransientVideoException $exception): void
+    {
+        $delay = $this->pollDelay($record);
+
+        $record->forceFill([
+            'next_poll_at' => now()->addSeconds($delay),
+            'provider_response' => [...(array) $record->provider_response, 'last_error' => $exception->getMessage()],
+        ])->save();
+
+        $this->release($delay);
+    }
+
+    protected function pollDelay(GeneratedVideo $record): int
+    {
+        return min(60, 15 * (1 + intdiv((int) $record->poll_attempts, 4)));
+    }
+
     /**
      * @param  array<string, mixed>  $profile
      */
-    protected function submit(GeneratedVideo $record, array $profile, VideoGenerationClient $adapter, CompanyStorageService $storage): void
+    protected function submit(GeneratedVideo $record, array $profile, VideoGenerationClient $adapter, CompanyStorageService $storage, BusinessNotificationService $notifications): void
     {
         $sourceBytes = $storage->readPublic($record->source_image_path, $record->company);
 
         if (blank($sourceBytes)) {
-            throw new VideoGenerationException('The starting image for this video could not be found.');
+            throw new VideoGenerationException(__('The starting image for this video could not be found.'));
         }
 
-        $result = $adapter->submit($this->buildRequest($record, $profile, $sourceBytes));
+        app(AiUsage::class)->ensureAllowed((int) $record->company_id, AiUsage::VIDEO, (string) ($profile['model'] ?? ''), $record->user_id);
+        $started = microtime(true);
+
+        try {
+            $result = $adapter->submit($this->buildRequest($record, $profile, $sourceBytes));
+        } catch (Throwable $exception) {
+            $this->logCall($record, $profile, ['status' => AiUsage::FAILED, 'error' => $exception->getMessage(), 'duration_ms' => (int) ((microtime(true) - $started) * 1000)]);
+
+            throw $exception;
+        }
 
         $record->forceFill([
             'status' => GeneratedVideo::STATUS_PROCESSING,
@@ -148,7 +223,39 @@ class GenerateVideoJob implements ShouldQueue
             'provider_response' => $result->meta ?: null,
         ])->save();
 
+        if ($result->inlineVideo !== null) {
+            $this->storeInlineVideo($record, $profile, $storage, $result);
+            $this->notify($notifications, $record, success: true);
+
+            return;
+        }
+
         $this->release(15);
+    }
+
+    /**
+     * The provider answered with the finished clip.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    protected function storeInlineVideo(GeneratedVideo $record, array $profile, CompanyStorageService $storage, VideoSubmissionResult $result): void
+    {
+        $sink = tmpfile();
+
+        if ($sink === false) {
+            throw new VideoGenerationException(__('Could not open a temporary file to receive the video.'));
+        }
+
+        try {
+            fwrite($sink, (string) $result->inlineVideo);
+            $this->storeCompletedVideo($record, $profile, $storage, VideoPollResult::completed(
+                videoMimeType: $result->inlineMimeType ?: 'video/mp4',
+                videoSizeBytes: strlen((string) $result->inlineVideo),
+                meta: $result->meta,
+            ), $sink);
+        } finally {
+            fclose($sink);
+        }
     }
 
     /**
@@ -171,14 +278,14 @@ class GenerateVideoJob implements ShouldQueue
         $sink = tmpfile();
 
         if ($sink === false) {
-            throw new VideoGenerationException('Could not open a temporary file to receive the video.');
+            throw new VideoGenerationException(__('Could not open a temporary file to receive the video.'));
         }
 
         try {
             $result = $adapter->poll($request, (string) $record->external_job_id, $sink);
 
             if ($result->isPending()) {
-                $delay = min(60, 15 * (1 + intdiv($record->poll_attempts, 4)));
+                $delay = $this->pollDelay($record);
                 $record->forceFill(['next_poll_at' => now()->addSeconds($delay)])->save();
                 $this->release($delay);
 
@@ -186,7 +293,7 @@ class GenerateVideoJob implements ShouldQueue
             }
 
             if ($result->isFailed()) {
-                throw new VideoGenerationException($result->errorMessage ?: 'The video could not be generated.');
+                throw new VideoGenerationException($result->errorMessage ?: __('The video could not be generated. Please try again.'));
             }
 
             $this->storeCompletedVideo($record, $profile, $storage, $result, $sink);
@@ -224,6 +331,9 @@ class GenerateVideoJob implements ShouldQueue
             'error_message' => null,
             'generated_at' => now(),
         ])->save();
+
+        $cost = (float) ($profile['cost_per_video'] ?? 0);
+        $this->logCall($record, $profile, ['status' => AiUsage::OK, 'units' => 1, 'cost_usd' => $cost > 0 ? $cost : null]);
     }
 
     /**
@@ -262,6 +372,11 @@ class GenerateVideoJob implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
+        $this->inRequesterLocale(fn () => $this->markFailed($exception));
+    }
+
+    protected function markFailed(?Throwable $exception): void
+    {
         $record = GeneratedVideo::withoutGlobalScopes()->with(['company', 'user'])->find($this->generatedVideoId);
 
         if (! $record || ! $record->company || $record->isTerminal()) {
@@ -271,15 +386,44 @@ class GenerateVideoJob implements ShouldQueue
         app(CompanyContext::class)->set($record->company);
 
         try {
+            $lastError = (string) data_get($record->provider_response, 'last_error');
+
             $record->forceFill([
                 'status' => GeneratedVideo::STATUS_FAILED,
-                'error_message' => 'The video did not finish in time.',
+                'error_message' => __('The video did not finish in time.').($lastError !== '' ? " {$lastError}" : ''),
             ])->save();
+
+            if (filled($record->external_job_id)) {
+                app(AiUsage::class)->record((int) $record->company_id, AiUsage::VIDEO, [
+                    'user_id' => $record->user_id,
+                    'provider' => $record->api_format,
+                    'model' => $record->model,
+                    'status' => AiUsage::FAILED,
+                    'error' => 'Stopped: it did not finish in time.',
+                ]);
+            }
 
             $this->notify(app(BusinessNotificationService::class), $record, success: false);
         } finally {
             app(CompanyContext::class)->clear();
         }
+    }
+
+    /**
+     * One call to the video provider, for the AI usage log.
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  array<string, mixed>  $fields
+     */
+    protected function logCall(GeneratedVideo $record, array $profile, array $fields): void
+    {
+        app(AiUsage::class)->record((int) $record->company_id, AiUsage::VIDEO, [
+            'user_id' => $record->user_id,
+            'provider' => $profile['api_format'],
+            'model' => $profile['model'] ?: null,
+            'cost_usd' => null,
+            ...$fields,
+        ]);
     }
 
     protected function notify(BusinessNotificationService $notifications, GeneratedVideo $record, bool $success): void
@@ -293,13 +437,13 @@ class GenerateVideoJob implements ShouldQueue
         $notifications->notifyUser(
             $record->user,
             'ai-video',
-            $success ? 'Video ready' : 'Video generation failed',
+            $success ? __('Video ready') : __('Video generation failed'),
             $success
-                ? 'Your video is ready in the Video Generation tool.'
-                : ($record->error_message ?: 'The video could not be generated.'),
+                ? __('Your video is ready in the Video Generation tool.')
+                : ($record->error_message ?: __('The video could not be generated. Please try again.')),
             ['generated_video_id' => (string) $record->getKey(), 'company_id' => (string) $record->company_id],
             $url,
-            $url ? 'Open Video Generation' : null,
+            $url ? __('Open Video Generation') : null,
         );
     }
 }

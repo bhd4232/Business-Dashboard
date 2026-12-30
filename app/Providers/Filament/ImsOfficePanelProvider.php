@@ -99,6 +99,8 @@ class ImsOfficePanelProvider extends PanelProvider
             ->pages([
                 Home::class,
                 Investments::class,
+                // Google Sheet sync (owner 2026-12-30): with IMS on, investors are worked here.
+                \App\Filament\Pages\InvestorSheetSyncSettings::class,
             ])
             ->discoverPages(in: app_path('Filament/Ims/Office/Pages'), for: 'App\Filament\Ims\Office\Pages')
             ->resources([

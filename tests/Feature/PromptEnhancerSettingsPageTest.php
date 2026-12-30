@@ -130,4 +130,20 @@ class PromptEnhancerSettingsPageTest extends TestCase
 
         $this->assertSame('sk-keep', app(PromptEnhancerConfigService::class)->all($company->fresh())['api_key']);
     }
+
+    public function test_a_switched_off_model_is_warned_about_under_the_model_field(): void
+    {
+        $company = $this->company();
+        app(PromptEnhancerConfigService::class)->save($company, [
+            'enabled' => true, 'api_format' => 'anthropic', 'provider' => 'Anthropic',
+            'model' => 'claude-3-5-haiku-20241022', 'api_key' => 'sk-old',
+        ]);
+
+        Livewire::actingAs($this->user($company, 'super_admin'))
+            ->test(PromptEnhancerSettings::class)
+            ->assertSee(__('This model has been switched off'))
+            ->assertSee('claude-haiku-5-5')
+            ->fillForm(['model' => 'claude-haiku-5-5'])
+            ->assertDontSee(__('This model has been switched off'));
+    }
 }

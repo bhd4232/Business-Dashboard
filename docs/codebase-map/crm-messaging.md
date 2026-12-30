@@ -1,5 +1,6 @@
 > Merge 2026-12-27 (`feature/ims-app-owner-test` + `main`): the Staff "+" quick quotation / sale keeps `office/quotations` (`OfficeQuotationsController`); the Noor Solar quotation portal moved to `office/quotation-portal` (`OfficeQuotationPortalController`), so the two never answer the same address. One PDF template for both: main's letterhead plus the portal's fields when filled.
 # CRM & Omnichannel Messaging
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: `AiLlmClient` cut-off / refusal handling and switched-off models)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 144–152: Bangla numbers on the email and portal settings)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 134–143: Bangla numbers on the chat and AI settings)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (report screens: localized numbers and dates; `ConversationModeEvent::noteForScreen()`)
@@ -116,7 +117,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Services/Crm/SalesReplyRenderer.php` | Formats product cards, variant options, and price breakdowns for chat rendering. |
 | `app/Services/Crm/ProductCardService.php` | Prepares catalog product card payloads for WhatsApp and Messenger formats. |
 | `app/Services/Crm/ContactSuppressionService.php` | Checks customer opt-out status to prevent sending unconsented marketing messages. |
-| `app/Services/Crm/AiLlmClient.php` | Low-level client communicating with Gemini LLM endpoints for chat completions. |
+| `app/Services/Crm/AiLlmClient.php` | The one client every text AI feature uses (Anthropic Messages or OpenAI-compatible Chat Completions): tools, output room for thinking models, cut-off / refused reported as `problem`, switched-off models refused with a replacement. |
 | `app/Services/Crm/AiVisionDescriber.php` | Analyzes customer-submitted photos using vision AI to recognize product inquiries. |
 | `app/Services/Crm/AiVoiceTranscriber.php` | Transcribes incoming audio voice notes to text using audio speech models. |
 | `app/Services/WhatsAppWeb/WhatsAppWebBridgeClient.php` | Communicates with the local Node.js `whatsapp-bridge` service for QR session state, and hands messages to its send queue (`sendMessage`, `resumeSending`). |

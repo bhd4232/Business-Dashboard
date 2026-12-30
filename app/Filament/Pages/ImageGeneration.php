@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\AiTools;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Jobs\GenerateImageJob;
+use App\Models\Company;
 use App\Models\GeneratedImage;
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\ImageGeneration\GeneratedImageAttacher;
@@ -50,7 +52,8 @@ use Livewire\Attributes\Url;
  * offer's landing-page cover banner, flagged as a video reference, fed back
  * in as an image-to-image reference ("Regenerate"), or run through
  * background removal — the last two only where a configured provider
- * supports them (OpenAI/custom for image-to-image, Stability for both).
+ * supports them (OpenAI, Google, OpenRouter and custom for image-to-image; background
+ * removal with GPT Image 2.6 or Gemini Nano Banana 3).
  *
  * The form also takes an optional uploaded reference image: when one is
  * present, "Generate" runs image-to-image or background removal on that
@@ -157,7 +160,7 @@ class ImageGeneration extends Page
                 ? $source->aspect_ratio
                 : GeneratedImage::DEFAULT_ASPECT_RATIO,
             'variations' => max(1, min((int) $source->variations_requested, GeneratedImage::MAX_VARIATIONS)),
-            'provider_profile_id' => app(ImageProviderSettingsService::class)->find(app(CompanyContext::class)->company(), $source->provider_profile_id)
+            'provider_profile_id' => collect($this->choosableProfiles())->contains('id', $source->provider_profile_id)
                 ? $source->provider_profile_id
                 : $this->defaultProfileId(),
         ];
@@ -183,7 +186,30 @@ class ImageGeneration extends Page
     public function hasConfiguredProvider(): bool
     {
         return collect($this->providerProfiles())
-            ->contains(fn (array $profile): bool => filled($profile['model']) && ($profile['has_api_key'] || $profile['api_format'] === 'custom'));
+            ->contains(fn (array $profile): bool => app(ImageProviderSettingsService::class)->isConfigured($profile));
+    }
+
+    /** @return array<int, array<string, mixed>> the profiles whose provider still offers the service */
+    protected function choosableProfiles(): array
+    {
+        return array_values(array_filter(
+            $this->providerProfiles(),
+            fn (array $profile): bool => ! ImageProviderSettingsService::isRetired($profile['api_format']),
+        ));
+    }
+
+    /** Why there is nothing to generate with, or null when there is. */
+    protected function providerProblem(): ?string
+    {
+        if ($this->hasConfiguredProvider()) {
+            return null;
+        }
+
+        $retired = collect($this->providerProfiles())->first(fn (array $p): bool => ImageProviderSettingsService::isRetired($p['api_format']));
+
+        return $retired !== null
+            ? ImageProviderSettingsService::retiredMessage($retired['api_format'])
+            : __('No image provider is configured yet. A super admin can add one on Settings → Integrations → Image Providers.');
     }
 
     public function form(Schema $schema): Schema
@@ -226,15 +252,13 @@ class ImageGeneration extends Page
                     ->native(false),
                 Select::make('provider_profile_id')
                     ->label(__('Provider'))
-                    ->options(fn (): array => collect($this->providerProfiles())
-                        ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['label'].($p['is_default'] ? ' (default)' : '')])
+                    ->options(fn (): array => collect($this->choosableProfiles())
+                        ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['is_default'] ? __(':label (default)', ['label' => $p['label']]) : $p['label']])
                         ->all())
                     ->default(fn (): ?string => $this->defaultProfileId())
                     ->required()
                     ->native(false)
-                    ->infoTip(fn (): ?string => $this->hasConfiguredProvider()
-                        ? null
-                        : __('No image provider is configured yet. A super admin can add one on Settings → Integrations → Image Providers.')),
+                    ->infoTip(fn (): ?string => $this->providerProblem()),
 
                 FileUpload::make('reference_image')
                     ->label(__('Start from an image (optional)'))
@@ -427,13 +451,7 @@ class ImageGeneration extends Page
         $governance = app(ImageGovernanceService::class);
 
         if ($user !== null && $governance->wouldExceedCap($company, $user, $variations)) {
-            $remaining = $governance->remainingThisMonth($company, $user);
-
-            throw ValidationException::withMessages([
-                'data.variations' => $remaining === 0
-                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
-                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
-            ]);
+            throw ValidationException::withMessages(['data.variations' => $this->allowanceMessage($company, $user)]);
         }
 
         $finalPrompt = trim((string) $state['prompt']);
@@ -443,7 +461,7 @@ class ImageGeneration extends Page
             ? GeneratedImage::REVIEW_PENDING
             : GeneratedImage::REVIEW_NOT_REQUIRED;
 
-        $record = GeneratedImage::query()->create([
+        $record = $governance->createWithinCap($company, $user, $variations, fn (): GeneratedImage => GeneratedImage::query()->create([
             'user_id' => Auth::id(),
             'tool' => GeneratedImage::TOOL_IMAGE_GENERATION,
             'context' => $context,
@@ -458,7 +476,11 @@ class ImageGeneration extends Page
             'is_video_reference' => $context === 'video_reference',
             'review_status' => $reviewStatus,
             'status' => GeneratedImage::STATUS_QUEUED,
-        ]);
+        ]));
+
+        if ($record === null) {
+            throw ValidationException::withMessages(['data.variations' => $this->allowanceMessage($company, $user)]);
+        }
 
         app(AuditLogService::class)->record('ai_image.generated', $record, null, [
             'prompt' => $finalPrompt,
@@ -489,8 +511,8 @@ class ImageGeneration extends Page
         Notification::make()
             ->title(__('Generation started'))
             ->body($reviewStatus === GeneratedImage::REVIEW_PENDING
-                ? 'Your image is being generated. It will need a reviewer’s approval before it can be attached to a product or offer.'
-                : 'Your image is being generated — it will appear below and you will be notified when it is ready.')
+                ? __('Your image is being generated. It will need a reviewer’s approval before it can be attached to a product or offer.')
+                : __('Your image is being generated — it will appear below and you will be notified when it is ready.'))
             ->success()
             ->send();
     }
@@ -573,8 +595,8 @@ class ImageGeneration extends Page
                     ->native(false)
                     ->default(GeneratedImageAttacher::PRODUCT_SLOT_GALLERY)
                     ->options([
-                        GeneratedImageAttacher::PRODUCT_SLOT_GALLERY => 'Add to the product gallery',
-                        GeneratedImageAttacher::PRODUCT_SLOT_FEATURED => 'Set as the featured image',
+                        GeneratedImageAttacher::PRODUCT_SLOT_GALLERY => __('Add to the product gallery'),
+                        GeneratedImageAttacher::PRODUCT_SLOT_FEATURED => __('Set as the featured image'),
                     ])
                     ->infoTip(__('The featured image is also the photo Meta ad creatives use for this product.')),
             ])
@@ -740,7 +762,7 @@ class ImageGeneration extends Page
                 $this->recentGenerationsCache = null;
 
                 Notification::make()
-                    ->title($generation->is_favorite ? 'Added to favourites' : 'Removed from favourites')
+                    ->title($generation->is_favorite ? __('Added to favourites') : __('Removed from favourites'))
                     ->success()
                     ->send();
             });
@@ -834,12 +856,11 @@ class ImageGeneration extends Page
      */
     protected function configuredProfileSupporting(string $operation): ?array
     {
-        $formats = app(ImageProviderResolver::class)->formatsSupporting($operation);
+        $resolver = app(ImageProviderResolver::class);
+        $settings = app(ImageProviderSettingsService::class);
 
         return collect($this->providerProfiles())
-            ->first(fn (array $p): bool => in_array($p['api_format'], $formats, true)
-                && filled($p['model'])
-                && ($p['has_api_key'] || $p['api_format'] === 'custom'));
+            ->first(fn (array $p): bool => $settings->isConfigured($p) && $resolver->profileSupports($p, $operation));
     }
 
     /** At least one configured provider can run image-to-image or background removal. */
@@ -895,13 +916,7 @@ class ImageGeneration extends Page
             : max(1, min((int) ($this->data['variations'] ?? 1), GeneratedImage::MAX_VARIATIONS));
 
         if ($user !== null && $governance->wouldExceedCap($company, $user, $variations)) {
-            $remaining = $governance->remainingThisMonth($company, $user);
-
-            throw ValidationException::withMessages([
-                'data.variations' => $remaining === 0
-                    ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
-                    : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]),
-            ]);
+            throw ValidationException::withMessages(['data.variations' => $this->allowanceMessage($company, $user)]);
         }
 
         // Dehydrate the form: this persists the upload through
@@ -959,6 +974,24 @@ class ImageGeneration extends Page
         };
     }
 
+    private function allowanceMessage(Company $company, User $user): string
+    {
+        $remaining = app(ImageGovernanceService::class)->remainingThisMonth($company, $user);
+
+        return $remaining === 0
+            ? __('You have used your monthly image allowance for this company. It resets on the 1st.')
+            : __('That would go over your monthly image allowance — you have :remaining left this month.', ['remaining' => $remaining]);
+    }
+
+    private function notifyAllowanceReached(Company $company, User $user): void
+    {
+        Notification::make()
+            ->title(__('Monthly image allowance reached'))
+            ->body($this->allowanceMessage($company, $user))
+            ->warning()
+            ->send();
+    }
+
     /** Normalize a FileUpload's dehydrated state (string or [id => path]) to a path. */
     protected function storedReferencePath(mixed $value): ?string
     {
@@ -996,13 +1029,7 @@ class ImageGeneration extends Page
         $variations = max(1, min($variations, GeneratedImage::MAX_VARIATIONS));
 
         if ($user !== null && $governance->wouldExceedCap($company, $user, $variations)) {
-            $remaining = $governance->remainingThisMonth($company, $user);
-
-            Notification::make()
-                ->title(__('Monthly image allowance reached'))
-                ->body($remaining === 0 ? 'It resets on the 1st.' : "You have {$remaining} left this month.")
-                ->warning()
-                ->send();
+            $this->notifyAllowanceReached($company, $user);
 
             return;
         }
@@ -1047,7 +1074,9 @@ class ImageGeneration extends Page
             ? GeneratedImage::REVIEW_PENDING
             : GeneratedImage::REVIEW_NOT_REQUIRED;
 
-        $record = GeneratedImage::query()->create([
+        $count = $operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? 1 : max(1, $variations);
+
+        $record = app(ImageGovernanceService::class)->createWithinCap($company, $user, $count, fn (): GeneratedImage => GeneratedImage::query()->create([
             'user_id' => Auth::id(),
             'tool' => GeneratedImage::TOOL_IMAGE_GENERATION,
             'context' => array_key_exists($context, GeneratedImage::CONTEXTS) ? $context : 'general',
@@ -1059,10 +1088,16 @@ class ImageGeneration extends Page
             'api_format' => $profile['api_format'],
             'model' => $profile['model'],
             'aspect_ratio' => $aspectRatio ?: GeneratedImage::DEFAULT_ASPECT_RATIO,
-            'variations_requested' => $operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? 1 : max(1, $variations),
+            'variations_requested' => $count,
             'review_status' => $reviewStatus,
             'status' => GeneratedImage::STATUS_QUEUED,
-        ]);
+        ]));
+
+        if ($record === null) {
+            $this->notifyAllowanceReached($company, $user);
+
+            return;
+        }
 
         app(AuditLogService::class)->record('ai_image.'.$operation, $record, null, array_filter([
             'prompt' => $prompt ?: null,
@@ -1076,10 +1111,10 @@ class ImageGeneration extends Page
         $this->recentGenerationsCache = null;
 
         Notification::make()
-            ->title($operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? 'Removing the background' : 'Regenerating')
+            ->title($operation === GeneratedImage::OPERATION_BACKGROUND_REMOVAL ? __('Removing the background') : __('Regenerating'))
             ->body($reviewStatus === GeneratedImage::REVIEW_PENDING
-                ? 'It will need a reviewer’s approval before it can be attached to a product or offer.'
-                : 'It will appear below and you will be notified when it is ready.')
+                ? __('It will need a reviewer’s approval before it can be attached to a product or offer.')
+                : __('It will appear below and you will be notified when it is ready.'))
             ->success()
             ->send();
     }

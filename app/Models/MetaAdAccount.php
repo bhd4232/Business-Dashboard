@@ -34,6 +34,7 @@ class MetaAdAccount extends Model
         'ai_daily_budget_min',
         'ai_daily_budget_max',
         'ai_max_duration_days',
+        'ai_weekly_review',
     ];
 
     protected $hidden = [
@@ -51,6 +52,7 @@ class MetaAdAccount extends Model
         'ai_daily_budget_min' => 'decimal:2',
         'ai_daily_budget_max' => 'decimal:2',
         'ai_max_duration_days' => 'integer',
+        'ai_weekly_review' => 'boolean',
     ];
 
     protected static function booted(): void

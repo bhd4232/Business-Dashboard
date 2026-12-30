@@ -57,6 +57,7 @@ class UserTrashService
         'feed_posts' => ['created_by'],
         'fraud_checks' => ['checked_by'],
         'fund_transfers' => ['approved_by', 'requested_by'],
+        'ai_content_drafts' => ['approved_by', 'user_id'],
         'generated_images' => ['reviewed_by', 'user_id'],
         'generated_videos' => ['reviewed_by', 'user_id'],
         // Who made an iPhone web app build live (owner 2026-12-16), like android_releases.
@@ -108,6 +109,8 @@ class UserTrashService
 
     /** Columns that point at `users` but are not "records" (see the class comment). */
     public const NOT_RECORDS = [
+        // A technical log of AI calls (Reports → AI usage), like the audit log: it keeps showing a name in Trash.
+        'ai_usage_logs.user_id',
         'app_update_deliveries.user_id',
         'audit_logs.user_id',
         'company_user.user_id',
@@ -118,6 +121,9 @@ class UserTrashService
         // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
         // A user in Trash or without the right is skipped and the voucher goes to the first super admin.
         'storefront_settings.reseller_payout_user_id',
+        // The person the investor Google Sheet sync records its work under (owner 2026-12-30): a setting. A user in
+        // Trash or switched off is not used; the sync then leaves new bank accounts waiting for approval.
+        'investor_sheet_syncs.run_as_user_id',
     ];
 
     /**

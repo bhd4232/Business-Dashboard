@@ -3,6 +3,7 @@
 namespace App\Services\VideoGeneration;
 
 use App\Services\VideoGeneration\Providers\CustomVideoProvider;
+use App\Services\VideoGeneration\Providers\GoogleVideoProvider;
 use App\Services\VideoGeneration\Providers\StabilityVideoProvider;
 
 /**
@@ -14,8 +15,9 @@ class VideoProviderResolver
 {
     /** @var array<string, class-string<VideoGenerationClient>> */
     protected array $providers = [
-        'stability' => StabilityVideoProvider::class,
+        'google' => GoogleVideoProvider::class,
         'custom' => CustomVideoProvider::class,
+        'stability' => StabilityVideoProvider::class,
     ];
 
     public function byFormat(string $apiFormat): VideoGenerationClient
@@ -23,7 +25,7 @@ class VideoProviderResolver
         $class = $this->providers[$apiFormat] ?? null;
 
         if ($class === null) {
-            throw new VideoGenerationException("No video provider is registered for the \"{$apiFormat}\" format.");
+            throw new VideoGenerationException(__('No video provider is registered for the ":format" format.', ['format' => $apiFormat]));
         }
 
         return app($class);

@@ -111,6 +111,39 @@ class ImageGovernanceServiceTest extends TestCase
         $this->assertTrue($service->wouldExceedCap($company, $staff, 8));
     }
 
+    public function test_the_cap_is_checked_again_when_the_generation_is_created(): void
+    {
+        $service = app(ImageGovernanceService::class);
+        $service->save($this->company, ['monthly_caps' => ['sales_staff' => 2], 'review_roles' => []]);
+        $company = $this->company->fresh();
+        $staff = $this->user('sales_staff');
+
+        $first = $service->createWithinCap($company, $staff, 2, fn (): GeneratedImage => $this->generation($staff, ['variations_requested' => 2]));
+        $second = $service->createWithinCap($company, $staff, 1, fn (): GeneratedImage => $this->generation($staff));
+
+        $this->assertNotNull($first);
+        $this->assertNull($second);
+        $this->assertSame(2, $service->imagesUsedThisMonth($company, $staff));
+    }
+
+    public function test_self_approval_can_be_switched_off(): void
+    {
+        $service = app(ImageGovernanceService::class);
+        $reviewer = $this->user('manager');
+        $image = $this->generation($reviewer, ['review_status' => GeneratedImage::REVIEW_PENDING]);
+
+        // Allowed by default.
+        $this->assertTrue($service->mayApprove($this->company, $image, $reviewer));
+
+        $service->save($this->company, ['monthly_caps' => [], 'review_roles' => ['manager'], 'allow_self_approval' => false]);
+
+        $service->review($image->fresh(), $reviewer, approved: true);
+        $this->assertSame(GeneratedImage::REVIEW_PENDING, $image->fresh()->review_status);
+
+        $service->review($image->fresh(), $this->user('manager'), approved: true);
+        $this->assertSame(GeneratedImage::REVIEW_APPROVED, $image->fresh()->review_status);
+    }
+
     public function test_usage_summary_breaks_down_by_user_and_provider(): void
     {
         $a = $this->user('manager');

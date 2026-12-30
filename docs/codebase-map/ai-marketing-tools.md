@@ -1,4 +1,5 @@
 # AI & Marketing Tools
+> Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: image and video adapters, review gate, connection test, daily model check, usage log and monthly budget, background landing page and ad ideas, Content Creation and writing style, weekly ad review and draft pictures)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 98–109: page headings with ⓘ, Bangla numbers on the cards, `tests/Feature/MarketingPhoneTest.php`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
@@ -21,6 +22,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 ### Models
 | Path | What it does |
 | --- | --- |
+| `app/Models/AiContentDraft.php` | One AI-written post, description, ad text or SMS a person edits and approves (soft-deleted). |
 | `app/Models/GeneratedImage.php` | Metadata record for synthesized images tracking prompt, provider, disk path, and governance status. |
 | `app/Models/GeneratedVideo.php` | Metadata record for synthesized video assets tracking rendering status and Drive export links. |
 | `app/Models/MetaAdAccount.php` | Connected Facebook/Meta ad accounts with currency, spending limits, and access tokens. |
@@ -35,16 +37,42 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | Path | What it does |
 | --- | --- |
 | `app/Services/ImageGeneration/ImageGenerationClient.php` | Orchestrates image generation through resolved provider drivers. |
-| `app/Services/ImageGeneration/ImageProviderResolver.php` | Factory resolving active driver (Google, OpenAI, Stability, OpenRouter, Custom). |
+| `app/Services/ImageGeneration/ImageProviderResolver.php` | Factory resolving the adapter (OpenAI GPT Image, Google Gemini "Nano Banana" via the Interactions API, OpenRouter, Custom; Stability is switched off) and which operations a profile's model supports. |
 | `app/Services/ImageGeneration/ImageProviderSettingsService.php` | Manages encrypted API credentials, model names, and resolution limits. |
 | `app/Services/ImageGeneration/ImageGovernanceService.php` | Evaluates prompt safety, logs usage, and manages staff review status (`approved`, `flagged`). |
 | `app/Services/ImageGeneration/GeneratedImageAttacher.php` | Attaches approved generated images to catalog products or storefront slides. |
 | `app/Services/VideoGeneration/VideoGenerationClient.php` | Dispatches video synthesis requests and checks asynchronous task status. |
-| `app/Services/VideoGeneration/VideoProviderResolver.php` | Resolves video generation drivers (Stability AI, Custom Video API). |
-| `app/Services/VideoGeneration/VideoProviderSettingsService.php` | Manages video model parameters, fps settings, and API secrets. |
+| `app/Services/VideoGeneration/VideoProviderResolver.php` | Resolves video adapters: Google Gemini Omni (Interactions API, `GoogleVideoProvider`), custom async endpoint; Stability is switched off. |
+| `app/Services/VideoGeneration/VideoProviderSettingsService.php` | Video provider profiles with encrypted keys; switched-off formats (`RETIRED_FORMATS`) are kept but never used. |
 | `app/Services/VideoGeneration/VideoGovernanceService.php` | Reviews synthesized video clips before permitting attachment to products. |
 | `app/Services/VideoGeneration/GeneratedVideoAttacher.php` | Associates generated video files with products and storefront showcases. |
 | `app/Services/VideoGeneration/VideoDriveExporter.php` | Exports heavy video files to Google Drive storage to conserve server disk space. |
+| `app/Jobs/Concerns/KeepsRequesterLocale.php` | The image, video and Drive jobs write messages in the requester's language. |
+| `app/Support/UnclearedAiMedia.php` | Output files still waiting for, or refused by, a reviewer; pickers and video starting images leave them out. |
+
+### Content Creation and writing style
+| Path | What it does |
+| --- | --- |
+| `app/Services/Ai/ContentWriter.php` | Writes content drafts from a product's real details and the person's notes. |
+| `app/Services/Ai/AiWritingStyle.php` | Shop-wide language and brand voice for AI marketing text (`ai_tools.writing_style`). |
+| `app/Services/Ai/ProductImageDrafter.php` | Queues one AI picture of a product under the allowance, budget and review rules; attaches nothing. |
+| `app/Filament/Resources/AiContentDrafts/AiContentDraftResource.php` | AI Tools → Content Creation: write, approve, make a picture, create a paused ad; Trash page `Pages/TrashedAiContentDrafts.php`. |
+
+### Connection checks
+| Path | What it does |
+| --- | --- |
+| `app/Services/Ai/AiConnectionCheck.php` | Tries one AI connection (text, voice) or asks a provider about an image/video model for free. |
+| `app/Services/Ai/AiModelCheck.php` | Every switched-on AI connection of a company, and what is wrong with it. |
+| `app/Filament/Support/AiTestAction.php` | The "Test" button beside AI key fields. |
+
+### Usage log and monthly budget
+| Path | What it does |
+| --- | --- |
+| `app/Services/Ai/AiUsage.php` | Records every AI call (`ai_usage_logs`) and stops it when the month's budget is used up and blocking is on. |
+| `app/Services/Ai/AiBudget.php` | Per-company monthly budget and default token prices (`ai_tools.budget`), cost estimates, 80% / 100% warnings. |
+| `app/Services/Ai/AiBudgetExceeded.php` | Thrown before a call the budget stops. |
+| `app/Models/AiUsageLog.php` | One logged call; pruned after 13 months. |
+| `app/Filament/Pages/AiUsage.php` | Reports → AI usage: this month (`AiUsageOverview` widget), the calls, the budget action (Super Admin). |
 
 ### Prompt Enhancement & Creative Services
 | Path | What it does |
@@ -74,7 +102,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `app/Filament/Pages/ImageGeneration.php` | Creative studio for generating images with aspect ratio and style selectors. |
 | `app/Filament/Pages/ImageLibrary.php` | Gallery of previously generated AI imagery with search and download filters. |
 | `app/Filament/Pages/ImageGovernance.php` | Moderation queue for reviewing, approving, or discarding generated images. |
-| `app/Filament/Pages/ImageProviderSettings.php` | Admin page for configuring API keys for OpenAI, Google, and Stability. |
+| `app/Filament/Pages/ImageProviderSettings.php` | Admin page for the image provider profiles (OpenAI, Google, OpenRouter, custom); warns about switched-off services and models. |
 | `app/Filament/Pages/VideoGeneration.php` | Studio for generating short video clips from text or starter images. |
 | `app/Filament/Pages/VideoLibrary.php` | Video gallery with embedded video player and Google Drive export buttons. |
 | `app/Filament/Pages/VideoGovernance.php` | Moderation queue for staff review of synthesized videos. |
@@ -91,10 +119,16 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | Path | What it does |
 | --- | --- |
 | `app/Jobs/GenerateImageJob.php` | Queued job executing external API calls to generate images in the background. |
-| `app/Jobs/GenerateVideoJob.php` | Queued job polling video generation tasks until rendering completes. |
+| `app/Jobs/GenerateVideoJob.php` | Submits and polls video generation; temporary provider errors (`TransientVideoException`) are retried until the deadline. |
+| `app/Jobs/RunWeeklyAdReviewJob.php` | Weekly look at one ad account: last 7 days from Meta, new AI drafts, a notification. |
+| `app/Console/Commands/SendWeeklyAdReviews.php` | `ads:weekly-review` (Sunday 09:15): queues the review for accounts that switched it on. |
+| `app/Console/Commands/DraftProductImages.php` | `ai:draft-product-images` (01:40): review drafts for products without a photo, companies that switched it on. |
 | `app/Jobs/SaveVideoToDriveJob.php` | Background job streaming finished video files to Google Drive cloud storage. |
+| `app/Jobs/GenerateLandingPageJob.php` | Writes an offer's AI landing page off the web request; one run per offer at a time. |
+| `app/Jobs/GenerateAdRecommendationsJob.php` | Runs the Meta Ads AI Assistant off the web request; one run per ad account at a time. |
 | `app/Console/Commands/CheckAdCreativeRendering.php` | Artisan command validating ad creative text rendering capabilities. |
 | `app/Console/Commands/SyncMetaAdsData.php` | Scheduled command synchronizing campaign metrics and spend data from Meta. |
+| `app/Console/Commands/CheckAiModels.php` | `ai:check-models` (daily 07:40): tells Super Admins about a switched-off AI model or a refused key. |
 | `config/prompt_guides.php` | Configuration array storing category-specific photography prompts and styles. |
 
 ### Views
@@ -116,6 +150,8 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - Find a table's migrations by searching `database/migrations/` for the table name: several tables are created together in one migration, so the file name does not always match the table.
 - `database/migrations/*create_generated_images_table.php`
 - `database/migrations/*create_generated_videos_table.php`
+- `database/migrations/*create_ai_usage_logs_table.php`
+- `database/migrations/*create_ai_content_drafts_table.php`
 - `database/migrations/*create_meta_ad_accounts_table.php`
 - `database/migrations/*create_meta_ad_campaigns_table.php`
 - `database/migrations/*create_meta_ad_sets_table.php`
@@ -135,6 +171,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 | `tests/Feature/MetaAdsDashboardPageTest.php` | Tests metrics rendering and date filtering on the Meta ads dashboard. |
 | `tests/Feature/MetaAdsCreationServiceTest.php` | Tests converting AI proposals into live Meta draft campaigns. |
 | `tests/Feature/OfferLandingPageAiGeneratorTest.php` | Tests automated generation of landing page copy, blocks, and FAQs. |
+| `tests/Feature/BackgroundAiGenerationTest.php` | The queued landing page and ad recommendation runs. |
+| `tests/Feature/ContentCreationTest.php` | Drafts, approval, picture and ad steps, Trash and permission. |
+| `tests/Feature/AiAutomationTest.php` | The weekly ad review and nightly draft pictures, off by default. |
 
 ## Routes and panels
 - **Panels**:
@@ -150,7 +189,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 ## Data
 - `generated_images`: Generated image assets. Key columns: `id`, `company_id`, `user_id`, `tool`, `context`, `original_prompt`, `prompt`, `provider_profile_id`, `provider_label`, `api_format`, `model`, `reference_image_path`, `aspect_ratio`, `variations_requested`, `output_paths` (JSON), `status`, `review_status`, `reviewed_by`, `reviewed_at`, `review_note`, `operation`, `created_at`, `updated_at`.
 - `generated_videos`: Generated video clips. Key columns: `id`, `company_id`, `user_id`, `tool`, `operation`, `original_prompt`, `prompt`, `source_image_path`, `source_generated_image_id`, `provider_profile_id`, `provider_label`, `api_format`, `model`, `aspect_ratio`, `duration_preset`, `external_job_id`, `video_path`, `thumbnail_path`, `review_status`, `reviewed_by`, `status`, `drive_status`, `drive_file_id`, `drive_url`, `created_at`, `updated_at`.
-- `meta_ad_accounts`: Connected Meta ad accounts. Key columns: `id`, `company_id`, `name`, `credentials` (JSON), `currency`, `exchange_rate_to_company_currency`, `is_active`, `is_default`, `token_expires_at`, `last_synced_at`, `created_at`, `updated_at`.
+- `ai_usage_logs`: One row per AI call. Key columns: `company_id`, `user_id`, `feature`, `provider`, `model`, `status`, `error`, `input_tokens`, `output_tokens`, `units`, `cost_usd`, `duration_ms`, `created_at`.
+- `ai_content_drafts`: AI-written texts. Key columns: `company_id`, `user_id`, `product_id`, `type`, `language`, `brief`, `headline`, `content`, `status`, `approved_by`, `approved_at`, `generated_image_id`, `deleted_at`. `generated_images.for_product_id` records the product a picture was made for.
+- `meta_ad_accounts`: Connected Meta ad accounts. Key columns: `id`, `company_id`, `name`, `credentials` (JSON), `currency`, `exchange_rate_to_company_currency`, `is_active`, `is_default`, `ai_weekly_review`, `token_expires_at`, `last_synced_at`, `created_at`, `updated_at`.
 - `meta_ad_campaigns`: Ad campaigns. Key columns: `id`, `company_id`, `meta_ad_account_id`, `meta_id`, `name`, `objective`, `status`, `effective_status`, `daily_budget`, `lifetime_budget`, `buying_type`, `spend`, `impressions`, `clicks`, `reach`, `created_at`, `updated_at`.
 - `meta_ad_sets`: Ad targeting sets. Key columns: `id`, `company_id`, `meta_ad_campaign_id`, `meta_id`, `name`, `status`, `effective_status`, `daily_budget`, `targeting` (JSON), `spend`, `impressions`, `clicks`, `reach`, `created_at`, `updated_at`.
 - `meta_ads`: Live and draft ads. Key columns: `id`, `company_id`, `meta_ad_set_id`, `meta_id`, `name`, `status`, `effective_status`, `meta_creative_id`, `headline`, `primary_text`, `description_text`, `call_to_action`, `destination_url`, `image_hash`, `spend`, `impressions`, `clicks`, `created_at`, `updated_at`.
@@ -159,7 +200,7 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `offer_items`: Combo line items. Key columns: `id`, `company_id`, `offer_id`, `product_id`, `product_variant_id`, `quantity`, `sort_order`, `deal_price`, `created_at`, `updated_at`.
 
 ## Rules that matter
-- **Multi-Provider Resolution & Encrypted Secrets**: Provider credentials (OpenAI, Google Gemini/Imagen, Stability AI, OpenRouter) are managed via `ImageProviderSettingsService` and stored encrypted in `app_settings`. Generation drivers resolve dynamically through `ImageProviderResolver` and `VideoProviderResolver`. Enforced by `app/Services/ImageGeneration/ImageProviderResolver.php` and `app/Services/VideoGeneration/VideoProviderResolver.php`.
+- **Multi-Provider Resolution & Encrypted Secrets**: Provider credentials (OpenAI, Google Gemini, OpenRouter, custom endpoints) are managed via `ImageProviderSettingsService` and stored encrypted in `app_settings`. Generation drivers resolve dynamically through `ImageProviderResolver` and `VideoProviderResolver`. Enforced by `app/Services/ImageGeneration/ImageProviderResolver.php` and `app/Services/VideoGeneration/VideoProviderResolver.php`.
 - **Mandatory Content Governance Gate**: All generated images and videos start in `governance_status = 'pending'`. Media cannot be published to storefront product carousels or attached to live ads until staff with the `ai_tools.image_generation.review` permission explicitly reviews and approves the asset via `ImageGovernanceService`. Enforced by `app/Services/ImageGeneration/ImageGovernanceService.php`.
 - **Asynchronous Video Synthesis & Drive Archival**: Video generation is asynchronous; submission stores a `task_id` and queues `GenerateVideoJob` to poll external APIs until rendering completes. Heavy video files can be offloaded to Google Drive via `SaveVideoToDriveJob` and `VideoDriveExporter` to keep local disk usage low. Enforced by `app/Jobs/GenerateVideoJob.php` and `app/Services/VideoGeneration/VideoDriveExporter.php`.
 - **Prompt Enhancement Rules**: Basic prompts submitted by users are automatically expanded with professional lighting, composition, and e-commerce keywords loaded from `config/prompt_guides.php` before being sent to generation APIs. Enforced by `app/Services/PromptEnhancement/PromptEnhancementService.php` and `config/prompt_guides.php`.

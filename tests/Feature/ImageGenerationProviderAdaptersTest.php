@@ -10,6 +10,7 @@ use App\Services\ImageGeneration\Providers\GoogleImageProvider;
 use App\Services\ImageGeneration\Providers\OpenAiImageProvider;
 use App\Services\ImageGeneration\Providers\OpenRouterImageProvider;
 use App\Services\ImageGeneration\Providers\StabilityImageProvider;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -33,7 +34,7 @@ class ImageGenerationProviderAdaptersTest extends TestCase
 
         return new ImageGenerationRequest(
             prompt: $get('prompt', 'a red bicycle'),
-            model: $get('model', 'gpt-image-1'),
+            model: $get('model', 'gpt-image-2.5-flare'),
             apiKey: $get('apiKey', 'sk-test'),
             baseUrl: $get('baseUrl', null),
             size: $get('size', '1024x1024'),
@@ -123,38 +124,114 @@ class ImageGenerationProviderAdaptersTest extends TestCase
         app(CustomOpenAiCompatibleProvider::class)->generate($this->request(['baseUrl' => null]));
     }
 
-    public function test_google_adapter_sends_the_key_as_a_header_not_a_query_param(): void
+    private function geminiReply(string $png): array
     {
-        $png = $this->pngBytes();
-        Http::fake([
-            'generativelanguage.googleapis.com/*' => Http::response([
-                'predictions' => [['bytesBase64Encoded' => base64_encode($png), 'mimeType' => 'image/png']],
-            ], 200),
-        ]);
-
-        $result = app(GoogleImageProvider::class)->generate($this->request([
-            'model' => 'imagen-4.0-generate-001',
-            'apiKey' => 'goog-key',
-        ]));
-
-        $this->assertSame($png, $result->images[0]);
-        Http::assertSent(fn ($request): bool => $request->hasHeader('x-goog-api-key', 'goog-key')
-            && ! str_contains($request->url(), 'goog-key'));
+        return ['steps' => [
+            ['type' => 'thought', 'content' => [['type' => 'text', 'text' => 'planning']]],
+            ['type' => 'model_output', 'content' => [['type' => 'image', 'mime_type' => 'image/png', 'data' => base64_encode($png)]]],
+        ], 'usage' => ['total_tokens' => 1120]];
     }
 
-    public function test_stability_adapter_loops_for_each_variation(): void
+    public function test_google_adapter_uses_the_interactions_api_with_the_key_in_a_header(): void
     {
         $png = $this->pngBytes();
-        Http::fake(['api.stability.ai/*' => Http::response(['image' => base64_encode($png), 'seed' => 7], 200)]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->geminiReply($png), 200)]);
 
-        $result = app(StabilityImageProvider::class)->generate($this->request([
-            'model' => 'core',
-            'apiKey' => 'stab-key',
+        $result = app(GoogleImageProvider::class)->generate($this->request([
+            'model' => 'gemini-3.1-flash-image',
+            'apiKey' => 'goog-key',
+            'aspectRatio' => '4:5',
+            'count' => 2,
+            // An address saved for the old Imagen call is not used.
+            'baseUrl' => 'https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict',
+        ]));
+
+        $this->assertSame([$png, $png], $result->images);
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/interactions'
+            && $request->hasHeader('x-goog-api-key', 'goog-key')
+            && $request->hasHeader('Api-Revision', '2026-05-20')
+            && $request['store'] === false
+            && $request['input'] === [['type' => 'text', 'text' => 'a red bicycle']]
+            && $request['response_format'] === ['type' => 'image', 'mime_type' => 'image/png', 'aspect_ratio' => '4:5', 'image_size' => '1K']);
+    }
+
+    public function test_google_edits_a_source_image_and_only_nano_banana_3_removes_backgrounds(): void
+    {
+        $png = $this->pngBytes();
+        $source = $this->pngBytes(32, 18);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->geminiReply($png), 200)]);
+
+        app(GoogleImageProvider::class)->generate($this->request([
+            'operation' => ImageGenerationRequest::OP_BACKGROUND_REMOVAL,
+            'referenceImage' => $source,
+            'apiKey' => 'goog-key',
+            'model' => 'gemini-nano-banana-3',
             'count' => 3,
         ]));
 
-        $this->assertCount(3, $result->images);
-        Http::assertSentCount(3);
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request): bool => $request['input'][1] === ['type' => 'image', 'mime_type' => 'image/png', 'data' => base64_encode($source)]
+            && $request['response_format']['background'] === 'transparent'
+            && $request['response_format']['aspect_ratio'] === '16:9');
+
+        $this->expectException(ImageGenerationException::class);
+        $this->expectExceptionMessageMatches('/does not support/');
+        app(GoogleImageProvider::class)->generate($this->request([
+            'operation' => ImageGenerationRequest::OP_BACKGROUND_REMOVAL,
+            'referenceImage' => $source,
+            'apiKey' => 'goog-key',
+            'model' => 'gemini-3.1-flash-image',
+        ]));
+    }
+
+    public function test_google_says_why_no_image_came_back(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['steps' => [
+            ['type' => 'model_output', 'content' => [['type' => 'text', 'text' => 'I cannot draw that.']]],
+        ]], 200)]);
+
+        $this->expectException(ImageGenerationException::class);
+        $this->expectExceptionMessage('I cannot draw that.');
+
+        app(GoogleImageProvider::class)->generate($this->request(['model' => 'gemini-3.1-flash-image', 'apiKey' => 'goog-key']));
+    }
+
+    public function test_a_switched_off_model_is_refused_with_its_replacement_before_any_call(): void
+    {
+        Http::fake();
+
+        foreach ([[GoogleImageProvider::class, 'imagen-4.0-generate-001', 'gemini-nano-banana-3'], [OpenAiImageProvider::class, 'dall-e-3', 'gpt-image-2.6-flare']] as [$provider, $model, $replacement]) {
+            try {
+                app($provider)->generate($this->request(['model' => $model, 'apiKey' => 'k']));
+                $this->fail("{$model} was not refused.");
+            } catch (ImageGenerationException $exception) {
+                $this->assertStringContainsString($replacement, $exception->getMessage());
+            }
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_stability_is_switched_off_and_sends_nothing(): void
+    {
+        Http::fake();
+
+        foreach ([ImageGenerationRequest::OP_GENERATE, ImageGenerationRequest::OP_IMAGE_TO_IMAGE, ImageGenerationRequest::OP_BACKGROUND_REMOVAL] as $operation) {
+            try {
+                app(StabilityImageProvider::class)->generate($this->request([
+                    'operation' => $operation,
+                    'referenceImage' => $this->pngBytes(8, 8),
+                    'apiKey' => 'stab-key',
+                    'model' => 'core',
+                ]));
+                $this->fail('Stability AI was not refused.');
+            } catch (ImageGenerationException $exception) {
+                $this->assertStringContainsString('Stability AI switched off', $exception->getMessage());
+            }
+        }
+
+        Http::assertNothingSent();
     }
 
     public function test_resolver_maps_formats_to_adapters(): void
@@ -172,23 +249,55 @@ class ImageGenerationProviderAdaptersTest extends TestCase
         $resolver->byFormat('midjourney');
     }
 
-    public function test_operation_support_matrix(): void
+    public function test_operation_support_depends_on_the_provider_and_the_model(): void
     {
         $i2i = ImageGenerationRequest::OP_IMAGE_TO_IMAGE;
         $bg = ImageGenerationRequest::OP_BACKGROUND_REMOVAL;
-
-        $this->assertTrue(app(OpenAiImageProvider::class)->supportsOperation($i2i));
-        $this->assertFalse(app(OpenAiImageProvider::class)->supportsOperation($bg));
-        $this->assertTrue(app(CustomOpenAiCompatibleProvider::class)->supportsOperation($i2i));
-        $this->assertTrue(app(StabilityImageProvider::class)->supportsOperation($i2i));
-        $this->assertTrue(app(StabilityImageProvider::class)->supportsOperation($bg));
-        $this->assertFalse(app(GoogleImageProvider::class)->supportsOperation($i2i));
-        $this->assertTrue(app(OpenRouterImageProvider::class)->supportsOperation($i2i));
-        $this->assertFalse(app(OpenRouterImageProvider::class)->supportsOperation($bg));
-
         $resolver = app(ImageProviderResolver::class);
-        $this->assertEqualsCanonicalizing(['openai', 'stability', 'openrouter', 'custom'], $resolver->formatsSupporting($i2i));
-        $this->assertSame(['stability'], $resolver->formatsSupporting($bg));
+        $can = fn (string $format, string $model, string $operation): bool => $resolver->profileSupports(['api_format' => $format, 'model' => $model], $operation);
+
+        $this->assertTrue($can('openai', 'gpt-image-2.5-flare', $i2i));
+        $this->assertFalse($can('openai', 'gpt-image-2.5-flare', $bg));
+        $this->assertTrue($can('openai', 'gpt-image-2.6-sunburst', $bg));
+        $this->assertTrue($can('custom', 'sdxl', $i2i));
+        $this->assertFalse($can('custom', 'gpt-image-2.6-sunburst', $bg));
+        $this->assertTrue($can('google', 'gemini-3.1-flash-image', $i2i));
+        $this->assertFalse($can('google', 'gemini-3.1-flash-image', $bg));
+        $this->assertTrue($can('google', 'gemini-nano-banana-3', $bg));
+        $this->assertFalse($can('google', 'imagen-4.0-generate-001', $i2i));
+        $this->assertTrue($can('openrouter', 'google/gemini-2.5-flash-image', $i2i));
+        $this->assertFalse($can('openrouter', 'google/gemini-2.5-flash-image', $bg));
+        $this->assertFalse($can('stability', 'sd3.5-medium', $i2i));
+        $this->assertFalse($can('stability', 'sd3.5-medium', $bg));
+    }
+
+    public function test_openai_keeps_the_asked_shape_and_removes_backgrounds_with_2_6(): void
+    {
+        $png = $this->pngBytes();
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode($png)]]], 200)]);
+        $sent = function (array $request): Request {
+            app(OpenAiImageProvider::class)->generate($this->request($request));
+
+            return Http::recorded()->last()[0];
+        };
+
+        // The 2.5 and 2.6 models take the app's own sizes; the others take the closest fixed one.
+        $this->assertSame('768x1344', $sent(['size' => '768x1344'])['size']);
+        $this->assertSame('1024x1536', $sent(['size' => '768x1344', 'model' => 'gpt-image-2'])['size']);
+        $this->assertSame('1536x1024', $sent(['size' => '1216x832', 'model' => 'gpt-image-2'])['size']);
+
+        $cutOut = collect($sent([
+            'operation' => ImageGenerationRequest::OP_BACKGROUND_REMOVAL,
+            'referenceImage' => $this->pngBytes(8, 8),
+            'model' => 'gpt-image-2.6-flare',
+            'prompt' => '',
+        ])->data())->pluck('contents', 'name');
+
+        $this->assertSame('transparent', $cutOut['background']);
+        $this->assertSame('png', $cutOut['output_format']);
+        $this->assertSame('auto', $cutOut['size']);
+        $this->assertStringContainsString('Remove the background', $cutOut['prompt']);
+        $this->assertTrue($cutOut->has('image[]'));
     }
 
     public function test_openai_image_to_image_posts_the_source_to_the_edits_endpoint(): void
@@ -301,57 +410,5 @@ class ImageGenerationProviderAdaptersTest extends TestCase
         $this->expectExceptionMessageMatches('/needs an API key/');
 
         app(OpenRouterImageProvider::class)->generate($this->request(['apiKey' => null]));
-    }
-
-    public function test_stability_image_to_image_uses_the_sd3_endpoint_with_strength(): void
-    {
-        $png = $this->pngBytes();
-        Http::fake(['api.stability.ai/*' => Http::response(['image' => base64_encode($png), 'seed' => 3], 200)]);
-
-        $result = app(StabilityImageProvider::class)->generate($this->request([
-            'operation' => ImageGenerationRequest::OP_IMAGE_TO_IMAGE,
-            'referenceImage' => $this->pngBytes(8, 8),
-            'apiKey' => 'stab-key',
-            'model' => 'sd3.5-medium',
-            'strength' => 0.4,
-            'count' => 2,
-        ]));
-
-        $this->assertCount(2, $result->images);
-        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/stable-image/generate/sd3')
-            && collect($request->data())->contains(fn ($part) => ($part['name'] ?? null) === 'mode' && $part['contents'] === 'image-to-image')
-            && collect($request->data())->contains(fn ($part) => ($part['name'] ?? null) === 'strength' && (string) $part['contents'] === '0.4'));
-    }
-
-    public function test_stability_background_removal_hits_the_remove_background_endpoint(): void
-    {
-        $png = $this->pngBytes();
-        Http::fake(['api.stability.ai/*' => Http::response(['image' => base64_encode($png)], 200)]);
-
-        $result = app(StabilityImageProvider::class)->generate($this->request([
-            'operation' => ImageGenerationRequest::OP_BACKGROUND_REMOVAL,
-            'referenceImage' => $this->pngBytes(8, 8),
-            'apiKey' => 'stab-key',
-            'count' => 4,
-        ]));
-
-        $this->assertCount(1, $result->images); // background removal is always a single image
-        Http::assertSentCount(1);
-        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/stable-image/edit/remove-background'));
-    }
-
-    public function test_google_rejects_an_unsupported_operation(): void
-    {
-        Http::fake();
-
-        $this->expectException(ImageGenerationException::class);
-        $this->expectExceptionMessageMatches('/does not support/');
-
-        app(GoogleImageProvider::class)->generate($this->request([
-            'operation' => ImageGenerationRequest::OP_IMAGE_TO_IMAGE,
-            'referenceImage' => $this->pngBytes(8, 8),
-            'apiKey' => 'goog-key',
-            'model' => 'imagen-4.0-generate-001',
-        ]));
     }
 }

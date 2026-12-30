@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\MetaAdAccount;
 use App\Services\CompanyContext;
 use App\Services\MetaMarketingApiClient;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +29,49 @@ class MetaMarketingApiClientTest extends TestCase
         }
 
         Http::assertNothingSent();
+    }
+
+    /** A network error message carries the URL, and Meta takes the token in the URL. */
+    public function test_a_network_error_never_shows_the_access_token(): void
+    {
+        $account = $this->account($this->company());
+
+        Http::fake(function ($request) {
+            throw new ConnectionException('cURL error 28: Operation timed out for '.$request->url());
+        });
+
+        try {
+            app(MetaMarketingApiClient::class)->campaigns($account);
+            $this->fail('Expected a ConnectionException.');
+        } catch (ConnectionException $exception) {
+            $this->assertStringNotContainsString('test-access-token', $exception->getMessage());
+            $this->assertStringContainsString('access_token=[redacted]', $exception->getMessage());
+            $this->assertNull($exception->getPrevious());
+        }
+    }
+
+    /** A create request that timed out may still have reached Meta, so it is sent once; a status change may repeat. */
+    public function test_a_failed_create_is_not_retried_but_a_status_change_is(): void
+    {
+        $account = $this->account($this->company());
+        $calls = 0;
+
+        Http::fake(function () use (&$calls) {
+            $calls++;
+
+            throw new ConnectionException('cURL error 28');
+        });
+
+        foreach ([fn () => app(MetaMarketingApiClient::class)->createCampaign($account, 'Eid'), fn () => app(MetaMarketingApiClient::class)->updateStatus($account, '1001', 'PAUSED')] as $call) {
+            try {
+                $call();
+                $this->fail('Expected a ConnectionException.');
+            } catch (ConnectionException) {
+                // expected
+            }
+        }
+
+        $this->assertSame(3, $calls);
     }
 
     public function test_campaigns_requests_nested_insights_and_parses_the_response(): void

@@ -215,6 +215,10 @@ class MetaAdAccountResource extends Resource
                         ->maxValue(90)
                         ->default(30)
                         ->infoTip(__('Advisory only — shown to you as guidance, not enforced on Meta (there is no scheduling field yet).')),
+                    Toggle::make('ai_weekly_review')
+                        ->label(__('Weekly AI review'))
+                        ->columnSpanFull()
+                        ->infoTip(__('Off by default. Every Sunday morning the AI reads the last 7 days of this account, writes new draft ideas and tells your marketing team. Nothing is launched, changed or spent on Meta. Each review costs a few AI requests, and the ideas need the Max Daily Budget above.')),
                 ])
                 ->columns(['default' => 1, 'md' => 3])
                 ->collapsible()

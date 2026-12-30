@@ -123,9 +123,9 @@ return [
 
     'provider_styles' => [
 
-        'openai' => 'Target model: OpenAI (gpt-image-1 / DALL·E). Write the enhanced prompt as one to three natural, descriptive sentences in plain English. Do not use comma-separated keyword lists, weights, or "--" flags.',
+        'openai' => 'Target model: OpenAI GPT Image. Write the enhanced prompt as one to three natural, descriptive sentences in plain English. Do not use comma-separated keyword lists, weights, or "--" flags.',
 
-        'google' => 'Target model: Google Imagen. Write natural descriptive language with strong photographic detail — lens feel, lighting quality, texture and material. Avoid keyword-tag lists and negative-prompt syntax.',
+        'google' => 'Target model: Google Gemini image model. Write natural descriptive language with strong photographic detail — lens feel, lighting quality, texture and material. Avoid keyword-tag lists and negative-prompt syntax.',
 
         'stability' => 'Target model: Stability AI. Prefer a compact, comma-separated stack of vivid descriptive phrases and quality tags (subject first, then setting, lighting, style, then quality terms). Front-load the most important elements.',
 
@@ -138,6 +138,8 @@ return [
     // image keyword-tag style does not suit a video motion prompt). Stability
     // image-to-video has no entry: it never receives the prompt.
     'video_provider_styles' => [
+
+        'google' => 'Target model: Google Gemini Omni (video from a starting image). Write one to three natural sentences: the camera movement first, then what moves in the scene, then lighting, atmosphere, and pace. No keyword lists, weights, or "--" flags.',
 
         'custom' => 'Target: a text-and-image-to-video model. Write the enhanced prompt as one to three natural sentences: the camera movement first, then what moves in the scene, then lighting, atmosphere, and pace. No keyword lists, weights, or "--" flags.',
 

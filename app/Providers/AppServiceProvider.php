@@ -12,6 +12,7 @@ use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Http\Controllers\Auth\PanelLogoutController;
 use App\Models\Account;
 use App\Models\AgreementTemplate;
+use App\Models\AiContentDraft;
 use App\Models\Category;
 use App\Models\ChannelPartner;
 use App\Models\ChannelPartnerPayout;
@@ -547,10 +548,12 @@ class AppServiceProvider extends ServiceProvider
             // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a
             // rule here the Gate answers null and Filament lets any signed-in staff member through.
             // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
-            // replies: CRM manage. Media Hub sits in Settings: Settings manage.
+            // replies: CRM manage. Media Hub sits in Settings: Settings manage. AI content drafts: the
+            // Content Creation permission.
             $openModelPermission = match (true) {
                 in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
+                $modelClass === AiContentDraft::class => 'ai_tools.content_creation',
                 $modelClass === Media::class => 'settings.manage',
                 default => null,
             };

@@ -8,6 +8,7 @@ use App\Filament\Resources\Media\MediaResource;
 use App\Filament\Resources\Media\Pages\ListMedia;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\GeneratedImage;
 use App\Models\Media;
 use App\Models\User;
 use App\Services\CompanyContext;
@@ -179,6 +180,32 @@ class MediaHubTest extends TestCase
 
         Livewire::test(EditCategory::class, ['record' => $category->getRouteKey()])
             ->callFormComponentAction('image', 'selectFromMediaHub', data: ['media_id' => $otherMedia->getKey()]);
+
+        $this->assertNull($category->fresh()->image);
+    }
+
+    /** AI output that waits for a reviewer is in the hub, but no picker takes it. */
+    public function test_unapproved_ai_images_cannot_be_selected(): void
+    {
+        $company = $this->createCompany('media-hub-review.example.test');
+        app(CompanyContext::class)->set($company);
+
+        $path = $company->storageRoot().'/public/ai-generated-images/held.webp';
+        $media = Media::query()->create(['company_id' => $company->getKey(), 'path' => $path, 'original_filename' => 'held.webp']);
+        GeneratedImage::query()->create([
+            'tool' => GeneratedImage::TOOL_IMAGE_GENERATION,
+            'context' => 'general',
+            'prompt' => 'held picture',
+            'aspect_ratio' => '1:1',
+            'variations_requested' => 1,
+            'output_paths' => [$path],
+            'status' => GeneratedImage::STATUS_COMPLETED,
+            'review_status' => GeneratedImage::REVIEW_PENDING,
+        ]);
+        $category = Category::query()->create(['name' => 'Garden', 'slug' => 'garden', 'is_active' => true]);
+
+        Livewire::test(EditCategory::class, ['record' => $category->getRouteKey()])
+            ->callFormComponentAction('image', 'selectFromMediaHub', data: ['media_id' => $media->getKey()]);
 
         $this->assertNull($category->fresh()->image);
     }

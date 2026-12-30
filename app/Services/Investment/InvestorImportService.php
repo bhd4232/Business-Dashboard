@@ -543,6 +543,38 @@ class InvestorImportService
      */
     private function draftAttributes(array $values, array $notes, int $companyId): array
     {
+        return $this->withExistingInvestorNotes($this->normalizedValues($values, $notes, $companyId), $companyId);
+    }
+
+    /**
+     * The rows of one sheet tab read the same way as an uploaded file: the
+     * header row is found, each column is matched by its name, and every
+     * value is cleaned (phones, NIDs, Bangla digits, routing numbers…).
+     * Used by the Google Sheet sync. Null when the tab has no header row.
+     *
+     * @param  list<list<mixed>>  $rows
+     * @return array{records: list<array{row: int, values: array<string, mixed>, attributes: array<string, mixed>}>, ignored: list<string>}|null
+     */
+    public function sheetRecords(array $rows, int $companyId): ?array
+    {
+        $table = $this->tableRecords($rows);
+
+        if ($table === null) {
+            return null;
+        }
+
+        $table['records'] = array_map(fn (array $record): array => [
+            'row' => $record['row'],
+            'values' => $record['values'],
+            'attributes' => $this->normalizedValues($record['values'], [], $companyId),
+        ], $table['records']);
+
+        return $table;
+    }
+
+    /** The cleaned value of each known column, with notes for what could not be read. */
+    private function normalizedValues(array $values, array $notes, int $companyId): array
+    {
         $attributes = ['import_notes' => $notes];
 
         foreach ($values as $field => $raw) {
@@ -635,6 +667,11 @@ class InvestorImportService
             $attributes['email'] = Str::lower($attributes['email']);
         }
 
+        return $attributes;
+    }
+
+    private function withExistingInvestorNotes(array $attributes, int $companyId): array
+    {
         // Someone who already invested before (same NID / passport number —
         // the investor ID, owner's rule) gets this row's investment added to
         // their record instead of a duplicate investor, even if their phone

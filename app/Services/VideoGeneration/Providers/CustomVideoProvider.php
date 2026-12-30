@@ -2,6 +2,7 @@
 
 namespace App\Services\VideoGeneration\Providers;
 
+use App\Services\VideoGeneration\TransientVideoException;
 use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
 use App\Services\VideoGeneration\VideoPollResult;
@@ -36,7 +37,7 @@ class CustomVideoProvider extends AbstractVideoProvider
         $this->assertOperationSupported($request);
 
         if (blank($request->baseUrl)) {
-            throw new VideoGenerationException('A custom video provider needs a Base URL on its profile.');
+            throw new VideoGenerationException(__('A custom video provider needs a Base URL on its profile.'));
         }
 
         $response = $this->send(fn () => $this->http($request, $this->submitTimeoutSeconds)
@@ -51,7 +52,7 @@ class CustomVideoProvider extends AbstractVideoProvider
         $id = $response->json('id') ?? $response->json('job_id');
 
         if (blank($id)) {
-            throw new VideoGenerationException("{$this->providerName()} did not return a job id.");
+            throw new VideoGenerationException(__(':provider did not return a job id.', ['provider' => $this->providerName()]));
         }
 
         return new VideoSubmissionResult(externalJobId: (string) $id, meta: ['provider' => 'custom']);
@@ -62,7 +63,7 @@ class CustomVideoProvider extends AbstractVideoProvider
         $pollUrl = $request->pollUrlFor($externalJobId);
 
         if (blank($pollUrl)) {
-            throw new VideoGenerationException('A custom video provider needs a Poll URL template on its profile.');
+            throw new VideoGenerationException(__('A custom video provider needs a Poll URL template on its profile.'));
         }
 
         $response = $this->attempt(fn () => $this->bareHttp($request, $this->pollTimeoutSeconds)
@@ -75,9 +76,7 @@ class CustomVideoProvider extends AbstractVideoProvider
         }
 
         if ($response->failed()) {
-            throw new VideoGenerationException(
-                "{$this->providerName()} rejected the poll request (HTTP {$response->status()}): {$this->summarize($response, $sink)}"
-            );
+            throw $this->pollFailure($response, $sink);
         }
 
         if (str_contains((string) $response->header('Content-Type'), 'application/json')) {
@@ -115,7 +114,15 @@ class CustomVideoProvider extends AbstractVideoProvider
             return VideoPollResult::failed(is_string($error) ? $error : 'The custom provider reported a failure.');
         }
 
-        $status = (string) data_get($json, 'status', '');
+        $status = strtolower((string) data_get($json, 'status', ''));
+
+        if (in_array($status, ['failed', 'failure', 'error', 'cancelled', 'canceled', 'rejected', 'expired'], true)) {
+            $detail = data_get($json, 'message') ?? data_get($json, 'detail');
+
+            return VideoPollResult::failed(is_string($detail) && trim($detail) !== ''
+                ? trim($detail)
+                : "{$this->providerName()} reported that the video failed.");
+        }
 
         if (in_array($status, ['pending', 'processing', 'in_progress', 'queued', 'running'], true)) {
             return VideoPollResult::pending(['provider' => 'custom']);
@@ -133,21 +140,24 @@ class CustomVideoProvider extends AbstractVideoProvider
         ftruncate($sink, 0);
 
         if (! SafeHttp::allows((string) $videoUrl)) {
-            return VideoPollResult::failed("{$this->providerName()}'s video URL is not a public address.");
+            return VideoPollResult::failed(__(':provider sent a video address that is not public.', ['provider' => $this->providerName()]));
         }
 
         $videoResponse = $this->attempt(fn () => SafeHttp::client($this->pollTimeoutSeconds)->sink($sink)->get((string) $videoUrl));
 
         if ($videoResponse->failed()) {
-            throw new VideoGenerationException(
-                "{$this->providerName()}'s video URL could not be downloaded (HTTP {$videoResponse->status()})."
-            );
+            $message = __('The video from :provider could not be downloaded (HTTP :status).', ['provider' => $this->providerName(), 'status' => $videoResponse->status()]);
+
+            // The clip is made: a busy or broken file server is asked again later.
+            throw $videoResponse->status() === 429 || $videoResponse->serverError()
+                ? new TransientVideoException($message)
+                : new VideoGenerationException($message);
         }
 
         $bytes = $this->streamToSink($videoResponse, $sink);
 
         if ($bytes === 0) {
-            return VideoPollResult::failed("{$this->providerName()}'s video URL returned no data.");
+            return VideoPollResult::failed(__('The video from :provider was empty.', ['provider' => $this->providerName()]));
         }
 
         return VideoPollResult::completed(
