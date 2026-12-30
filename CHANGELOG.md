@@ -42,7 +42,7 @@
 
 ### Technical Notes
 
-- AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`.
+- AI tools update: the plan, the checklist and the facts read from the providers are in `docs/ai-tools-update-plan.md`. Every item on it is done; the codebase map lists the new tables' migrations.
 
 ## [2.194.0] - 2026-12-29
 

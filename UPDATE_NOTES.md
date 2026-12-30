@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-12-30 — AI tools update: finished
+
+Reason: item 4.1 of `docs/ai-tools-update-plan.md`; every item of the plan is now done.
+
+Verification: full suite 6747 passed, 2 skipped; the MySQL 8.4 migration check on GitHub is green for the last migration commit (`2ced2ccc`). Before this work (`8a1128a2`): 6677 passed, 2 skipped. No frontend asset changed, so no `npm run build` was needed. Nothing was tried against real AI providers or Meta (no keys here).
+
+Commit status: committed and pushed to `claude/zealous-franklin-fdl70r`; `main` unchanged.
+
 ## 2026-12-29 — AI tools: the ad form takes the draft company's ad account
 
 Reason: item 3.3 of `docs/ai-tools-update-plan.md`, found in the final review. A Super Admin looking at all companies at once could open the new-ad form from one company's draft with another company's ad account already chosen.

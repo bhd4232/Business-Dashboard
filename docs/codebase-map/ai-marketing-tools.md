@@ -150,6 +150,8 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - Find a table's migrations by searching `database/migrations/` for the table name: several tables are created together in one migration, so the file name does not always match the table.
 - `database/migrations/*create_generated_images_table.php`
 - `database/migrations/*create_generated_videos_table.php`
+- `database/migrations/*create_ai_usage_logs_table.php`
+- `database/migrations/*create_ai_content_drafts_table.php`
 - `database/migrations/*create_meta_ad_accounts_table.php`
 - `database/migrations/*create_meta_ad_campaigns_table.php`
 - `database/migrations/*create_meta_ad_sets_table.php`

@@ -57,7 +57,7 @@ usage limit resets, do not ask each time."
 - [x] 3.5 Nightly draft images for products without a photo, into review (off by default)
 
 ### Wrap up
-- [ ] 4.1 Codebase map, `PROJECT_GUIDE.md`, full test run, report to the owner, delete the resume task
+- [x] 4.1 Codebase map, `PROJECT_GUIDE.md`, full test run, report to the owner, delete the resume task
 
 ## Decisions taken without asking
 
