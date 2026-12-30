@@ -434,6 +434,7 @@
     .zz-list-page .fi-ta-header-ctn { display: contents; }
     .zz-list-page .fi-ta-search-field { order: 1; flex: 1 1 0; max-width: none; }
     .zz-list-page .fi-ta-search-field .fi-input-wrp { height: 2.75rem; border-radius: 0.75rem; background: var(--ol-surface); }
+    .zz-list-page .fi-ta-search-field .fi-input-wrp-content-ctn { display: flex; flex-direction: column; justify-content: center; }
     .zz-list-page .fi-ta-header-ctn > .fi-ta-header { display: none; }
     .zz-list-page .fi-ta-col-manager-dropdown { display: none; }
     .zz-list-page .fi-ta-filters-dropdown { order: 2; }
@@ -3274,10 +3275,14 @@
         display: none;
     }
 
-    .zz-draft-page .zz-draft-form-actions {
+    /* The wrapper the bar sits in is what sticks: the bar's own box is only as tall as the bar, so it could not. */
+    .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions) {
         position: sticky;
         bottom: 0;
         z-index: 20;
+    }
+
+    .zz-draft-page .zz-draft-form-actions {
         flex-wrap: wrap;
         margin-inline: -1rem;
         padding: 0.75rem 1rem;
@@ -3290,7 +3295,8 @@
         background: var(--gray-900);
     }
 
-    body:has(.zz-bottom-nav) .zz-draft-page .zz-draft-form-actions {
+    body:has(.zz-bottom-nav) .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions),
+    body:has(.ims-tabbar) .zz-draft-page .fi-sc-form > :has(.zz-draft-form-actions) {
         bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
     }
 }

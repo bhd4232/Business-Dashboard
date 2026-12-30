@@ -2,6 +2,7 @@
 
 namespace App\Filament\Concerns;
 
+use App\Support\BanglaDigits;
 use Filament\Actions\Action;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
@@ -43,7 +44,7 @@ trait HasTrashView
         return Action::make('trash')
             ->label(fn (): string => $this->showTrash
                 ? __('Back to the list')
-                : __('Trash (:count)', ['count' => $this->getRelationship()->onlyTrashed()->count()]))
+                : __('Trash (:count)', ['count' => BanglaDigits::localize((string) $this->getRelationship()->onlyTrashed()->count())]))
             ->icon(fn (): Heroicon => $this->showTrash ? Heroicon::OutlinedArrowLeft : Heroicon::OutlinedTrash)
             ->color('gray')
             ->visible(fn (): bool => ! $this->isReadOnly() && ($this->canRestoreAny() || $this->canForceDeleteAny()))

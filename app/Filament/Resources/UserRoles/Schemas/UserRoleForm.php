@@ -47,10 +47,13 @@ class UserRoleForm
                 Section::make(__('Permissions'))
                     ->columnSpanFull()
                     ->schema([
+                        // Nearly a hundred of them: the search box narrows the list to one area.
                         CheckboxList::make('permissions')
+                            ->hiddenLabel()
                             ->options(Lang::map(User::CUSTOM_PERMISSION_OPTIONS))
                             ->default(['dashboard.view'])
                             ->columns(2)
+                            ->searchable()
                             ->bulkToggleable(),
                     ]),
             ]);

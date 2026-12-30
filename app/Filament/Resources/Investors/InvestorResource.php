@@ -171,7 +171,8 @@ class InvestorResource extends Resource
                 ->infoTip(__('An investor can name up to five nominees. With more than one, their shares must add up to 100%.'))
                 ->hidden($isCompany)
                 ->schema([
-                    NomineesRelationManager::nomineesRepeater(optional: true)->hiddenLabel()->columnSpanFull(),
+                    // The section's own ⓘ already says it; a second one under it says it twice.
+                    NomineesRelationManager::nomineesRepeater(optional: true)->hiddenLabel()->infoTip(null)->columnSpanFull(),
                 ])->collapsed(fn (?Investor $record): bool => $record === null),
             Section::make(__('Security Documents'))
                 ->icon('heroicon-o-shield-check')

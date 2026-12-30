@@ -123,7 +123,7 @@ class CostItemsRelationManager extends RelationManager
                 ->numeric()->prefix('৳')->minValue(0)
                 ->readOnly($foreign)
                 ->required(fn (Get $get): bool => ! $foreign($get)),
-            Select::make('purchase_id')->relationship('purchase', 'purchase_number')->searchable()->preload(),
+            Select::make('purchase_id')->label(__('Purchase'))->relationship('purchase', 'purchase_number')->searchable()->preload(),
             Textarea::make('remarks')->columnSpanFull(),
         ]);
     }

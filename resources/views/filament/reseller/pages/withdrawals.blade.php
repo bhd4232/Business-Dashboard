@@ -7,7 +7,7 @@
 
 <x-filament-panels::page>
     @include('filament.reseller.partials.stat-grid', ['stats' => [
-        ['label' => __('Available to withdraw'), 'value' => MoneyFormatter::screenCurrency($balances['available'], $currency)],
+        ['label' => __('Available to withdraw'), 'value' => MoneyFormatter::screenCurrency($balances['available'], $currency), 'color' => $balances['available'] < 0 ? 'danger' : null],
         ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::screenCurrency($balances['pending'], $currency)],
         ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::screenCurrency($balances['in_process'], $currency)],
         ['label' => __('Total withdrawn'), 'value' => MoneyFormatter::screenCurrency($balances['withdrawn'], $currency)],

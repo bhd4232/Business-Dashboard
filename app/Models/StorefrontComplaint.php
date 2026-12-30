@@ -25,6 +25,14 @@ class StorefrontComplaint extends Model
         self::STATUS_CLOSED => 'Closed',
     ];
 
+    /** Where the complaint's Telegram message stands (TelegramComplaintService). */
+    public const TELEGRAM_STATUSES = [
+        'pending' => 'Pending',
+        'sent' => 'Sent',
+        'failed' => 'Failed',
+        'disabled' => 'Disabled',
+    ];
+
     public const ISSUE_TYPES = [
         'damaged' => 'Damaged product',
         'quantity_mismatch' => 'Quantity mismatch',

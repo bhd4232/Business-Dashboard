@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProjectSettlements\RelationManagers;
 use App\Filament\Actions\PayoutProofAction;
 use App\Models\InvestorCycleElection;
 use App\Models\SettlementPayout;
+use App\Models\Voucher;
 use App\Services\Investment\CycleElectionService;
 use App\Services\Investment\InvestmentTargets;
 use App\Services\Investment\PayoutCompletionService;
@@ -58,9 +59,9 @@ class PayoutsRelationManager extends RelationManager
     {
         return $schema->components([
             TextInput::make('recipient_name')->required(),
-            TextInput::make('recipient_bank_name'),
-            TextInput::make('recipient_branch'),
-            TextInput::make('recipient_account_number'),
+            TextInput::make('recipient_bank_name')->label(__('Bank name')),
+            TextInput::make('recipient_branch')->label(__('Branch')),
+            TextInput::make('recipient_account_number')->label(__('Account number')),
             Select::make('payment_method')->options(['cash' => __('Cash'), 'bkash' => 'bKash', 'bank' => __('Bank'), 'other' => __('Other')]),
             TextInput::make('payment_reference'),
         ]);
@@ -76,10 +77,15 @@ class PayoutsRelationManager extends RelationManager
                 ->state(fn (SettlementPayout $record): float => $record->principalReturned())
                 ->moneyWithoutTrailingZeroes('BDT')
                 ->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('profit_share_amount')->moneyWithoutTrailingZeroes('BDT'),
-            TextColumn::make('total_payout')->moneyWithoutTrailingZeroes('BDT'),
+            TextColumn::make('profit_share_amount')->label(__('Profit share'))->moneyWithoutTrailingZeroes('BDT'),
+            TextColumn::make('total_payout')->label(__('Total payout'))->moneyWithoutTrailingZeroes('BDT'),
             TextColumn::make('recipient_name'),
-            TextColumn::make('payment_status')->badge(),
+            TextColumn::make('payment_status')->label(__('Payment status'))->badge()
+                ->formatStateUsing(fn (?string $state): string => match ($state) {
+                    'paid' => __('Paid'),
+                    'pending' => __('Pending'),
+                    default => (string) $state,
+                }),
             TextColumn::make('paid_at')->date()->placeholder('-'),
             TextColumn::make('cycleElection.election')
                 ->label(__('Election'))
@@ -89,6 +95,7 @@ class PayoutsRelationManager extends RelationManager
             TextColumn::make('voucher.status')
                 ->label(__('Voucher'))
                 ->badge()
+                ->formatStateUsing(fn (?string $state): string => Lang::map(Voucher::STATUSES)[$state ?? ''] ?? (string) $state)
                 ->placeholder('-')
                 ->url(fn (SettlementPayout $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
             PayoutProofAction::column(),

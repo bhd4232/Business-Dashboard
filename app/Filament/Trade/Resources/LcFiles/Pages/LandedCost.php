@@ -109,6 +109,7 @@ class LandedCost extends Page
                 ->label(__('Bank rate'))
                 ->icon('heroicon-o-currency-dollar')
                 ->color('gray')
+                ->modalSubmitActionLabel(__('Save changes'))
                 ->fillForm(fn (): array => ['exchange_rate' => $this->file()->exchange_rate])
                 ->schema([
                     TextInput::make('exchange_rate')

@@ -164,6 +164,7 @@ class StockDesk extends Page implements HasTable
             ])
             ->filters([
                 Filter::make('dates')
+                    ->label(__('Dates'))
                     ->schema([
                         DatePicker::make('from')->label(__('From'))->default($today->copy()->startOfMonth()->toDateString()),
                         DatePicker::make('to')->label(__('To'))->default($today->toDateString()),

@@ -47,7 +47,7 @@ class StorefrontComplaintsTable
                         StorefrontComplaint::STATUS_REVIEWING => 'warning',
                         default => 'danger',
                     })
-                    ->description(fn (StorefrontComplaint $record): string => __('Telegram: :status', ['status' => __($record->telegram_status)])),
+                    ->description(fn (StorefrontComplaint $record): string => __('Telegram: :status', ['status' => __(StorefrontComplaint::TELEGRAM_STATUSES[$record->telegram_status] ?? (string) $record->telegram_status)])),
 
                 ViewColumn::make('phone_card')
                     ->view('filament.storefront-complaints.list-card')
@@ -56,9 +56,8 @@ class StorefrontComplaintsTable
             ])
             ->filters([
                 SelectFilter::make('issue_type')->label(__('Issue'))->options(array_map(fn (string $label): string => __($label), StorefrontComplaint::ISSUE_TYPES)),
-                SelectFilter::make('telegram_status')->label(__('Telegram'))->options([
-                    'pending' => __('Pending'), 'sent' => __('Sent'), 'failed' => __('Failed'), 'disabled' => __('Disabled'),
-                ]),
+                SelectFilter::make('telegram_status')->label(__('Telegram'))
+                    ->options(array_map(fn (string $label): string => __($label), StorefrontComplaint::TELEGRAM_STATUSES)),
             ])
             ->recordActions([
                 EditAction::make()->button()->color('primary'),

@@ -269,10 +269,7 @@
                         
                                                     <div class="fi-section-header-text-ctn">
                                                                     <h2 class="fi-section-header-heading">
-                                        {{ __('Overview') }}                                    </h2>
-                                
-                                                                    <p class="fi-section-header-description">
-                                        {{ __('Your balance and this month so far') }}                                    </p>
+                                        {{ __('Overview') }} <x-info-tip :text="__('Your balance and this month so far')" />                                    </h2>
                                                             </div>
                         
                         

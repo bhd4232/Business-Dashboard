@@ -4,7 +4,7 @@ namespace App\Filament\Resources\AgreementTemplates\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\AgreementTemplates\AgreementTemplateResource;
-use Filament\Actions\ActionGroup;
+use App\Support\ListHeaderActions;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -17,12 +17,9 @@ class EditAgreementTemplate extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ActionGroup::make([
+            ListHeaderActions::menu([
                 DeleteAction::make(),
-            ])
-                ->icon('heroicon-o-ellipsis-horizontal')
-                ->color('gray')
-                ->iconButton(),
+            ]),
             $this->getStickySaveFormAction(),
         ];
     }

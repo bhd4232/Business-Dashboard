@@ -11,7 +11,7 @@
         </x-filament::badge>
     </x-slot:aside>
     @if ($record->reason)
-        <div class="zz-rcard-body">{{ $record->reason }}</div>
+        <div class="zz-rcard-body">{{ \App\Support\SystemText::forScreen($record->reason) }}</div>
     @endif
     <div class="zz-rcard-meta">
         <span>{{ $record->requested_at?->localFormat('d M Y, h:i A') }}</span>

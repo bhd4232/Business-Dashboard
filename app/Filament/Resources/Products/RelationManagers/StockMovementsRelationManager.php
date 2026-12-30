@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Models\StockMovement;
+use App\Support\BanglaDigits;
 use App\Support\Lang;
+use App\Support\RecordReference;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -32,11 +34,13 @@ class StockMovementsRelationManager extends ProductLedgerRelationManager
 
     public function table(Table $table): Table
     {
+        // A phone shows the date, the kind and what it did to stock; "View" opens the rest.
         return $table
             ->columns([
                 TextColumn::make('created_at')
                     ->label(__('Date'))
                     ->dateTime()
+                    ->wrap()
                     ->sortable(),
 
                 TextColumn::make('type')
@@ -51,11 +55,15 @@ class StockMovementsRelationManager extends ProductLedgerRelationManager
 
                 TextColumn::make('quantity')
                     ->label(__('Entered Quantity'))
-                    ->sortable(),
+                    ->formatStateUsing(fn (int|string $state): string => BanglaDigits::localize((string) $state))
+                    ->sortable()
+                    ->visibleFrom('md'),
 
                 TextColumn::make('signed_quantity')
                     ->label(__('Stock Impact'))
+                    ->wrapHeader()
                     ->badge()
+                    ->formatStateUsing(fn (int $state): string => BanglaDigits::localize(sprintf('%+d', $state)))
                     ->color(fn (int $state): string => $state < 0 ? 'danger' : 'success'),
 
                 TextColumn::make('damage_source')
@@ -64,27 +72,28 @@ class StockMovementsRelationManager extends ProductLedgerRelationManager
                     ->color('danger')
                     ->formatStateUsing(fn (?string $state): ?string => StockMovement::damageSources()[$state] ?? $state)
                     ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visibleFrom('md'),
 
                 TextColumn::make('reason')
                     ->label(__('Reason'))
+                    ->formatStateUsing(fn (?string $state): ?string => StockMovement::textForScreen($state))
                     ->limit(40)
                     ->placeholder('-')
                     ->searchable()
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visibleFrom('md'),
 
                 TextColumn::make('reference_type')
                     ->label(__('Reference'))
+                    ->formatStateUsing(fn (?string $state, StockMovement $record): ?string => RecordReference::label($state, $record->reference_id))
                     ->placeholder(__('Manual'))
-                    ->toggleable(),
-
-                TextColumn::make('reference_id')
-                    ->label(__('Reference ID'))
-                    ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visibleFrom('md'),
 
                 TextColumn::make('note')
                     ->label(__('Note'))
+                    ->formatStateUsing(fn (?string $state): ?string => StockMovement::textForScreen($state))
                     ->limit(50)
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),

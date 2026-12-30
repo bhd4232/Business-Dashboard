@@ -6,6 +6,7 @@ use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Resellers\Actions\ResellerPasswordActions;
 use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
 use App\Filament\Resources\Resellers\ResellerResource;
+use App\Support\ListHeaderActions;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -27,8 +28,10 @@ class EditReseller extends EditRecord
         return [
             ViewAction::make()->color('gray'),
             ResellerPortalOpenAction::make(),
-            ResellerPasswordActions::setPassword()->color('gray'),
-            ResellerPasswordActions::emailResetLink()->color('gray'),
+            ListHeaderActions::menu([
+                ResellerPasswordActions::setPassword(),
+                ResellerPasswordActions::emailResetLink(),
+            ]),
             $this->getStickySaveFormAction(),
         ];
     }

@@ -116,15 +116,16 @@ class StorefrontCartRecordResource extends Resource
                         TextEntry::make('status')
                             ->badge()
                             ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontCartRecord::STATUSES)[$state] ?? ucfirst($state)),
-                        TextEntry::make('checkout_started_at')->dateTime()->placeholder('-'),
-                        TextEntry::make('last_activity_at')->dateTime()->placeholder('-'),
-                        TextEntry::make('reminded_at')->dateTime()->placeholder('-'),
+                        TextEntry::make('checkout_started_at')->label(__('Checkout started at'))->dateTime()->placeholder('-'),
+                        TextEntry::make('last_activity_at')->label(__('Last activity at'))->dateTime()->placeholder('-'),
+                        TextEntry::make('reminded_at')->label(__('Reminded at'))->dateTime()->placeholder('-'),
                         TextEntry::make('last_reminder_channels')
+                            ->label(__('Last reminder channels'))
                             ->formatStateUsing(fn ($state): string => is_array($state) ? implode(', ', $state) : '-')
                             ->placeholder('-'),
-                        TextEntry::make('recovery_opened_at')->dateTime()->placeholder('-'),
-                        TextEntry::make('converted_at')->dateTime()->placeholder('-'),
-                        TextEntry::make('recovered_at')->dateTime()->placeholder('-'),
+                        TextEntry::make('recovery_opened_at')->label(__('Recovery link opened at'))->dateTime()->placeholder('-'),
+                        TextEntry::make('converted_at')->label(__('Converted at'))->dateTime()->placeholder('-'),
+                        TextEntry::make('recovered_at')->label(__('Recovered at'))->dateTime()->placeholder('-'),
                         TextEntry::make('recoveredOrder.order_number')->label(__('Recovered order'))->placeholder('-'),
                     ])
                     ->columns(3),

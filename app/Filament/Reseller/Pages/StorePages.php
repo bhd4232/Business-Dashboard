@@ -89,6 +89,7 @@ class StorePages extends Page implements HasTable
                     ->label(__('Add page'))
                     ->icon(Heroicon::OutlinedPlus)
                     ->schema($this->pageForm())
+                    ->modalSubmitActionLabel(__('Add'))
                     ->action(function (array $data): void {
                         ResellerStorePage::query()->create([
                             'company_id' => $this->reseller()->company_id,
@@ -109,9 +110,11 @@ class StorePages extends Page implements HasTable
             ->recordActions([
                 Action::make('editPage')
                     ->label(__('Edit'))
+                    ->modalHeading(__('Edit page'))
                     ->button()
                     ->color('gray')
                     ->size(Size::Small)
+                    ->modalSubmitActionLabel(__('Save changes'))
                     ->fillForm(fn (ResellerStorePage $record): array => [
                         'title' => $record->title,
                         'slug' => $record->slug,
@@ -178,7 +181,7 @@ class StorePages extends Page implements HasTable
                 ->maxLength(255)
                 ->required(),
             TextInput::make('slug')
-                ->label(__('Address'))
+                ->label(__('Page link'))
                 ->placeholder('delivery-information')
                 ->maxLength(120)
                 ->infoTip(__('The page address on your store: /pages/this-address. Leave empty to use the title.'))
@@ -200,7 +203,7 @@ class StorePages extends Page implements HasTable
                 ->label(__('Published'))
                 ->default(false),
             TextInput::make('sort_order')
-                ->label(__('Order'))
+                ->label(__('Sort order'))
                 ->numeric()
                 ->minValue(0)
                 ->default(0),

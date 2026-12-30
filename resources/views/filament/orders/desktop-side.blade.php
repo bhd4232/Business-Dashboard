@@ -108,7 +108,7 @@
         <div class="zz-od-card">
             <h3 class="zz-od-h"><x-filament::icon icon="heroicon-o-truck" class="zz-od-i zz-od-sm" />{{ __('Courier') }}</h3>
             <div class="zz-od-kv">
-                <div><span>{{ __('Courier Status') }}</span><b>{{ $booking ? (CourierBooking::STATUSES[$booking->status] ?? $booking->status) : __('Not booked') }}</b></div>
+                <div><span>{{ __('Courier Status') }}</span><b>{{ $booking ? __(CourierBooking::STATUSES[$booking->status] ?? $booking->status) : __('Not booked') }}</b></div>
                 @if ($booking)
                     <div><span>{{ __('Provider') }}</span><b>{{ $booking->provider?->name ?: '—' }}</b></div>
                     <div><span>{{ __('Tracking ID') }}</span><b>@if (filled($booking->tracking_id))@include('filament.orders.copy-value', ['text' => $booking->tracking_id, 'tip' => __('Click to copy')])@else—@endif</b></div>

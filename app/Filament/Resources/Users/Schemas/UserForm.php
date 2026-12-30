@@ -118,6 +118,7 @@ class UserForm
                                     ->options(Lang::map(User::CUSTOM_PERMISSION_OPTIONS))
                                     ->default(['dashboard.view'])
                                     ->columns(2)
+                                    ->searchable()
                                     ->bulkToggleable(),
                             ])
                             ->createOptionAction(fn (Action $action): Action => $action

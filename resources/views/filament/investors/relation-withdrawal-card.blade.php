@@ -8,7 +8,7 @@
             <b>{{ __('Given') }} {{ ImsNumbers::date($record->notice_given_at) }}</b>
             <span>{{ __('Effective') }} {{ ImsNumbers::date($record->effective_at) }}</span>
         </div>
-        <span class="zz-pr-card-chip">{{ ucfirst((string) $record->status) }}</span>
+        <span class="zz-pr-card-chip">{{ \App\Filament\Resources\Investors\RelationManagers\WithdrawalNoticesRelationManager::statusLabel($record->status) }}</span>
     </div>
     <div class="zz-pr-card-meta">
         @if ($record->project?->name)

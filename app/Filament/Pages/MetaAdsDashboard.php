@@ -280,6 +280,7 @@ class MetaAdsDashboard extends Page implements HasTable
                                 ->minValue(0)
                                 ->required(),
                         ])
+                        ->modalSubmitActionLabel(__('Save changes'))
                         ->fillForm(fn (Model $record): array => ['daily_budget' => $record->daily_budget !== null ? (float) $record->daily_budget : null])
                         ->action(function (Model $record, array $data): void {
                             $this->updateBudget($record, $data['daily_budget'] ?? null);

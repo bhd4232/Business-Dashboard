@@ -5,9 +5,11 @@ namespace App\Filament\Resources\StockMovements\Schemas;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
+use App\Support\RecordReference;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -74,14 +76,11 @@ class StockMovementForm
                             ->required(fn (Get $get): bool => $get('type') === 'damage')
                             ->infoTip(__('Pick "Customer return damage" for pieces a customer sent back damaged and "Shipment damage" for pieces found damaged when a shipment was opened.')),
 
-                        TextInput::make('reference_type')
-                            ->label(__('Reference type'))
-                            ->maxLength(255),
-
-                        TextInput::make('reference_id')
-                            ->label(__('Reference ID'))
-                            ->numeric()
-                            ->minValue(1),
+                        // The order or purchase that moved the stock: set by the system, so it is only shown.
+                        TextEntry::make('reference')
+                            ->label(__('Reference'))
+                            ->state(fn (?StockMovement $record): ?string => RecordReference::label($record?->reference_type, $record?->reference_id))
+                            ->visible(fn (?StockMovement $record): bool => filled($record?->reference_type)),
 
                         Textarea::make('note')
                             ->label(__('Note'))

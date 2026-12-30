@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -41,12 +42,27 @@ class ShipmentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('tracking_number')->required()->maxLength(100), TextInput::make('carrier')->maxLength(255),
-            Select::make('container_id')->relationship('container', 'container_number')->searchable()->preload(),
-            Select::make('purchase_id')->relationship('purchase', 'purchase_number')->searchable()->preload(),
-            Select::make('transport_mode')->options(fn (): array => self::modeOptions())->required(),
-            Select::make('status')->options(Lang::map(Shipment::STATUSES))->required(), DatePicker::make('shipped_at'), DatePicker::make('estimated_arrival'), DatePicker::make('received_at'), Textarea::make('notes')->columnSpanFull(),
-        ])->columns(2);
+            Section::make(__('Shipment'))
+                ->icon('heroicon-o-truck')
+                ->columns(2)
+                ->schema([
+                    TextInput::make('tracking_number')->required()->maxLength(100),
+                    TextInput::make('carrier')->maxLength(255),
+                    Select::make('container_id')->label(__('Container'))->relationship('container', 'container_number')->searchable()->preload(),
+                    Select::make('purchase_id')->label(__('Purchase'))->relationship('purchase', 'purchase_number')->searchable()->preload(),
+                    Select::make('transport_mode')->options(fn (): array => self::modeOptions())->required(),
+                    Select::make('status')->options(Lang::map(Shipment::STATUSES))->required(),
+                ]),
+            Section::make(__('Dates'))
+                ->icon('heroicon-o-calendar-days')
+                ->columns(2)
+                ->schema([
+                    DatePicker::make('shipped_at'),
+                    DatePicker::make('estimated_arrival'),
+                    DatePicker::make('received_at'),
+                    Textarea::make('notes')->columnSpanFull(),
+                ]),
+        ])->columns(1);
     }
 
     public static function table(Table $table): Table

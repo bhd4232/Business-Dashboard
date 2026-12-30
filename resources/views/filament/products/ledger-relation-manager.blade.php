@@ -12,7 +12,7 @@
             @endif
             {{ $ledgerTitle }}
         </span>
-        <span class="zz-pd-ledger-summary">{{ $ledgerSummary }}</span>
+        <span class="zz-pd-ledger-summary">{{ \App\Support\BanglaDigits::localize($ledgerSummary) }}</span>
         <x-filament::icon icon="heroicon-o-chevron-down" class="zz-pd-fold-chevron" />
     </summary>
 

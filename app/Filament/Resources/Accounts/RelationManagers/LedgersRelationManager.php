@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Accounts\RelationManagers;
 
 use App\Models\TransactionLedger;
 use App\Support\Lang;
+use App\Support\RecordReference;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -37,8 +38,11 @@ class LedgersRelationManager extends RelationManager
                     ->color(fn (string $state): string => $state === 'in' ? 'success' : 'danger'),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
                 TextColumn::make('note')->formatStateUsing(fn (?string $state): ?string => TransactionLedger::noteForScreen($state))->limit(50)->placeholder('-'),
-                TextColumn::make('reference_type')->label(__('Reference'))->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('reference_id')->label(__('Reference ID'))->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('reference_type')
+                    ->label(__('Reference'))
+                    ->formatStateUsing(fn (?string $state, TransactionLedger $record): ?string => RecordReference::label($state, $record->reference_id))
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 ViewColumn::make('phone_card')
                     ->view('filament.accounts.ledger-card')
                     ->label('')

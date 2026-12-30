@@ -63,6 +63,7 @@ class NomineesRelationManager extends RelationManager
                     ->label(__('Edit nominees'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
+                    ->modalSubmitActionLabel(__('Save changes'))
                     ->fillForm(fn (): array => ['nominees' => $this->getOwnerRecord()->nominees()->get()->map(fn (InvestorNominee $nominee): array => [
                         'name' => $nominee->name,
                         'relation' => $nominee->relation,

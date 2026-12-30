@@ -660,6 +660,30 @@ html:not(.dark) .fi-body {
     color: rgb(156 163 175);
 }
 
+/*
+ * The dashboard's figure cards are two across on a phone: with Filament's padding and figure size an amount such as
+ * "৳ ১,২৫০.৫" broke after the taka sign. Same padding and figure size as the cards of Earnings and Withdrawals.
+ */
+@media (max-width: 1023px) {
+    .fi-wi-stats-overview-stat {
+        padding: 0.875rem;
+    }
+
+    .fi-wi-stats-overview-stat-value {
+        font-size: 1.375rem;
+        line-height: 1.9rem;
+    }
+}
+
+/* A balance below zero (after return charges) stands out. */
+.fi-wi-stats-overview-stat.rp-stat-negative .fi-wi-stats-overview-stat-value {
+    color: var(--danger-600);
+}
+
+.dark .fi-wi-stats-overview-stat.rp-stat-negative .fi-wi-stats-overview-stat-value {
+    color: var(--danger-400);
+}
+
 /* Section cards: a 15.5px title over a hairline, 16px of padding. */
 .fi-section:not(.fi-section-not-contained):not(.fi-aside) {
     border-radius: 0.875rem;
@@ -817,6 +841,13 @@ html:not(.dark) .fi-body {
     box-shadow: 0 0 0 2px var(--primary-500);
 }
 
+/* The box is taller than Filament's input: keep the text in the middle of it. */
+.fi-input-wrp-content-ctn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
 .fi-input {
     font-size: 0.9375rem;
 }
@@ -850,6 +881,13 @@ html:not(.dark) .fi-body {
 
 .rp-card-table .fi-ta-header-toolbar > div:empty {
     display: none;
+}
+
+/* A table with no status chips above its search row (vouchers, team share) needs the card's top room there. */
+@media (min-width: 768px) {
+    .rp-card-table .fi-ta-header-ctn > .fi-ta-header-toolbar:first-child {
+        padding-top: 1rem;
+    }
 }
 
 @media (min-width: 768px) {
@@ -1518,7 +1556,10 @@ html:not(.dark) .fi-body {
 }
 
 .rp-lc-qty .fi-input-wrp {
-    min-height: 2.5rem;
+    /* As tall as the price box beside it, so the two labels and boxes line up. */
+    min-height: 2.875rem;
+    /* On a phone the box is wider than its - 1 + group: keep the group in the middle. */
+    justify-content: center;
 }
 
 .rp-lc-qty .fi-input-wrp-prefix,

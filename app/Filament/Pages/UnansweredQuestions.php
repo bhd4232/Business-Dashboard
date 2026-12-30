@@ -130,6 +130,7 @@ class UnansweredQuestions extends Page implements HasTable
                     ->visible(fn (): bool => $this->canManage())
                     ->modalHeading(__('Add a FAQ answer'))
                     ->modalDescription(__('The answer is sent to the customer exactly as written when their message contains one of the keywords.'))
+                    ->modalSubmitActionLabel(__('Add'))
                     ->fillForm(fn (ConversationModeEvent $record): array => ['question' => mb_substr((string) $this->questionFor($record), 0, 255)])
                     ->schema([
                         TextInput::make('question')->label(__('Question'))->required()->maxLength(255),
@@ -155,6 +156,7 @@ class UnansweredQuestions extends Page implements HasTable
                         ->visible(fn (): bool => $this->canManage())
                         ->modalHeading(__('Add to knowledge base'))
                         ->modalDescription(__('The AI can find this text when a customer asks something similar. It is sent to the customer exactly as written, so use full sentences with the real numbers.'))
+                        ->modalSubmitActionLabel(__('Add'))
                         ->fillForm(fn (ConversationModeEvent $record): array => ['title' => mb_substr((string) $this->questionFor($record), 0, 255)])
                         ->schema([
                             TextInput::make('title')->label(__('Title'))->required()->maxLength(255),

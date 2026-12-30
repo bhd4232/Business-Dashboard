@@ -74,6 +74,7 @@ class StorefrontPaymentMethodResource extends Resource
                 ->infoTip(__('Only active methods below appear on the storefront checkout page, in this order.'))
                 ->schema([
                     Select::make('company_id')
+                        ->label(__('Company'))
                         ->relationship('company', 'name')
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())

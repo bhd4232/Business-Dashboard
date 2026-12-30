@@ -124,7 +124,7 @@ class StorefrontCaseStudyResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     ...BanglaCompanion::pair(TextInput::make('headline')->label(__('Headline'))->maxLength(255)->columnSpanFull(), 'headline'),
-                    ...BanglaCompanion::pair(Textarea::make('excerpt')->label(__('Excerpt'))->rows(2)->maxLength(1000)->infoTip(__('One or two sentences shown on the review card in the list.'))->columnSpanFull(), 'excerpt'),
+                    ...BanglaCompanion::pair(Textarea::make('excerpt')->label(__('Card text'))->rows(2)->maxLength(1000)->infoTip(__('One or two sentences shown on the review card in the list.'))->columnSpanFull(), 'excerpt'),
                     ...BanglaCompanion::pair(Textarea::make('summary')->label(__('Summary'))->rows(4)->maxLength(3000)->infoTip(__('A short summary at the top of the review page. Search engines also show it.'))->columnSpanFull(), 'summary'),
                     ...BanglaCompanion::pair(Textarea::make('story')->label(__('Story'))->rows(10)->maxLength(20000)->infoTip(__('The full story in the customer\'s words or yours. A blank line starts a new paragraph.'))->columnSpanFull(), 'story'),
                 ]),

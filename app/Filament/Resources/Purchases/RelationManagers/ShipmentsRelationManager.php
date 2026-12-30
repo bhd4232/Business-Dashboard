@@ -109,7 +109,8 @@ class ShipmentsRelationManager extends RelationManager
                     DatePicker::make('received_at'),
                     Textarea::make('notes')->columnSpanFull(),
                 ])
-                ->columns(2),
+                ->columns(2)
+                ->columnSpanFull(),
         ]);
     }
 
@@ -118,9 +119,10 @@ class ShipmentsRelationManager extends RelationManager
         return $table
             // info-tip:keep (the state of this purchase)
             ->description(fn (): string => match ($this->getOwnerRecord()->status) {
+                'draft' => __('Add the shipment and container plan for this draft purchase.'),
                 'received' => __('Received purchases show completed logistics history.'),
                 'cancelled' => __('Cancelled purchases show audit history only.'),
-                default => __('Add the shipment and container plan for this draft purchase.'),
+                default => __('The shipment plan can only be changed while the purchase is a draft.'),
             })
             ->columns([
                 TextColumn::make('tracking_number')->label(__('Tracking Number'))->searchable(),

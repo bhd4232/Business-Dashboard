@@ -31,7 +31,7 @@ class ProductsRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('sku')->searchable(),
+                TextColumn::make('sku')->label(__('SKU'))->searchable(),
                 TextColumn::make('sale_price')->moneyWithoutTrailingZeroes('BDT'),
                 IconColumn::make('pivot.is_active')->label(__('Shown in store'))->boolean(),
                 ViewColumn::make('phone_card')

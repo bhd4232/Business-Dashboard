@@ -9,8 +9,10 @@ use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Models\Order;
 use App\Support\BanglaDigits;
+use App\Support\InfoTip;
 use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
+use Filament\Schemas\Components\Component;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -52,14 +54,11 @@ class ResellerOverview extends StatsOverviewWidget
         ];
     }
 
-    protected function getHeading(): ?string
+    public function getSectionContentComponent(): Component
     {
-        return __('Overview');
-    }
-
-    protected function getDescription(): ?string
-    {
-        return __('Your balance and this month so far');
+        // The explanation sits in an ⓘ beside the title, not as a grey line under it.
+        return parent::getSectionContentComponent()
+            ->heading(InfoTip::heading(__('Overview'), __('Your balance and this month so far')));
     }
 
     protected function getStats(): array
@@ -69,7 +68,8 @@ class ResellerOverview extends StatsOverviewWidget
         $stats = [
             Stat::make(__('Available to withdraw'), $money($this->balances['available']))
                 ->icon(Heroicon::OutlinedWallet)
-                ->color('success')
+                ->color($this->balances['available'] < 0 ? 'danger' : 'success')
+                ->extraAttributes($this->balances['available'] < 0 ? ['class' => 'rp-stat-negative'] : [])
                 ->url(Withdrawals::getUrl()),
             Stat::make(__('Pending profit'), $money($this->balances['pending']))
                 ->icon(Heroicon::OutlinedClock)

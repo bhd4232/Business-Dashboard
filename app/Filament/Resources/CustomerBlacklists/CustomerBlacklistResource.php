@@ -55,7 +55,7 @@ class CustomerBlacklistResource extends Resource
                 TextInput::make('ip_address')->label(__('IP address'))->maxLength(45),
                 Textarea::make('address')->rows(3),
                 Textarea::make('reason')->required()->rows(3),
-                Select::make('company_id')->relationship('company', 'name')->placeholder(__('All companies (global)')),
+                Select::make('company_id')->label(__('Company'))->relationship('company', 'name')->placeholder(__('All companies (global)')),
                 Toggle::make('is_active')->default(true),
             ])->columns(2),
         ]);

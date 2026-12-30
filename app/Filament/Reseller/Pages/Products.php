@@ -583,6 +583,7 @@ class Products extends Page
             ->modalDescription(__('Set the price your customer pays for each variation, never below what you pay the store. Leave a price empty to use the suggested price.'))
             ->schema(fn (array $arguments): array => $this->variationFields($this->findProduct((int) ($arguments['product'] ?? 0))))
             ->fillForm(fn (array $arguments): array => $this->variationFormState($this->findProduct((int) ($arguments['product'] ?? 0))))
+            ->modalSubmitActionLabel(__('Save changes'))
             ->action(fn (array $arguments, array $data) => $this->saveVariationPrices($this->findProduct((int) ($arguments['product'] ?? 0)), $data));
     }
 
@@ -625,6 +626,7 @@ class Products extends Page
         return Action::make('bulkSetPrice')
             ->label(__('Set price = suggested + %'))
             ->icon(Heroicon::OutlinedCalculator)
+            ->modalSubmitActionLabel(__('Save changes'))
             ->schema([
                 TextInput::make('percent')
                     ->label(__('Percent above suggested price'))

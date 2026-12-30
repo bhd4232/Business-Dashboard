@@ -7,6 +7,7 @@ use App\Filament\Resources\CourierBookings\CourierBookingResource;
 use App\Filament\Resources\CourierReturns\Pages\ListCourierReturns;
 use App\Models\CourierReturn;
 use App\Support\Lang;
+use App\Support\SystemText;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -66,6 +67,7 @@ class CourierReturnResource extends Resource
                     ->formatStateUsing(fn (?string $state): string => Lang::map(CourierReturn::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString())
                     ->color(fn (?string $state): string => self::statusColor($state)),
                 TextColumn::make('reason')
+                    ->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))
                     ->limit(80)
                     ->wrap()
                     ->placeholder('—'),

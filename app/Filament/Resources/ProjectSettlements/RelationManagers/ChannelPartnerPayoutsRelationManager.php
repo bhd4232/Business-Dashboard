@@ -5,9 +5,11 @@ namespace App\Filament\Resources\ProjectSettlements\RelationManagers;
 use App\Filament\Actions\PayoutProofAction;
 use App\Filament\Resources\ChannelPartners\ChannelPartnerResource;
 use App\Models\ChannelPartnerPayout;
+use App\Models\Voucher;
 use App\Services\Investment\PayoutCompletionService;
 use App\Support\CompanyMedia;
 use App\Support\ImsPanelLinks;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -44,11 +46,17 @@ class ChannelPartnerPayoutsRelationManager extends RelationManager
         return $table->columns([
             TextColumn::make('channelPartner.name')->label(__('Channel Partner'))->url(fn (ChannelPartnerPayout $record): ?string => $record->channel_partner_id ? ChannelPartnerResource::getUrl('view', ['record' => $record->channel_partner_id]) : null),
             TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT'),
-            TextColumn::make('payment_status')->badge(),
+            TextColumn::make('payment_status')->label(__('Payment status'))->badge()
+                ->formatStateUsing(fn (?string $state): string => match ($state) {
+                    'paid' => __('Paid'),
+                    'pending' => __('Pending'),
+                    default => (string) $state,
+                }),
             TextColumn::make('paid_at')->date()->placeholder('-'),
             TextColumn::make('voucher.status')
                 ->label(__('Voucher'))
                 ->badge()
+                ->formatStateUsing(fn (?string $state): string => Lang::map(Voucher::STATUSES)[$state ?? ''] ?? (string) $state)
                 ->placeholder('-')
                 ->url(fn (ChannelPartnerPayout $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
             PayoutProofAction::column(),

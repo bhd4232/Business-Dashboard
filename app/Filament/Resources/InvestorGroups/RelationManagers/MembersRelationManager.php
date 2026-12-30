@@ -9,6 +9,7 @@ use App\Models\Investment;
 use App\Models\Investor;
 use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
+use App\Models\Voucher;
 use App\Services\Investment\GroupDepositCorrectionService;
 use App\Services\Investment\InvestmentWithdrawalService;
 use App\Services\Investment\InvestorGroupService;
@@ -124,6 +125,7 @@ class MembersRelationManager extends RelationManager
                 TextColumn::make('investments_count')->label(__('Projects joined')),
                 TextColumn::make('leaves_after_sequence')->label(__('Left after project'))->formatStateUsing(fn ($state): string => 'P'.$state)->placeholder('-'),
                 TextColumn::make('voucher.status')->label(__('Voucher'))->badge()->placeholder('-')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Voucher::STATUSES)[$state ?? ''] ?? (string) $state)
                     ->url(fn (InvestorGroupMember $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
                 ViewColumn::make('phone_card')
                     ->view('filament.investor-groups.relation-member-card')

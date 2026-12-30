@@ -60,12 +60,35 @@ return [
             'label' => 'এডিটর টুলবার',
         ],
     ],
+    'checkbox_list' => [
+        'actions' => [
+            'select_all' => [
+                'label' => 'সব সিলেক্ট করুন',
+            ],
+            'deselect_all' => [
+                'label' => 'সব সিলেক্ট বাতিল করুন',
+            ],
+        ],
+    ],
+    'modal_table_select' => [
+        'actions' => [
+            'select' => [
+                'label' => 'সিলেক্ট',
+                'actions' => [
+                    'select' => [
+                        'label' => 'সিলেক্ট করুন',
+                    ],
+                ],
+            ],
+        ],
+    ],
     'select' => [
         // "সিলেক্ট" for choosing, in the owner's words (2026-12-27).
         'placeholder' => 'একটি অপশন সিলেক্ট করুন',
+        'max_items_message' => 'সর্বোচ্চ :count টি সিলেক্ট করা যাবে।',
         'actions' => [
             'clear' => [
-                'label' => 'নির্বাচন মুছুন',
+                'label' => 'সিলেক্ট মুছুন',
             ],
             'remove_option' => [
                 'label' => ':label সরান',

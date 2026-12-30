@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
 use App\Filament\Widgets\CrmSalesMetrics;
+use App\Models\ConversationModeEvent;
 use App\Models\CrmAiRun;
 use App\Support\InfoTip;
 use App\Support\LocalTime;
@@ -98,7 +99,9 @@ class SalesAutomation extends Page implements HasTable
                     default => 'gray',
                 }),
 
-            TextColumn::make('reason')->label(__('Reason'))->wrap()->limit(140),
+            TextColumn::make('reason')->label(__('Reason'))
+                ->formatStateUsing(fn (?string $state): ?string => ConversationModeEvent::noteForScreen($state))
+                ->wrap()->limit(140),
 
             TextColumn::make('model')->label(__('Model'))->toggleable()->visibleFrom('xl'),
             TextColumn::make('estimated_cost_usd')->label(__('Estimated USD'))->placeholder(__('Rates not configured'))->visibleFrom('xl'),

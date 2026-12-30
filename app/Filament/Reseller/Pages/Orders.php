@@ -566,6 +566,7 @@ class Orders extends Page implements HasTable
                     ->modalDescription(fn (Order $record): string => __('Send :amount and enter the payment details, or pay online.', [
                         'amount' => MoneyFormatter::screenCurrency(app(ResellerOwnCourierService::class)->outstandingAmount($record), $currency),
                     ]))
+                    ->modalSubmitActionLabel(__('Send'))
                     ->schema(fn (Order $record): array => [
                         Select::make('payment_method_id')
                             ->label(__('Paid to'))
@@ -612,6 +613,7 @@ class Orders extends Page implements HasTable
                     ->modalHeading(fn (Order $record): string => __('Extra shipment').' · #'.$record->order_number)
                     ->modalWidth('2xl')
                     ->schema(fn (): array => $this->extraShipmentFields())
+                    ->modalSubmitActionLabel(__('Add'))
                     ->action(function (Order $record, array $data): void {
                         try {
                             app(OrderExtraShipmentService::class)->record($record, $data, null, $this->reseller());
@@ -648,16 +650,15 @@ class Orders extends Page implements HasTable
                                     return;
                                 }
 
-                                foreach (['reason', 'charge_paid_by', 'delivery_charge', 'courier_name', 'tracking_id', 'tracking_link', 'note'] as $field) {
-                                    $set($field, $shipment->{$field});
+                                foreach ($this->shipmentFormState($shipment) as $field => $value) {
+                                    $set($field, $value);
                                 }
-
-                                $set('sent_on', $shipment->sent_on?->toDateString());
-                                $set('items', $shipment->items->map(fn ($item): array => ['name' => $item->name, 'quantity' => $item->quantity])->all());
-                                $set('proofs', collect($shipment->proofs ?? [])->pluck('path')->all());
                             }),
                         ...$this->extraShipmentFields(),
                     ])
+                    // Opens with what was recorded, not with an empty form; "Which one?" switches to another record.
+                    ->fillForm(fn (Order $record): array => ($shipment = $this->editableShipments($record)->first()) ? $this->shipmentFormState($shipment) : [])
+                    ->modalSubmitActionLabel(__('Save changes'))
                     ->action(function (Order $record, array $data): void {
                         $shipment = $this->editableShipments($record)->firstWhere('id', (int) ($data['shipment_id'] ?? 0));
 
@@ -765,6 +766,7 @@ class Orders extends Page implements HasTable
                 ->native(false),
             Repeater::make('items')
                 ->label(__('What is being sent'))
+                ->addActionLabel(__('Add item'))
                 ->schema([
                     TextInput::make('name')->label(__('Name'))->required()->maxLength(255),
                     TextInput::make('quantity')->label(__('Quantity'))->numeric()->integer()->minValue(1)->default(1)->required(),
@@ -809,6 +811,18 @@ class Orders extends Page implements HasTable
                 ->fetchFileInformation(false)
                 ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback()),
             Textarea::make('note')->label(__('Note'))->rows(2),
+        ];
+    }
+
+    /** What the change form shows for a recorded extra shipment. */
+    protected function shipmentFormState(OrderExtraShipment $shipment): array
+    {
+        return [
+            'shipment_id' => $shipment->getKey(),
+            ...$shipment->only(['reason', 'charge_paid_by', 'delivery_charge', 'courier_name', 'tracking_id', 'tracking_link', 'note']),
+            'sent_on' => $shipment->sent_on?->toDateString(),
+            'items' => $shipment->items->map(fn ($item): array => ['name' => $item->name, 'quantity' => $item->quantity])->all(),
+            'proofs' => collect($shipment->proofs ?? [])->pluck('path')->all(),
         ];
     }
 

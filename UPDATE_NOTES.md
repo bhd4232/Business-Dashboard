@@ -12,7 +12,20 @@
 
 Commit status: committed and pushed on `feature/storx-reseller-shift` (from `feature/storx-reseller-api-release`); `main` unchanged.
 
-## 2026-12-30 — Investor Google Sheet sync
+## 2026-12-30 — Redesign follow-up and the Bangla screen rule go to `main`
+
+Reason: the owner approved it on 2026-12-30 ("main-এ তোলো").
+
+- `origin/main` was merged into the redesign branch three times with a normal merge, because other work kept arriving (AI tools update v2.195.0, investor Google Sheet sync, StorX reseller API v2.196.0). Note files, one codebase map and the lang files conflicted; both sides are kept every time.
+- One sentence had been added on both sides with two Bangla wordings: `main`'s stays, and the repeated line in `ConversationModeEvent` is removed.
+- The third merge had moved this branch's `CHANGELOG.md` notes under `## [2.196.0]`; they are back under `## [Unreleased]`.
+- On `main` the `## [Unreleased]` heading had terminal control text in front of it, so the release cut could not see it; the heading is repaired.
+
+Verification (each merged tree): full suite 6753, 6776 and finally 6872 passed (2 skipped each), MySQL migrations check green each time, `npm run build` and the five `npm run test:*` checks passed; the release cut dry run sees the notes (v2.196.1).
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`, then fast-forwarded to `main`.
+
+## 2026-12-30 (latest) — Investor Google Sheet sync
 
 - **Reason:** the owner (Bangla) keeps every investor entry in Google Sheets; downloading and uploading the sheet is a hassle, so the ERP should read the sheet directly and new or corrected rows should come in on their own.
 - **Owner decisions (asked in the conversation, 2026-12-30):** connect with a Google **service account** (not a public link); a **new row makes the investor at once** (no review); a **correction in the sheet corrects the ERP**; the sheet holds **investor details plus the investment amount and group**. Written down in `docs/investor-google-sheet-sync.md`.
@@ -24,6 +37,68 @@ Commit status: committed and pushed on `feature/storx-reseller-shift` (from `fea
 - **Verification:** `InvestorSheetSyncTest` 23 passed (new row → investor + bank + deposit; unchanged row left alone; corrected row; corrected NID found by phone; booked money not changed; running group waits; one person in two groups; tab = group; missing NID; real client JWT + formatted values; not-shared message; the safeguards (group corrected, ERP money not in sheet, removed deposit, shared phone, mistyped NID, NID+phone changed, duplicate row, overlap); settings page key encrypted; bad key refused; permission; command + schedule). Related suites (import, isolation, translation, ⓘ, module guard, migration names) 176 passed; full suite below.
 
 Commit status: committed and pushed on `feature/investor-google-sheet-sync`; the owner approved the push to `main` once tests pass (2026-12-30).
+
+## 2026-12-30 — Agent rules: no English of the app's own on a Bangla screen
+
+Reason: the owner asked for the rule followed in the Bangla work to be written into the agent rules.
+
+- `CLAUDE.md` → "Bilingual (Bangla + English) rule": sentences the app writes into records are stored in English and translated on screen (which translator each kind uses); no raw code values; what stays as written; the Bangla error wording (already rule 8 of `docs/i18n-bangla-english-plan.md`).
+
+Important files: `CLAUDE.md`.
+
+Verification: documentation only; the named translators, the test and the automatic-label translation were checked against the code.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-30 — Redesign: the last two portal pages, field text, reseller figures
+
+Reason: the investor's "My businesses" and the reseller's "Referral team" had not been seen with demo data (`docs/redesign-checklist.md` 193 and 223). Opening them showed layout faults that were on other screens too.
+
+- Seen on screen with demo records on a throwaway database: "My businesses" (a second business) had no fault; "Referral team" as applicant and as leader.
+- A field box taller than Filament's 36px input (52px on the IMS sign-in pages, 48px trade, 46px reseller, 44px list and header search) now centres its content; the trade portal already did this on a phone.
+- Reseller card tables with no status chips (vouchers, team share) get the card's top padding above the search row.
+- A reseller balance below zero (possible after return charges) is shown in the danger colour (`ResellerOverview`, Earnings, Withdrawals).
+- Reseller dashboard under 1024px: the figure cards use the padding and figure size of the Earnings cards, so amounts stay on one line.
+- Reseller dashboard: the line under "Overview" is an ⓘ tooltip (the instruction-text rule), in the video guide's copy of the screen too.
+- Reseller order form: the quantity box is 46px like the price box and its buttons are centred.
+
+Important files: `resources/css/filament/admin/theme.css`, `resources/css/filament/ims/theme.css`, `resources/css/filament/ims-shared-pages.css`, `resources/css/filament/reseller/portal-ui.css`, `resources/css/filament/trade/theme.css`, `app/Filament/Reseller/Widgets/ResellerOverview.php`, `resources/views/filament/reseller/pages/earnings.blade.php`, `resources/views/filament/reseller/pages/withdrawals.blade.php`, `resources/views/filament/reseller/partials/stat-grid.blade.php`, `resources/views/filament/reseller/guide/scenes/dash.blade.php`, `docs/redesign-checklist.md`.
+
+Verification: on a throwaway database the field text measured centred on the investor and office sign-in and password pages, the trade sign-in, the reseller portal and the phone list search; the reseller dashboard figures take one line at 360 and 390 px, and the admin dashboard, expense, account, stock desk and report cards stay on one line with large amounts; the Overview ⓘ opens in Bangla and English. Tests for these styles and screens: 359 passed; full suite (`php artisan test`): 6683 passed, 2 skipped, 0 failed; `npm run build` succeeded. Screenshots were taken in a browser, not on a real phone.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-30 — Redesign: the system's own sentences read in Bangla
+
+Reason: after the edit-screen pass, Bangla screens still showed English sentences that the app writes into records by itself (owner asked to keep going and finish everything).
+
+- Translated when shown (stored values unchanged): why the AI did or did not answer (Sales automation) and why a chat needs attention (`ConversationModeEvent::noteForScreen()`); lead, order, payment, cost, deposit and courier sentences (`app/Support/SystemText.php`); the courier history on the order page (`OrderActivityFeedService`).
+- Payment method names and the courier status on the order page are translated too.
+- A person's own words, the AI's words and a courier's or gateway's answers stay as written.
+
+Important files: `app/Support/SystemText.php`, `app/Models/ConversationModeEvent.php`, `app/Services/OrderActivityFeedService.php`, the order / courier / deposit views and tables, `lang/en.json`, `lang/bn.json`, `tests/Feature/SystemNotesTranslationTest.php`.
+
+Verification: targeted tests (`SystemNotesTranslation`, `TranslationParity`, courier activity, cost, extra shipment, COD mismatch, short shipment, `InfoTip`) 164 passed; full suite (`php artisan test`): 6683 passed, 2 skipped, 0 failed. The Bangla screens were opened at 1366 and 390 px on a throwaway database: no English sentence of the app's own on them, no sideways overflow. Screenshots were taken in a browser, not on a real phone.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-29 — Redesign: every edit screen opened again (edit pages and pop-up forms)
+
+Reason: the owner asked for the remaining edit screens to be opened, checked and fixed (`docs/redesign-checklist.md`, "সম্পাদনা স্ক্রিন আবার খুলে দেখা").
+
+- **Error fixed:** "Edit" on a saved row of an order's Extra shipments tab answered with a 500 (`ExtraShipmentsRelationManager`; test in `OrderExtraShipmentTest`).
+- **Save at the top, right-most**, on every create and edit page of the admin panel (`HasStickyHeaderFormActions`, shared header view). Containers and shipments also got two titled sections.
+- **Phone:** the floating save bar comes up only after a change and no longer covers Cancel; pop-up forms end above the bottom bar; the open tab's name inside a pop-up can be read; the investor draft's button bar stays in view; lead follow-ups and quotations are cards.
+- **Bangla:** raw statuses, payment methods and column names; reasons and notes the system writes into stock history (translated when shown, `StockMovement::textForScreen()`, stored values unchanged); numbers in stock history, history headings and Trash buttons.
+- A stock or ledger line names its source by number (`app/Support/RecordReference.php`) instead of a class name and an ID.
+- Fewer header buttons: purchase PI / CI / PL and a few rarely used actions are under ⋯. Pop-up buttons say what they do.
+- The popup CSS now ends the popup's scroll area above the bottom bar, so one assertion in `AdminBottomNavigationTest` checks `bottom` instead of `padding-bottom` and reads the whole media query instead of 2600 characters.
+
+Important files: `resources/css/filament/admin/theme.css`, `resources/css/filament/ims-shared-pages.css`, `resources/views/vendor/filament-panels/components/header/index.blade.php`, `resources/views/filament/partials/floating-save.blade.php`, `app/Support/RecordReference.php`, `app/Models/StockMovement.php`, the create / edit pages and relation managers, `lang/en.json`, `lang/bn.json`, `lang/vendor/filament-actions/bn/`.
+
+Verification: all 72 edit pages of the admin, office, trade and reseller panels opened at desktop and phone width with demo records on a throwaway database (all answered 200, no sideways overflow), and 23 pop-up edit forms (46 views). Full test suite (`php artisan test`): 6677 passed, 2 skipped, 1 failed — the popup assertion named above, which was then updated; `AdminBottomNavigationTest` passes on its own (19 tests). `npm run build` succeeded. Screenshots were taken in a browser, not on a real phone.
+
+Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
 
 ## 2026-12-30 — AI tools update: finished
 
