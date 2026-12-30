@@ -115,6 +115,7 @@ class ResellerSettings extends Page
             'reseller_module_enabled' => (bool) $company->reseller_module_enabled,
             'reseller_subdomains_enabled' => (bool) $company->reseller_subdomains_enabled,
             'reseller_custom_domains_enabled' => (bool) $company->reseller_custom_domains_enabled,
+            'storx_old_store_redirect' => (bool) $company->storx_old_store_redirect,
             'reseller_portal_domain' => $company->reseller_portal_domain,
             'reseller_subdomain_setup_minutes' => (int) ($setting?->reseller_subdomain_setup_minutes ?? 10),
             'reseller_cost_per_unit' => (float) ($setting?->reseller_cost_per_unit ?? 0),
@@ -237,6 +238,9 @@ class ResellerSettings extends Page
                                         Toggle::make('reseller_custom_domains_enabled')
                                             ->label(__('Reseller custom domains enabled'))
                                             ->infoTip(__('Lets every approved reseller connect their own domain (e.g. myshop.com) to their store. The server must issue SSL certificates on demand first (a Caddy proxy using /internal/tls-ask) -- see docs/deployment.md.')),
+                                        Toggle::make('storx_old_store_redirect')
+                                            ->label(__('Send old store links to StorX'))
+                                            ->infoTip(__('For a reseller who has a StorX address: their old store address (name.<this company\'s domain> or /store/<name>) opens their StorX store instead (permanent redirect). Store pages and product pages move; a cart, checkout or order page in progress stays here. Turn it off to serve the old stores again at once.')),
                                         TextInput::make('reseller_subdomain_setup_minutes')
                                             ->label(__('Subdomain set-up time (minutes)'))
                                             ->numeric()
@@ -838,6 +842,7 @@ class ResellerSettings extends Page
                 'reseller_module_enabled' => (bool) $data['reseller_module_enabled'],
                 'reseller_subdomains_enabled' => (bool) $data['reseller_subdomains_enabled'],
                 'reseller_custom_domains_enabled' => (bool) $data['reseller_custom_domains_enabled'],
+                'storx_old_store_redirect' => (bool) ($data['storx_old_store_redirect'] ?? false),
                 'reseller_portal_domain' => $domain,
             ])->save();
         }

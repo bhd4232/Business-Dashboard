@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-30 (latest) — Moving existing resellers to StorX
+
+- **Reason:** the owner asked (2026-12-30) that the existing resellers of reseller.zamzamint.com move to StorX by themselves, without applying again.
+- **What carries over without copying:** a StorX store is the same `customers` row as the old store, so the login and password (`CustomerAccountService::attemptLogin()`, same hash and lockouts), products and own prices (`reseller_products`), logo, banner, colour, about, contacts, pixels, buyers, orders, balance, vouchers and staff logins are already there. Only `customers.storx_label` was missing.
+- **What it does:** `storx:shift-resellers` (dry run unless `--apply`; `--csv` for the owner) and the switch "Send old store links to StorX" (off). `--rollback --apply` clears `storx_label` only where `storx_shifted_at` is set; `storx_previous_label` is left so an address that once led somewhere is never given to another store. Rows are written with a query update, so no model event and no SMS runs.
+- **Rules chosen to change as little as possible, confirmed by the owner 2026-12-30 ("Rules are fine"):** the address comes from the subdomain first, else the store link; a conflicting reseller gets nothing (a free suggestion is listed, never applied); a reseller whose login is switched off is not moved; own domains are not redirected; a reseller who has no password yet is counted (staff sets one with Resellers → Set a new password; the SMS reset needs a password on the account). A listed reseller is not stuck: the StorX panel asks a reseller without an address to choose one at the first sign-in (the existing setup step).
+- **Files:** migration `2026_12_30_180000_add_storx_shift_columns.php`; `app/Support/StorxShift.php`; `app/Console/Commands/ShiftResellersToStorx.php`; `app/Http/Middleware/{ResolveCompanyFromDomain,ResolveResellerFromSlug}.php`; `app/Filament/Pages/ResellerSettings.php`; `app/Models/{Company,Customer}.php`; 2 lang keys (en + bn); `tests/Feature/StorxShiftResellersTest.php`; `docs/codebase-map/reseller.md`.
+- **Needs Bangla review:** the two texts of the new switch.
+- **Not done here:** the tests were not run in this session (the container has PHP 8.3; the project needs 8.4 and a PHP 8.4 build could not be installed). Files pass `php -l`. Run `php artisan test --filter=StorxShiftResellersTest`, then the full suite, before merging. Nothing was run against the production database: the counts come from a dry run there.
+
+Commit status: committed and pushed on `feature/storx-reseller-shift` (from `feature/storx-reseller-api-release`); `main` unchanged.
 ## 2026-12-30 (latest) — ZamZam One: micro-interactions (app + web app)
 
 - **Reason:** the owner (Bangla, with an English "micro-interactions" brief) asked for refined micro-interactions on ZamZam One, on both the Android app and the web portal (`/zamzam-one/`), to feel modern, minimal and premium; audit first, then apply only what fits. Both run the same Kotlin + Compose code (`ims-app/shared`), so every change lands on both.
