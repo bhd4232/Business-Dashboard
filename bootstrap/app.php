@@ -165,6 +165,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ->hourly()
             ->withoutOverlapping()
             ->onOneServer();
+        // Google Sheet sync for investors (owner 2026-12-30): new and corrected rows come in on their own.
+        $schedule->command('investments:sync-sheets')
+            ->everyTenMinutes()
+            ->withoutOverlapping()
+            ->onOneServer();
         // IMS v2 (IMS-V2/TRD.md §6): each loops the companies with IMS on, can be
         // switched off in IMS settings, and never sends the same thing twice.
         $schedule->command('ims:profit-proposals')->dailyAt('07:00')->withoutOverlapping()->onOneServer();

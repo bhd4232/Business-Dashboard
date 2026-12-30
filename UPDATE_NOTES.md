@@ -5,11 +5,25 @@
 Reason: the owner approved it on 2026-12-30 ("main-এ তোলো").
 
 - `origin/main` (AI tools update, v2.195.0) merged into the redesign branch with a normal merge. Conflicts: the two note files, one codebase map and both lang files; both sides are kept. One sentence had been added on both sides with two Bangla wordings: `main`'s stays, and the repeated line in `ConversationModeEvent` is removed.
+- `main` moved again while the tests ran (investor Google Sheet sync) and was merged the same way; the note files and lang files conflicted and both sides are kept, with one heading per section under `## [Unreleased]`.
 - This branch's `CHANGELOG.md` entries are still under `## [Unreleased]`.
 
-Verification (merged tree): `npm run build` and the five `npm run test:*` checks passed. The full `php artisan test` was still running when the merge was committed; its result is recorded here before `main` moves.
+Verification: first merge: full suite 6753 passed, 2 skipped; MySQL migrations check green. Second merge: `npm run build`, the five `npm run test:*` checks and the guard tests passed; the full suite's result is recorded here before `main` moves.
 
 Commit status: committed and pushed to `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
+## 2026-12-30 (latest) — Investor Google Sheet sync
+
+- **Reason:** the owner (Bangla) keeps every investor entry in Google Sheets; downloading and uploading the sheet is a hassle, so the ERP should read the sheet directly and new or corrected rows should come in on their own.
+- **Owner decisions (asked in the conversation, 2026-12-30):** connect with a Google **service account** (not a public link); a **new row makes the investor at once** (no review); a **correction in the sheet corrects the ERP**; the sheet holds **investor details plus the investment amount and group**. Written down in `docs/investor-google-sheet-sync.md`.
+- **Where the rule stops (mine, explained to the owner):** money already booked (a deposit's amount, money for a group that is already running) is not changed from the sheet, because vouchers, settled profit and payouts depend on it; such rows are listed under "Rows that need attention". New money from the sheet joins only an open group, through `InvestorGroupService::addMember` (voucher and KYC "pending" rule as on the group page). An assigned channel partner is not changed from the sheet. Nothing is deleted because a row is gone; the ERP never writes to the sheet.
+- **Safeguards added after my own review, before the merge to `main`:** the first version could (1) book the same money twice (a group corrected in the sheet, or money already entered in the ERP), (2) rewrite one investor with another's data when two rows shared a phone number or an NID was mistyped, (3) book a deposit twice if "Sync now" and the schedule ran together. All three are closed: such rows are listed as needing attention, a removed deposit is not re-added, the run takes a lock. Rows that leave the sheet stay remembered (only their problems are forgotten).
+- **Files:** migration `2026_12_30_100000_create_investor_sheet_sync_tables.php`; `app/Models/InvestorSheetSync.php`, `InvestorSheetRow.php`; `app/Ims/Sheets/GoogleSheetsClient.php`; `app/Services/Investment/InvestorSheetSyncService.php`; `InvestorImportService::sheetRecords()` (shared column reading); `config/investor_import.php` (`group`, `invested_at` aliases); `app/Console/Commands/SyncInvestorSheets.php` + schedule in `bootstrap/app.php`; `app/Filament/Pages/InvestorSheetSyncSettings.php` + view, in the ERP menu (Settings → Delivery, resellers, investors, next to Investor Portal Settings) and in the IMS office menu (People → Google Sheet sync; with IMS on, investors are worked there); `UserTrashService::NOT_RECORDS` gets `investor_sheet_syncs.run_as_user_id` (a setting; a user in Trash or switched off is not used); 51 new lang keys (en + bn).
+- **Needs Bangla review:** the Google Sheet sync texts in `lang/bn.json` (page, ⓘ texts and row messages) are mine.
+- **Not done:** not tried against a real Google sheet from here (no Google key in this session; the Google calls are tested with faked answers, the JWT signing with a real RSA key). The page was not looked at in a browser.
+- **Verification:** `InvestorSheetSyncTest` 23 passed (new row → investor + bank + deposit; unchanged row left alone; corrected row; corrected NID found by phone; booked money not changed; running group waits; one person in two groups; tab = group; missing NID; real client JWT + formatted values; not-shared message; the safeguards (group corrected, ERP money not in sheet, removed deposit, shared phone, mistyped NID, NID+phone changed, duplicate row, overlap); settings page key encrypted; bad key refused; permission; command + schedule). Related suites (import, isolation, translation, ⓘ, module guard, migration names) 176 passed; full suite below.
+
+Commit status: committed and pushed on `feature/investor-google-sheet-sync`; the owner approved the push to `main` once tests pass (2026-12-30).
 
 ## 2026-12-30 — Agent rules: no English of the app's own on a Bangla screen
 

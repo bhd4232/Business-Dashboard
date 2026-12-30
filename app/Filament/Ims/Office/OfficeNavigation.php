@@ -7,6 +7,7 @@ use App\Filament\Resources\ChannelPartners\ChannelPartnerResource;
 use App\Filament\Resources\ExchangeRates\ExchangeRateResource;
 use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
 use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
+use App\Filament\Pages\InvestorSheetSyncSettings;
 use App\Filament\Resources\InvestorDrafts\InvestorDraftResource;
 use App\Filament\Resources\InvestorGroups\InvestorGroupResource;
 use App\Filament\Resources\InvestorRequests\InvestorRequestResource;
@@ -44,6 +45,7 @@ class OfficeNavigation
                 [Resources\KycReviews\KycReviewResource::class, 'KYC', 'heroicon-o-identification'],
                 [Resources\InvestorInvites\InvestorInviteResource::class, 'Invites', 'heroicon-o-envelope'],
                 [InvestorDraftResource::class, 'Investor Drafts', 'heroicon-o-document-plus'],
+                [InvestorSheetSyncSettings::class, 'Google Sheet sync', 'heroicon-o-table-cells'],
                 [ChannelPartnerResource::class, 'Channel Partners', 'heroicon-o-user-plus'],
             ]],
             ['group' => 'Groups and projects', 'icon' => 'heroicon-o-briefcase', 'items' => [
