@@ -72,12 +72,8 @@ class GeneratedVideo extends Model
     ];
 
     /**
-     * The input-frame buckets Stability's image-to-video model accepts
-     * (confirmed against its current API reference: 1024x576, 768x768, and
-     * 576x1024 are the only three accepted input sizes). A future adapter
-     * with looser constraints simply ignores buckets it does not need;
-     * adapters snap the source image to their nearest supported option, the
-     * same mechanism StabilityImageProvider already uses for images.
+     * The shapes offered. A provider may make only some of them
+     * (VideoGenerationClient::aspectRatios()).
      *
      * @var array<string, array{label: string, size: string}>
      */
@@ -90,11 +86,8 @@ class GeneratedVideo extends Model
     public const DEFAULT_ASPECT_RATIO = '16:9';
 
     /**
-     * A small fixed preset menu (plan §2, §14(b)). Stability's current
-     * image-to-video API has no duration parameter at all — it always
-     * returns one short fixed-length clip — so these presets are inert until
-     * a duration-capable adapter (a near-term follow-up, plan §8.4) ships.
-     * The Custom adapter can still honor them if its endpoint supports it.
+     * A small fixed preset menu (plan §2, §14(b)). Google Gemini makes a clip
+     * of the chosen length; the Custom adapter passes it on to its endpoint.
      *
      * @var array<string, array{label: string, seconds: int}>
      */

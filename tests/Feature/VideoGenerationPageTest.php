@@ -14,11 +14,13 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\PromptEnhancement\PromptEnhancerConfigService;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Support\UnclearedAiMedia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -54,7 +56,7 @@ class VideoGenerationPageTest extends TestCase
     private function configureProvider(Company $company): void
     {
         app(VideoProviderSettingsService::class)->save($company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-live', 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => 'google', 'api_key' => 'goog-live', 'is_default' => true],
         ]);
     }
 
@@ -163,6 +165,33 @@ class VideoGenerationPageTest extends TestCase
         $this->assertSame($reference->output_paths[0], $row->source_image_path);
     }
 
+    /** An image waiting for review, or rejected, cannot start a video by any route. */
+    public function test_unapproved_images_cannot_start_a_video(): void
+    {
+        Queue::fake();
+        Storage::fake('public');
+        $company = $this->company();
+        $this->configureProvider($company);
+        $user = $this->user($company, 'manager');
+        $reference = $this->videoReferenceImage($company, $user);
+        $reference->forceFill(['review_status' => GeneratedImage::REVIEW_REJECTED])->save();
+
+        Livewire::actingAs($user)
+            ->test(VideoGeneration::class)
+            ->assertFormFieldHidden('video_reference_pick')
+            ->fillForm(['prompt' => 'orbit around the product'])
+            ->set('data.source_image', [(string) Str::uuid() => $reference->output_paths[0]])
+            ->call('generate')
+            ->assertHasFormErrors(['source_image']);
+
+        $this->assertSame(0, GeneratedVideo::query()->count());
+        $this->assertContains($reference->output_paths[0], UnclearedAiMedia::paths((int) $company->getKey()));
+
+        $reference->forceFill(['review_status' => GeneratedImage::REVIEW_APPROVED])->save();
+
+        $this->assertSame([], UnclearedAiMedia::paths((int) $company->getKey()));
+    }
+
     private function configureCustomProvider(Company $company): void
     {
         app(VideoProviderSettingsService::class)->save($company, [
@@ -199,16 +228,35 @@ class VideoGenerationPageTest extends TestCase
             ->assertActionVisible('enhancePrompt');
     }
 
-    public function test_enhance_is_hidden_and_the_prompt_is_flagged_unused_for_stability(): void
+    public function test_a_switched_off_provider_is_not_offered_and_says_why(): void
     {
+        Queue::fake();
         $company = $this->company();
-        $this->configureProvider($company);
-        $this->configureEnhancer($company);
+        app(VideoProviderSettingsService::class)->save($company, [
+            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-live', 'is_default' => true],
+        ]);
 
         Livewire::actingAs($this->user($company, 'manager'))
             ->test(VideoGeneration::class)
-            ->assertActionHidden('enhancePrompt')
-            ->assertSee(__('The selected provider makes the video from the starting image only — this prompt is saved with the video but not sent to it.'));
+            ->assertSee('Stability AI switched off its video service')
+            ->assertActionDisabled('generate');
+
+        $this->assertNull(app(VideoProviderSettingsService::class)->default($company));
+    }
+
+    public function test_google_offers_no_square_video(): void
+    {
+        Queue::fake();
+        $company = $this->company();
+        $this->configureProvider($company);
+
+        Livewire::actingAs($this->user($company, 'manager'))
+            ->test(VideoGeneration::class)
+            ->set('data.aspect_ratio', '1:1')
+            ->call('generate')
+            ->assertHasErrors(['data.aspect_ratio']);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_enhance_is_hidden_when_the_enhancer_is_not_set_up(): void

@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Services\VideoGeneration\Providers\CustomVideoProvider;
+use App\Services\VideoGeneration\Providers\GoogleVideoProvider;
 use App\Services\VideoGeneration\Providers\StabilityVideoProvider;
+use App\Services\VideoGeneration\TransientVideoException;
 use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
 use App\Services\VideoGeneration\VideoPollResult;
 use App\Services\VideoGeneration\VideoProviderResolver;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -48,70 +51,166 @@ class VideoGenerationProviderAdaptersTest extends TestCase
         return tmpfile();
     }
 
-    public function test_stability_submit_returns_the_job_id(): void
-    {
-        Http::fake(['api.stability.ai/v2beta/image-to-video' => Http::response(['id' => 'job-123'], 200)]);
-
-        $result = app(StabilityVideoProvider::class)->submit($this->request());
-
-        $this->assertSame('job-123', $result->externalJobId);
-        Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer sk-test')
-            && collect($request->data())->contains(fn ($part) => ($part['name'] ?? null) === 'image'));
-    }
-
-    public function test_stability_submit_requires_an_api_key(): void
+    public function test_stability_is_switched_off_and_sends_nothing(): void
     {
         Http::fake();
 
-        $this->expectException(VideoGenerationException::class);
-        $this->expectExceptionMessageMatches('/needs an API key/');
+        foreach (['submit', 'poll'] as $call) {
+            try {
+                $call === 'submit'
+                    ? app(StabilityVideoProvider::class)->submit($this->request())
+                    : app(StabilityVideoProvider::class)->poll($this->request(), 'job-123', $this->sink());
+                $this->fail('Stability AI was not refused.');
+            } catch (VideoGenerationException $exception) {
+                $this->assertStringContainsString('Stability AI switched off', $exception->getMessage());
+            }
+        }
 
-        app(StabilityVideoProvider::class)->submit($this->request(['apiKey' => null]));
+        Http::assertNothingSent();
     }
 
-    public function test_stability_submit_fails_cleanly_without_a_job_id(): void
+    /** @return array<string, mixed> */
+    private function interaction(array $video, string $status = 'completed'): array
     {
-        Http::fake(['api.stability.ai/*' => Http::response([], 200)]);
-
-        $this->expectException(VideoGenerationException::class);
-        $this->expectExceptionMessageMatches('/did not return a job id/');
-
-        app(StabilityVideoProvider::class)->submit($this->request());
+        return ['id' => 'int-1', 'status' => $status, 'steps' => [
+            ['type' => 'user_input', 'content' => [['type' => 'text', 'text' => 'prompt']]],
+            ['type' => 'model_output', 'content' => [['type' => 'video', 'mime_type' => 'video/mp4', ...$video]]],
+        ]];
     }
 
-    public function test_stability_poll_reports_pending_on_202(): void
+    public function test_google_asks_for_a_background_render_delivered_as_a_file(): void
     {
-        Http::fake(['api.stability.ai/v2beta/image-to-video/result/*' => Http::response('', 202)]);
+        Http::fake(['generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['id' => 'int-1', 'status' => 'in_progress'], 200)]);
 
-        $result = app(StabilityVideoProvider::class)->poll($this->request(), 'job-123', $this->sink());
+        $result = app(GoogleVideoProvider::class)->submit($this->request(['apiKey' => 'goog-key', 'aspectRatio' => '9:16', 'durationPreset' => 'short']));
 
-        $this->assertTrue($result->isPending());
+        $this->assertSame('interaction:int-1', $result->externalJobId);
+        $this->assertNull($result->inlineVideo);
+        Http::assertSent(fn ($request): bool => $request->hasHeader('x-goog-api-key', 'goog-key')
+            && $request['model'] === 'gemini-omni-1.2-flash'
+            && $request['background'] === true
+            && $request['store'] === true
+            && $request['input'][0]['type'] === 'image'
+            && $request['input'][0]['mime_type'] === 'image/png'
+            && $request['input'][1]['text'] === 'slow push in on the product'
+            && $request['response_format'] === ['type' => 'video', 'aspect_ratio' => '9:16', 'resolution' => '720p', 'duration' => '5s', 'delivery' => 'uri']);
     }
 
-    public function test_stability_poll_streams_the_finished_video_into_the_sink_without_buffering_it(): void
+    public function test_google_waits_in_the_request_when_a_background_render_is_refused(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['error' => ['message' => 'background is not supported for this model']], 400)
+            ->push($this->interaction(['uri' => 'https://generativelanguage.googleapis.com/v1beta/files/clip-1:download?alt=media']), 200)]);
+
+        $result = app(GoogleVideoProvider::class)->submit($this->request());
+
+        $this->assertSame('file:files/clip-1', $result->externalJobId);
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request): bool => $request['background'] === false);
+    }
+
+    public function test_google_takes_an_inline_clip_and_deletes_the_stored_copy(): void
+    {
+        $video = random_bytes(512);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->interaction(['data' => base64_encode($video)]), 200)]);
+
+        $result = app(GoogleVideoProvider::class)->submit($this->request());
+
+        $this->assertSame($video, $result->inlineVideo);
+        $this->assertSame('video/mp4', $result->inlineMimeType);
+        Http::assertSent(fn ($request): bool => $request->method() === 'DELETE' && str_ends_with($request->url(), '/interactions/int-1'));
+    }
+
+    public function test_google_waits_then_downloads_the_file_and_removes_it(): void
     {
         $video = random_bytes(2048);
-        Http::fake(['api.stability.ai/v2beta/image-to-video/result/*' => Http::response($video, 200)]);
+        $ready = false;
+        Http::fake(function (Request $request) use (&$ready, $video) {
+            return match (true) {
+                $request->method() === 'DELETE' => Http::response([], 200),
+                str_contains($request->url(), '/files/clip-1:download') => Http::response($video, 200),
+                str_ends_with($request->url(), '/files/clip-1') => Http::response(['name' => 'files/clip-1', 'state' => 'ACTIVE'], 200),
+                default => Http::response($ready
+                    ? $this->interaction(['uri' => 'https://generativelanguage.googleapis.com/v1beta/files/clip-1'])
+                    : ['id' => 'int-1', 'status' => 'in_progress'], 200),
+            };
+        });
 
+        $adapter = app(GoogleVideoProvider::class);
+        $this->assertTrue($adapter->poll($this->request(), 'interaction:int-1', $this->sink())->isPending());
+
+        $ready = true;
         $sink = $this->sink();
-        $result = app(StabilityVideoProvider::class)->poll($this->request(), 'job-123', $sink);
+        $result = $adapter->poll($this->request(['apiKey' => 'goog-key']), 'interaction:int-1', $sink);
 
         $this->assertTrue($result->isCompleted());
         $this->assertSame(strlen($video), $result->videoSizeBytes);
-        $this->assertSame('video/mp4', $result->videoMimeType);
-
         rewind($sink);
         $this->assertSame($video, stream_get_contents($sink));
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/files/clip-1:download?alt=media')
+            && $request->hasHeader('x-goog-api-key', 'goog-key'));
+        Http::assertSent(fn ($request): bool => $request->method() === 'DELETE' && str_ends_with($request->url(), '/files/clip-1'));
     }
 
-    public function test_stability_poll_turns_an_http_error_into_a_readable_exception(): void
+    public function test_google_says_why_no_video_came(): void
     {
-        Http::fake(['api.stability.ai/v2beta/image-to-video/result/*' => Http::response(['errors' => ['bad job id']], 404)]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['id' => 'int-1', 'status' => 'completed', 'steps' => [
+            ['type' => 'model_output', 'content' => [['type' => 'text', 'text' => 'I cannot animate this.']]],
+        ]], 200)]);
 
-        $this->expectException(VideoGenerationException::class);
-        $this->expectExceptionMessageMatches('/bad job id/');
+        $result = app(GoogleVideoProvider::class)->poll($this->request(), 'interaction:int-1', $this->sink());
 
-        app(StabilityVideoProvider::class)->poll($this->request(), 'job-123', $this->sink());
+        $this->assertTrue($result->isFailed());
+        $this->assertStringContainsString('I cannot animate this.', (string) $result->errorMessage);
+    }
+
+    public function test_google_refuses_square_videos_and_switched_off_models_before_any_call(): void
+    {
+        Http::fake();
+
+        foreach ([['aspectRatio' => '1:1'], ['model' => 'veo-3.0-generate-001']] as $overrides) {
+            try {
+                app(GoogleVideoProvider::class)->submit($this->request($overrides));
+                $this->fail('Not refused.');
+            } catch (VideoGenerationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_busy_provider_is_asked_again_but_a_rejected_status_check_is_final(): void
+    {
+        Http::fake(['self-hosted.local/*' => Http::sequence()->push('busy', 503)->push('gone', 404)]);
+        $request = $this->request(['pollUrlTemplate' => 'https://self-hosted.local/jobs/{job_id}']);
+
+        foreach ([TransientVideoException::class, VideoGenerationException::class] as $expected) {
+            try {
+                app(CustomVideoProvider::class)->poll($request, 'ext-9', $this->sink());
+                $this->fail('No exception.');
+            } catch (VideoGenerationException $exception) {
+                $this->assertSame($expected, $exception::class);
+            }
+        }
+    }
+
+    public function test_custom_provider_poll_reports_a_failed_status_without_an_error_field(): void
+    {
+        Http::fake(['self-hosted.local/jobs/ext-9' => Http::response(
+            ['status' => 'FAILED', 'message' => 'out of GPU memory'],
+            200,
+            ['Content-Type' => 'application/json'],
+        )]);
+
+        $result = app(CustomVideoProvider::class)->poll(
+            $this->request(['pollUrlTemplate' => 'https://self-hosted.local/jobs/{job_id}']),
+            'ext-9',
+            $this->sink(),
+        );
+
+        $this->assertTrue($result->isFailed());
+        $this->assertSame('out of GPU memory', $result->errorMessage);
     }
 
     public function test_custom_provider_submit_posts_to_the_base_url(): void
@@ -235,6 +334,7 @@ class VideoGenerationProviderAdaptersTest extends TestCase
     {
         $resolver = app(VideoProviderResolver::class);
 
+        $this->assertInstanceOf(GoogleVideoProvider::class, $resolver->byFormat('google'));
         $this->assertInstanceOf(StabilityVideoProvider::class, $resolver->byFormat('stability'));
         $this->assertInstanceOf(CustomVideoProvider::class, $resolver->byFormat('custom'));
         $this->assertFalse($resolver->supports('runway'));
@@ -243,22 +343,16 @@ class VideoGenerationProviderAdaptersTest extends TestCase
         $resolver->byFormat('runway');
     }
 
-    public function test_every_adapter_supports_image_to_video(): void
+    public function test_every_adapter_supports_image_to_video_and_google_has_no_square(): void
     {
         $resolver = app(VideoProviderResolver::class);
 
         $this->assertEqualsCanonicalizing(
-            ['stability', 'custom'],
+            ['google', 'custom', 'stability'],
             $resolver->formatsSupporting(VideoGenerationRequest::OP_IMAGE_TO_VIDEO),
         );
-    }
-
-    public function test_only_stability_ignores_the_text_prompt(): void
-    {
-        $resolver = app(VideoProviderResolver::class);
-
-        $this->assertFalse($resolver->byFormat('stability')->usesTextPrompt());
-        $this->assertTrue($resolver->byFormat('custom')->usesTextPrompt());
+        $this->assertSame(['16:9', '9:16'], $resolver->byFormat('google')->aspectRatios());
+        $this->assertSame(['16:9', '1:1', '9:16'], $resolver->byFormat('custom')->aspectRatios());
     }
 
     public function test_video_poll_result_named_constructors(): void

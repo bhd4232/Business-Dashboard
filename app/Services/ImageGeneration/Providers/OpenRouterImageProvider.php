@@ -29,7 +29,7 @@ class OpenRouterImageProvider extends AbstractImageProvider
         return 'OpenRouter';
     }
 
-    protected function operations(): array
+    protected function operations(?string $model = null): array
     {
         return [ImageGenerationRequest::OP_GENERATE, ImageGenerationRequest::OP_IMAGE_TO_IMAGE];
     }
@@ -39,7 +39,7 @@ class OpenRouterImageProvider extends AbstractImageProvider
         $this->assertOperationSupported($request);
 
         if (blank($request->apiKey)) {
-            throw new ImageGenerationException("{$this->providerName()} needs an API key on the provider profile.");
+            throw new ImageGenerationException(__(':provider needs an API key on the provider profile.', ['provider' => $this->providerName()]));
         }
 
         $payload = array_filter([
@@ -55,7 +55,7 @@ class OpenRouterImageProvider extends AbstractImageProvider
             $payload['input_references'] = [[
                 'type' => 'image_url',
                 'image_url' => [
-                    'url' => 'data:image/png;base64,'.base64_encode((string) $request->referenceImage),
+                    'url' => 'data:'.$this->mimeType((string) $request->referenceImage).';base64,'.base64_encode((string) $request->referenceImage),
                 ],
             ]];
         }

@@ -53,7 +53,14 @@ class ImageGenerationPageTest extends TestCase
     private function configureProvider(Company $company): void
     {
         app(ImageProviderSettingsService::class)->save($company, [
-            ['label' => 'OpenAI', 'api_format' => 'openai', 'model' => 'gpt-image-1', 'api_key' => 'sk-live', 'is_default' => true],
+            ['label' => 'OpenAI', 'api_format' => 'openai', 'model' => 'gpt-image-2.5-flare', 'api_key' => 'sk-live', 'is_default' => true],
+        ]);
+    }
+
+    private function configureBackgroundRemovalProvider(Company $company): void
+    {
+        app(ImageProviderSettingsService::class)->save($company, [
+            ['label' => 'OpenAI cut-outs', 'api_format' => 'openai', 'model' => 'gpt-image-2.6-flare', 'api_key' => 'sk-live', 'is_default' => true],
         ]);
     }
 
@@ -287,10 +294,10 @@ class ImageGenerationPageTest extends TestCase
         $company = $this->company();
         $user = $this->user($company, 'manager');
 
-        $this->configureProvider($company); // OpenAI only — no background removal
+        $this->configureProvider($company); // GPT Image 2.5 — no background removal
         $this->assertFalse(Livewire::actingAs($user)->test(ImageGeneration::class)->instance()->canRemoveBackground());
 
-        $this->configureStabilityProvider($company);
+        $this->configureBackgroundRemovalProvider($company);
         $this->assertTrue(Livewire::actingAs($user)->test(ImageGeneration::class)->instance()->canRemoveBackground());
     }
 
@@ -298,7 +305,7 @@ class ImageGenerationPageTest extends TestCase
     {
         Queue::fake();
         $company = $this->company();
-        $this->configureStabilityProvider($company);
+        $this->configureBackgroundRemovalProvider($company);
         $user = $this->user($company, 'manager');
         $source = $this->completedRow($company, $user);
 
@@ -309,7 +316,7 @@ class ImageGenerationPageTest extends TestCase
             ->assertNotified();
 
         $derived = GeneratedImage::query()->where('operation', GeneratedImage::OPERATION_BACKGROUND_REMOVAL)->firstOrFail();
-        $this->assertSame('stability', $derived->api_format);
+        $this->assertSame('openai', $derived->api_format);
         $this->assertSame(1, $derived->variations_requested);
         $this->assertSame($source->output_paths[0], $derived->reference_image_path);
         Queue::assertPushed(GenerateImageJob::class);
@@ -356,7 +363,7 @@ class ImageGenerationPageTest extends TestCase
         Queue::fake();
         Storage::fake('public');
         $company = $this->company();
-        $this->configureStabilityProvider($company);
+        $this->configureBackgroundRemovalProvider($company);
         $user = $this->user($company, 'manager');
 
         Livewire::actingAs($user)
@@ -376,7 +383,7 @@ class ImageGenerationPageTest extends TestCase
         $row = GeneratedImage::query()->where('operation', GeneratedImage::OPERATION_BACKGROUND_REMOVAL)->firstOrFail();
         $this->assertSame('', (string) $row->prompt);
         $this->assertSame(1, $row->variations_requested); // forced to one, whatever the form said
-        $this->assertSame('stability', $row->api_format);
+        $this->assertSame('openai', $row->api_format);
 
         Queue::assertPushed(GenerateImageJob::class, fn (GenerateImageJob $job): bool => $job->generatedImageId === $row->getKey()
             && $job->strength === null);
@@ -392,7 +399,7 @@ class ImageGenerationPageTest extends TestCase
             ->test(ImageGeneration::class)
             ->assertFormFieldHidden('reference_image');
 
-        // A Google-only company still cannot edit images (generate-only).
+        // A company with only an old Imagen profile cannot edit images.
         app(ImageProviderSettingsService::class)->save($company, [
             ['label' => 'Imagen', 'api_format' => 'google', 'model' => 'imagen-3.0', 'api_key' => 'g-live', 'is_default' => true],
         ]);
@@ -401,11 +408,39 @@ class ImageGenerationPageTest extends TestCase
             ->test(ImageGeneration::class)
             ->assertFormFieldHidden('reference_image');
 
+        // Stability AI switched its image service off, so it offers nothing either.
         $this->configureStabilityProvider($company);
 
         Livewire::actingAs($user)
             ->test(ImageGeneration::class)
+            ->assertFormFieldHidden('reference_image');
+
+        app(ImageProviderSettingsService::class)->save($company, [
+            ['label' => 'Gemini', 'api_format' => 'google', 'model' => 'gemini-3.1-flash-image', 'api_key' => 'g-live', 'is_default' => true],
+        ]);
+
+        Livewire::actingAs($user)
+            ->test(ImageGeneration::class)
             ->assertFormFieldVisible('reference_image');
+    }
+
+    public function test_a_switched_off_provider_is_not_offered_and_says_why(): void
+    {
+        Queue::fake();
+        $company = $this->company();
+        $this->configureStabilityProvider($company);
+        $user = $this->user($company, 'manager');
+
+        $page = Livewire::actingAs($user)->test(ImageGeneration::class);
+        $this->assertFalse($page->instance()->hasConfiguredProvider());
+        $this->assertNull(app(ImageProviderSettingsService::class)->default($company));
+
+        $page->assertSee('Stability AI switched off its image service')
+            ->fillForm(['prompt' => 'a mug', 'context' => 'general', 'aspect_ratio' => '1:1', 'variations' => 1])
+            ->call('generate')
+            ->assertHasFormErrors(['provider_profile_id']);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_completed_generations_render_their_images(): void

@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -89,7 +90,7 @@ class VideoGovernance extends Page
 
         $config = app(VideoGovernanceService::class)->all(app(CompanyContext::class)->company());
 
-        $fill = ['review_roles' => $config['review_roles']];
+        $fill = ['review_roles' => $config['review_roles'], 'allow_self_approval' => $config['allow_self_approval']];
 
         foreach (array_keys(VideoGovernanceService::governableRoles()) as $role) {
             $fill[$this->capField($role)] = $config['monthly_caps'][$role] ?? 0;
@@ -125,6 +126,10 @@ class VideoGovernance extends Page
                             ->hiddenLabel()
                             ->options(collect($roles)->map(fn (string $label): string => __($label))->all())
                             ->columns(2),
+                        Toggle::make('allow_self_approval')
+                            ->label(__('Reviewers may approve their own work'))
+                            ->infoTip(__('On by default. Turn off so another reviewer has to approve what a reviewer makes.'))
+                            ->default(true),
                     ]),
             ]);
     }
@@ -163,6 +168,7 @@ class VideoGovernance extends Page
         app(VideoGovernanceService::class)->save(app(CompanyContext::class)->company(), [
             'monthly_caps' => $caps,
             'review_roles' => is_array($state['review_roles'] ?? null) ? $state['review_roles'] : [],
+            'allow_self_approval' => (bool) ($state['allow_self_approval'] ?? true),
         ]);
 
         $this->mount();

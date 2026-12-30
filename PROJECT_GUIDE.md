@@ -2243,3 +2243,26 @@ Do not leave business-critical behavior only in code or conversation history.
 - **Product cost price permission (2026-12-07).** `inventory.view_cost_price` ("Inventory: See product cost price", ticked per role in User Roles; a Super Admin always has it). Without it a product's cost price, the stock value and the total purchase cost figures, the stock report's cost column and the CSV export's cost column are hidden, and saving or importing products keeps the stored cost. Check with `User::currentCanSeeCostPrice()`.
 
 - **Order lines for variable products (2026-12-12).** The order form's Items section has **Add several variations** (pick a variable product, a quantity per variation). The invoice and the order summary card (PDF, picture, WhatsApp text) show a variable product ordered in 2+ variations as the product once with a row per variation (`App\Support\OrderItemGroups`).
+
+### AI Content Creation (2026-12-29)
+
+- **AI Tools → Content Creation** (`App\Filament\Resources\AiContentDrafts\AiContentDraftResource`, model `AiContentDraft`, soft-deleted): drafts of social posts, product descriptions, ad text and SMS offers. Permission `ai_tools.content_creation` (Gate rule in `AppServiceProvider`); no built-in role but Super Admin holds it.
+- **Writing** (`App\Services\Ai\ContentWriter`, own AI settings tool `content_creation`, no legacy key): only the product's real details and the person's notes are given to the model; prices come from the product.
+- **Steps, each pressed by a person:** approve → make a picture (`ProductImageDrafter`, review rules apply, nothing attached) → create a paused ad (`CreateMetaAdCampaign?draftId=`). Editing a text removes its approval.
+- **Writing style** (`App\Services\Ai\AiWritingStyle`, `ai_tools.writing_style`): language and brand voice appended to the content, ad assistant and landing page prompts; empty means unchanged.
+- Verify: `php artisan test --filter='ContentCreation|AiToolMenu'`.
+
+### AI tools: shared rules (2026-12-29)
+
+- **Every text AI feature calls `App\Services\Crm\AiLlmClient`** (Anthropic Messages or any OpenAI-compatible Chat Completions). Check the returned `problem` (`cut_off` / `refused`) before using the text; `AiLlmClient::problemMessage()` is the sentence to show. It adds room for models that think first and refuses a switched-off model with its replacement.
+- **Switched-off models** are listed with dates in `App\Support\AiModelCatalog`; add a provider's new shutdown there. Settings pages show it under each model field (`App\Filament\Support\ModelEndCallout`).
+- Verify: `php artisan test --filter='AiLlmClientTest|AiModelCatalogTest|AiAutoReplyTest'`.
+- **Image providers** (`App\Services\ImageGeneration`): OpenAI GPT Image, Google Gemini "Nano Banana" (Interactions API), OpenRouter, custom; Stability AI is switched off. What a profile can do depends on its model (`ImageProviderResolver::profileSupports()`); background removal needs `gpt-image-2.6-*` or `gemini-nano-banana-3`. Verify: `php artisan test --filter='ImageGeneration|GenerateImageJob|ImageProvider'`.
+- **Video providers** (`App\Services\VideoGeneration`): Google Gemini Omni and a custom async endpoint; Stability is switched off. A status check that fails temporarily is retried until the deadline. Verify: `php artisan test --filter=Video`.
+- **Language:** AI jobs keep the requester's language (`App\Jobs\Concerns\KeepsRequesterLocale`), so stored errors and notifications match the screen that started them.
+- **Testing a connection:** every AI key field has a **Test** button (`App\Filament\Support\AiTestAction`, `App\Services\Ai\AiConnectionCheck`). Text and voice send one tiny request; image and video providers are only asked about their model (free). The saved key is used only when the address is unchanged.
+- **Daily check:** `php artisan ai:check-models` (07:40) looks at every switched-on connection of every company (`App\Services\Ai\AiModelCheck`) and tells Super Admins about a switched-off model or a refused key, at most once a week for the same problem. Verify: `php artisan test --filter=AiProviderCheckTest`.
+- **Usage log and budget:** every AI call is recorded in `ai_usage_logs` through `App\Services\Ai\AiUsage` (text calls: `AiLlmClient::logAs(AiUsage::X, $companyId)`; a new AI feature must add its constant and call it). `App\Services\Ai\AiBudget` holds the monthly budget (`ai_tools.budget`); a blocked budget throws `AiBudgetExceeded` before anything is sent. Screen: Reports → AI usage.
+- **Scheduled helpers (both off by default):** `ads:weekly-review` (Sunday 09:15) for ad accounts with "Weekly AI review" on, and `ai:draft-product-images` (01:40) for companies with draft pictures on under Image Governance. Drafts and notifications only. Verify: `php artisan test --filter=AiAutomation`.
+- **Review gate:** every output is registered in the Media Hub, so a picker or reuse path must leave out `App\Support\UnclearedAiMedia::paths()` (pending or rejected files).
+- **Slow text jobs:** an offer's AI landing page (`GenerateLandingPageJob`) and the ad recommendations (`GenerateAdRecommendationsJob`) run on the queue, one at a time per offer / ad account, and notify whoever asked. Verify: `php artisan test --filter=BackgroundAiGeneration`.

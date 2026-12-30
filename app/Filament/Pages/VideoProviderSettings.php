@@ -4,9 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\OpenedFromIntegrations;
+use App\Filament\Support\AiTestAction;
+use App\Filament\Support\ModelEndCallout;
+use App\Services\Ai\AiConnectionCheck;
 use App\Services\CompanyContext;
+use App\Services\VideoGeneration\Providers\GoogleVideoProvider;
 use App\Services\VideoGeneration\VideoDriveExporter;
 use App\Services\VideoGeneration\VideoProviderSettingsService;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -17,12 +22,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 /**
  * 12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md §6.1 / §7.3 — where a super admin
@@ -140,21 +145,36 @@ class VideoProviderSettings extends Page
                 ->label(__('Display name'))
                 ->required()
                 ->maxLength(100)
-                ->placeholder(__('e.g. Stability — image to video')),
+                ->placeholder(__('e.g. Google Gemini — product video')),
             Select::make('api_format')
                 ->label(__('Provider type'))
-                ->options(Lang::map(VideoProviderSettingsService::API_FORMATS))
-                ->default('stability')
+                // A switched-off service stays listed only for a profile that already uses it.
+                ->options(fn (Get $get): array => array_filter(
+                    Lang::map(VideoProviderSettingsService::API_FORMATS),
+                    fn (string $format): bool => ! VideoProviderSettingsService::isRetired($format) || $get('api_format') === $format,
+                    ARRAY_FILTER_USE_KEY,
+                ))
+                ->default('google')
                 ->required()
                 ->native(false)
                 ->live(),
+            Callout::make(__('This service has been switched off'))
+                ->description(fn (Get $get): ?string => VideoProviderSettingsService::isRetired($get('api_format'))
+                    ? VideoProviderSettingsService::retiredMessage($get('api_format'))
+                    : null)
+                ->status('danger')
+                ->visible(fn (Get $get): bool => VideoProviderSettingsService::isRetired($get('api_format')))
+                ->columnSpanFull(),
             TextInput::make('model')
                 ->label(__('Model'))
                 ->maxLength(120)
-                ->infoTip(fn (Get $get): string => $get('api_format') === 'stability'
-                    ? __("Not used — Stability's image-to-video endpoint has no model choice.")
+                ->live(onBlur: true)
+                ->placeholder(fn (Get $get): ?string => $get('api_format') === 'google' ? GoogleVideoProvider::DEFAULT_MODEL : null)
+                ->infoTip(fn (Get $get): string => $get('api_format') === 'google'
+                    ? __('Leave blank to use :model.', ['model' => GoogleVideoProvider::DEFAULT_MODEL])
                     : __('Optional. Forwarded to the endpoint if it accepts one.'))
-                ->visible(fn (Get $get): bool => $get('api_format') !== 'stability'),
+                ->visible(fn (Get $get): bool => ! VideoProviderSettingsService::isRetired($get('api_format'))),
+            ModelEndCallout::for('model', fn (Get $get): bool => ! VideoProviderSettingsService::isRetired($get('api_format'))),
             TextInput::make('cost_per_video')
                 ->label(__('Approx. cost per video'))
                 ->numeric()
@@ -163,7 +183,7 @@ class VideoProviderSettings extends Page
                 ->default(0)
                 ->infoTip(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (Marketing → AI videos → Video Governance) — not billed.')),
             TextInput::make('base_url')
-                ->label(fn (Get $get): string => $get('api_format') === 'custom' ? 'Submit URL (required)' : 'Base URL (optional)')
+                ->label(fn (Get $get): string => $get('api_format') === 'custom' ? __('Submit URL (required)') : __('Base URL (optional)'))
                 ->url()
                 ->maxLength(500)
                 ->required(fn (Get $get): bool => $get('api_format') === 'custom')
@@ -182,6 +202,7 @@ class VideoProviderSettings extends Page
                 ->password()
                 ->revealable()
                 ->maxLength(500)
+                ->hintAction(AiTestAction::make('testProvider', fn (Get $get): array => $this->testProvider($get), __('Test (free)')))
                 ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
                 ->infoTip(fn (Get $get): string => $get('has_api_key')
                     ? __('Saved and encrypted — leave blank to keep it.')
@@ -190,6 +211,21 @@ class VideoProviderSettings extends Page
                 ->label(__('Use as this company\'s default provider'))
                 ->columnSpanFull(),
         ];
+    }
+
+    /** Asks the provider about the model and key as typed. Makes nothing and costs nothing. */
+    protected function testProvider(Get $get): array
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $saved = collect(app(VideoProviderSettingsService::class)->all(app(CompanyContext::class)->company()))->firstWhere('id', $get('id')) ?? [];
+
+        return app(AiConnectionCheck::class)->media([
+            'api_format' => (string) $get('api_format'),
+            'model' => trim((string) $get('model')),
+            'base_url' => trim((string) $get('base_url')),
+            'api_key' => AiTestAction::key($get('api_key'), $saved['api_key'] ?? null, $get('base_url'), $saved['base_url'] ?? null),
+        ]);
     }
 
     protected function getHeaderActions(): array

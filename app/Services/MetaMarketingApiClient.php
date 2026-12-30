@@ -3,7 +3,11 @@
 namespace App\Services;
 
 use App\Models\MetaAdAccount;
+use App\Support\SecretScrubber;
+use Closure;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -75,37 +79,34 @@ class MetaMarketingApiClient
 
     public function campaigns(MetaAdAccount $account, string $datePreset = self::DEFAULT_DATE_PRESET): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/act_'.$account->adAccountId().'/campaigns', [
                 'fields' => self::CAMPAIGN_FIELDS.$this->insightsField($datePreset),
                 'limit' => self::PAGE_LIMIT,
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json('data', []);
     }
 
     public function adSets(MetaAdAccount $account, string $campaignMetaId, string $datePreset = self::DEFAULT_DATE_PRESET): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/'.$campaignMetaId.'/adsets', [
                 'fields' => self::AD_SET_FIELDS.$this->insightsField($datePreset),
                 'limit' => self::PAGE_LIMIT,
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json('data', []);
     }
 
     public function ads(MetaAdAccount $account, string $adSetMetaId, string $datePreset = self::DEFAULT_DATE_PRESET): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/'.$adSetMetaId.'/ads', [
                 'fields' => self::AD_FIELDS.$this->insightsField($datePreset),
                 'limit' => self::PAGE_LIMIT,
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json('data', []);
     }
 
@@ -116,23 +117,22 @@ class MetaMarketingApiClient
      */
     public function verifyCredentials(MetaAdAccount $account): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/act_'.$account->adAccountId(), [
                 'fields' => 'name,currency,account_status',
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json();
     }
 
     /**
      * Pause/resume a campaign, ad set, or ad — the same endpoint and
      * `status` param works for all three object types. Meta treats this as
-     * idempotent, so the client's own retry-on-failure is safe here.
+     * idempotent, so this call may be retried (see write()).
      */
     public function updateStatus(MetaAdAccount $account, string $objectId, string $status): array
     {
-        return $this->write($account, '/'.$objectId, ['status' => $status]);
+        return $this->write($account, '/'.$objectId, ['status' => $status], repeatable: true);
     }
 
     /**
@@ -153,7 +153,7 @@ class MetaMarketingApiClient
             }
         }
 
-        return $this->write($account, '/'.$objectId, $payload);
+        return $this->write($account, '/'.$objectId, $payload, repeatable: true);
     }
 
     /**
@@ -236,12 +236,11 @@ class MetaMarketingApiClient
      */
     public function pixel(MetaAdAccount $account, string $pixelId): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/'.$pixelId, [
                 'fields' => 'id,name,creation_time,last_fired_time,is_unavailable',
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json();
     }
 
@@ -253,14 +252,13 @@ class MetaMarketingApiClient
      */
     public function pixelEventStats(MetaAdAccount $account, string $pixelId, int $startTime, int $endTime): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/'.$pixelId.'/stats', [
                 'aggregation' => 'event',
                 'start_time' => $startTime,
                 'end_time' => $endTime,
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json('data', []);
     }
 
@@ -271,13 +269,12 @@ class MetaMarketingApiClient
      */
     public function customAudiences(MetaAdAccount $account): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->get($this->baseUrl().'/act_'.$account->adAccountId().'/customaudiences', [
                 'fields' => self::AUDIENCE_FIELDS,
                 'limit' => self::PAGE_LIMIT,
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json('data', []);
     }
 
@@ -344,22 +341,42 @@ class MetaMarketingApiClient
 
     public function deleteAudience(MetaAdAccount $account, string $audienceMetaId): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->asForm()
             ->delete($this->baseUrl().'/'.$audienceMetaId, [
                 'access_token' => $account->accessToken(),
-            ])
-            ->throw()
+            ]))
             ->json();
     }
 
-    protected function write(MetaAdAccount $account, string $path, array $payload): array
+    /**
+     * $repeatable: true only for a call that changes nothing new when Meta receives it twice (a status or a
+     * budget). Creating is never retried: a request that timed out may still have created the object.
+     */
+    protected function write(MetaAdAccount $account, string $path, array $payload, bool $repeatable = false): array
     {
-        return $this->request($account)
+        return $this->send($account, fn (PendingRequest $http): Response => $http
             ->asForm()
-            ->post($this->baseUrl().$path, [...$payload, 'access_token' => $account->accessToken()])
-            ->throw()
+            ->post($this->baseUrl().$path, [...$payload, 'access_token' => $account->accessToken()]), $repeatable)
             ->json();
+    }
+
+    /**
+     * Runs one Graph call. Meta takes the token as a query or form field, so a network error message carries the
+     * whole URL with the token in it; it is taken out here, before the error can reach a screen, a log or the
+     * database. The original exception is not chained: its own message still holds the token.
+     *
+     * @param  Closure(PendingRequest): Response  $call
+     */
+    protected function send(MetaAdAccount $account, Closure $call, bool $repeatable = true): Response
+    {
+        $http = $this->request($account);
+
+        try {
+            return $call($repeatable ? $http->retry(2, 500, throw: false) : $http)->throw();
+        } catch (ConnectionException $exception) {
+            throw new ConnectionException(SecretScrubber::scrub($exception->getMessage(), [$account->accessToken()]));
+        }
     }
 
     protected function insightsField(string $datePreset): string
@@ -377,8 +394,7 @@ class MetaMarketingApiClient
 
         return Http::acceptJson()
             ->timeout(20)
-            ->connectTimeout(5)
-            ->retry(2, 500, throw: false);
+            ->connectTimeout(5);
     }
 
     protected function baseUrl(): string

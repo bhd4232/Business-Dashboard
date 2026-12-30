@@ -59,13 +59,28 @@ class GenerateVideoJobTest extends TestCase
         return $bytes;
     }
 
-    private function configureStabilityProfile(float $costPerVideo = 0): string
+    private function configureGoogleProfile(float $costPerVideo = 0, string $format = 'google'): string
     {
         app(VideoProviderSettingsService::class)->save($this->company, [
-            ['label' => 'Stability', 'api_format' => 'stability', 'api_key' => 'stab-live', 'cost_per_video' => $costPerVideo, 'is_default' => true],
+            ['label' => 'Gemini', 'api_format' => $format, 'api_key' => 'goog-live', 'cost_per_video' => $costPerVideo, 'is_default' => true],
         ]);
 
         return app(VideoProviderSettingsService::class)->list($this->company)[0]['id'];
+    }
+
+    /** A rendered clip kept as a Files API file, then downloaded. */
+    private function fakeRenderedClip(string $video, int $pollStatus = 200): void
+    {
+        Http::fake(function ($request) use ($video, $pollStatus) {
+            return match (true) {
+                $request->method() === 'DELETE' => Http::response([], 200),
+                str_contains($request->url(), ':download') => Http::response($video, 200),
+                str_contains($request->url(), '/files/') => Http::response(['state' => 'ACTIVE'], 200),
+                default => Http::response(['id' => 'int-1', 'status' => 'completed', 'steps' => [
+                    ['type' => 'model_output', 'content' => [['type' => 'video', 'uri' => 'https://generativelanguage.googleapis.com/v1beta/files/clip-1']]],
+                ]], $pollStatus),
+            };
+        });
     }
 
     private function storeSourceImage(): string
@@ -99,16 +114,16 @@ class GenerateVideoJobTest extends TestCase
     public function test_a_queued_row_submits_and_releases_for_the_first_poll(): void
     {
         Notification::fake();
-        Http::fake(['api.stability.ai/v2beta/image-to-video' => Http::response(['id' => 'job-abc'], 200)]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['id' => 'int-1', 'status' => 'in_progress'], 200)]);
 
-        $row = $this->queueRow(['provider_profile_id' => $this->configureStabilityProfile()]);
+        $row = $this->queueRow(['provider_profile_id' => $this->configureGoogleProfile()]);
         $job = $this->runJob($row);
 
         app(CompanyContext::class)->set($this->company);
         $row->refresh();
 
         $this->assertSame(GeneratedVideo::STATUS_PROCESSING, $row->status);
-        $this->assertSame('job-abc', $row->external_job_id);
+        $this->assertSame('interaction:int-1', $row->external_job_id);
         $this->assertNotNull($row->poll_deadline_at);
         $this->assertNotNull($row->next_poll_at);
         $job->assertReleased(15);
@@ -117,12 +132,12 @@ class GenerateVideoJobTest extends TestCase
     public function test_a_still_processing_poll_bumps_attempts_and_releases_again(): void
     {
         Notification::fake();
-        Http::fake(['api.stability.ai/v2beta/image-to-video/result/*' => Http::response('', 202)]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['id' => 'int-1', 'status' => 'in_progress'], 200)]);
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(),
+            'provider_profile_id' => $this->configureGoogleProfile(),
             'status' => GeneratedVideo::STATUS_PROCESSING,
-            'external_job_id' => 'job-abc',
+            'external_job_id' => 'interaction:int-1',
             'poll_deadline_at' => now()->addMinutes(20),
         ]);
 
@@ -140,12 +155,12 @@ class GenerateVideoJobTest extends TestCase
     {
         Notification::fake();
         $video = random_bytes(4096);
-        Http::fake(['api.stability.ai/v2beta/image-to-video/result/*' => Http::response($video, 200)]);
+        $this->fakeRenderedClip($video);
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(costPerVideo: 0.5),
+            'provider_profile_id' => $this->configureGoogleProfile(costPerVideo: 0.5),
             'status' => GeneratedVideo::STATUS_PROCESSING,
-            'external_job_id' => 'job-abc',
+            'external_job_id' => 'interaction:int-1',
             'poll_deadline_at' => now()->addMinutes(20),
         ]);
 
@@ -167,15 +182,36 @@ class GenerateVideoJobTest extends TestCase
         Notification::assertSentTo($this->user, BusinessAlert::class);
     }
 
+    public function test_a_clip_answered_at_once_is_stored_without_polling(): void
+    {
+        Notification::fake();
+        $video = random_bytes(1024);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['id' => 'int-1', 'status' => 'completed', 'steps' => [
+            ['type' => 'model_output', 'content' => [['type' => 'video', 'mime_type' => 'video/mp4', 'data' => base64_encode($video)]]],
+        ]], 200)]);
+
+        $row = $this->queueRow(['provider_profile_id' => $this->configureGoogleProfile()]);
+        $job = $this->runJob($row);
+
+        app(CompanyContext::class)->set($this->company);
+        $row->refresh();
+
+        $this->assertSame(GeneratedVideo::STATUS_COMPLETED, $row->status);
+        $this->assertSame(strlen($video), $row->video_size_bytes);
+        Storage::disk('public')->assertExists($row->video_path);
+        $job->assertNotReleased();
+        Notification::assertSentTo($this->user, BusinessAlert::class);
+    }
+
     public function test_a_failed_poll_marks_the_row_failed(): void
     {
         Notification::fake();
-        Http::fake(['api.stability.ai/v2beta/image-to-video/result/*' => Http::response(['errors' => ['content policy violation']], 400)]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'content policy violation']], 400)]);
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(),
+            'provider_profile_id' => $this->configureGoogleProfile(),
             'status' => GeneratedVideo::STATUS_PROCESSING,
-            'external_job_id' => 'job-abc',
+            'external_job_id' => 'interaction:int-1',
             'poll_deadline_at' => now()->addMinutes(20),
         ]);
 
@@ -191,13 +227,56 @@ class GenerateVideoJobTest extends TestCase
         Notification::assertSentTo($this->user, BusinessAlert::class);
     }
 
+    public function test_a_busy_provider_is_asked_again_instead_of_failing_the_video(): void
+    {
+        Notification::fake();
+        $this->fakeRenderedClip('clip', pollStatus: 503);
+
+        $row = $this->queueRow([
+            'provider_profile_id' => $this->configureGoogleProfile(),
+            'status' => GeneratedVideo::STATUS_PROCESSING,
+            'external_job_id' => 'interaction:int-1',
+            'poll_deadline_at' => now()->addMinutes(20),
+        ]);
+
+        Notification::fake(); // saving the profile alerted about the company settings
+        $job = $this->runJob($row);
+
+        app(CompanyContext::class)->set($this->company);
+        $row->refresh();
+
+        $this->assertSame(GeneratedVideo::STATUS_PROCESSING, $row->status);
+        $this->assertStringContainsString('HTTP 503', (string) data_get($row->provider_response, 'last_error'));
+        $job->assertReleased(15);
+        Notification::assertNothingSent();
+
+        // When the deadline ends it, the last problem is said.
+        (new GenerateVideoJob($row->getKey()))->failed(null);
+        app(CompanyContext::class)->set($this->company);
+        $this->assertStringContainsString('HTTP 503', (string) $row->fresh()->error_message);
+    }
+
+    public function test_a_switched_off_provider_fails_with_the_reason_and_sends_nothing(): void
+    {
+        Notification::fake();
+        Http::fake();
+
+        $row = $this->queueRow(['provider_profile_id' => $this->configureGoogleProfile(format: 'stability')]);
+        $this->runJob($row);
+
+        app(CompanyContext::class)->set($this->company);
+        $this->assertSame(GeneratedVideo::STATUS_FAILED, $row->fresh()->status);
+        $this->assertStringContainsString('Stability AI switched off', (string) $row->fresh()->error_message);
+        Http::assertNothingSent();
+    }
+
     public function test_a_missing_source_image_fails_the_submit_cleanly(): void
     {
         Notification::fake();
         Http::fake();
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(),
+            'provider_profile_id' => $this->configureGoogleProfile(),
             'source_image_path' => 'companies/'.$this->company->storage_key.'/public/ai-video-source-images/gone.webp',
         ]);
 
@@ -248,9 +327,9 @@ class GenerateVideoJobTest extends TestCase
         Notification::fake();
 
         $row = $this->queueRow([
-            'provider_profile_id' => $this->configureStabilityProfile(),
+            'provider_profile_id' => $this->configureGoogleProfile(),
             'status' => GeneratedVideo::STATUS_PROCESSING,
-            'external_job_id' => 'job-abc',
+            'external_job_id' => 'interaction:int-1',
             'poll_deadline_at' => now()->subMinute(),
         ]);
 
@@ -282,9 +361,9 @@ class GenerateVideoJobTest extends TestCase
     public function test_the_job_clears_company_context_afterwards(): void
     {
         Notification::fake();
-        Http::fake(['api.stability.ai/v2beta/image-to-video' => Http::response(['id' => 'job-abc'], 200)]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['id' => 'int-1', 'status' => 'in_progress'], 200)]);
 
-        $row = $this->queueRow(['provider_profile_id' => $this->configureStabilityProfile()]);
+        $row = $this->queueRow(['provider_profile_id' => $this->configureGoogleProfile()]);
         $this->runJob($row);
 
         $this->assertFalse(app(CompanyContext::class)->hasCompany());

@@ -202,7 +202,7 @@
 
                                         @if ($generation->is_video_reference)
                                             <x-filament::badge color="info" icon="heroicon-o-film">{{ __('Video reference') }}</x-filament::badge>
-                                        @else
+                                        @elseif ($generation->isAttachable())
                                             <x-filament::button
                                                 size="xs"
                                                 color="gray"

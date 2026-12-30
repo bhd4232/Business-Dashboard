@@ -6,6 +6,8 @@ use App\Models\Company;
 use App\Models\GeneratedImage;
 use App\Models\User;
 use App\Services\AuditLogService;
+use Closure;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 11_AI_TOOL_MENU_IMAGE_GENERATION_PLAN.md §11 Phase 5 — the Image
@@ -17,6 +19,8 @@ use App\Services\AuditLogService;
  *     "review_roles":  ["sales_staff"]                            // roles whose
  *                                                                 // output needs
  *                                                                 // sign-off
+ *     "draft_missing_photos": false,                              // nightly draft
+ *     "drafts_per_night": 5                                       // pictures
  *   }
  *
  * All mechanism, no policy: every cap defaults to 0 (unlimited) and the
@@ -30,6 +34,10 @@ use App\Services\AuditLogService;
 class ImageGovernanceService
 {
     public const SETTINGS_PATH = 'ai_tools.image_governance';
+
+    public const DEFAULT_DRAFTS_PER_NIGHT = 5;
+
+    public const MAX_DRAFTS_PER_NIGHT = 20;
 
     /**
      * Roles a cap / review rule can target. `super_admin` is deliberately
@@ -46,7 +54,7 @@ class ImageGovernanceService
     }
 
     /**
-     * @return array{monthly_caps: array<string, int>, review_roles: array<int, string>}
+     * @return array{monthly_caps: array<string, int>, review_roles: array<int, string>, allow_self_approval: bool, draft_missing_photos: bool, drafts_per_night: int}
      */
     public function all(Company $company): array
     {
@@ -63,11 +71,22 @@ class ImageGovernanceService
             ->values()
             ->all();
 
-        return ['monthly_caps' => $caps, 'review_roles' => $reviewRoles];
+        return [
+            'monthly_caps' => $caps,
+            'review_roles' => $reviewRoles,
+            'allow_self_approval' => (bool) ($stored['allow_self_approval'] ?? true),
+            'draft_missing_photos' => (bool) ($stored['draft_missing_photos'] ?? false),
+            'drafts_per_night' => $this->perNight($stored['drafts_per_night'] ?? self::DEFAULT_DRAFTS_PER_NIGHT),
+        ];
+    }
+
+    private function perNight(mixed $value): int
+    {
+        return max(1, min(self::MAX_DRAFTS_PER_NIGHT, (int) $value));
     }
 
     /**
-     * @param  array{monthly_caps?: array<string, mixed>, review_roles?: array<int, string>}  $data
+     * @param  array{monthly_caps?: array<string, mixed>, review_roles?: array<int, string>, allow_self_approval?: bool, draft_missing_photos?: bool, drafts_per_night?: mixed}  $data
      */
     public function save(Company $company, array $data): void
     {
@@ -89,12 +108,20 @@ class ImageGovernanceService
 
         $settings = (array) $company->settings;
 
-        if ($caps === [] && $reviewRoles === []) {
+        $allowSelf = (bool) ($data['allow_self_approval'] ?? true);
+
+        $draftPhotos = (bool) ($data['draft_missing_photos'] ?? false);
+        $perNight = $this->perNight($data['drafts_per_night'] ?? self::DEFAULT_DRAFTS_PER_NIGHT);
+
+        if ($caps === [] && $reviewRoles === [] && $allowSelf && ! $draftPhotos && $perNight === self::DEFAULT_DRAFTS_PER_NIGHT) {
             data_forget($settings, self::SETTINGS_PATH);
         } else {
             data_set($settings, self::SETTINGS_PATH, [
                 'monthly_caps' => $caps,
                 'review_roles' => $reviewRoles,
+                'allow_self_approval' => $allowSelf,
+                'draft_missing_photos' => $draftPhotos,
+                'drafts_per_night' => $perNight,
             ]);
         }
 
@@ -154,6 +181,29 @@ class ImageGovernanceService
     }
 
     /**
+     * Run $create only while the user is under the cap, one request at a time
+     * for that user, so two requests at once cannot both pass the check.
+     *
+     * @param  Closure(): GeneratedImage  $create
+     * @return GeneratedImage|null null when the cap would be exceeded
+     */
+    public function createWithinCap(Company $company, ?User $user, int $requested, Closure $create): ?GeneratedImage
+    {
+        if ($user === null || $this->monthlyCapForRole($company, $user->effectiveRole()) === 0) {
+            return $create();
+        }
+
+        return Cache::lock("ai-image-cap:{$company->getKey()}:{$user->getKey()}", 30)
+            ->block(10, fn (): ?GeneratedImage => $this->wouldExceedCap($company, $user, $requested) ? null : $create());
+    }
+
+    /** A reviewer's own image can be cleared only when the owner allows self approval. */
+    public function mayApprove(Company $company, GeneratedImage $image, User $reviewer): bool
+    {
+        return (int) $image->user_id !== (int) $reviewer->getKey() || $this->all($company)['allow_self_approval'];
+    }
+
+    /**
      * A reviewer clears a pending generation for use, or blocks it. No-op on a
      * generation that was never pending. Writes an audit-trail entry either
      * way.
@@ -161,6 +211,10 @@ class ImageGovernanceService
     public function review(GeneratedImage $image, User $reviewer, bool $approved, ?string $note = null): void
     {
         if ($image->review_status !== GeneratedImage::REVIEW_PENDING) {
+            return;
+        }
+
+        if ($approved && ! $this->mayApprove($image->company, $image, $reviewer)) {
             return;
         }
 

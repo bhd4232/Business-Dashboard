@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\CrmAiRun;
+use App\Services\Ai\AiUsage;
 use Illuminate\Support\Facades\DB;
 
 class AiRunService
@@ -26,6 +27,8 @@ class AiRunService
             } elseif ((float) $settings['daily_budget_usd'] > 0 && ($reservation === null
                 || (float) (clone $allRuns)->sum('estimated_cost_usd') + $reservation > (float) $settings['daily_budget_usd'])) {
                 $reason = 'Daily budget unavailable: check remaining budget and configured token rates.';
+            } elseif (! app(AiUsage::class)->allowed((int) $conversation->company_id, AiUsage::MESSAGING, $settings['model'])) {
+                $reason = 'This month\'s AI budget is used up.';
             }
 
             return CrmAiRun::query()->create([

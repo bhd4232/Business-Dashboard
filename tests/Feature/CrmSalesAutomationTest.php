@@ -26,6 +26,7 @@ use App\Services\CompanyStorageService;
 use App\Services\Crm\AiLlmClient;
 use App\Services\Crm\AiReplyService;
 use App\Services\Crm\AiSettingsService;
+use App\Services\Crm\AiVoiceTranscriber;
 use App\Services\Crm\SalesCartService;
 use App\Services\Crm\SalesFollowUpService;
 use App\Services\Crm\SalesQualificationService;
@@ -33,6 +34,7 @@ use App\Services\Crm\SalesReplyRenderer;
 use App\Services\Meta\MetaGraphService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -179,6 +181,28 @@ class CrmSalesAutomationTest extends TestCase
 
         $this->assertSame('ল্যাম্পের দাম কত?', $note->fresh()->body);
         $this->assertSame('sent', CrmAiRun::query()->latest('id')->first()->status);
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'audio/transcriptions')
+            && collect($request->data())->contains(fn ($part): bool => ($part['name'] ?? null) === 'model' && $part['contents'] === 'gpt-transcribe'));
+    }
+
+    public function test_a_custom_voice_endpoint_gets_the_compatible_default_model(): void
+    {
+        $this->assertSame('whisper-1', AiVoiceTranscriber::defaultModel('https://speech.example.com/v1/audio/transcriptions'));
+        $this->assertSame('gpt-transcribe', AiVoiceTranscriber::defaultModel(AiVoiceTranscriber::DEFAULT_URL));
+    }
+
+    public function test_the_whisper_default_is_cleared_only_for_openai_endpoints(): void
+    {
+        DB::table('companies')->where('id', $this->company->getKey())->update(['settings' => json_encode(['ai_tools' => [
+            'messaging' => ['voice_model' => 'whisper-1', 'voice_base_url' => ''],
+            'ad_assistant' => ['voice_model' => 'whisper-1', 'voice_base_url' => 'https://speech.example.com/v1/audio/transcriptions'],
+        ]])]);
+
+        (require database_path('migrations/2026_12_29_110000_stop_pinning_whisper_1_for_voice_notes.php'))->up();
+
+        $settings = $this->company->fresh()->settings;
+        $this->assertSame('', data_get($settings, 'ai_tools.messaging.voice_model'));
+        $this->assertSame('whisper-1', data_get($settings, 'ai_tools.ad_assistant.voice_model'));
     }
 
     /** Voice transcription left off (the default) is a graceful, deterministic fallback — never a silent drop or an LLM call. */

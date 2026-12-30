@@ -10,6 +10,7 @@ use App\Filament\Pages\Integrations;
 use App\Filament\Pages\PromptEnhancerSettings;
 use App\Filament\Pages\ToolMenu;
 use App\Filament\Pages\VideoProviderSettings;
+use App\Filament\Resources\AiContentDrafts\AiContentDraftResource;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserRole;
@@ -90,7 +91,7 @@ class AiToolMenuTest extends TestCase
             ->assertRedirect(route('filament.admin.ai-tools.pages.tool-menu'));
     }
 
-    public function test_coming_soon_tools_render_as_disabled_tiles(): void
+    public function test_every_tool_is_built_and_linked(): void
     {
         [$company, $admin] = $this->companyAndUser('super_admin');
         app(CompanyContext::class)->set($company);
@@ -99,8 +100,8 @@ class AiToolMenuTest extends TestCase
             ->test(ToolMenu::class)
             ->assertOk()
             ->assertSee('zz-ai-tools-page')
-            ->assertSee('zz-ai-tool-card-soon')
-            ->assertSee('Coming soon')
+            ->assertDontSee('zz-ai-tool-card-soon')
+            ->assertSee(AiContentDraftResource::getUrl(), escape: false)
             ->assertSee('Image Generation')
             ->assertSee('Video Generation')
             ->assertSee('Content Creation');
@@ -121,7 +122,7 @@ class AiToolMenuTest extends TestCase
         $this->assertContains('ai_tools.image_generation', User::ROLE_PERMISSIONS['manager']);
         $this->assertContains('ai_tools.video_generation', User::ROLE_PERMISSIONS['manager']);
 
-        // content_creation is still reserved — not active on any built-in role yet.
+        // Content Creation is not on a built-in role: the owner decides who may use it.
         foreach (User::ROLE_PERMISSIONS as $role => $permissions) {
             if ($permissions === ['*']) {
                 continue;

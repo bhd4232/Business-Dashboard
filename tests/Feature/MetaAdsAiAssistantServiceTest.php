@@ -125,6 +125,26 @@ class MetaAdsAiAssistantServiceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /** The real API answers a tool with no arguments as {}; the next round must send it back the same way. */
+    public function test_a_tool_without_arguments_is_sent_back_as_an_empty_object(): void
+    {
+        $sequence = Http::sequence()
+            ->push('{"content":[{"type":"tool_use","id":"tu_1","name":"get_candidate_products","input":{}}],"usage":{"input_tokens":1,"output_tokens":1}}', 200, ['Content-Type' => 'application/json'])
+            ->push($this->anthropicToolUse('report_no_candidates', ['reason' => 'nothing']));
+        Http::fake(['api.anthropic.com/*' => $sequence]);
+
+        try {
+            app(MetaAdsAiAssistantService::class)->generateRecommendations($this->account());
+            $this->fail('Expected a ValidationException.');
+        } catch (ValidationException) {
+            // expected: the model found nothing
+        }
+
+        $second = Http::recorded()->last()[0]->body();
+        $this->assertStringContainsString('"name":"get_candidate_products","input":{}', $second);
+        $this->assertStringNotContainsString('"input":[]', $second);
+    }
+
     public function test_happy_path_persists_recommended_with_clamped_budget_and_duration(): void
     {
         $this->fakeLlm(
