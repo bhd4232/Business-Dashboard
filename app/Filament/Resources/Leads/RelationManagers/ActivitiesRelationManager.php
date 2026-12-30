@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Leads\RelationManagers;
 use App\Filament\Concerns\HasTrashView;
 use App\Models\LeadActivity;
 use App\Support\Lang;
+use App\Support\SystemText;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -64,12 +65,15 @@ class ActivitiesRelationManager extends RelationManager
                     ->color(fn (?string $state): string => $state === LeadActivity::OUTCOME_REACHED ? 'success' : 'warning')
                     ->formatStateUsing(fn (?string $state): string => Lang::map(LeadActivity::OUTCOMES)[$state] ?? (string) $state)
                     ->placeholder('-'),
-                TextColumn::make('note')->limit(60)->placeholder('-'),
+                TextColumn::make('note')
+                    ->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))
+                    ->limit(60)->placeholder('-'),
                 TextColumn::make('user.name')->label(__('By'))->placeholder('-'),
                 TextColumn::make('next_action_at')->label(__('Next Action'))->dateTime()->placeholder('-'),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
+            ->stackedOnMobile()
             ->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()

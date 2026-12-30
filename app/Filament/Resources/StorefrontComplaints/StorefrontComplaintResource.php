@@ -53,7 +53,7 @@ class StorefrontComplaintResource extends Resource
                 ->icon('heroicon-o-chat-bubble-left-right')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->schema([
-                    TextInput::make('complaint_number')->disabled()->dehydrated(false),
+                    TextInput::make('complaint_number')->label(__('Complaint number'))->disabled()->dehydrated(false),
                     TextInput::make('order_reference')->label(__('Submitted order / invoice / phone'))->disabled()->dehydrated(false),
                     TextInput::make('order.order_number')->label(__('Matched order'))->disabled()->dehydrated(false),
                     TextInput::make('customer_name')->disabled()->dehydrated(false),
@@ -67,7 +67,8 @@ class StorefrontComplaintResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->schema([
                     Select::make('status')->options(Lang::map(StorefrontComplaint::STATUSES))->required(),
-                    TextInput::make('telegram_status')->label(__('Telegram delivery'))->disabled()->dehydrated(false),
+                    TextInput::make('telegram_status')->label(__('Telegram delivery'))->disabled()->dehydrated(false)
+                        ->formatStateUsing(fn (?string $state): string => __(StorefrontComplaint::TELEGRAM_STATUSES[$state] ?? (string) $state)),
                     Textarea::make('internal_note')->rows(4)->maxLength(3000)->columnSpanFull(),
                 ])
                 ->columns(2),

@@ -7,6 +7,8 @@ use App\Filament\Resources\StorefrontCheckoutAttempts\Pages\ListStorefrontChecko
 use App\Filament\Support\PhoneCardColumn;
 use App\Models\StorefrontCheckoutAttempt;
 use App\Models\StorefrontPaymentMethod;
+use App\Models\StorefrontSetting;
+use App\Support\Lang;
 use App\Support\LocalTime;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -89,7 +91,8 @@ class StorefrontCheckoutAttemptResource extends Resource
                 TextColumn::make('cart_total')->label(__('Cart total'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
                 TextColumn::make('payment_method')->toggleable(isToggledHiddenByDefault: true)->label(__('Payment'))->badge()->formatStateUsing(fn (string $state): string => static::paymentLabel($state))->placeholder('-'),
                 TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
-                TextColumn::make('policy_mode')->toggleable(isToggledHiddenByDefault: true)->label(__('Mode'))->badge(),
+                TextColumn::make('policy_mode')->toggleable(isToggledHiddenByDefault: true)->label(__('Mode'))->badge()
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontSetting::CHECKOUT_POLICY_MODES)[$state] ?? $state),
             ])
             ->filters([
                 SelectFilter::make('outcome')->options([

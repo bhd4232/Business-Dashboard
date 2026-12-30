@@ -6,6 +6,7 @@ use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Vouchers\VoucherResource;
 use App\Filament\Resources\Vouchers\Widgets\FundTransfersWidget;
 use App\Models\Voucher;
+use App\Support\BanglaDigits;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -14,8 +15,8 @@ use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Filament\View\PanelsRenderHook;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
@@ -74,7 +75,7 @@ class ListVouchers extends ListRecords
     {
         return [
             Action::make('trash')
-                ->label(fn (): string => __('Trash (:count)', ['count' => Voucher::onlyTrashed()->count()]))
+                ->label(fn (): string => __('Trash (:count)', ['count' => BanglaDigits::localize((string) Voucher::onlyTrashed()->count())]))
                 ->icon(Heroicon::OutlinedTrash)
                 ->color('gray')
                 ->visible(fn (): bool => Auth::user()?->canDeleteVoucher() ?? false)

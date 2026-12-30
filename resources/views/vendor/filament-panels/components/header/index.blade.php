@@ -66,6 +66,13 @@
     $rowActions = $actions && \App\Support\ListHeaderActions::appliesTo($this)
         ? \App\Support\ListHeaderActions::arrange($actions)
         : $actions;
+
+    // The page's Save / Create button is always the right-most one, so it is in the same place on every page.
+    $isSaveButton = fn ($action): bool => method_exists($action, 'canSubmitForm') && $action->canSubmitForm();
+    $rowActions = [
+        ...array_filter($rowActions, fn ($action): bool => ! $isSaveButton($action)),
+        ...array_filter($rowActions, $isSaveButton),
+    ];
 @endphp
 
 <header

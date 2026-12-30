@@ -94,6 +94,7 @@ class Coupons extends Page implements HasTable
                 Action::make('addCoupon')
                     ->label(__('Add coupon'))
                     ->icon(Heroicon::OutlinedPlus)
+                    ->modalSubmitActionLabel(__('Add'))
                     ->schema([
                         TextInput::make('code')
                             ->label(__('Code'))

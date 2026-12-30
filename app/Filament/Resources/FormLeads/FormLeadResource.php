@@ -163,6 +163,7 @@ class FormLeadResource extends Resource
                         ->label(__('Set status'))
                         ->icon(Heroicon::OutlinedPencilSquare)
                         ->visible(fn (FormLead $record): bool => static::canEdit($record) && $record->status !== FormLead::STATUS_CONVERTED)
+                        ->modalSubmitActionLabel(__('Save changes'))
                         ->fillForm(fn (FormLead $record): array => ['status' => in_array($record->status, FormLead::STAFF_STATUSES, true) ? $record->status : FormLead::STATUS_CONTACTED, 'note' => $record->note])
                         ->schema([
                             Select::make('status')

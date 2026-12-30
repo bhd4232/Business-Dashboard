@@ -167,6 +167,7 @@ class PayoutAccounts extends Page implements HasTable
                 ->modalHeading(__('Add a payout account'))
                 ->modalWidth('lg')
                 ->schema($this->accountFields())
+                ->modalSubmitActionLabel(__('Add'))
                 ->action(function (array $data): void {
                     static::store(
                         $this->reseller(),

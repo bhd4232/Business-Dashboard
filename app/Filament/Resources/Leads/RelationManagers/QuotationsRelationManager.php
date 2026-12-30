@@ -39,6 +39,7 @@ class QuotationsRelationManager extends RelationManager
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
+            ->stackedOnMobile()
             ->headerActions([
                 CreateAction::make()
                     ->label(__('New quotation'))

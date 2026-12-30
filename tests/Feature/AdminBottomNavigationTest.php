@@ -226,10 +226,15 @@ class AdminBottomNavigationTest extends TestCase
         $start = strpos($theme, 'Popups on a phone (owner request 2026-11-28)');
         $this->assertNotFalse($start);
 
-        $block = substr($theme, $start, 2600);
+        // The whole popup block: from its comment to the closing brace of its media query.
+        $end = strpos($theme, "\n}\n", $start);
+        $this->assertNotFalse($end);
+
+        $block = substr($theme, $start, $end - $start);
 
         $this->assertStringContainsString('@media (max-width: 1023px)', $block);
-        $this->assertMatchesRegularExpression('/body:has\(\.zz-bottom-nav\)[^{]*\.fi-modal-window-ctn\s*\{\s*padding-bottom:\s*calc\(5\.75rem/', $block);
+        // The popup scrolls in the space above the bar (2026-12-29: padding alone left the form showing under the buttons).
+        $this->assertMatchesRegularExpression('/body:has\(\.zz-bottom-nav\)[^{]*\.fi-modal-window-ctn\s*\{\s*bottom:\s*calc\(5\.75rem/', $block);
         $this->assertMatchesRegularExpression('/\.fi-modal-footer[^{]*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s', $block);
         // The floating notices that sit above the bar wait while a popup is open.
         $this->assertStringContainsString('.zz-app-upgrade-notice', $block);

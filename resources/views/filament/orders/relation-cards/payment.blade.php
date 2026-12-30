@@ -3,8 +3,8 @@
     use App\Support\MoneyFormatter;
     use Illuminate\Support\Carbon;
 
-    $type = OrderPayment::TYPES[$record->type] ?? str($record->type)->headline()->toString();
-    $method = $record->account?->name ?? OrderPayment::methodLabel($record->method);
+    $type = __(OrderPayment::TYPES[$record->type] ?? str($record->type)->headline()->toString());
+    $method = $record->account?->name ?? __(OrderPayment::methodLabel($record->method));
     $paidAt = $record->paid_at ? Carbon::parse($record->paid_at)->localFormat('d M Y') : '—';
 @endphp
 
@@ -21,6 +21,6 @@
     </div>
 
     @if (filled($record->note))
-        <div class="zz-ov-ledger-note">{{ $record->note }}</div>
+        <div class="zz-ov-ledger-note">{{ \App\Support\SystemText::forScreen($record->note) }}</div>
     @endif
 </div>

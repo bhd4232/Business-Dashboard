@@ -8,6 +8,7 @@ use App\Filament\Resources\CourierStatusLogs\Pages\ListCourierStatusLogs;
 use App\Models\CourierBooking;
 use App\Models\CourierStatusLog;
 use App\Support\Lang;
+use App\Support\SystemText;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -66,7 +67,9 @@ class CourierStatusLogResource extends Resource
                     ->description(fn (CourierStatusLog $record): string => $record->from_status
                         ? __('Before: :status', ['status' => $label($record->from_status)])
                         : __('New')),
-                TextColumn::make('note')->limit(80)->wrap()->placeholder('—'),
+                TextColumn::make('note')
+                    ->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))
+                    ->limit(80)->wrap()->placeholder('—'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

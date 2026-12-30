@@ -8,8 +8,8 @@ use App\Filament\Resources\ExpenseScans\ExpenseScanResource;
 use App\Jobs\ProcessExpenseScanJob;
 use App\Models\ExpenseScan;
 use App\Services\ExpenseScan\ExpenseScanPublisher;
+use App\Support\ListHeaderActions;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -35,19 +35,7 @@ class ReviewExpenseScan extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('publish')
-                ->label(__('Publish'))
-                ->button()
-                ->extraAttributes(['data-header-pinned' => true])
-                ->icon(Heroicon::OutlinedCheckBadge)
-                ->color('success')
-                ->requiresConfirmation()
-                ->modalHeading(__('Publish these expenses?'))
-                ->modalDescription(__('Every line becomes a real expense and is posted to its pay-from account. New categories suggested by the AI are created now.'))
-                ->disabled(fn (): bool => $this->record->isBusy())
-                ->action(fn () => $this->publish()),
-            $this->getStickySaveFormAction()->label(__('Save draft')),
-            ActionGroup::make([
+            ListHeaderActions::menu([
                 Action::make('reread')
                     ->label(__('Read again with AI'))
                     ->icon(Heroicon::OutlinedArrowPath)
@@ -61,10 +49,19 @@ class ReviewExpenseScan extends EditRecord
                         $this->refreshScan();
                     }),
                 DeleteAction::make(),
-            ])
-                ->icon('heroicon-o-ellipsis-horizontal')
-                ->color('gray')
-                ->iconButton(),
+            ]),
+            Action::make('publish')
+                ->label(__('Publish'))
+                ->button()
+                ->extraAttributes(['data-header-pinned' => true])
+                ->icon(Heroicon::OutlinedCheckBadge)
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalHeading(__('Publish these expenses?'))
+                ->modalDescription(__('Every line becomes a real expense and is posted to its pay-from account. New categories suggested by the AI are created now.'))
+                ->disabled(fn (): bool => $this->record->isBusy())
+                ->action(fn () => $this->publish()),
+            $this->getStickySaveFormAction()->label(__('Save draft')),
         ];
     }
 

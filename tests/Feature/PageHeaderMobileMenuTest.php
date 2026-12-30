@@ -111,6 +111,9 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertStringContainsString("\$get('data')", $html);
         $this->assertStringContainsString('livewireState', $html);
         $this->assertStringContainsString('new MutationObserver(scheduleUpdate)', $html);
+        // A file upload box or a date picker adds its own unbound inputs after the page: counting them showed
+        // the bar on a form nobody had touched (seen 2026-12-29). Only Livewire-bound inputs are compared.
+        $this->assertStringContainsString('if (! modelAttribute) {', $html);
     }
 
     public function test_a_create_page_offers_save_and_create_another_on_the_floating_bar(): void

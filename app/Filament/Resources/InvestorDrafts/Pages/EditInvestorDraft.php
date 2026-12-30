@@ -6,8 +6,8 @@ use App\Filament\Resources\InvestorDrafts\InvestorDraftResource;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Models\InvestorDraft;
 use App\Services\Investment\InvestorImportService;
+use App\Support\ListHeaderActions;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -27,21 +27,21 @@ class EditInvestorDraft extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ActionGroup::make([
+            ListHeaderActions::menu([
                 InvestorDraftResource::rejectApplicationAction()->after(fn () => $this->redirect(InvestorDraftResource::getUrl())),
-                DeleteAction::make()->label(__('Discard'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
-            ])
-                ->label(__('More'))
-                ->icon('heroicon-o-ellipsis-horizontal')
-                ->color('gray'),
+                DeleteAction::make()->label(__('Delete draft'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
+            ]),
+            // A phone uses the bar at the bottom instead, so these two are not repeated in its page menu.
             Action::make('saveDraftHeader')
                 ->label(__('Save draft'))
                 ->color('gray')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->action(fn () => $this->save()),
             Action::make('saveAndConfirmHeader')
                 ->label(__('Save & confirm'))
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('success')
+                ->extraAttributes(['data-header-pinned' => true])
                 ->action(fn () => $this->saveAndConfirm()),
         ];
     }

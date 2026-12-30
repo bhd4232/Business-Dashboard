@@ -17,6 +17,6 @@
         <span>{{ $record->creator?->name ?? __('System') }}</span>
     </div>
     @if ($record->note)
-        <div class="zz-rcard-note">{{ $record->note }}</div>
+        <div class="zz-rcard-note">{{ \App\Support\SystemText::forScreen($record->note) }}</div>
     @endif
 </x-record-card>

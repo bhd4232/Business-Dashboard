@@ -223,10 +223,10 @@ class VoucherResource extends Resource
                 ->visible(fn (Get $get): bool => $get('type') === Voucher::TYPE_DEBIT
                     && in_array($get('transaction_type'), ['supplier_payment', 'business_expense'], true))
                 ->schema([
-                    Select::make('supplier_id')->relationship('supplier', 'name')->searchable()
+                    Select::make('supplier_id')->label(__('Supplier'))->relationship('supplier', 'name')->searchable()
                         ->visible(fn (Get $get) => $get('transaction_type') === 'supplier_payment')
                         ->required(fn (Get $get) => $get('transaction_type') === 'supplier_payment'),
-                    Select::make('expense_category_id')->relationship('expenseCategory', 'name')->searchable()
+                    Select::make('expense_category_id')->label(__('Expense category'))->relationship('expenseCategory', 'name')->searchable()
                         ->visible(fn (Get $get) => $get('transaction_type') === 'business_expense')
                         ->required(fn (Get $get) => $get('transaction_type') === 'business_expense'),
                 ])->columns(2),

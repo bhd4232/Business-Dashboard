@@ -118,6 +118,7 @@ class StorefrontSettingResource extends Resource
                         ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && $get('site_type') === StorefrontSetting::SITE_NEXTJS)
                         ->dehydrated(),
                     Select::make('company_id')
+                        ->label(__('Company'))
                         ->relationship('company', 'name', modifyQueryUsing: fn ($query) => CompanyMedia::constrainCompanyQuery($query))
                         ->rule(CompanyMedia::companyAccessRule())
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
@@ -1361,6 +1362,7 @@ class StorefrontSettingResource extends Resource
                         ->addActionLabel(__('Add social link'))
                         ->schema([
                             Select::make('platform')
+                                ->label(__('Platform'))
                                 ->options(Lang::map(StorefrontSetting::SOCIAL_PLATFORMS))
                                 ->required(),
                             TextInput::make('url')

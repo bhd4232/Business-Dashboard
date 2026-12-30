@@ -255,13 +255,14 @@ class ProductForm
                     ->live()
                     ->default(false),
                 Repeater::make('variants')
+                    ->label(__('Variations'))
                     ->relationship('variants')
                     ->visible(fn ($get): bool => (bool) $get('has_variants'))
                     ->schema([
                         KeyValue::make('options')
                             ->label(__('Options'))
-                            ->keyLabel('Attribute (e.g. Size, Color)')
-                            ->valueLabel('Value (e.g. M, Red)')
+                            ->keyLabel(__('Attribute (e.g. Size, Color)'))
+                            ->valueLabel(__('Value (e.g. M, Red)'))
                             ->required()
                             ->columnSpanFull(),
                         TextInput::make('translations.label.bn')

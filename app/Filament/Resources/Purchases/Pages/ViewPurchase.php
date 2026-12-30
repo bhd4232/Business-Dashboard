@@ -10,6 +10,8 @@ use App\Ims\Warehouse\ImportPapers;
 use App\Models\Purchase;
 use App\Models\PurchaseAttachment;
 use App\Services\PurchaseWorkflowService;
+use App\Support\Lang;
+use App\Support\ListHeaderActions;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -25,7 +27,6 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
-use App\Support\Lang;
 
 class ViewPurchase extends ViewRecord
 {
@@ -75,9 +76,11 @@ class ViewPurchase extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            PurchaseDocumentActions::make('pi'),
-            PurchaseDocumentActions::make('ci'),
-            PurchaseDocumentActions::make('pl'),
+            ListHeaderActions::menu([
+                PurchaseDocumentActions::make('pi'),
+                PurchaseDocumentActions::make('ci'),
+                PurchaseDocumentActions::make('pl'),
+            ]),
             EditAction::make(),
             $this->advanceStatusAction(),
             $this->uploadPaperAction(),
@@ -277,7 +280,7 @@ class ViewPurchase extends ViewRecord
                     ->rows(2)
                     ->maxLength(500),
             ])
-            ->modalSubmitActionLabel(__('Save'))
+            ->modalSubmitActionLabel(__('Save changes'))
             ->action(function (array $data, array $arguments) use ($step): void {
                 try {
                     app(PurchaseWorkflowService::class)->correctStep($this->getRecord(), $step($arguments), (string) $data['date'], $data['note'] ?? null);

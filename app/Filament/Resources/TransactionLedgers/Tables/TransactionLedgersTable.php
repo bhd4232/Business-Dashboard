@@ -3,13 +3,14 @@
 namespace App\Filament\Resources\TransactionLedgers\Tables;
 
 use App\Models\TransactionLedger;
+use App\Support\Lang;
+use App\Support\RecordReference;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use App\Support\Lang;
 
 class TransactionLedgersTable
 {
@@ -45,9 +46,7 @@ class TransactionLedgersTable
 
                 TextColumn::make('reference_type')
                     ->label(__('Reference'))
-                    ->formatStateUsing(fn (?string $state, TransactionLedger $record): string => filled($state)
-                        ? class_basename($state).($record->reference_id ? ' #'.$record->reference_id : '')
-                        : '—')
+                    ->formatStateUsing(fn (?string $state, TransactionLedger $record): string => RecordReference::label($state, $record->reference_id) ?? '—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 ViewColumn::make('phone_card')

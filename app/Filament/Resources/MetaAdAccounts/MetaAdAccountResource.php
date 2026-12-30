@@ -149,7 +149,7 @@ class MetaAdAccountResource extends Resource
                         ->infoTip(__('business.facebook.com/settings → Accounts > Ad Accounts → select the ad account. The ID is shown right under its name (e.g. act_123456789 — with or without the "act_" prefix, both work here).')),
                     TextInput::make('credentials.page_id')
                         ->label(__('Facebook Page ID'))
-                        ->placeholder('e.g. 100064012345678')
+                        ->placeholder(__('e.g. :example', ['example' => '100064012345678']))
                         ->maxLength(64)
                         ->infoTip(fn (): string => __('business.facebook.com/settings → Accounts > Pages → select the Page. The Page ID is shown under its name. (Or on the Page itself: About → Page Transparency.)').' '.__('Only needed to create new ads (Meta Business Settings > Accounts > Pages). Not required for viewing/syncing/pausing existing campaigns.')),
                 ])

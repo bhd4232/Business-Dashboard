@@ -38,7 +38,7 @@
     </div>
 
     @if ($movement->reason)
-        <p class="zz-movement-card-reason">{{ Str::limit($movement->reason, 120) }}</p>
+        <p class="zz-movement-card-reason">{{ Str::limit(StockMovement::textForScreen($movement->reason), 120) }}</p>
     @endif
 
     @if ($movement->damage_source)

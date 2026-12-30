@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Orders\RelationManagers;
 
 use App\Filament\Concerns\HasTrashView;
 use App\Models\OrderPayment;
+use App\Support\Lang;
+use App\Support\MoneyFormatter;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -17,7 +19,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
-use App\Support\Lang;
 
 /**
  * Order-level "Payments History" ledger (OrderPayment) — every add/edit/
@@ -146,6 +147,8 @@ class PaymentsRelationManager extends OrderLedgerRelationManager
             ])
             ->recordActions([
                 EditAction::make()
+                    // The record's own name ends in the raw amount, which the delete confirmation asks to type.
+                    ->modalHeading(fn (OrderPayment $record): string => __('Edit payment').' · '.MoneyFormatter::screenCurrency($record->amount))
                     ->hidden(fn (): bool => $this->showTrash)
                     ->after(fn () => $this->dispatch('order-payment-updated')),
                 DeleteAction::make()

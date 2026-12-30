@@ -65,6 +65,12 @@ These rules are mandatory for any AI agent working in this repository.
 - Every new or changed user-visible string goes through `__('English text')` and is added to **both** `lang/en.json` and `lang/bn.json` in the same commit, with identical `:placeholders`. `TranslationParityTest` enforces this.
 - Never hardcode Bangla in Blade/PHP (only in `lang/bn.json`); admin-entered content stays admin-managed and is translated per the plan's Phase 4, not in lang files.
 - If a correct Bangla translation is uncertain, still add the key (English text as the value) and list it under "Needs Bangla review" in `UPDATE_NOTES.md`.
+- **A Bangla screen shows no English of the app's own** (owner 2026-12-30), not only in the strings typed into views:
+  - **A sentence the app writes into a record by itself** (why the AI did not answer, courier history, cost, payment, deposit, stock, ledger, lead and follow-up lines, and the like) is **stored in English and translated only where it is shown**; the stored text never changes (code reads some of it back). A screen never prints it raw. A new one is added to its translator and to both lang files in the same commit, with a test (`SystemNotesTranslationTest`): `App\Support\SystemText::forScreen()` (lead, order, payment, cost, deposit, courier), `ConversationModeEvent::noteForScreen()` (chat and AI reasons), `StockMovement::textForScreen()` (stock history), `TransactionLedger::noteForScreen()` (ledger), `SalesFollowUpService::reasonText()` (follow-ups).
+  - **No raw code value on a screen** (`pending`, `cod`, `recorded_by`, `App\Models\Order`): statuses and payment methods go through their label map (`Lang::map()`). Automatic field, entry, column, filter and action labels already go through `__()` (`AppServiceProvider`), so add that English text to both lang files or set a `->label()`.
+  - **Stays as written:** what a person typed, the AI's replies, a courier's or payment service's answer, product names, and identifiers (order and invoice numbers, SKUs, tracking IDs, phone numbers).
+  - Counts and amounts inside such a sentence read in Bangla digits (`BanglaDigits`, `MoneyFormatter`).
+- **Bangla wording** (owner 2026-12-27): an error says what to do — "… সিলেক্ট করতে হবে" (a list or date), "… লিখতে হবে" (typed), "… আপলোড করতে হবে" (a file), "প্রোডাক্ট যোগ করতে হবে" (an item line), never a bare "… দিতে হবে"; use "সিলেক্ট" for choosing. Empty fields get these words from `App\Support\FieldErrors`; write new messages the same way.
 
 ## Instruction text goes in an ⓘ icon (owner request 2026-11-01)
 

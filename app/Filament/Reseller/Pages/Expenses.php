@@ -91,6 +91,7 @@ class Expenses extends Page implements HasTable
                 Action::make('addExpense')
                     ->label(__('Add expense'))
                     ->icon(Heroicon::OutlinedPlus)
+                    ->modalSubmitActionLabel(__('Add'))
                     ->schema([
                         TextInput::make('title')
                             ->label(__('Expense'))

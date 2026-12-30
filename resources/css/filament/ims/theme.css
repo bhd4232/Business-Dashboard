@@ -425,6 +425,12 @@ body,
         min-height: 2.75rem;
     }
 
+    .fi-topbar .fi-global-search-field .fi-input-wrp-content-ctn {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
     .fi-topbar-nav-groups .fi-topbar-item-btn {
         padding-inline: 0.75rem;
     }
@@ -2959,6 +2965,13 @@ a.ims-group-tile[href]:hover {
     --tw-ring-color: transparent;
     box-shadow: none;
     transition: box-shadow 120ms, background-color 120ms;
+}
+
+/* The box is taller than Filament's input: keep the text in the middle of it. */
+.fi-simple-layout .fi-input-wrp-content-ctn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .fi-simple-layout .fi-input-wrp:focus-within {

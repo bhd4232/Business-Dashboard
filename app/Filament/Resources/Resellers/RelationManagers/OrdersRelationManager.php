@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Resellers\RelationManagers;
 
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -35,8 +36,10 @@ class OrdersRelationManager extends RelationManager
                 TextColumn::make('order_number')->label(__('Order #'))->searchable(),
                 TextColumn::make('customer_name')->label(__('Buyer')),
                 TextColumn::make('total_amount')->moneyWithoutTrailingZeroes('BDT'),
-                TextColumn::make('status')->badge(),
-                TextColumn::make('delivery_status')->badge()->placeholder('-'),
+                TextColumn::make('status')->badge()
+                    ->formatStateUsing(fn (string $state): string => Lang::map(Order::STATUSES)[$state] ?? $state),
+                TextColumn::make('delivery_status')->label(__('Delivery status'))->badge()->placeholder('-')
+                    ->formatStateUsing(fn (string $state): string => Lang::map(Order::DELIVERY_STATUSES)[$state] ?? $state),
                 TextColumn::make('created_at')->dateTime()->sortable(),
                 ViewColumn::make('phone_card')
                     ->view('filament.resellers.relation-order-card')

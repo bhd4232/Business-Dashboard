@@ -7,6 +7,7 @@ use App\Filament\Concerns\HasGuardedNavigationBadge;
 use App\Filament\Resources\Leads\LeadResource;
 use App\Models\AttentionItem;
 use App\Models\Conversation;
+use App\Models\ConversationModeEvent;
 use App\Services\Crm\AttentionQueueService;
 use App\Services\Crm\ConversationModeService;
 use App\Support\BanglaDigits;
@@ -193,7 +194,7 @@ class NeedsAttention extends Page implements HasTable
 
                 TextColumn::make('reason')->label(__('Reason'))
                     ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : '')
-                    ->description(fn (AttentionItem $record): ?string => $record->note)
+                    ->description(fn (AttentionItem $record): ?string => ConversationModeEvent::noteForScreen($record->note))
                     ->wrap(),
 
                 // Red while late, green once a person answered; who answered sits under it.

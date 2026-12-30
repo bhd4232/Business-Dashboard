@@ -86,6 +86,7 @@ class Team extends Page implements HasTable
                 Action::make('addStaff')
                     ->label(__('Add staff'))
                     ->icon(Heroicon::OutlinedPlus)
+                    ->modalSubmitActionLabel(__('Add'))
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Name'))
@@ -146,6 +147,7 @@ class Team extends Page implements HasTable
                             ->rule(Password::default())
                             ->required(),
                     ])
+                    ->modalSubmitActionLabel(__('Set password'))
                     ->action(function (ResellerStaff $record, array $data): void {
                         abort_unless((int) $record->reseller_customer_id === (int) $this->reseller()->getKey(), 404);
 

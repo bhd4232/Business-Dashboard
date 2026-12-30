@@ -156,14 +156,14 @@ class PurchaseForm
     {
         return [
             Section::make(__('Status'))
+                ->infoTip(__('Use "Move to next step" on the purchase page. The purchase follows the import milestones; stock is added only when it is Received.'))
                 ->schema([
                     Select::make('status')
                         ->hiddenLabel()
                         ->options(array_map(fn (string $label): string => __($label), Purchase::STATUSES))
                         ->disabled()
                         ->dehydrated(false)
-                        ->native(false)
-                        ->infoTip(__('Use "Move to next step" on the purchase page. The purchase follows the import milestones; stock is added only when it is Received.')),
+                        ->native(false),
 
                     Toggle::make('update_cost_price')
                         ->label(__('Update product cost price'))
@@ -255,8 +255,8 @@ class PurchaseForm
             ->live()
             ->getOptionLabelFromRecordUsing(fn (Supplier $record): string => collect([
                 $record->name,
-                $record->phone ? "Phone: {$record->phone}" : null,
-                $record->company_name ? "Company: {$record->company_name}" : null,
+                $record->phone ? __('Phone: :phone', ['phone' => $record->phone]) : null,
+                $record->company_name ? __('Company: :company', ['company' => $record->company_name]) : null,
             ])->filter()->join(' | '))
             ->createOptionForm([
                 TextInput::make('name')

@@ -74,6 +74,7 @@ class LeadOutreachActions
             ->icon(Heroicon::OutlinedCalendarDays)
             ->color('gray')
             ->visible(fn (Lead $record): bool => LeadResource::canEdit($record))
+            ->modalSubmitActionLabel(__('Save changes'))
             ->fillForm(fn (Lead $record): array => ['follow_up_at' => $record->next_follow_up_at])
             ->schema([
                 DateTimePicker::make('follow_up_at')

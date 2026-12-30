@@ -2,7 +2,7 @@
     use App\Models\OrderCost;
     use App\Support\MoneyFormatter;
 
-    $head = OrderCost::HEADS[$record->cost_head] ?? str($record->cost_head)->headline()->toString();
+    $head = __(OrderCost::HEADS[$record->cost_head] ?? str($record->cost_head)->headline()->toString());
 @endphp
 
 <div class="zz-ov-ledger-row">
@@ -14,7 +14,7 @@
     </div>
 
     @if (filled($record->note))
-        <div class="zz-ov-ledger-meta">{{ $record->note }}</div>
+        <div class="zz-ov-ledger-meta">{{ \App\Support\SystemText::forScreen($record->note) }}</div>
     @endif
 
     <div class="zz-ov-ledger-note">

@@ -70,7 +70,7 @@ class PurchaseInfolist
                             ->state(fn (Purchase $record): float => $record->landedCostTotal())
                             ->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('discount')->moneyWithoutTrailingZeroes('BDT'),
-                        TextEntry::make('vat')->moneyWithoutTrailingZeroes('BDT'),
+                        TextEntry::make('vat')->label(__('VAT'))->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('total_amount')->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('paid_amount')->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('due_amount')->moneyWithoutTrailingZeroes('BDT'),

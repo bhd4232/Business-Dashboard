@@ -22,7 +22,7 @@
     <div class="zz-attention-reason">
         <b>{{ $reason }}</b>
         @if (filled($item->note))
-            <span>{{ Str::limit($item->note, 160) }}</span>
+            <span>{{ Str::limit(\App\Models\ConversationModeEvent::noteForScreen($item->note), 160) }}</span>
         @endif
     </div>
 

@@ -7,6 +7,7 @@ use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
 use App\Filament\Resources\Resellers\Actions\TeamLeaderActions;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Services\ResellerBalanceStatementService;
+use App\Support\ListHeaderActions;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
@@ -32,10 +33,12 @@ class ViewReseller extends ViewRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),
             ResellerPortalOpenAction::make(),
-            ResellerPasswordActions::setPassword()->color('gray'),
-            ResellerPasswordActions::emailResetLink()->color('gray'),
-            TeamLeaderActions::block(),
-            TeamLeaderActions::unblock(),
+            ListHeaderActions::menu([
+                ResellerPasswordActions::setPassword(),
+                ResellerPasswordActions::emailResetLink(),
+                TeamLeaderActions::block(),
+                TeamLeaderActions::unblock(),
+            ]),
             EditAction::make()->color('primary'),
         ];
     }

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerOwnCourierService;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -218,5 +219,19 @@ class OrderExtraShipmentTest extends TestCase
         Livewire::test(ExtraShipmentsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => EditOrder::class])
             ->assertCanSeeTableRecords($order->extraShipments)
             ->assertSee('2 × Carry Bag');
+    }
+
+    public function test_the_change_form_opens_for_a_saved_record(): void
+    {
+        $reseller = Customer::query()->create([
+            'name' => 'Rina', 'phone' => '01911111111', 'reseller_status' => 'approved', 'reseller_slug' => 'rina',
+            'business_name' => 'Rina Shop', 'is_active' => true, 'opening_balance' => 0,
+        ]);
+        $order = $this->order(['reseller_customer_id' => $reseller->id]);
+        $shipment = app(OrderExtraShipmentService::class)->record($order, $this->data(), $this->staff);
+
+        Livewire::test(ExtraShipmentsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => EditOrder::class])
+            ->mountAction(TestAction::make('edit')->table($shipment))
+            ->assertActionMounted(TestAction::make('edit')->table($shipment));
     }
 }

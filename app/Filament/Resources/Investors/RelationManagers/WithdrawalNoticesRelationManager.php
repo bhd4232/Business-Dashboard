@@ -34,7 +34,7 @@ class WithdrawalNoticesRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            DatePicker::make('notice_given_at')->default(now())->required()
+            DatePicker::make('notice_given_at')->label(__('Notice date'))->default(now())->required()
                 ->infoTip(__('Effective date is automatically set to 60 days after this.')),
             Select::make('project_id')
                 ->label(__('Project (optional)'))
@@ -45,6 +45,17 @@ class WithdrawalNoticesRelationManager extends RelationManager
         ]);
     }
 
+    /** A notice's status in the screen's language (the table and its phone card). */
+    public static function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            'pending' => __('Pending'),
+            'honored' => __('Honored'),
+            'cancelled' => __('Cancelled'),
+            default => (string) $status,
+        };
+    }
+
     public function table(Table $table): Table
     {
         return $table->columns([
@@ -53,7 +64,8 @@ class WithdrawalNoticesRelationManager extends RelationManager
             TextColumn::make('group.name')->label(__('Group'))->placeholder('-'),
             TextColumn::make('project.name')->label(__('Project'))->placeholder('-'),
             TextColumn::make('reason')->limit(30)->placeholder('-'),
-            TextColumn::make('status')->badge(),
+            TextColumn::make('status')->badge()
+                ->formatStateUsing(fn (string $state): string => self::statusLabel($state)),
             ViewColumn::make('phone_card')
                 ->view('filament.investors.relation-withdrawal-card')
                 ->label('')

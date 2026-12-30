@@ -971,6 +971,12 @@
     border-radius: 0.875rem;
 }
 
+.fi-panel-trade .fi-simple-layout:has(.trade-auth-side) .fi-input-wrp-content-ctn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
 .fi-panel-trade .fi-simple-layout:has(.trade-auth-side) .fi-btn {
     min-height: 3rem;
     border-radius: 999px;

@@ -67,6 +67,7 @@ trait ManagesWebsiteContent
     protected static function companyField(string $what): Select
     {
         return Select::make('company_id')
+            ->label(__('Company'))
             ->relationship('company', 'name', modifyQueryUsing: fn ($query) => CompanyMedia::constrainCompanyQuery($query))
             ->rule(CompanyMedia::companyAccessRule())
             ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())

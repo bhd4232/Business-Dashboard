@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Leads\Schemas;
 
 use App\Models\Lead;
 use App\Models\LeadAttachment;
+use App\Support\SystemText;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -100,7 +101,8 @@ class LeadInfolist
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('interest')->label(__('Interested In'))->placeholder('-'),
-                        TextEntry::make('note')->label(__('Note'))->placeholder('-'),
+                        TextEntry::make('note')->label(__('Note'))
+                            ->formatStateUsing(fn (?string $state): ?string => SystemText::forScreen($state))->placeholder('-'),
                         TextEntry::make('creator.name')->label(__('Created By'))->placeholder('-'),
                         TextEntry::make('created_at')->dateTime(),
                     ])
