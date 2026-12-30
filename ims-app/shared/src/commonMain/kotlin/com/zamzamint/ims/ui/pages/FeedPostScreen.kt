@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -239,7 +240,9 @@ private fun PostPicture(url: String, loadImage: suspend (String) -> ByteArray, o
             r == null -> CircularProgressIndicator(color = Ims.Ink, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
             r.isSuccess -> {
                 val bmp = r.getOrThrow()
-                Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().pressable { onPreview(bmp) })
+                // Fades in over the grey square it was given (image reveal).
+                val reveal = com.zamzamint.ims.ui.components.rememberReveal(url, fetched = true)
+                Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value }.pressable { onPreview(bmp) })
             }
             else -> Icon(CeoIcons.BrokenImage, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(28.dp))
         }

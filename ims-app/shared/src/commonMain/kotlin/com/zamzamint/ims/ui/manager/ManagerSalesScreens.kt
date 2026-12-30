@@ -365,11 +365,19 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
     // ---- Signed by (closed at first, as on the web)
     val signedCard: @Composable () -> Unit = {
         StaffCard {
-            Row(Modifier.fillMaxWidth().clickable { signedOpen = !signedOpen }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { signedOpen = !signedOpen }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { CardHeader(Icons.Outlined.Draw, stringResource(R.string.mgr_signed_by)) }
                 Icon(if (signedOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Staff.Muted)
             }
-            if (signedOpen) {
+            // Opens and closes smoothly: height and fade together (accordion, Motion tokens 2026-12-30).
+            androidx.compose.animation.AnimatedVisibility(
+                signedOpen,
+                enter = androidx.compose.animation.expandVertically(com.zamzamint.ims.ui.theme.Motion.move(com.zamzamint.ims.ui.theme.Motion.Tab)) +
+                    androidx.compose.animation.fadeIn(com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Tab)),
+                exit = androidx.compose.animation.shrinkVertically(com.zamzamint.ims.ui.theme.Motion.move(com.zamzamint.ims.ui.theme.Motion.Menu)) +
+                    androidx.compose.animation.fadeOut(com.zamzamint.ims.ui.theme.Motion.exit(com.zamzamint.ims.ui.theme.Motion.Quick)),
+            ) {
+              Column {
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MgrPair(
@@ -379,6 +387,7 @@ private fun ChallanForm(session: Session, repo: Repository, form: TradeChallanFo
                     MgrField(authPhone, { authPhone = it }, stringResource(R.string.mgr_phone), keyboard = KeyboardType.Phone)
                     MgrField(note, { note = it }, stringResource(R.string.mgr_note), minLines = 2)
                 }
+              }
             }
         }
     }

@@ -5,8 +5,6 @@ import com.zamzamint.ims.platform.*
 import com.zamzamint.ims.*
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -71,6 +69,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import com.zamzamint.ims.platform.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -85,6 +86,7 @@ import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import com.zamzamint.ims.ui.theme.Fin
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.theme.Motion
 import com.zamzamint.ims.ui.theme.Urbanist
 import kotlinx.coroutines.delay
 
@@ -159,9 +161,9 @@ fun ImsAlertDialog(
         onDismissRequest = onDismissRequest,
         properties = fullWidthDialog(properties),
     ) {
-        // A soft spring as it opens, so it feels like it rises from the page.
         val shown = remember { androidx.compose.animation.core.MutableTransitionState(false) }.apply { targetState = true }
-        AnimatedVisibility(shown, enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.8f, stiffness = 500f), initialScale = 0.92f)) {
+        // Micro-interactions (owner 2026-12-30): an ease-out fade and a small rise in scale, no spring (Motion tokens).
+        AnimatedVisibility(shown, enter = fadeIn(Motion.enter(Motion.Menu)) + scaleIn(Motion.enter(Motion.Modal), initialScale = 0.94f)) {
             Box(
                 modifier
                     .padding(horizontal = 20.dp, vertical = 24.dp)
@@ -337,7 +339,7 @@ private fun DialogPill(onClick: () -> Unit, enabled: Boolean, primary: Boolean, 
     val staff = LocalStaffLook.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val s by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "pill")
+    val s by androidx.compose.animation.core.animateFloatAsState(if (pressed) Motion.PressScale else 1f, Motion.press(pressed), label = "pill")
     val (bg: Brush, fg: Color) = when {
         danger -> Brush.verticalGradient(listOf(Color(0xFFFFE9E9), Ims.RedSoft)) to Color(0xFFC62F35)
         !primary -> Brush.verticalGradient(listOf(if (fin) Fin.Field else Color(0xFFF3F4F0), if (fin) Fin.Field else Color(0xFFEEF0EA))) to (if (fin) Fin.Ink else Ims.Ink)
@@ -416,8 +418,9 @@ fun AppToastHost() {
     Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -lift), properties = PopupProperties(focusable = false)) {
         AnimatedVisibility(
             visible,
-            enter = fadeIn(tween(180)) + slideInVertically(spring(dampingRatio = 0.75f, stiffness = 420f)) { it / 2 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(200)) { it / 2 },
+            // Ease-out in, ease-in out (Motion tokens); a new toast takes the old one's place.
+            enter = fadeIn(Motion.enter(Motion.Menu)) + slideInVertically(Motion.enter(Motion.Tab)) { it / 2 },
+            exit = fadeOut(Motion.exit(Motion.Quick)) + slideOutVertically(Motion.exit(Motion.Menu)) { it / 2 },
         ) {
             ToastPill(item) { visible = false }
         }
@@ -442,6 +445,8 @@ private fun ToastPill(item: AppToast.Item, onTap: () -> Unit) {
             .background(Color.White.copy(alpha = 0.97f))
             .border(1.dp, Color(0xFFEDEFEA), shape)
             .clickable(onClick = onTap)
+            // Read out by TalkBack / VoiceOver when it appears; a problem interrupts, the rest waits its turn.
+            .semantics { liveRegion = if (item.kind == ToastKind.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite }
             .padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

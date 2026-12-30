@@ -89,3 +89,21 @@ actual fun installHintWanted(): Boolean = false
 
 @Composable
 actual fun BindBrowserBack(nav: androidx.navigation.NavHostController) {}
+
+@Composable
+actual fun systemReducedMotion(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun read(): Boolean = runCatching {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }.getOrDefault(false)
+    val reduced = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(read()) }
+    DisposableEffect(context) {
+        val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { reduced.value = read() }
+        }
+        val uri = android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE)
+        runCatching { context.contentResolver.registerContentObserver(uri, false, observer) }
+        onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
+    }
+    return reduced.value
+}

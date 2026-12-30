@@ -176,7 +176,7 @@ fun <T> Loadable(
         r == null -> com.zamzamint.ims.ui.components.PageSkeleton()
         r.isSuccess -> if (waited) {
             val appear = remember(cacheKey) { androidx.compose.animation.core.Animatable(0f) }
-            LaunchedEffect(cacheKey) { appear.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            LaunchedEffect(cacheKey) { appear.animateTo(1f, com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Page)) }
             // A Column keeps the content stacked exactly as before (no Box overlap).
             Column(Modifier.graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 18.dp.toPx() }) {
                 content(r.getOrThrow())

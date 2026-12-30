@@ -146,7 +146,7 @@ fun FinLookMetric(value: String, label: String, icon: ImageVector, tone: Pastel,
     FinLookCard(modifier, onClick, PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
         FinLookBadge(icon, tone, 36.dp)
         Spacer(Modifier.size(10.dp))
-        Text(value, fontFamily = Urbanist, fontSize = if (value.length > 6) 17.sp else 22.sp, fontWeight = FontWeight.Medium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        com.zamzamint.ims.ui.components.FigureText(value) { v -> Text(v, fontFamily = Urbanist, fontSize = if (v.length > 6) 17.sp else 22.sp, fontWeight = FontWeight.Medium, color = Fin.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Text(label, fontFamily = Urbanist, fontSize = 13.sp, color = Fin.Muted, maxLines = 2, lineHeight = 16.sp)
     }
 }
@@ -276,7 +276,7 @@ fun FinLookSummary(value: String, label: String, icon: ImageVector, modifier: Mo
                     Text(label, color = Fin.Text, fontFamily = Urbanist, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.size(14.dp))
-                AmountText(value, if (value.length > 9) 28.sp else 34.sp)
+                com.zamzamint.ims.ui.components.FigureText(value) { v -> AmountText(v, if (v.length > 9) 28.sp else 34.sp) }
                 if (action != null) {
                     Spacer(Modifier.size(12.dp))
                     action()
@@ -328,8 +328,8 @@ fun FinLookPuck(icon: ImageVector, size: Dp) = IconDisc(icon, size * 0.7f, fill 
 fun FinLookSampleBadge(@Suppress("UNUSED_PARAMETER") text: String) = SampleTag()
 
 @Composable
-fun FinLookInkButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean) =
-    BlackPill(text, onClick, modifier, enabled = enabled)
+fun FinLookInkButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, busy: Boolean = false) =
+    BlackPill(text, onClick, modifier, enabled = enabled, busy = busy)
 
 @Composable
 fun FinLookHeader(title: String, subtitle: String) {

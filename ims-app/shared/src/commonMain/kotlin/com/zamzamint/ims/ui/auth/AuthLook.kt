@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Pin
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -316,9 +315,7 @@ internal fun AuthSubmit(text: String, busy: Boolean, onClick: () -> Unit, note: 
                 .then(if (busy) Modifier else Modifier.pressable(onClick)),
             contentAlignment = Alignment.Center,
         ) {
-            if (busy) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-            } else {
+            com.zamzamint.ims.ui.components.BusyContent(busy, Color.White, spinnerSize = 22.dp) {
                 Text(text, color = Color.White, fontFamily = Urbanist, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, maxLines = 1)
             }
         }

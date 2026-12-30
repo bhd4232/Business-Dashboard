@@ -60,3 +60,11 @@ expect fun installHintWanted(): Boolean
 /** Web: ties the app's pages to the browser history (back button, Safari's back swipe). Android: nothing (BackHandler does it). */
 @Composable
 expect fun BindBrowserBack(nav: androidx.navigation.NavHostController)
+
+/**
+ * True when the person asked the device for less motion (micro-interactions, owner 2026-12-30):
+ * Android's "Remove animations" (animator duration scale 0), the browser's `prefers-reduced-motion`.
+ * Follows the setting live. Read through [com.zamzamint.ims.ui.theme.Motion.reduced].
+ */
+@Composable
+expect fun systemReducedMotion(): Boolean

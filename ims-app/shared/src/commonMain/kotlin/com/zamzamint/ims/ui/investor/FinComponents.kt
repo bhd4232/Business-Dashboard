@@ -49,7 +49,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import com.zamzamint.ims.ui.components.ImsAlertDialog as AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -342,14 +341,15 @@ fun BlackPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (busy) {
-            CircularProgressIndicator(color = Fin.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-        } else {
-            if (leading != null) {
-                Icon(leading, contentDescription = null, tint = Fin.White, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
+        // The label stays in place (hidden) while the spinner shows, so the pill never changes size.
+        com.zamzamint.ims.ui.components.BusyContent(busy, Fin.White) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (leading != null) {
+                    Icon(leading, contentDescription = null, tint = Fin.White, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(text, color = Fin.White, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(text, color = Fin.White, fontFamily = Urbanist, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

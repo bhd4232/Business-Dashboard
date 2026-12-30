@@ -11,6 +11,7 @@ import com.zamzamint.ims.platform.Strings
 import com.zamzamint.ims.ui.components.AppToastHost
 import com.zamzamint.ims.ui.components.InstallHintHost
 import com.zamzamint.ims.ui.components.ReadyFileHost
+import com.zamzamint.ims.ui.theme.FollowSystemMotion
 import com.zamzamint.ims.ui.theme.ImsTheme
 
 /**
@@ -26,6 +27,8 @@ fun AppRoot() {
         Strings.load(language)
         ready = true
     }
+    // Less motion when the device asks for it (Android "Remove animations", the browser's reduce-motion).
+    FollowSystemMotion()
     if (!ready) return
     ImsTheme {
         ImsApp()

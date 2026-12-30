@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.ui.theme.Ims
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import com.zamzamint.ims.platform.IoDispatcher
 import kotlinx.coroutines.async
 import com.zamzamint.ims.platform.format
@@ -37,6 +39,7 @@ import com.zamzamint.ims.platform.format
  */
 @Composable
 fun CompanyLogo(name: String, url: String?, size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.3f) {
+    val hadIt = androidx.compose.runtime.remember(url) { LogoStore.peek(url) != null }
     val logo by produceState(LogoStore.peek(url), url) {
         if (value == null && !url.isNullOrBlank()) value = LogoStore.load(url)
     }
@@ -51,7 +54,8 @@ fun CompanyLogo(name: String, url: String?, size: Dp, modifier: Modifier = Modif
     ) {
         val image = logo
         if (image != null) {
-            Image(image, contentDescription = name, contentScale = ContentScale.Fit, modifier = Modifier.padding(size * 0.12f).size(size))
+            val reveal = rememberReveal(url, fetched = !hadIt)
+            Image(image, contentDescription = name, contentScale = ContentScale.Fit, modifier = Modifier.padding(size * 0.12f).size(size).graphicsLayer { alpha = reveal.value })
         } else {
             val initials = name.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifBlank { "?" }
             Box(Modifier.size(size).background(Color(0xFFF4F6F1)), contentAlignment = Alignment.Center) {
@@ -76,6 +80,7 @@ fun RemoteImage(
     onMissing: @Composable () -> Unit = {},
 ) {
     var failed by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(url.isNullOrBlank()) }
+    val hadIt = androidx.compose.runtime.remember(url, side) { LogoStore.peek(url, side) != null }
     val image by produceState(LogoStore.peek(url, side), url) {
         if (value == null && !url.isNullOrBlank()) {
             value = LogoStore.load(url, side)
@@ -84,10 +89,34 @@ fun RemoteImage(
     }
     val loaded = image
     when {
-        loaded != null -> Image(loaded, contentDescription = contentDescription, contentScale = contentScale, modifier = modifier)
+        loaded != null -> {
+            // The placeholder fades away as the picture fades in, in the same reserved space.
+            val reveal = rememberReveal(url, fetched = !hadIt)
+            Image(
+                loaded, contentDescription = contentDescription, contentScale = contentScale,
+                modifier = modifier
+                    .drawBehind { if (reveal.value < 1f) drawRect(ImagePlaceholder, alpha = 1f - reveal.value) }
+                    .graphicsLayer { alpha = reveal.value },
+            )
+        }
         failed -> onMissing()
-        else -> Box(modifier.background(Color(0xFFF2F4EF)))
+        else -> Box(modifier.background(ImagePlaceholder))
     }
+}
+
+/** The soft grey a picture's space shows until the picture arrives. */
+internal val ImagePlaceholder = Color(0xFFF2F4EF)
+
+/**
+ * Image reveal (Motion tokens, 2026-12-30): a picture that had to be fetched fades in (ease-out,
+ * about 0.3 s); one already on the phone is shown at once. Read `.value` inside a draw or
+ * graphicsLayer block so only drawing repeats, never layout.
+ */
+@Composable
+internal fun rememberReveal(key: Any?, fetched: Boolean): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val a = androidx.compose.runtime.remember(key) { androidx.compose.animation.core.Animatable(if (fetched) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(key, fetched) { if (fetched) a.animateTo(1f, com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Modal)) }
+    return a
 }
 
 internal object LogoStore {

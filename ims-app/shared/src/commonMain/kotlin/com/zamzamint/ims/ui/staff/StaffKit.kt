@@ -7,6 +7,7 @@ import com.zamzamint.ims.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -569,43 +571,52 @@ fun StaffPillNav(tabs: List<GlassTab>, current: String?, onSelect: (String) -> U
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            tabs.forEach { tab ->
-                val active = tab.route == current
-                if (active) {
-                    Row(
-                        Modifier
-                            .height(54.dp)
-                            .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(Color(0xFF2A2D28), Color(0xFF121411))))
-                            .padding(start = 5.dp, end = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                            Icon(tab.icon, null, tint = Staff.Ink, modifier = Modifier.size(21.dp))
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(tab.label, style = staffText(14.sp, FontWeight.SemiBold, Color.White), maxLines = 1)
-                    }
-                } else {
-                    Box(
-                        Modifier
-                            .size(54.dp)
-                            .shadow(4.dp, CircleShape, ambientColor = Staff.Shadow.copy(alpha = 0.15f), spotColor = Staff.Shadow.copy(alpha = 0.15f))
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .pressable { onSelect(tab.route) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(tab.icon, tab.label, tint = Staff.Ink, modifier = Modifier.size(22.dp))
-                        if (tab.badge > 0) {
-                            Box(
-                                Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(18.dp)
-                                    .clip(CircleShape).background(Staff.LimeStrong).border(2.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) { Text(com.zamzamint.ims.data.Money.digits(if (tab.badge > 9) "9+" else tab.badge.toString()), style = staffText(9.sp, FontWeight.Bold).copy(lineHeight = 9.sp)) }
-                        }
-                    }
-                }
+            tabs.forEach { tab -> StaffPillTab(tab, tab.route == current, onSelect) }
+        }
+    }
+}
+
+/**
+ * One tab of [StaffPillNav]. The open tab is the black pill with the white icon circle and its name;
+ * the others are white circles. Switching tabs morphs one into the other — the old pill folds its
+ * name away while the new one unfolds — so the black pill seems to glide (Motion tokens, 2026-12-30).
+ */
+@Composable
+private fun StaffPillTab(tab: GlassTab, active: Boolean, onSelect: (String) -> Unit) {
+    val on by androidx.compose.animation.core.animateFloatAsState(if (active) 1f else 0f, com.zamzamint.ims.ui.theme.Motion.move(com.zamzamint.ims.ui.theme.Motion.Tab), label = "staffTab")
+    val ink = Brush.verticalGradient(listOf(Color(0xFF2A2D28), Color(0xFF121411)))
+    Row(
+        Modifier
+            .height(54.dp)
+            .shadow(((1f - on) * 4f).dp, CircleShape, ambientColor = Staff.Shadow.copy(alpha = 0.15f), spotColor = Staff.Shadow.copy(alpha = 0.15f))
+            .clip(CircleShape)
+            .background(Color.White)
+            .drawBehind { drawRect(ink, alpha = on) }
+            .then(if (active) Modifier else Modifier.pressable { onSelect(tab.route) })
+            .padding(horizontal = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            Icon(tab.icon, if (active) null else tab.label, tint = Staff.Ink, modifier = Modifier.size(if (active) 21.dp else 22.dp))
+            if (tab.badge > 0 && !active) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp).size(18.dp)
+                        .clip(CircleShape).background(Staff.LimeStrong).border(2.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Text(com.zamzamint.ims.data.Money.digits(if (tab.badge > 9) "9+" else tab.badge.toString()), style = staffText(9.sp, FontWeight.Bold).copy(lineHeight = 9.sp)) }
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            active,
+            enter = androidx.compose.animation.expandHorizontally(com.zamzamint.ims.ui.theme.Motion.move(com.zamzamint.ims.ui.theme.Motion.Tab), expandFrom = Alignment.Start) +
+                androidx.compose.animation.fadeIn(com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Tab, delay = 60)),
+            exit = androidx.compose.animation.shrinkHorizontally(com.zamzamint.ims.ui.theme.Motion.move(com.zamzamint.ims.ui.theme.Motion.Tab), shrinkTowards = Alignment.Start) +
+                androidx.compose.animation.fadeOut(com.zamzamint.ims.ui.theme.Motion.exit(com.zamzamint.ims.ui.theme.Motion.Quick)),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(10.dp))
+                Text(tab.label, style = staffText(14.sp, FontWeight.SemiBold, Color.White), maxLines = 1)
+                Spacer(Modifier.width(15.dp))
             }
         }
     }

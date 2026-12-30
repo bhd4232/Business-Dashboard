@@ -940,14 +940,15 @@ fun rememberNotificationReads(
             opened = n
             if (!n.read) {
                 readNow = readNow + n.id
-                // A failed send is not shown: the dot comes back on the next load, nothing else is lost.
-                scope.launch { runCatching { markRead(n.id) } }
+                // Optimistic: the dot goes at once. If the server did not take it, the dot comes back
+                // quietly (no message: nothing else is lost).
+                scope.launch { if (runCatching { markRead(n.id) }.isFailure) readNow = readNow - n.id }
             }
         },
         close = { opened = null },
         readAll = {
             allRead = true
-            scope.launch { runCatching { markAllRead() } }
+            scope.launch { if (runCatching { markAllRead() }.isFailure) allRead = false }
         },
     )
 }

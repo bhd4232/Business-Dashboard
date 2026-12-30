@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -198,13 +197,8 @@ internal fun ErrorLine(text: String?) {
 @Composable
 internal fun SubmitButton(text: String, busy: Boolean, onClick: () -> Unit) {
     if (LocalAuthLook.current) return AuthSubmit(text, busy, onClick)
-    if (busy) {
-        Box(Modifier.fillMaxWidth().height(54.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Ims.Ink, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
-        }
-    } else {
-        InkButton(text, onClick, Modifier.fillMaxWidth())
-    }
+    // The button stays while it works, with a spinner in place of its words (button to progress).
+    InkButton(text, onClick, Modifier.fillMaxWidth(), busy = busy)
 }
 
 @Composable

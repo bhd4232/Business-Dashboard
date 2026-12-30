@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,6 +65,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +84,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.theme.Motion
 import com.zamzamint.ims.ui.staff.StaffLookAvatar
 import com.zamzamint.ims.ui.staff.StaffLookBackground
 import com.zamzamint.ims.ui.staff.StaffLookBadge
@@ -320,7 +324,7 @@ fun MetricTile(
                 PastelBadge(icon, tone, 42.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(value, fontSize = if (value.length > 5) 17.sp else 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    FigureText(value) { v -> Text(v, fontSize = if (v.length > 5) 17.sp else 22.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Text(label, style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -328,11 +332,30 @@ fun MetricTile(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 PastelBadge(icon, tone, 40.dp)
                 Spacer(Modifier.height(8.dp))
-                Text(value, fontSize = if (value.length > 5) 15.sp else 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                FigureText(value) { v -> Text(v, fontSize = if (v.length > 5) 15.sp else 19.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
                 Text(label, fontSize = 12.5.sp, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
     }
+}
+
+/**
+ * A key figure that eases to its new value when it changes — a refreshed page, a new period — and
+ * never on the page's first show (number transition, Motion tokens 2026-12-30). The old figure drifts
+ * up and fades while the new one rises into place; the space it takes switches at once (no layout motion).
+ */
+@Composable
+fun FigureText(value: String, modifier: Modifier = Modifier, content: @Composable (String) -> Unit) {
+    androidx.compose.animation.AnimatedContent(
+        targetState = value,
+        modifier = modifier,
+        transitionSpec = {
+            (androidx.compose.animation.fadeIn(Motion.enter(Motion.Menu)) + androidx.compose.animation.slideInVertically(Motion.enter(Motion.Menu)) { it / 3 })
+                .togetherWith(androidx.compose.animation.fadeOut(Motion.exit(Motion.Quick)) + androidx.compose.animation.slideOutVertically(Motion.exit(Motion.Quick)) { -it / 3 })
+                .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() })
+        },
+        label = "figure",
+    ) { v -> content(v) }
 }
 
 /** Frosted pill chip (filters, tabs); the selected one is filled soft lime. */
@@ -473,8 +496,9 @@ data class GlassTab(val route: String, val label: String, val icon: ImageVector,
  */
 @Composable
 fun GlassBottomBar(tabs: List<GlassTab>, current: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (tabs.isEmpty()) return
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
-        Row(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .shadow(24.dp, CircleShape, ambientColor = Soft.Shadow.copy(alpha = 0.35f), spotColor = Soft.Shadow.copy(alpha = 0.30f))
@@ -483,49 +507,64 @@ fun GlassBottomBar(tabs: List<GlassTab>, current: String?, onSelect: (String) ->
                 .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF4F7EE))))
                 .border(1.dp, Color.White, CircleShape)
                 .padding(horizontal = 6.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            tabs.forEach { tab ->
-                val active = tab.route == current
-                Column(
+            // One shared dark pill glides from the old tab to the new one (tab pill glide, Motion tokens
+            // 2026-12-30). Every tab has the same width, so its place is the tab's index times that width.
+            val index = tabs.indexOfFirst { it.route == current }
+            val slot = maxWidth / tabs.size
+            val glide by androidx.compose.animation.core.animateFloatAsState(index.coerceAtLeast(0).toFloat(), Motion.move(Motion.Tab), label = "glassPill")
+            if (index >= 0) {
+                Box(
                     Modifier
-                        .weight(1f)
+                        .offset { androidx.compose.ui.unit.IntOffset((slot * glide).roundToPx(), 0) }
+                        .width(slot)
                         .height(60.dp)
-                        .then(
-                            if (active) Modifier
-                                .shadow(10.dp, CircleShape, ambientColor = Soft.Shadow, spotColor = Soft.Shadow)
-                                .clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(Color(0xFF363A31), Soft.ActivePill)))
-                            else Modifier.clip(CircleShape).pressable { onSelect(tab.route) },
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Box(Modifier.size(width = 36.dp, height = 26.dp)) {
-                        Icon(
-                            tab.icon, contentDescription = if (active) null else tab.label,
-                            tint = if (active) Ims.Lime else Ims.Ink.copy(alpha = 0.78f),
-                            modifier = Modifier.size(24.dp).align(Alignment.Center),
-                        )
-                        if (tab.badge > 0 && !active) {
-                            Box(
-                                Modifier.align(Alignment.TopEnd).size(18.dp)
-                                    .clip(CircleShape).background(Ims.Lime).border(1.5.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(com.zamzamint.ims.data.Money.digits(if (tab.badge > 9) "9+" else tab.badge.toString()), fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                        .shadow(10.dp, CircleShape, ambientColor = Soft.Shadow, spotColor = Soft.Shadow)
+                        .clip(CircleShape)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF363A31), Soft.ActivePill))),
+                )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEach { tab ->
+                    val active = tab.route == current
+                    // The icon and name turn lime as the pill arrives, and back as it leaves.
+                    val iconTint by androidx.compose.animation.animateColorAsState(if (active) Ims.Lime else Ims.Ink.copy(alpha = 0.78f), Motion.move(Motion.Tab), label = "glassIcon")
+                    val labelTint by androidx.compose.animation.animateColorAsState(if (active) Ims.Lime else Ims.TextMuted, Motion.move(Motion.Tab), label = "glassLabel")
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .height(60.dp)
+                            .clip(CircleShape)
+                            .then(if (active) Modifier else Modifier.pressable { onSelect(tab.route) }),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(Modifier.size(width = 36.dp, height = 26.dp)) {
+                            Icon(
+                                tab.icon, contentDescription = if (active) null else tab.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(24.dp).align(Alignment.Center),
+                            )
+                            if (tab.badge > 0 && !active) {
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).size(18.dp)
+                                        .clip(CircleShape).background(Ims.Lime).border(1.5.dp, Color.White, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(com.zamzamint.ims.data.Money.digits(if (tab.badge > 9) "9+" else tab.badge.toString()), fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink)
+                                }
                             }
                         }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            tab.label,
+                            color = labelTint,
+                            fontSize = 11.sp, lineHeight = 13.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        tab.label,
-                        color = if (active) Ims.Lime else Ims.TextMuted,
-                        fontSize = 11.sp, lineHeight = 13.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
                 }
             }
         }
@@ -694,12 +733,12 @@ fun BentoSummary(
                 Column(Modifier.weight(1f)) {
                     if (compact) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(value, fontSize = if (value.length > 8) 22.sp else 28.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1)
+                            FigureText(value) { v -> Text(v, fontSize = if (v.length > 8) 22.sp else 28.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1) }
                             Spacer(Modifier.width(8.dp))
                             Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
                         }
                     } else {
-                        Text(value, fontSize = if (value.length > 8) 26.sp else 34.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FigureText(value) { v -> Text(v, fontSize = if (v.length > 8) 26.sp else 34.sp, fontWeight = FontWeight.ExtraBold, color = Ims.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ims.Ink.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     if (action != null) {
