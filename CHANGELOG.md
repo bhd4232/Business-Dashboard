@@ -1,4 +1,4 @@
-]633;E;sed -n '1,4p' CHANGELOG.md;20a5064b-bda4-4f35-9877-73a28a826580]633;C## [Unreleased]
+## [Unreleased]
 
 ### Fixed
 
