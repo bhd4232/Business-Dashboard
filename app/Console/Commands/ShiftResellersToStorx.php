@@ -82,7 +82,7 @@ class ShiftResellersToStorx extends Command
         $problems = array_values(array_filter($rows, fn (array $row): bool => ! in_array($row['status'], [StorxShift::CLEAN, StorxShift::ALREADY], true)));
 
         if ($problems !== []) {
-            $this->warn(count($problems).' reseller(s) for the owner to decide; nothing was changed for them:');
+            $this->warn(count($problems).' reseller(s) for the owner to decide; nothing was changed for them. Each can still choose an address on their first StorX sign-in:');
             $this->table(['Id', 'Store', 'Phone', 'Old address', 'Why not', 'Free suggestion'], array_map(fn (array $row): array => [
                 $row['reseller']->getKey(),
                 $row['reseller']->resellerStoreName(),
@@ -138,7 +138,7 @@ class ShiftResellersToStorx extends Command
 
         $this->table(['Sign-in of the resellers who move', 'Resellers'], [
             ['sign in with their old password', count($rows) - count($noPassword)],
-            ['no password yet: staff sets one (Resellers > reset password)', count($noPassword)],
+            ['no password yet: staff sets one (Resellers > Set a new password)', count($noPassword)],
             ['no phone: cannot get an SMS code', count($noPhone)],
         ]);
     }
