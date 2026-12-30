@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.196.1] - 2026-12-30
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **Typed text sits in the middle of the taller fields:** on the investor and office sign-in and password-reset pages, the trade sign-in on a computer, every field of the reseller portal, the office header's search and the phone search of list pages, the text sat high in its box.
@@ -37,7 +41,6 @@
 - New `app/Support/SystemText.php` does the same for courier, cost, payment, deposit and lead sentences (`ConversationModeEvent::noteForScreen()` for chat reasons). New test `SystemNotesTranslationTest`.
 - New `lang/vendor/filament-actions/bn/export.php` and `import.php` overrides. New tests in `OrderExtraShipmentTest` and `PageHeaderMobileMenuTest`.
 - No migration, no new package and no new environment setting.
-
 ## [2.196.0] - 2026-12-30
 
 **Release type:** Minor Feature Update
