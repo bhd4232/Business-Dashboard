@@ -1,12 +1,12 @@
 ]633;E;sed -n '1,4p' CHANGELOG.md;20a5064b-bda4-4f35-9877-73a28a826580]633;C## [Unreleased]
 
-## [2.196.0] - 2026-12-30
-
-**Release type:** Minor Feature Update
-
 ### Fixed
 
 - **Google Sheet sync says what is wrong when Google refuses the sheet.** An uploaded Excel (.xlsx) file, a tab name that is not in the sheet and a Google Sheets API that is not turned on each get their own message; other errors show Google's own words.
+
+## [2.196.0] - 2026-12-30
+
+**Release type:** Minor Feature Update
 
 ### Added
 
