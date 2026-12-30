@@ -15,6 +15,13 @@ Owner request and decisions, 2026-12-30. Code: `app/Services/Investment/Investor
 - Changed row → the investor's fields are corrected; a new bank account number becomes the account payments go to. An empty cell never clears what the ERP has. An unchanged row is not applied again, so a correction made in the ERP stays.
 - The investor is found by NID, else by phone (a corrected NID still finds them).
 - **Money already booked is never changed from the sheet** (vouchers, settled profit and payouts depend on it). A deposit amount that differs from the ERP, or new money for a group that is already **running**, is listed under "Rows that need attention" to be fixed on the group page. New money from the sheet joins only an **open** group.
+- **When in doubt the sync changes nothing and lists the row** (added before the first release, 2026-12-30):
+  - A new deposit is not booked when the ERP already has money of that investor that no row of the sheet shows (a group written wrongly and then corrected, or money entered in the ERP before). Check it on the group page. For a wrong group: remove the wrong deposit there, and the next sync books the right one.
+  - A deposit removed in the ERP is not added again with the same amount.
+  - Each investor needs their **own phone number** (the ERP does not allow two investors on one phone): a row whose phone belongs to someone with another name or NID changes nothing. The same for a mistyped NID that belongs to someone else.
+  - NID and phone both changed at once would look like a new person; change one at a time.
+  - The same person twice for one group on a tab: only the first row is money.
+  - Two runs never overlap ("Sync now" while the 10-minute run is working says so).
 - An assigned channel partner is not changed from the sheet (it needs a reason and a Super Admin).
 - Nothing is deleted because a row is gone. The ERP never writes to the sheet (read-only scope).
 - The deposits and approved bank accounts are recorded under the person who saved the settings.

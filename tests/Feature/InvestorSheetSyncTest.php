@@ -20,6 +20,7 @@ use App\Services\Investment\InvestorSheetSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -273,6 +274,128 @@ class InvestorSheetSyncTest extends TestCase
         $this->assertStringContainsString('not shared', (string) $sync->fresh()->last_error);
     }
 
+    public function test_a_group_written_wrongly_and_corrected_does_not_book_the_money_twice(): void
+    {
+        $this->openGroup('G1');
+        $right = $this->openGroup('G2');
+        $this->sheet = ['INV' => [self::HEADER, $this->karim()]];
+        $this->runSync();
+
+        $this->sheet = ['INV' => [self::HEADER, $this->karim(['group' => 'G2'])]];
+        $summary = $this->runSync();
+
+        $this->assertSame(0, $summary['deposits']);
+        $this->assertSame(1, $summary['issues']);
+        $this->assertSame(1, InvestorGroupMember::query()->count());
+        $this->assertStringContainsString('money of this investor that the sheet does not show', $this->messages());
+
+        // The wrong deposit is removed on the group page; the sheet then books the right group.
+        InvestorGroupMember::query()->sole()->delete();
+        $this->assertSame(1, $this->runSync()['deposits']);
+        $this->assertSame($right->id, InvestorGroupMember::query()->sole()->group_id);
+    }
+
+    public function test_money_already_in_the_erp_that_the_sheet_does_not_show_is_not_added_to_again(): void
+    {
+        $old = $this->openGroup('G1');
+        $this->openGroup('G2');
+        $investor = Investor::query()->create(['company_id' => $this->company->id, 'name' => 'Karim Uddin', 'phone' => '01711000001', 'nid_number' => '1990123456789']);
+        app(InvestorGroupService::class)->addMember($old, $investor, ['amount' => 1000000, 'payment_method' => 'bank', 'invested_at' => '2026-01-01'], $this->staff);
+        $this->sheet = ['INV' => [self::HEADER, $this->karim(['group' => 'G2'])]];
+
+        $summary = $this->runSync();
+
+        $this->assertSame(0, $summary['deposits']);
+        $this->assertSame(1, InvestorGroupMember::query()->count());
+    }
+
+    public function test_a_removed_deposit_does_not_come_back_from_the_sheet(): void
+    {
+        $this->openGroup('G1');
+        $this->sheet = ['INV' => [self::HEADER, $this->karim()]];
+        $this->runSync();
+        InvestorGroupMember::query()->sole()->delete();
+
+        $this->sheet = ['INV' => [self::HEADER, $this->karim(['address' => 'A new address'])]];
+        $summary = $this->runSync();
+
+        $this->assertSame(0, InvestorGroupMember::query()->count());
+        $this->assertSame(1, $summary['issues']);
+        $this->assertStringContainsString('was removed in the ERP', $this->messages());
+    }
+
+    public function test_two_people_with_one_phone_never_overwrite_each_other(): void
+    {
+        $this->sheet = ['INV' => [
+            self::HEADER,
+            $this->karim(['group' => '', 'amount' => '']),
+            $this->karim(['name' => 'Rahim Uddin', 'nid' => '2222222222', 'group' => '', 'amount' => '']),
+        ]];
+
+        $this->runSync();
+        $summary = $this->runSync();
+
+        $this->assertSame(1, $summary['issues']);
+        $investor = Investor::query()->sole();
+        $this->assertSame('Karim Uddin', $investor->name);
+        $this->assertSame('1990123456789', $investor->nid_number);
+    }
+
+    public function test_a_mistyped_nid_does_not_rewrite_another_investor(): void
+    {
+        $other = Investor::query()->create(['company_id' => $this->company->id, 'name' => 'Someone Else', 'phone' => '01999000000', 'nid_number' => '1990123456789']);
+        $this->sheet = ['INV' => [self::HEADER, $this->karim(['group' => '', 'amount' => ''])]];
+
+        $summary = $this->runSync();
+
+        $this->assertSame(1, $summary['issues']);
+        $this->assertSame('Someone Else', $other->fresh()->name);
+        $this->assertSame(1, Investor::query()->count());
+    }
+
+    public function test_changing_nid_and_phone_at_once_never_makes_a_second_investor(): void
+    {
+        $this->openGroup('G1');
+        $this->sheet = ['INV' => [self::HEADER, $this->karim()]];
+        $this->runSync();
+
+        $this->sheet = ['INV' => [self::HEADER, $this->karim(['nid' => '3333333333', 'phone' => '01511000000'])]];
+        $this->runSync();
+        $summary = $this->runSync();
+
+        $this->assertSame(1, $summary['issues']);
+        $this->assertSame(1, Investor::query()->count());
+        $this->assertSame(1, InvestorGroupMember::query()->count());
+    }
+
+    public function test_the_same_person_twice_for_one_group_is_one_deposit_and_a_warning(): void
+    {
+        $this->openGroup('G1');
+        $this->sheet = ['INV' => [self::HEADER, $this->karim(), $this->karim()]];
+
+        $this->runSync();
+        $summary = $this->runSync();
+
+        $this->assertSame(1, $summary['issues']);
+        $this->assertStringContainsString('twice for group', $this->messages());
+        $this->assertSame(1, InvestorGroupMember::query()->count());
+    }
+
+    public function test_two_runs_cannot_overlap(): void
+    {
+        $sync = $this->connect();
+        $lock = Cache::lock('investor-sheet-sync:'.$sync->id, 600);
+        $lock->get();
+
+        $this->expectExceptionMessage('being synced right now');
+
+        try {
+            app(InvestorSheetSyncService::class)->run($sync);
+        } finally {
+            $lock->release();
+        }
+    }
+
     public function test_the_settings_page_saves_the_key_encrypted_and_shows_whom_to_share_with(): void
     {
         Livewire::test(InvestorSheetSyncSettings::class)
@@ -355,6 +478,12 @@ class InvestorSheetSyncTest extends TestCase
             'tabs' => $tabs,
             'run_as_user_id' => $this->staff->id,
         ]);
+    }
+
+    /** Every row message of the last run. */
+    private function messages(): string
+    {
+        return InvestorSheetRow::query()->get()->flatMap(fn (InvestorSheetRow $row): array => collect($row->messages)->pluck('message')->all())->implode(' ');
     }
 
     private function openGroup(string $code): InvestorGroup

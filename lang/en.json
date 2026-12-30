@@ -12738,5 +12738,13 @@
     "The sheet is not shared with the service account. Share it with :email (Viewer is enough).": "The sheet is not shared with the service account. Share it with :email (Viewer is enough).",
     "The sheet was not found. Check the sheet link.": "The sheet was not found. Check the sheet link.",
     "Google Sheets answered with an error (:status). Try again in a few minutes.": "Google Sheets answered with an error (:status). Try again in a few minutes.",
-    "Choose a company first: the Google Sheet sync belongs to one company.": "Choose a company first: the Google Sheet sync belongs to one company."
+    "Choose a company first: the Google Sheet sync belongs to one company.": "Choose a company first: the Google Sheet sync belongs to one company.",
+    "This sheet is being synced right now. Try again in a minute.": "This sheet is being synced right now. Try again in a minute.",
+    "This NID belongs to investor :name, whose name and phone are both different. Check the NID in the sheet.": "This NID belongs to investor :name, whose name and phone are both different. Check the NID in the sheet.",
+    "This phone number belongs to investor :name, who has a different name or NID. Each investor needs their own phone number. Check the sheet.": "This phone number belongs to investor :name, who has a different name or NID. Each investor needs their own phone number. Check the sheet.",
+    "This looks like investor :name, already brought in from the sheet, but both the NID and the phone are different now. Correct them on the investor page, or change only one of them at a time in the sheet.": "This looks like investor :name, already brought in from the sheet, but both the NID and the phone are different now. Correct them on the investor page, or change only one of them at a time in the sheet.",
+    "The new phone number already belongs to another investor, so nothing was corrected. Check the sheet.": "The new phone number already belongs to another investor, so nothing was corrected. Check the sheet.",
+    "The sheet lists this investor twice for group :group. Only the first row is used; write one row for each person and group.": "The sheet lists this investor twice for group :group. Only the first row is used; write one row for each person and group.",
+    "A deposit of :amount for this investor in group :group was removed in the ERP, so the sheet does not add it again.": "A deposit of :amount for this investor in group :group was removed in the ERP, so the sheet does not add it again.",
+    "The ERP already has money of this investor that the sheet does not show, so :amount was not added to group :group on its own (it may be the same money). Check it, and add it on the group page if it is new.": "The ERP already has money of this investor that the sheet does not show, so :amount was not added to group :group on its own (it may be the same money). Check it, and add it on the group page if it is new."
 }

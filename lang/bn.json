@@ -12738,5 +12738,13 @@
     "The sheet is not shared with the service account. Share it with :email (Viewer is enough).": "শিটটা সার্ভিস অ্যাকাউন্টের সাথে শেয়ার করা হয়নি। :email-এর সাথে শেয়ার করুন (Viewer দিলেই হবে)।",
     "The sheet was not found. Check the sheet link.": "শিটটা পাওয়া যায়নি। শিটের লিংক দেখুন।",
     "Google Sheets answered with an error (:status). Try again in a few minutes.": "গুগল শিট ত্রুটি দেখিয়েছে (:status)। কয়েক মিনিট পরে আবার চেষ্টা করুন।",
-    "Choose a company first: the Google Sheet sync belongs to one company.": "আগে একটা কোম্পানি বেছে নিন: গুগল শিট সিঙ্ক একটা কোম্পানির জন্য।"
+    "Choose a company first: the Google Sheet sync belongs to one company.": "আগে একটা কোম্পানি বেছে নিন: গুগল শিট সিঙ্ক একটা কোম্পানির জন্য।",
+    "This sheet is being synced right now. Try again in a minute.": "শিটটা এখন সিঙ্ক হচ্ছে। এক মিনিট পরে আবার চেষ্টা করুন।",
+    "This NID belongs to investor :name, whose name and phone are both different. Check the NID in the sheet.": "এই NID বিনিয়োগকারী :name-এর, যার নাম আর ফোন দুটোই আলাদা। শিটের NID দেখুন।",
+    "This phone number belongs to investor :name, who has a different name or NID. Each investor needs their own phone number. Check the sheet.": "এই ফোন নম্বর বিনিয়োগকারী :name-এর, যার নাম বা NID আলাদা। প্রত্যেক বিনিয়োগকারীর নিজের ফোন নম্বর লাগে। শিট দেখুন।",
+    "This looks like investor :name, already brought in from the sheet, but both the NID and the phone are different now. Correct them on the investor page, or change only one of them at a time in the sheet.": "ইনি :name বলে মনে হচ্ছে, যিনি আগেই শিট থেকে এসেছেন, কিন্তু এখন NID আর ফোন দুটোই আলাদা। বিনিয়োগকারীর পাতায় ঠিক করুন, অথবা শিটে একবারে যেকোনো একটা বদলান।",
+    "The new phone number already belongs to another investor, so nothing was corrected. Check the sheet.": "নতুন ফোন নম্বরটা আরেকজন বিনিয়োগকারীর, তাই কিছুই সংশোধন করা হয়নি। শিট দেখুন।",
+    "The sheet lists this investor twice for group :group. Only the first row is used; write one row for each person and group.": "শিটে :group গ্রুপে এই বিনিয়োগকারী দুইবার আছেন। শুধু প্রথম সারিটা ধরা হয়; একজনের এক গ্রুপে একটাই সারি লিখুন।",
+    "A deposit of :amount for this investor in group :group was removed in the ERP, so the sheet does not add it again.": ":group গ্রুপে এই বিনিয়োগকারীর :amount টাকার জমা ERP থেকে সরানো হয়েছিল, তাই শিট থেকে আবার যোগ হয় না।",
+    "The ERP already has money of this investor that the sheet does not show, so :amount was not added to group :group on its own (it may be the same money). Check it, and add it on the group page if it is new.": "ERP-তে এই বিনিয়োগকারীর এমন টাকা আগে থেকে আছে যা শিটে নেই, তাই :group গ্রুপে :amount নিজে থেকে যোগ হয়নি (একই টাকা হতে পারে)। মিলিয়ে দেখুন, নতুন টাকা হলে গ্রুপের পাতায় যোগ করুন।"
 }

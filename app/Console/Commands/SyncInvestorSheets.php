@@ -45,8 +45,8 @@ class SyncInvestorSheets extends Command
                         $summary = $service->run($sync);
                         $this->info("{$company->name}: {$summary['rows']} row(s), {$summary['created']} new, {$summary['updated']} corrected, {$summary['deposits']} deposit(s), {$summary['issues']} need attention.");
                     } catch (Throwable $exception) {
-                        // Saved on the sync as its last error, shown on the settings page.
-                        $this->warn("{$company->name}: {$sync->fresh()?->last_error}");
+                        // A failed read is also saved on the sync as its last error, shown on the settings page.
+                        $this->warn("{$company->name}: {$exception->getMessage()}");
                     }
                 } finally {
                     $context->clear();
