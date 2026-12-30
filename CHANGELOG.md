@@ -20,11 +20,13 @@
 
 ### Fixed
 
+- **API "not found" answers reach their caller as JSON again (found on the StorX staging server, 2026-12-29).** Every 404 the app sent through `/index.php` (an unknown store, a support chat or team program that is off, a product a website asks for that is gone) came back as nginx's own HTML page, so the StorX panel showed its error page on Support and Referral team, and an unknown store address gave a blank 500. Other answers, and the page shown while a new version starts, are unchanged.
 - **A reseller store's banner is no longer blurry on a large screen.** Banners were shrunk to 800 px like a logo; they are now kept up to 1600 px, from the StorX panel and from My Store in the reseller portal. A banner uploaded before has to be uploaded again. Logos stay as they were.
 - **A new password now also ends logins on the websites and in the StorX panel.** When a password was changed on the reseller portal, on the old storefront or by staff, a login already open on the Next.js websites or in the StorX panel kept working until it expired.
 
 ### Technical Notes
 
+- `nginx.template.conf`: `location = /index.php` and `location = /api/v1/purchase-import/media` now name their own `error_page 500 502 503 504 @updating;`. Without it they inherited the server-level `error_page 404 /index.php`, and with `fastcgi_intercept_errors on` nginx caught the app's 404, ran it through PHP again and sent its built-in HTML page for the second 404 (checked with nginx 1.24 and PHP-FPM against the rendered template: before, a JSON 404 arrived as `text/html`; after, as the app's JSON, for GET and POST; a 500 still becomes the 503 / updating page). New `UpdatingPageTest::test_nginx_never_catches_a_404_the_app_sent`. `docker/nginx.conf` does not intercept errors in `/index.php` and is unchanged.
 - `/api/v1/stores/{label}/*` (`docs/api/store-api.md`) and `/api/v1/reseller/store*`, middleware `ResolveStorxStore`, limiter `store-api`, env `STORX_DOMAIN` (default `storx.cc`). Migration `2026_12_24_200000_add_storx_label_to_customers` (one nullable unique column). `StorefrontCheckoutService` can be told the reseller instead of reading the web session.
 - `/api/v1/reseller/*` (`docs/api/reseller-api.md`), key scope `reseller_portal`, middleware `AuthenticateResellerPortal`, limiter `reseller-api`. Orders and withdrawals need an `Idempotency-Key`. No migration. The portal's Products page and the API share `ResellerCatalogService` for "in my store" and prices.
 - New services `ResellerShopReportService` and `ResellerStaffService`, moved out of the portal's Profit report, Stock insight and My team pages, which use them now. `POST stores/{label}/quote` and `checkout` take `coupon_code`. No migration.
