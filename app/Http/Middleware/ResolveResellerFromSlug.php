@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Services\ResellerPricing;
+use App\Support\StorxShift;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +41,13 @@ class ResolveResellerFromSlug
             ->first();
 
         abort_unless($reseller, 404);
+
+        // A reseller moved to StorX: their old "/store/<slug>" links lead to the StorX store.
+        $page = (string) preg_replace('#^store/[^/]+/?#', '', trim($request->path(), '/'));
+
+        if ($moved = StorxShift::oldStoreRedirect($request, $company, $reseller, $page)) {
+            return $moved;
+        }
 
         $request->attributes->set('storefront_reseller', $reseller);
         app(ResellerPricing::class)->remember($request->session(), $company, $reseller);

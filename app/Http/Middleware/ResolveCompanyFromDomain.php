@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
+use App\Support\StorxShift;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,6 +59,11 @@ class ResolveCompanyFromDomain
                     ->first();
 
                 abort_unless($hostReseller, 404);
+
+                // A reseller moved to StorX: their old "name.<company domain>" links lead to the StorX store.
+                if ($moved = StorxShift::oldStoreRedirect($request, $company, $hostReseller, $request->path())) {
+                    return $moved;
+                }
             }
         }
 

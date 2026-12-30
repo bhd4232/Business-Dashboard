@@ -1,5 +1,14 @@
 ]633;E;sed -n '1,4p' CHANGELOG.md;20a5064b-bda4-4f35-9877-73a28a826580]633;C## [Unreleased]
 
+### Added
+
+- **Moving existing resellers to StorX (owner request 2026-12-30).** `php artisan storx:shift-resellers --company=<id or domain>` gives every approved reseller their StorX address (`<name>.storx.cc`) from the address they already share (`name.<company domain>`, else `/store/<name>`), only when it is valid and no other store has it, so they need not apply again. It changes nothing unless `--apply` is given, can be run again, never replaces an address a reseller already has, and lists every reseller it leaves alone (reserved, not valid, taken, the same as another reseller's, no address, login switched off) with a free suggestion. `--rollback --apply` takes back only the addresses it gave. No message is sent to anybody.
+- Reseller Settings → Reseller module → **Send old store links to StorX** (off by default): the old store addresses of a reseller who has a StorX address open their StorX store (permanent redirect, query kept). Store and product pages move; a cart, checkout, order or account page in progress and every form stay on the old store. Own domains are not moved.
+
+### Technical Notes
+
+- New columns `customers.storx_shifted_at` and `companies.storx_old_store_redirect` (migration `2026_12_30_180000_add_storx_shift_columns`). `App\Support\StorxShift`; command `ShiftResellersToStorx`; redirect in `ResolveCompanyFromDomain` and `ResolveResellerFromSlug`. Test: `StorxShiftResellersTest`.
+
 ## [2.196.0] - 2026-12-30
 
 **Release type:** Minor Feature Update
