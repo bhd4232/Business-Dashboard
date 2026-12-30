@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
+use App\Services\ResellerApplicationService;
 use App\Services\ResellerReferralService;
 use App\Support\ResellerTerms;
 use App\Support\StorefrontApi\Phone;
@@ -31,7 +32,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
@@ -347,33 +347,8 @@ class Apply extends BaseRegister
 
     protected function handleRegistration(#[SensitiveParameter] array $data): Model
     {
-        $customer = app(CustomerAccountService::class)->findByPhone($data['phone']) ?? new Customer(['phone' => $data['phone']]);
-        $existing = $customer->exists;
-        $switchedOff = $existing && $customer->isReseller() && ! $customer->is_active;
-
-        $customer->fill([
-            'name' => $data['name'],
-            'business_name' => $data['business_name'],
-            'reseller_note' => $data['note'] ?? null,
-            'reseller_status' => $customer->reseller_status === 'approved' ? 'approved' : 'pending',
-            'customer_type' => $customer->customer_type ?: 'reseller',
-            'customer_source' => $customer->customer_source ?: 'website',
-            'opening_balance' => $customer->opening_balance ?? 0,
-            // A reseller staff switched off stays off: applying again does not switch them back on.
-            'is_active' => ! $switchedOff,
-        ]);
-        $customer->password = $data['password_hash'] ?? Hash::make($data['password']);
-
-        $this->joinTeam($customer, $data);
-
-        if ($existing) {
-            // A new password signs the other devices out (see CustomerAccountService::resetPassword()).
-            $customer->remember_token = Str::random(60);
-        }
-
-        $customer->save();
-
-        return $customer;
+        // The leader behind the code or link is written with the application, before it is saved.
+        return app(ResellerApplicationService::class)->submit($data, fn (Customer $customer) => $this->joinTeam($customer, $data));
     }
 
     /** The leader behind the typed code, else behind the link opened, is written with this application, once and for all. */

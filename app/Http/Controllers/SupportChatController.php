@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use App\Models\Customer;
 use App\Services\CompanyContext;
 use App\Services\SupportChat\SupportChatService;
 use App\Services\SupportChat\SupportChatSettingsService;
@@ -138,7 +139,10 @@ class SupportChatController extends Controller
             SupportSurface::INVESTOR => 'investor',
             default => 'web',
         };
-        $user = Auth::guard($guard)->user();
+        // The StorX panel signs in with a token (AuthenticateResellerPortal), not a session: the same login, so
+        // the same thread as in the portal.
+        $login = $surface === SupportSurface::RESELLER ? $request->attributes->get('reseller_login') : null;
+        $user = $login instanceof Customer ? $login : Auth::guard($guard)->user();
         abort_unless($user, 401);
         // A turned-down applicant may sign in only to read why and apply again.
         abort_if($surface === SupportSurface::RESELLER && $user->reseller_status === 'rejected', 403);

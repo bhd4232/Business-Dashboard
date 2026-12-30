@@ -17,6 +17,7 @@ use App\Support\ResellerPixels;
 use App\Support\Lang;
 use App\Support\LogoPalette;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerOwnDomain;
 use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -213,12 +214,8 @@ class MyStore extends Page
                                         return;
                                     }
 
-                                    if (! preg_match('/^(?=.{4,190}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $domain)) {
-                                        $fail(__('Enter a domain like myshop.com.'));
-                                    } elseif (Company::hostIsTakenByThePlatform($domain)) {
-                                        $fail(__('This domain cannot be used.'));
-                                    } elseif (Customer::withoutGlobalScopes()->where('reseller_custom_domain', $domain)->whereKeyNot($reseller->getKey())->exists()) {
-                                        $fail(__('This domain is already used by another store.'));
+                                    if (($problem = ResellerOwnDomain::problem($domain, $reseller)) !== null) {
+                                        $fail($problem);
                                     }
                                 },
                             ])
@@ -228,7 +225,11 @@ class MyStore extends Page
                             ->label(__('Store name'))
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
-                            ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
+                            // The StorX address was made from this name, so the reseller chose it once (2026-12-24).
+                            ->disabled(filled($reseller->storx_label))
+                            ->infoTip(filled($reseller->storx_label)
+                                ? __('The name is final because your store address was made from it. Contact us if it needs a correction.')
+                                : __('Shown at the top of your store. Leave it empty to use your business name.')),
 
                         // Only while the company asks for an advance in reseller stores at all.
                         Toggle::make('reseller_advance_enabled')
@@ -240,7 +241,7 @@ class MyStore extends Page
                 Section::make(__('Store look'))
                     ->infoTip(__('The banner and welcome text sit above your product list. Your colour is used for buttons and links.'))
                     ->schema([
-                        $this->logoUpload('reseller_banner_image')
+                        $this->logoUpload('reseller_banner_image', ImageOptimizerService::MAX_WIDTH_STANDARD)
                             ->label(__('Banner'))
                             ->maxSize(2048)
                             ->infoTip(__('A wide picture (about 1200 x 400) shown above your products. Optional.')),
@@ -383,7 +384,10 @@ class MyStore extends Page
             'reseller_subdomain_live_at' => $subdomainChanged ? null : $reseller->reseller_subdomain_live_at,
             'reseller_logo' => $this->uploadedPath($data['reseller_logo'] ?? null),
             'reseller_logo_dark' => $this->uploadedPath($data['reseller_logo_dark'] ?? null),
-            'reseller_store_name' => filled($data['reseller_store_name'] ?? null) ? trim($data['reseller_store_name']) : null,
+            'reseller_store_name' => match (true) {
+                filled($reseller->storx_label) => $reseller->reseller_store_name,
+                default => $this->clean($data['reseller_store_name'] ?? null),
+            },
             'reseller_advance_enabled' => (bool) ($data['reseller_advance_enabled'] ?? $reseller->reseller_advance_enabled ?? true),
             'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
             'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
@@ -713,14 +717,14 @@ class MyStore extends Page
             });
     }
 
-    protected function logoUpload(string $name): FileUpload
+    protected function logoUpload(string $name, int $maxWidth = ImageOptimizerService::MAX_WIDTH_COMPACT): FileUpload
     {
         return FileUpload::make($name)
             ->image()
             // A reseller is an outside account: no SVG (it can carry scripts) and no GIF.
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
             ->maxSize(1024)
-            ->tap(static::browserCompactImagePrecompression())
+            ->tap(static::browserImagePrecompression($maxWidth))
             ->disk(fn (): string => CompanyMedia::publicDiskName())
             ->directory(fn (): string => app(CompanyStorageService::class)->publicDirectory($this->company(), 'reseller-logos'))
             ->fetchFileInformation(false)
@@ -731,7 +735,7 @@ class MyStore extends Page
                 $file,
                 $component->getDirectory(),
                 $component->getDiskName(),
-                ImageOptimizerService::MAX_WIDTH_COMPACT,
+                $maxWidth,
                 85,
             ))
             ->imageEditor()

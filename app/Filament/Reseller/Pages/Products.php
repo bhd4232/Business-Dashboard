@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
+use App\Services\ResellerCatalogService;
 use App\Services\ResellerPricing;
 use App\Services\ResellerTeamService;
 use App\Support\BanglaDigits;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 
@@ -175,10 +177,7 @@ class Products extends Page
     /** What the reseller can pick from: the company's active, available products that are in stock (or open for pre-order). */
     protected function catalogQuery(): Builder
     {
-        return Product::query()
-            ->where('is_active', true)
-            ->where('status', Product::STATUS_AVAILABLE)
-            ->availableToBuy();
+        return app(ResellerCatalogService::class)->query();
     }
 
     /** Products with no wholesale rate to sell from (a plain product without explicit reseller rate or tiers, or a variable one with no active variation carrying a rate). */
@@ -536,7 +535,7 @@ class Products extends Page
             return;
         }
 
-        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)), $rate);
+        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)));
     }
 
     /** The price typed into the box; blank goes back to the suggested price. */
@@ -544,7 +543,7 @@ class Products extends Page
     {
         $record = $this->findProduct($productId);
 
-        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value, $this->buyingRate());
+        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value);
     }
 
     /** The +10 / +20 / +30 % and "= Suggested" chips (0 = the suggested price itself). */
@@ -552,7 +551,7 @@ class Products extends Page
     {
         $record = $this->findProduct($productId);
 
-        $this->applySuggestedPercent($record, $percent, $this->buyingRate())
+        $this->applySuggestedPercent($record, $percent)
             ? $this->notifyDone(__('Price updated.'))
             : Notification::make()->title(__('This product has no wholesale rate, so its price cannot be set.'))->warning()->send();
     }
@@ -638,12 +637,11 @@ class Products extends Page
             ])
             ->action(function (array $data): void {
                 $percent = (float) $data['percent'];
-                $rate = $this->buyingRate();
                 $updated = 0;
                 $skipped = 0;
 
                 foreach ($this->selectedRecords() as $record) {
-                    $this->applySuggestedPercent($record, $percent, $rate) ? $updated++ : $skipped++;
+                    $this->applySuggestedPercent($record, $percent) ? $updated++ : $skipped++;
                 }
 
                 $this->afterBulk(__('Updated the price for :updated products (:skipped skipped -- not in your store or no wholesale rate).', [
@@ -811,152 +809,62 @@ class Products extends Page
      */
     protected function saveVariationPrices(Product $record, array $data): void
     {
-        $pick = ResellerProduct::query()
-            ->where('customer_id', $this->reseller()->getKey())
-            ->where('product_id', $record->getKey())
-            ->first();
+        $prices = collect($data)
+            ->mapWithKeys(fn (mixed $price, string $field): array => [(int) Str::after($field, 'price_') => $price])
+            ->all();
 
-        if (! $pick) {
-            Notification::make()->title(__('Add this product to your store first.'))->warning()->send();
+        try {
+            app(ResellerCatalogService::class)->setVariantPrices($this->reseller(), $record, $prices);
+        } catch (ValidationException $exception) {
+            $this->notifyRefused($exception);
 
             return;
         }
 
-        $prices = [];
-
-        foreach ($record->variants->where('is_active', true) as $variant) {
-            $cost = $variant->resellerCost($this->buyingRate());
-            $raw = $data['price_'.$variant->getKey()] ?? null;
-
-            if ($cost === null || $raw === null || $raw === '') {
-                continue;
-            }
-
-            $price = round((float) $raw, 2);
-
-            if ($price < $cost) {
-                Notification::make()
-                    ->title(__('Your price for :variation must be at least :amount.', ['variation' => $variant->label(), 'amount' => MoneyFormatter::screenNumber($cost)]))
-                    ->danger()
-                    ->send();
-
-                return;
-            }
-
-            $prices[$variant->getKey()] = $price;
-        }
-
-        $pick->update(['variant_prices' => $prices === [] ? null : $prices]);
         $this->reloadPicks();
 
         $this->notifyDone(__('Variation prices saved.'));
     }
 
     /** Sets every variation that has a suggested price to it + $percent (never below its store price). */
-    protected function setVariationPricesFromSuggested(Product $record, float $percent): bool
-    {
-        $pick = ResellerProduct::query()
-            ->where('customer_id', $this->reseller()->getKey())
-            ->where('product_id', $record->getKey())
-            ->first();
-        $prices = [];
-
-        foreach ($record->variants->where('is_active', true) as $variant) {
-            $cost = $variant->resellerCost($this->buyingRate());
-            $suggested = $variant->resellerSuggestedPrice();
-
-            // A variation with no suggested price has nothing to add the percent to.
-            if ($cost !== null && $suggested !== null) {
-                $prices[$variant->getKey()] = max(round($suggested * (1 + $percent / 100), 2), $cost);
-            }
-        }
-
-        if (! $pick || $prices === []) {
-            return false;
-        }
-
-        $pick->update(['variant_prices' => $prices]);
-        $this->reloadPicks();
-
-        return true;
-    }
-
     /**
      * Sets the reseller's price for one product to its suggested price + $percent
      * (never below the base price; each priced variation for a variable product).
      * False when the product is not in the store or has no wholesale rate.
      */
-    protected function applySuggestedPercent(Product $record, float $percent, ResellerBuyingRate $rate): bool
+    protected function applySuggestedPercent(Product $record, float $percent): bool
     {
-        $inStore = $this->picks[$record->getKey()]['is_active'] ?? false;
+        $done = app(ResellerCatalogService::class)->setFromSuggested($this->reseller(), $record, $percent);
+        $this->reloadPicks();
 
-        if ($record->has_variants) {
-            return $inStore && $this->setVariationPricesFromSuggested($record, $percent);
-        }
-
-        $base = ResellerPricing::basePrice($record, $rate);
-
-        if (! $inStore || $base === null) {
-            return false;
-        }
-
-        $price = round($record->resellerSuggestedPrice() * (1 + $percent / 100), 2);
-        $this->setPrice($record, max($price, $base), $rate);
-
-        return true;
+        return $done;
     }
 
     protected function setInStore(Product $record, bool $inStore): void
     {
-        $existing = ResellerProduct::query()
-            ->where('customer_id', $this->reseller()->getKey())
-            ->where('product_id', $record->getKey())
-            ->first();
+        app(ResellerCatalogService::class)->setInStore($this->reseller(), $record, $inStore);
+        $this->reloadPicks();
+    }
 
-        if ($inStore && ! $existing) {
-            ResellerProduct::query()->create([
-                'customer_id' => $this->reseller()->getKey(),
-                'product_id' => $record->getKey(),
-                'is_active' => true,
-            ]);
-        } elseif (! $inStore && $existing) {
-            $existing->delete();
+    protected function setPrice(Product $record, ?float $price): void
+    {
+        try {
+            app(ResellerCatalogService::class)->setPrice($this->reseller(), $record, $price);
+        } catch (ValidationException $exception) {
+            $this->notifyRefused($exception);
+
+            return;
         }
 
         $this->reloadPicks();
     }
 
-    protected function setPrice(Product $record, ?float $price, ResellerBuyingRate $rate): ?float
+    /** Why a price was not saved: not in the store yet (a warning), or below what the reseller pays. */
+    protected function notifyRefused(ValidationException $exception): void
     {
-        $pick = ResellerProduct::query()
-            ->where('customer_id', $this->reseller()->getKey())
-            ->where('product_id', $record->getKey())
-            ->first();
+        $notification = Notification::make()->title($exception->getMessage());
 
-        if (! $pick) {
-            Notification::make()
-                ->title(__('Add this product to your store first.'))
-                ->warning()
-                ->send();
-
-            return $this->picks[$record->getKey()]['price'] ?? null;
-        }
-
-        $base = ResellerPricing::basePrice($record, $rate);
-
-        if ($base !== null && $price !== null && $price < $base) {
-            Notification::make()
-                ->title(__('Your price must be at least :amount.', ['amount' => MoneyFormatter::screenNumber($base)]))
-                ->danger()
-                ->send();
-
-            return $pick->price === null ? null : (float) $pick->price;
-        }
-
-        $pick->update(['price' => $price === null ? null : round($price, 2)]);
-        $this->reloadPicks();
-
-        return $price;
+        (array_key_exists('product', $exception->errors()) ? $notification->warning() : $notification->danger())->send();
     }
 
     /** @return array<int, int> */
