@@ -4,10 +4,8 @@ import com.zamzamint.ims.platform.*
 
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -251,6 +249,7 @@ import com.zamzamint.ims.ui.pages.ProjectDetailScreen
 import com.zamzamint.ims.ui.pages.ProjectsScreen
 import com.zamzamint.ims.ui.theme.Ims
 import com.zamzamint.ims.ui.theme.ImsTheme
+import com.zamzamint.ims.ui.theme.Motion
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.GridView
 import com.zamzamint.ims.ui.investor.FinBottomBar
@@ -813,10 +812,11 @@ fun ImsApp() {
             nav, startDestination = Routes.Splash, modifier = Modifier.padding(inner).consumeWindowInsets(inner),
             // Page to page (owner 2026-12-17): the new page slides in a little from the right while it fades in,
             // the old one drifts left and fades; Back plays it the other way. Short, so it never feels slow.
-            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(260, delayMillis = 40)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 10 } },
-            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(180)) + slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 20 } },
-            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(tween(260, delayMillis = 40)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 20 } },
-            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(tween(180)) + slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 10 } },
+            // Timings and easing come from the Motion tokens; with "reduce motion" on, pages simply switch.
+            enterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(Motion.enter(260, delay = 40)) + slideInHorizontally(Motion.move(Motion.Page)) { it / 10 } },
+            exitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(Motion.exit(180)) + slideOutHorizontally(Motion.move(Motion.Page)) { -it / 20 } },
+            popEnterTransition = { if (betweenTabs()) EnterTransition.None else fadeIn(Motion.enter(260, delay = 40)) + slideInHorizontally(Motion.move(Motion.Page)) { -it / 20 } },
+            popExitTransition = { if (betweenTabs()) ExitTransition.None else fadeOut(Motion.exit(180)) + slideOutHorizontally(Motion.move(Motion.Page)) { it / 10 } },
         ) {
             composable(Routes.Splash) {
                 LaunchedEffect(Unit) {

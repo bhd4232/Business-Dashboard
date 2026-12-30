@@ -5,8 +5,6 @@ import com.zamzamint.ims.platform.*
 import com.zamzamint.ims.*
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -75,8 +73,9 @@ fun InstallHintHost() {
     Popup(alignment = Alignment.BottomCenter, properties = PopupProperties(focusable = false)) {
         AnimatedVisibility(
             visible,
-            enter = fadeIn(tween(220)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 380f)) { it / 2 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(220)) { it / 2 },
+            // Same motion as the app's toast (Motion tokens): ease-out in, ease-in out.
+            enter = fadeIn(com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Menu)) + slideInVertically(com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Tab)) { it / 2 },
+            exit = fadeOut(com.zamzamint.ims.ui.theme.Motion.exit(com.zamzamint.ims.ui.theme.Motion.Quick)) + slideOutVertically(com.zamzamint.ims.ui.theme.Motion.exit(com.zamzamint.ims.ui.theme.Motion.Menu)) { it / 2 },
         ) {
             InstallHintCard(onClose = {
                 visible = false

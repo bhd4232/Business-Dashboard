@@ -4,9 +4,7 @@ import com.zamzamint.ims.platform.*
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -53,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.theme.Motion
 import kotlin.math.abs
 
 /*
@@ -62,9 +61,9 @@ import kotlin.math.abs
  * Our colours, the image's shape. CEO only: the Manager portal keeps GlassBottomBar, Staff its
  * StaffPillNav, the Investor FinBottomBar.
  *
- * Motion (light, never heavy): the dark circle slides from tab to tab on a soft spring; each icon
+ * Motion (light, never heavy; Motion tokens): the dark circle glides from tab to tab; each icon
  * turns lime as the circle reaches it (and back to ink as it leaves); a pressed button shrinks a
- * little and springs back; a count bubble pops in.
+ * little and settles back; a count bubble fades in.
  */
 
 private val NavButton = 58.dp
@@ -79,16 +78,17 @@ fun CeoNavBar(tabs: List<GlassTab>, current: String?, onSelect: (String) -> Unit
     if (tabs.isEmpty()) return
     val index = tabs.indexOfFirst { it.route == current }
     val slot = NavButton + NavGap
-    // Where the dark circle is, in slots (0 = first tab): springs from the old tab to the new one.
+    // Where the dark circle is, in slots (0 = first tab): glides from the old tab to the new one
+    // (ease-in-out, no bounce, Motion tokens 2026-12-30).
     val puck by animateFloatAsState(
         index.coerceAtLeast(0).toFloat(),
-        spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+        Motion.move(Motion.Tab),
         label = "ceoNavPuck",
     )
     val sources = remember(tabs.size) { List(tabs.size) { MutableInteractionSource() } }
     val scales = sources.mapIndexed { i, source ->
         val pressed by source.collectIsPressedAsState()
-        animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "ceoNavPress$i").value
+        animateFloatAsState(if (pressed) Motion.PressScale else 1f, Motion.press(pressed), label = "ceoNavPress$i").value
     }
 
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
@@ -185,8 +185,8 @@ private fun NavBadge(count: Int, visible: Boolean, modifier: Modifier) {
     AnimatedVisibility(
         visibleState = shown,
         modifier = modifier,
-        enter = scaleIn(spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), initialScale = 0.3f) + fadeIn(),
-        exit = scaleOut(targetScale = 0.3f) + fadeOut(),
+        enter = scaleIn(Motion.enter(Motion.Menu), initialScale = 0.5f) + fadeIn(Motion.enter(Motion.Quick)),
+        exit = scaleOut(Motion.exit(Motion.Quick), targetScale = 0.5f) + fadeOut(Motion.exit(Motion.Quick)),
     ) {
         Box(
             Modifier

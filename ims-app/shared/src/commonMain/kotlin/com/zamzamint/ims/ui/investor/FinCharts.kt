@@ -66,10 +66,10 @@ fun LineBarChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
     if (points.isEmpty()) return
     var chosen by remember(points) { mutableIntStateOf(points.lastIndex) }
     val grow = remember(points) { Animatable(0f) }
-    LaunchedEffect(points) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(points) { if (com.zamzamint.ims.ui.theme.Motion.reduced) grow.snapTo(1f) else grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
     val peak = points.maxOf { it.value }.takeIf { it > 0 } ?: 1.0
     val n = points.size
-    val chosenX by animateFloatAsState((chosen + 0.5f) / n, tween(350), label = "bar")
+    val chosenX by animateFloatAsState((chosen + 0.5f) / n, com.zamzamint.ims.ui.theme.Motion.move(350), label = "bar")
     var box by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
     var tipW by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -132,7 +132,7 @@ fun WaveChart(series: List<List<Double>>, labels: List<String>, tooltips: List<S
     if (main.isEmpty()) return
     var chosen by remember(series) { mutableIntStateOf(main.lastIndex) }
     val draw = remember(series) { Animatable(0f) }
-    LaunchedEffect(series) { draw.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(series) { if (com.zamzamint.ims.ui.theme.Motion.reduced) draw.snapTo(1f) else draw.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
     var box by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
     var tipW by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current

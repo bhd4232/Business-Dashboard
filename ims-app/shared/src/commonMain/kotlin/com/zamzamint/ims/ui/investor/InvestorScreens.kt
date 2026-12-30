@@ -954,8 +954,9 @@ private fun CardStack(projects: List<MyProject>, front: Int, onPick: (Int) -> Un
         projects.forEachIndexed { i, p ->
             val pos = (i - front + n) % n
             if (pos > 3) return@forEachIndexed
-            val y by animateFloatAsState((behind - pos) * step.value, spring(dampingRatio = 0.8f, stiffness = 300f), label = "y")
-            val scale by animateFloatAsState(1f - 0.06f * pos, spring(stiffness = 300f), label = "s")
+            // The stack's spring (DESIGN.md §10); with "reduce motion" on, the cards simply change places.
+            val y by animateFloatAsState((behind - pos) * step.value, if (com.zamzamint.ims.ui.theme.Motion.reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.8f, stiffness = 300f), label = "y")
+            val scale by animateFloatAsState(1f - 0.06f * pos, if (com.zamzamint.ims.ui.theme.Motion.reduced) androidx.compose.animation.core.snap() else spring(stiffness = 300f), label = "s")
             val alpha by animateFloatAsState(if (pos == 0) 1f else 0.96f - 0.04f * pos, label = "a")
             PetalCard(
                 Modifier

@@ -12,7 +12,6 @@ import com.zamzamint.ims.ui.investor.FinLookSampleBadge
 import com.zamzamint.ims.ui.investor.FinLookStatusPill
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,7 +66,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.theme.Motion
 import kotlin.math.min
 import com.zamzamint.ims.ui.staff.StaffLookBackground
 import com.zamzamint.ims.ui.staff.StaffLookPanel
@@ -133,7 +136,8 @@ fun ImsBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.(
 fun Modifier.pressable(onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
+    // Micro-interactions (owner 2026-12-30): a short, calm press to about 0.98, no springy bounce (Motion tokens).
+    val s by animateFloatAsState(if (pressed) Motion.PressScale else 1f, Motion.press(pressed), label = "press")
     return this
         .scale(s)
         // Web (desktop browser): the hand cursor over everything that can be pressed (DESKTOP-WEB-PLAN.md).
@@ -264,8 +268,8 @@ fun SwitchPill(text: String, on: Boolean) {
 
 /** The main call to action: black pill, lime text, chevron. */
 @Composable
-fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false) {
-    if (LocalFinLook.current) return FinLookInkButton(text, onClick, modifier, enabled)
+fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, compact: Boolean = false, busy: Boolean = false) {
+    if (LocalFinLook.current) return FinLookInkButton(text, onClick, modifier, enabled, busy)
     Row(
         modifier
             .shadow(14.dp, CircleShape, ambientColor = Ims.Shadow, spotColor = Ims.Shadow)
@@ -280,17 +284,44 @@ fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
                 )
             }
             .border(1.dp, Ims.Lime.copy(alpha = 0.25f), CircleShape)
-            .then(if (enabled) Modifier.pressable(onClick) else Modifier)
+            .then(if (enabled && !busy) Modifier.pressable(onClick) else Modifier)
             .padding(horizontal = if (compact) 14.dp else 22.dp, vertical = if (compact) 12.dp else 15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(
-            text, color = if (enabled) Ims.Lime else Ims.TextMuted, style = MaterialTheme.typography.labelLarge,
-            fontSize = if (compact) 15.sp else 16.sp, maxLines = 1,
-        )
-        Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
-        Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = if (enabled) Ims.Lime else Ims.TextMuted)
+        BusyContent(busy, Ims.Lime) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text, color = if (enabled) Ims.Lime else Ims.TextMuted, style = MaterialTheme.typography.labelLarge,
+                    fontSize = if (compact) 15.sp else 16.sp, maxLines = 1,
+                )
+                Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
+                Icon(CeoIcons.KeyboardArrowRight, contentDescription = null, tint = if (enabled) Ims.Lime else Ims.TextMuted)
+            }
+        }
+    }
+}
+
+/**
+ * A button's inside while it works (button to progress, Motion tokens 2026-12-30): the label fades out
+ * and a small spinner fades in where it was. The label keeps its place (only hidden), so the button
+ * never changes size, and a screen reader still reads its name, then "Loading…".
+ */
+@Composable
+fun BusyContent(busy: Boolean, spinner: Color, spinnerSize: Dp = 20.dp, content: @Composable () -> Unit) {
+    val shown by animateFloatAsState(if (busy) 0f else 1f, if (busy) Motion.exit(Motion.Quick) else Motion.enter(Motion.Quick), label = "busy")
+    val loading = stringResource(R.string.loading_page)
+    Box(
+        Modifier.semantics { if (busy) stateDescription = loading },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.graphicsLayer { alpha = shown }) { content() }
+        if (busy || shown < 1f) {
+            androidx.compose.material3.CircularProgressIndicator(
+                color = spinner, strokeWidth = 2.dp,
+                modifier = Modifier.size(spinnerSize).graphicsLayer { alpha = 1f - shown },
+            )
+        }
     }
 }
 

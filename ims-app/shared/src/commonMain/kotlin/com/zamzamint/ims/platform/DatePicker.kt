@@ -2,8 +2,6 @@ package com.zamzamint.ims.platform
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
@@ -113,7 +111,7 @@ private fun CalendarDialog(a: DateAsk, title: String?, onDismiss: () -> Unit, on
 
     Dialog(onDismissRequest = onDismiss, properties = fullWidthDialog(DialogProperties())) {
         val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
-        AnimatedVisibility(shown, enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.8f, stiffness = 500f), initialScale = 0.92f)) {
+        AnimatedVisibility(shown, enter = fadeIn(com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Menu)) + scaleIn(com.zamzamint.ims.ui.theme.Motion.enter(com.zamzamint.ims.ui.theme.Motion.Modal), initialScale = 0.94f)) {
             Column(
                 Modifier
                     .padding(horizontal = 14.dp, vertical = 20.dp)

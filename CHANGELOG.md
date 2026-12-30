@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Changed
+
+- **ZamZam One app and web app: calmer, more polished motion (owner request 2026-12-30).** The bottom bar's dark pill now glides from tab to tab (Staff and Soft Bento bars; the CEO bar already did); a pressed card or button shrinks a touch and settles back without a bounce; a button that is working keeps its size and shows a small spinner in place of its words (sign-in, "Try again", the investor black pill); headline figures ease to their new value when a refresh changes them; pictures fade in over their grey space; a challan's "Signed by" section opens and closes smoothly; windows, toasts and the "file is ready" / "Add to Home Screen" cards ease in with the same timing. Toasts are now read out by TalkBack / VoiceOver. A notification marked as read whose update fails gets its unread dot back. With "Remove animations" (Android) or "Reduce Motion" (iPhone / browser) on, pages and controls switch without moving and the loading shimmer stands still. Nothing changed in colours, text, layout or data. (বাংলা: ZamZam One অ্যাপ আর ওয়েবে নড়াচড়া এখন আরও মসৃণ ও শান্ত: নিচের বারের কালো pill এক ট্যাব থেকে আরেক ট্যাবে সরে যায়, চাপলে বোতাম হালকা ছোট হয়ে ফিরে আসে (লাফ ছাড়া), কাজ চলার সময় বোতামের মাপ একই থাকে, বড় সংখ্যা বদলালে মসৃণভাবে বদলায়, ছবি ধীরে ফুটে ওঠে। ফোনে "animation বন্ধ" করা থাকলে অ্যাপও নড়াচড়া বন্ধ রাখে।)
+
+### Technical Notes
+
+- Motion tokens in `ims-app/shared/.../ui/theme/Motion.kt` (durations 120/150/200/240/300/320 ms, ease-out enter, ease-in exit, ease-in-out move, press scale 0.97); `Motion.reduced` follows the device through a new `systemReducedMotion()` expect/actual (Android `ANIMATOR_DURATION_SCALE`, web `prefers-reduced-motion`). New shared pieces: `BusyContent` + `InkButton(busy)`, `FigureText`, `rememberReveal`. `DESIGN.md` §6 updated.
+
 ## [2.196.0] - 2026-12-30
 
 **Release type:** Minor Feature Update

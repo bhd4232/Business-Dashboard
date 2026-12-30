@@ -633,11 +633,13 @@ fun StaffLookMetric(value: String, label: String, icon: ImageVector, tone: Paste
             Text(label, style = staffText(11.5.sp, FontWeight.Medium, Staff.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(6.dp))
-        Text(
-            value,
-            style = staffText(if (value.length > 7 || !inline) 19.sp else 26.sp, FontWeight.Light).copy(letterSpacing = (-0.4).sp),
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        com.zamzamint.ims.ui.components.FigureText(value) { v ->
+            Text(
+                v,
+                style = staffText(if (v.length > 7 || !inline) 19.sp else 26.sp, FontWeight.Light).copy(letterSpacing = (-0.4).sp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -647,7 +649,7 @@ fun StaffLookSummary(value: String, label: String, icon: ImageVector, modifier: 
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Staff.Lime).padding(18.dp)) {
             CardHeader(lineIcon(icon), label, null, onLime = true)
             Spacer(Modifier.height(10.dp))
-            BigNumber(value, if (value.length > 9) 30.sp else 40.sp, tailColor = Staff.Ink.copy(alpha = 0.4f))
+            com.zamzamint.ims.ui.components.FigureText(value) { v -> BigNumber(v, if (v.length > 9) 30.sp else 40.sp, tailColor = Staff.Ink.copy(alpha = 0.4f)) }
             if (action != null) {
                 Spacer(Modifier.height(12.dp))
                 action()

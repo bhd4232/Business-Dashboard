@@ -68,10 +68,19 @@
 
 ## ৬. নড়াচড়া (Motion)
 
-- চাপলে tile আর বোতাম ৯৬% ছোট হয়ে spring দিয়ে ফিরে আসে।
-- Screen বদলানোর সময় হালকা fade/slide হবে।
-- সংখ্যা লোড হলে নিচ থেকে গুনে উঠে আসবে (ফেজ ১-এ যোগ হবে)।
-- ভারী বা অকারণ animation কখনো না।
+> মালিক 2026-12-30 (micro-interactions): আধুনিক, minimal, premium — corporate মানুষের জন্য। সব সময় এবং easing একটা জায়গা থেকে আসে: `ui/theme/Motion.kt`। নতুন কোডে কখনো নিজের `tween(…)` / `spring(…)` সংখ্যা লিখবেন না, `Motion.enter / exit / move / press` ব্যবহার করুন।
+
+- **সময়:** চাপ / hover 100–150 ms (`Motion.Press`, `Motion.Quick`); menu, tab, ছোট বদল 150–250 ms (`Motion.Menu`, `Motion.Tab`); window আর page 250–350 ms (`Motion.Modal`, `Motion.Page`)।
+- **Easing:** কিছু আসলে ease-out (`Motion.enter`), চলে গেলে ease-in (`Motion.exit`), এক জায়গা থেকে আরেক জায়গায় সরলে ease-in-out (`Motion.move`)। লাফানো (bounce) spring না। (Investor-এর project stack-এর spring §10-এর ছবির নিয়ম, ওটা থাকে।)
+- **চাপ:** `Modifier.pressable` — প্রায় ৯৮% (`Motion.PressScale` = 0.97) ছোট হয়ে লাফ ছাড়া ফিরে আসে (আগে ৯৬% + spring ছিল)।
+- **নিচের বার:** কালো active pill এক ট্যাব থেকে আরেক ট্যাবে সরে যায় (CEO, Staff, Soft Bento বার)। Investor বারে pill নেই (ছবির নিয়ম), সেখানে icon crossfade।
+- **Page বদল:** নতুন পাতা ডান দিক থেকে একটু সরে fade হয়ে আসে; tab থেকে tab সাথে সাথে (INV-010)।
+- **কাজ চলা বোতাম:** `InkButton(busy = true)` / `BlackPill(busy)` / `AuthSubmit` — লেখা লুকিয়ে spinner আসে, বোতামের মাপ বদলায় না (`BusyContent`)।
+- **সংখ্যা:** বড় সংখ্যা (`BentoSummary`, `MetricTile`, Staff/Investor রূপ) শুধু **মান বদলালে** মসৃণভাবে বদলায় (`FigureText`); প্রথমবার দেখানোর সময় নড়ে না।
+- **ছবি:** network থেকে আসা ছবি তার ধূসর জায়গায় ধীরে ফুটে ওঠে (`rememberReveal`); ফোনে আগে থেকে থাকা ছবি সাথে সাথে।
+- **Toast:** ease-out এ আসে, ease-in এ যায়, TalkBack / VoiceOver পড়ে শোনায় (ভুল হলে সাথে সাথে)।
+- **কম নড়াচড়া:** Android-এর "Remove animations" বা iPhone/browser-এর "Reduce Motion" চালু থাকলে `Motion.reduced` সত্য হয়: সব token সাথে সাথে শেষ অবস্থায় যায়, loading shimmer থেমে থাকে।
+- ভারী বা অকারণ animation কখনো না। এক পাতায় একসাথে কয়েকটা effect প্রতিযোগিতা করবে না।
 
 ## ৭. 3D ছবি
 

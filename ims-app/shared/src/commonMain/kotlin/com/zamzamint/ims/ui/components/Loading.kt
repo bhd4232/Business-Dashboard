@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +47,7 @@ import com.zamzamint.ims.*
 import com.zamzamint.ims.platform.stringResource
 import com.zamzamint.ims.ui.investor.LocalFinLook
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.theme.Motion
 
 /*
  * Waiting, made pleasant (owner 2026-12-17: "the delay between pages is natural; turn the loading
@@ -58,6 +60,8 @@ import com.zamzamint.ims.ui.theme.Ims
 /** The moving light: a soft white band that sweeps left to right every 1.2 s. */
 @Composable
 fun shimmerBrush(base: Color = Color(0xFFEEF0EA), light: Color = Color(0xFFF9FAF7)): Brush {
+    // "Reduce motion" on the device: the same shapes, standing still.
+    if (Motion.reduced) return SolidColor(base)
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(
         initialValue = -1f, targetValue = 2f,
@@ -92,9 +96,11 @@ fun PageSkeleton(modifier: Modifier = Modifier) {
     val card = if (fin) Color(0x40FFFFFF) else Color.White
     val rim = if (fin) Color(0x66FFFFFF) else Color(0xFFF0F1EC)
     val loading = stringResource(R.string.loading_page)
-    // A gentle breathing of the whole page, so it feels alive even on a slow line.
-    val t = rememberInfiniteTransition(label = "breath")
-    val breath by t.animateFloat(0.82f, 1f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathA")
+    // A gentle breathing of the whole page, so it feels alive even on a slow line (still with "reduce motion").
+    val breath = if (Motion.reduced) 1f else {
+        val t = rememberInfiniteTransition(label = "breath")
+        t.animateFloat(0.82f, 1f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathA").value
+    }
     Column(
         modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).graphicsLayer { alpha = breath }.semantics { contentDescription = loading },
         verticalArrangement = Arrangement.spacedBy(12.dp),
