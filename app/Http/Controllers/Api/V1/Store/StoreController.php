@@ -12,6 +12,7 @@ use App\Services\CompanyContext;
 use App\Services\ResellerStoreCatalog;
 use App\Services\StorefrontCheckoutService;
 use App\Support\BanglishSearch;
+use App\Support\ResellerHeroSlides;
 use App\Support\ResellerOwnDomain;
 use App\Support\ResellerPixels;
 use App\Support\ResellerStorePages;
@@ -36,6 +37,7 @@ class StoreController extends Controller
     {
         [$company, $reseller] = $this->store($request);
         $details = ResellerStorePages::details($reseller);
+        $categories = $this->catalog->categories($reseller, $company);
 
         return response()->json(['data' => [
             'label' => $reseller->storx_label,
@@ -47,6 +49,8 @@ class StoreController extends Controller
             'brand' => ResellerStoreSetup::color($reseller->reseller_brand_color),
             'logo' => Media::url($reseller->reseller_logo ?: $reseller->reseller_logo_dark, $company),
             'banner' => Media::url($reseller->reseller_banner_image, $company),
+            // The reseller's own pictures for the top of the store, in order: [{image, link}], link null (all products) or "category:<slug>".
+            'slides' => ResellerHeroSlides::forStore($reseller, $company, array_column($categories, 'slug')),
             'phone' => $details['phone'] ?: null,
             'whatsapp' => self::whatsapp($details['whatsapp']),
             'email' => $details['email'] ?: null,
@@ -56,7 +60,7 @@ class StoreController extends Controller
             'ready' => ResellerStoreSetup::ready($reseller),
             'cash_on_delivery' => $this->checkout->activePaymentMethods($company->storefrontSetting)
                 ->contains(fn (StorefrontPaymentMethod $method): bool => $method->type === StorefrontPaymentMethod::TYPE_COD),
-            'categories' => $this->catalog->categories($reseller, $company),
+            'categories' => $categories,
             // Only the ids, each checked against its own shape: StorX writes the script, never the reseller.
             'tracking' => [
                 'ga' => ResellerPixels::valid(strtoupper((string) $reseller->reseller_ga_measurement_id), ResellerPixels::GA4),

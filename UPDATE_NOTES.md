@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-12-31 (latest) — StorX: the reseller's own pictures at the top of their store
+
+- **Reason:** the owner asked (2026-12-31) that resellers can put any pictures they like into the slides at the top of their StorX store from their panel, with simple options.
+- **What it does:** up to 5 pictures per store (`ResellerHeroSlides::MAX`), in the reseller's order, each with where a tap goes: all products (default) or one category the store shows. Stored on the reseller's own row (`customers.reseller_hero_slides`, json `[{id, image, link}]`), so no new table, nothing to delete or trash, and only the reseller's own token reaches it. The older single banner shows as the slide `banner` until the list is first changed; removing that slide also empties `reseller_banner_image`, so it does not come back. The old portal's My Store page and the Blade store still use the banner column only.
+- **Files:** migration `2026_12_31_100000_add_reseller_hero_slides_to_customers_table.php`; `app/Support/ResellerHeroSlides.php` (new); `app/Http/Controllers/Api/V1/Reseller/StoreController.php`; `app/Http/Controllers/Api/V1/Store/StoreController.php`; `app/Models/Customer.php`; `app/Support/ResellerStoreSetup.php`; `routes/api.php`; 2 lang keys (en + bn); `tests/Feature/StorxStoreApiTest.php`; `docs/api/{reseller-api,store-api}.md`; `docs/codebase-map/reseller.md`.
+- **The StorX side:** portal branch `claude/sweet-cori-6epjiw` (`bhd4232/storx-reseller-portal`): the panel's store page has "Slides at the top of your store" (add, where a tap goes, move, remove; pictures cut to 2:1 in the browser), and the store shows them.
+- **Needs Bangla review:** the two new error texts.
+- **Verification:** PHP 8.4. `php artisan test --filter=StorxStoreApiTest`: 20 passed (2 new). Full `php artisan test`: the first run had no `public/build` (578 failed on "Vite manifest not found"); after `npm run build` the 199 failing classes were run again: 1927 passed, 5 failed, and the same 5 fail on an untouched `origin/main`: `Class "Imagick" not found` (`OrderSummaryCardPdfTest`, `OrderVariationsTest`; no imagick here) and three date tests (`CapitalTest`, `OrderListRedesignTest` ×2) that fail on 31 Dec / 1 Jan around midnight in Dhaka. Pint clean on the new and changed files (`routes/api.php` had its two Pint notes before). The panel and the store were also tried in a browser against a stand-in ERP: add, link, move, remove, and the store's top at 390 and 1440 px.
+
+Commit status: committed and pushed on `feature/storx-hero-slides` (from `origin/main` v2.196.2); `main` unchanged.
+
 ## 2026-12-30 (latest) — Moving existing resellers to StorX
 
 - **Reason:** the owner asked (2026-12-30) that the existing resellers of reseller.zamzamint.com move to StorX by themselves, without applying again.

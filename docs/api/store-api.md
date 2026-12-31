@@ -8,7 +8,7 @@ Unknown label, reseller not approved, module off or another company's key: 404 `
 
 | Call | Answer |
 |---|---|
-| `GET /` | `label, name, tagline, about, brand, logo, banner, phone, whatsapp, email, address, facebook, ready, cash_on_delivery, categories[{slug,name,image,count}], tracking{ga, meta, consent_required}, pages[{title,slug}]`. `tracking` holds ids only, each of its own shape or null; StorX writes the script, and waits for the visitor's yes when `consent_required`. `pages`: the reseller's own published pages. `ready` false: open, but keep it out of search engines |
+| `GET /` | `label, name, tagline, about, brand, logo, banner, slides[{image, link}], phone, whatsapp, email, address, facebook, ready, cash_on_delivery, categories[{slug,name,image,count}], tracking{ga, meta, consent_required}, pages[{title,slug}]`. `tracking` holds ids only, each of its own shape or null; StorX writes the script, and waits for the visitor's yes when `consent_required`. `slides`: the reseller's own pictures for the top of the store, in order (2:1, cut by StorX when added); `link` null (all products) or `category:<slug>`, null again when the store no longer shows that category. `pages`: the reseller's own published pages. `ready` false: open, but keep it out of search engines |
 | `GET products?q&category&page` | `data[card], total, page, pages`, 24 a page, newest first |
 | `GET products/{slug}` | A card plus `images, summary, description_html` (sanitised), `specs[{label,value}], options[{id,name,price,in_stock,image}], own_text, related[card]` |
 | `GET pages/{about,privacy,contact}` | `title, paragraphs[]` |
