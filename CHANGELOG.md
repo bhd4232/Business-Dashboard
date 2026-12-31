@@ -4,6 +4,10 @@
 
 - **StorX: a reseller puts their own pictures at the top of their store (owner request 2026-12-31).** Up to 5 pictures, shown one after another at the top of the store's first page, in the order the reseller chooses; a tap opens all products or a category the reseller picks. Added, moved and removed from the StorX panel's store page (API `store/slides*`); the store gets them as `slides`. A reseller who already had a banner finds it as the first slide. With no pictures the store shows its products there, as before. (বাংলা: রিসেলার এখন নিজের দোকানের একদম ওপরে নিজের ছবি দিতে পারবেন, ৫টা পর্যন্ত। ক্রম নিজে ঠিক করবেন, আর ছবিতে চাপলে সব পণ্য না কোনো ক্যাটাগরি খুলবে, সেটাও বাছবেন। আগের ব্যানার থাকলে সেটা প্রথম স্লাইড হিসেবে থাকে।)
 
+### Fixed
+
+- **StorX slides no longer remove a banner set on the old reseller portal.** A reseller who had their own slides and then set a banner on the old portal's My Store page lost that banner at the next change to the slides (add, link, move or remove). Now the banner column is emptied only when the reseller removes the slide made from it, and only while it still holds that picture. (বাংলা: পুরনো রিসেলার পোর্টালে দেওয়া ব্যানার StorX-এ স্লাইড বদলালে আর মুছে যায় না।)
+
 ### Technical Notes
 
 - New column `customers.reseller_hero_slides` (json, migration `2026_12_31_100000_add_reseller_hero_slides_to_customers_table`), `App\Support\ResellerHeroSlides`, `Api\V1\Reseller\StoreController::{addSlide,linkSlide,orderSlides,removeSlide}` (picture checks shared with the logo and banner in `storePicture()`), `slides` in `GET /api/v1/stores/{label}`. The store-look step on the old portal's dashboard counts slides like a banner. Tests in `StorxStoreApiTest`.

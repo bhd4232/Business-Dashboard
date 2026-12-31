@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-12-31 (latest) — StorX slides keep a banner set on the old portal
+
+- **Reason:** the automated review of pull request 20 (Codex) found that any change to a reseller's StorX slides emptied `reseller_banner_image` when the list had no slide `banner`, so a banner set later on the old portal's My Store page (which still writes that column, and the Blade store still shows) was lost. Confirmed in the code; the owner asked for the fix (2026-12-31).
+- **Fix:** `ResellerHeroSlides::save()` empties the column only when the slide `banner` was in the list before and is removed, and only while the column still holds that slide's picture.
+- **Files:** `app/Support/ResellerHeroSlides.php`, `tests/Feature/StorxStoreApiTest.php` (1 new test).
+- **Verification:** PHP 8.4. The new test fails on `origin/main` (`null` instead of the banner) and passes with the fix; `php artisan test --filter=StorxStoreApiTest`: 21 passed. Pint clean on both files.
+
+Commit status: committed and pushed on `feature/storx-hero-slides-banner` (from `origin/main` after pull request 20); `main` unchanged.
+
 ## 2026-12-31 (latest) — StorX: the reseller's own pictures at the top of their store
 
 - **Reason:** the owner asked (2026-12-31) that resellers can put any pictures they like into the slides at the top of their StorX store from their panel, with simple options.

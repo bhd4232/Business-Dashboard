@@ -386,6 +386,23 @@ class StorxStoreApiTest extends TestCase
         $this->assertCount(4, $this->reseller->fresh()->reseller_hero_slides);
     }
 
+    public function test_a_banner_set_on_the_old_portal_stays_when_the_slides_change(): void
+    {
+        $token = $this->token();
+        $this->reseller->forceFill(['reseller_hero_slides' => [
+            ['id' => 'a1', 'image' => 'slides/a.webp', 'link' => null],
+            ['id' => 'b2', 'image' => 'slides/b.webp', 'link' => null],
+        ]])->save();
+        // Set afterwards on the old portal's My Store page, which still writes the column.
+        $this->reseller->forceFill(['reseller_banner_image' => 'banners/new.webp'])->save();
+
+        $this->panel('PATCH', 'store/slides/a1', ['link' => 'category:fans'], $token)->assertOk();
+        $this->panel('POST', 'store/slides/order', ['ids' => ['b2', 'a1']], $token)->assertOk();
+        $this->panel('DELETE', 'store/slides/b2', [], $token)->assertOk()->assertJsonCount(1, 'data.slides');
+
+        $this->assertSame('banners/new.webp', $this->reseller->fresh()->reseller_banner_image);
+    }
+
     public function test_a_slide_links_to_a_category_only_while_the_store_shows_it(): void
     {
         $this->open();

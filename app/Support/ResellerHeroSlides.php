@@ -13,7 +13,8 @@ use Illuminate\Support\Str;
  *
  * Kept in customers.reseller_hero_slides as [{id, image, link}]. A reseller who has only the older single banner
  * (reseller_banner_image) sees it as the one slide "banner"; the first change to the list stores it as a real slide,
- * and removing it also empties the banner column, so it does not come back.
+ * and removing that slide also empties the banner column, so it does not come back. Any other change to the list leaves
+ * the column alone: the old portal and the Blade store still show it.
  */
 class ResellerHeroSlides
 {
@@ -50,8 +51,10 @@ class ResellerHeroSlides
     {
         $columns = ['reseller_hero_slides' => array_values($slides)];
 
-        // The older banner was the slide "banner": once it is gone from the list, it is gone.
-        if (filled($reseller->reseller_banner_image) && ! collect($slides)->contains('id', self::BANNER_ID)) {
+        // The older banner was the slide "banner": when the reseller removes that slide, it is gone. Only then, and only
+        // while the column still holds that picture: a banner set later on the old portal's My Store page stays.
+        $removed = collect(self::of($reseller))->firstWhere('id', self::BANNER_ID);
+        if ($removed !== null && ! collect($slides)->contains('id', self::BANNER_ID) && $reseller->reseller_banner_image === $removed['image']) {
             $columns['reseller_banner_image'] = null;
         }
 
