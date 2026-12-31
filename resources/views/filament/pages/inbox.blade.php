@@ -598,9 +598,10 @@
                         <h2 x-ref="threadHeading" tabindex="-1" class="sr-only">{{ __('Conversation with :name', ['name' => $displayName]) }}</h2>
 
                         @if ($canManage || ($labelChips[$conversation->getKey()] ?? []) !== [])
-                            <div class="zz-inbox-labels mb-2 flex flex-wrap items-center gap-2" wire:key="labels-{{ $conversation->getKey() }}">
-                                <x-chat-label-chips :chips="$labelChips[$conversation->getKey()] ?? []" />
-                                {{ $this->editLabelsAction }}
+                            {{-- On a phone the labels stay on one line, swiped sideways, so the messages keep their room. --}}
+                            <div class="zz-inbox-labels mb-2 flex items-center gap-2 sm:flex-wrap" wire:key="labels-{{ $conversation->getKey() }}">
+                                <x-chat-label-chips :chips="$labelChips[$conversation->getKey()] ?? []" class="min-w-0 py-0.5 max-sm:flex-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:*:shrink-0" />
+                                <span class="flex-none">{{ $this->editLabelsAction }}</span>
                             </div>
                         @endif
 

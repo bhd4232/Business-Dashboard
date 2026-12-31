@@ -7,6 +7,7 @@ use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Pages\WhatsAppSalesList;
 use App\Filament\Resources\ChatLabels\Pages\ListChatLabels;
 use App\Filament\Resources\ChatLabels\Pages\TrashedChatLabels;
+use App\Filament\Support\PhoneCardColumn;
 use App\Models\ChatLabel;
 use App\Models\Company;
 use App\Services\CompanyContext;
@@ -96,6 +97,12 @@ class ChatLabelResource extends Resource
     {
         return $table
             ->columns([
+                PhoneCardColumn::make(fn (ChatLabel $record): array => [
+                    'title' => $record->name,
+                    'sub' => self::sourceOf($record),
+                    'badge' => self::customersOf($record),
+                    'badgeColor' => ChatLabel::palette($record->color),
+                ]),
                 TextColumn::make('name')
                     ->label(__('Label'))
                     ->badge()
@@ -104,13 +111,10 @@ class ChatLabelResource extends Resource
                     ->sortable(),
                 TextColumn::make('source')
                     ->label(__('Source'))
-                    ->state(fn (ChatLabel $record): string => $record->isNamedByPhone()
-                        ? __('Phone (WhatsApp Business)')
-                        : ($record->from_phone ? __('Removed on the phone') : __('ERP'))),
+                    ->state(fn (ChatLabel $record): string => self::sourceOf($record)),
                 TextColumn::make('customers')
                     ->label(__('Customers'))
-                    // Says what is counted, because a phone shows no column names.
-                    ->state(fn (ChatLabel $record): string => __(':count customers', ['count' => BanglaDigits::number(app(ChatLabelService::class)->customerCount($record))])),
+                    ->state(fn (ChatLabel $record): string => self::customersOf($record)),
             ])
             ->defaultSort('name')
             ->recordActions([
@@ -135,6 +139,20 @@ class ChatLabelResource extends Resource
                 ]),
             ])
             ->emptyStateHeading(__('No labels yet'));
+    }
+
+    private static function sourceOf(ChatLabel $record): string
+    {
+        if ($record->isNamedByPhone()) {
+            return __('Phone (WhatsApp Business)');
+        }
+
+        return $record->from_phone ? __('Removed on the phone') : __('ERP');
+    }
+
+    private static function customersOf(ChatLabel $record): string
+    {
+        return __(':count customers', ['count' => BanglaDigits::number(app(ChatLabelService::class)->customerCount($record))]);
     }
 
     public static function getPages(): array

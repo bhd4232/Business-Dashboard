@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\ChatLabels\Pages;
 
-use App\Filament\Concerns\HasListPageDesign;
+use App\Filament\Concerns\HasCardListPage;
 use App\Filament\Resources\ChatLabels\ChatLabelResource;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Models\ConversationChannel;
@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class ListChatLabels extends ListRecords
 {
-    use HasListPageDesign;
+    use HasCardListPage;
 
     protected static string $resource = ChatLabelResource::class;
 
