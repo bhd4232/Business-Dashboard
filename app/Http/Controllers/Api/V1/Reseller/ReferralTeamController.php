@@ -7,6 +7,7 @@ use App\Services\ResellerReferralService;
 use App\Services\ResellerTeamLeaderService;
 use App\Services\ResellerTeamOverviewService;
 use App\Services\ResellerTeamService;
+use App\Support\ResellerStaffPreview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -94,6 +95,11 @@ class ReferralTeamController extends ResellerApiController
 
         if (! ResellerTeamService::enabledFor($reseller)) {
             return $this->fail('team_off', 404);
+        }
+
+        // Accepting the rules is the reseller's own act, as on the portal: staff signed in as them cannot do it.
+        if (ResellerStaffPreview::fromApi() !== null) {
+            return $this->fail('reseller_only', 403);
         }
 
         $leaders->apply($reseller, (bool) $data['accepted'], (int) $data['version'], $request);

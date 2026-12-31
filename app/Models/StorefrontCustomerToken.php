@@ -29,6 +29,7 @@ class StorefrontCustomerToken extends Model
         'customer_id',
         'token_hash',
         'user_agent',
+        'staff_user_id',
         'last_used_at',
         'expires_at',
     ];
@@ -54,6 +55,28 @@ class StorefrontCustomerToken extends Model
             'token_hash' => hash('sha256', $token),
             'user_agent' => $userAgent !== null ? Str::limit($userAgent, 250, '') : null,
             'expires_at' => $remember ? now()->addDays(self::REMEMBER_DAYS) : now()->addHours(self::SESSION_HOURS),
+        ]);
+
+        return [$row, $token];
+    }
+
+    /**
+     * The StorX panel login a staff member's "Open portal as reseller" link makes: signed in as $customer, marked with
+     * the staff member, and no longer than a staff session on the old portal lasts.
+     *
+     * @return array{0: self, 1: string}
+     */
+    public static function issueForStaff(Customer $customer, User $staff, ?string $userAgent = null): array
+    {
+        $token = Str::random(64);
+
+        $row = static::query()->create([
+            'company_id' => $customer->company_id,
+            'customer_id' => $customer->getKey(),
+            'token_hash' => hash('sha256', $token),
+            'user_agent' => $userAgent !== null ? Str::limit($userAgent, 250, '') : null,
+            'staff_user_id' => $staff->getKey(),
+            'expires_at' => now()->addMinutes(max(30, (int) config('session.lifetime', 120))),
         ]);
 
         return [$row, $token];

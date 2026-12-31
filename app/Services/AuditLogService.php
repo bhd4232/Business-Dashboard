@@ -67,6 +67,11 @@ class AuditLogService
             return ResellerStaffPreview::current()['staff_user_id'];
         }
 
+        // The same on the StorX panel, whose API requests sign nobody in: the login token names the staff member.
+        if ($actor === null && ($preview = ResellerStaffPreview::fromApi()) !== null) {
+            return $preview['staff_user_id'];
+        }
+
         return null;
     }
 

@@ -11,7 +11,7 @@ For the StorX reseller panel (`storx.cc`, a separate Next.js app). Its **server*
 | Header | When |
 |---|---|
 | `Authorization: Bearer <key>` | always |
-| `X-Customer-Token: <token>` | everything except `login`, `apply` and `password/*` |
+| `X-Customer-Token: <token>` | everything except `login`, `staff-entry`, `apply` and `password/*` |
 | `X-Locale: bn` or `en` | the language of messages |
 | `Idempotency-Key: <uuid>` | `POST orders`, `PATCH orders/{number}`, `POST withdrawals`, `POST apply`, `POST expenses`, `POST team`, `POST coupons` (required). The same key again within a day gets the first answer (200 instead of 201) and nothing is made twice |
 
@@ -29,8 +29,9 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `POST apply/again` | `identifier`, `password`, `business_name`, `note` → `{status: pending}`. A turned-down applicant applies again; anyone else gets 422 `invalid_credentials` (same lockout as sign-in) | |
 | `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. The same answer whether or not a reseller has the phone; at most one SMS a minute per number | |
 | `POST password/reset` | `phone`, `code`, `password`, `client_ip`, `client_user_agent` → a login as from `login`, or `{status: pending}` while the application waits. Ends every other login | |
+| `POST staff-entry` | `token` (from the dashboard's "Open portal as reseller" link, `https://app.<STORX_DOMAIN>/staff-entry/<token>`: 60 seconds, once, this company only), `client_user_agent` → a login as from `login` plus `staff_name`. The login is the reseller's (owner) but carries the staff member: what is recorded with it is theirs, it lasts as long as a staff session on the old portal (`session.lifetime`), and it stops at once when that staff member is switched off or loses the permission to edit customers. 422 `staff_link_expired` for any other token; 403 `application_pending` for a reseller who is not approved | |
 | `POST logout` | ends this login only | |
-| `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`), `unread` (notifications), `team` (the Referral team page has something for this owner) | |
+| `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`), `unread` (notifications), `team` (the Referral team page has something for this owner), `opened_by` (the staff member's name when the login came from `staff-entry`, else null; the panel shows a strip that says so) | |
 | `GET dashboard` | balances, this year by month (sales, profit, expense), level, regular customers, latest 4 orders | owner |
 | `GET products` | `q`, `category`, `show` (`all`/`mine`/`not_mine`), `page`; 24 a page, with `counts` and `categories` | owner |
 | `PATCH products/{id}` | `in_store`, and `price` or `option_prices` (`{variation id: price}`); null = the suggested price | owner |

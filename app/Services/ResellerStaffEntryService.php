@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\CompanyApiKey;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\StorxStoreAddress;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -14,6 +16,10 @@ use Illuminate\Support\Str;
  * token (60 seconds, kept in the cache under its hash) and sends the browser to the portal host, which trades it for
  * a signed-in session. The token works once, only on the portal of the company it was issued for, and only while the
  * staff member is still active and allowed.
+ *
+ * A company on StorX (it has a live "Reseller panel (StorX)" key) gets the link on the StorX panel instead
+ * (2026-12-31: the old portal's address now leads to storx.cc, so the old link landed signed out). The StorX server
+ * trades the token through the API (POST /api/v1/reseller/staff-entry) for a panel login that carries the staff member.
  */
 class ResellerStaffEntryService
 {
@@ -43,6 +49,8 @@ class ResellerStaffEntryService
             return null;
         }
 
+        $storx = $this->storxPanel($company);
+
         $token = Str::random(48);
 
         Cache::put(self::CACHE_PREFIX.hash('sha256', $token), [
@@ -54,7 +62,27 @@ class ResellerStaffEntryService
 
         $this->audit->record('reseller.portal_staff_entry_issued', $reseller, null, ['staff_user_id' => $staff->getKey()]);
 
-        return request()->getScheme().'://'.$host.'/portal/staff-entry/'.$token;
+        return $storx !== null ? $storx.'/staff-entry/'.$token : request()->getScheme().'://'.$host.'/portal/staff-entry/'.$token;
+    }
+
+    /** The StorX panel's address ("https://app.storx.cc") when $company's resellers use StorX, else null. */
+    public function storxPanel(Company $company): ?string
+    {
+        $onStorx = CompanyApiKey::query()
+            ->withoutGlobalScopes()
+            ->where('company_id', $company->getKey())
+            ->where('scope', CompanyApiKey::SCOPE_RESELLER_PORTAL)
+            ->whereNull('revoked_at')
+            ->exists();
+
+        if (! $onStorx) {
+            return null;
+        }
+
+        $domain = StorxStoreAddress::domain();
+        $scheme = $domain === 'localhost' || str_ends_with($domain, '.localhost') ? 'http' : 'https';
+
+        return $scheme.'://app.'.$domain;
     }
 
     /**

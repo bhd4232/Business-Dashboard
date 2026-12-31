@@ -46,6 +46,11 @@ class DefaultTableSort
 
         self::$hasCreatedAtColumn[$table] ??= Schema::hasColumn($table, $column);
 
-        return self::$hasCreatedAtColumn[$table] ? $column : $model->getKeyName();
+        $sort = self::$hasCreatedAtColumn[$table] ? $column : $model->getKeyName();
+
+        // A query with a join (a BelongsToMany relation manager joins its pivot table, which has its own created_at)
+        // needs the table name in front: MySQL refuses an ambiguous "order by created_at" and the page fails to load
+        // (2026-12-31, a reseller's Store Products tab). SQLite accepts it, so the tests did not see it.
+        return empty($query->getQuery()->joins) ? $sort : $model->qualifyColumn($sort);
     }
 }

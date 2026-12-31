@@ -761,6 +761,7 @@ Route::prefix('v1/reseller')
         // Signed out: sign-in, applying, and a forgotten password.
         Route::middleware(['throttle:storefront-auth', RequireResellerModule::class])->group(function (): void {
             Route::post('login', [ResellerAuthController::class, 'login']);
+            Route::post('staff-entry', [ResellerAuthController::class, 'staffEntry']);
             Route::get('apply/terms', [ResellerAccountController::class, 'terms']);
             Route::post('apply', [ResellerAccountController::class, 'apply']);
             Route::post('apply/again', [ResellerAccountController::class, 'applyAgain']);

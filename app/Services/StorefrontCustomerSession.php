@@ -29,8 +29,9 @@ class StorefrontCustomerSession
         $customer = $token?->customer;
 
         // A customer an admin has deactivated, or whose password was removed,
-        // can no longer use an old login.
-        if (! $token || ! $customer || ! $customer->is_active || blank($customer->password)) {
+        // can no longer use an old login. A staff member's "Open portal as reseller" login is not the customer's
+        // own, so it also opens an account that has no password yet (staff set such resellers up).
+        if (! $token || ! $customer || ! $customer->is_active || (blank($customer->password) && ! $token->staff_user_id)) {
             return null;
         }
 

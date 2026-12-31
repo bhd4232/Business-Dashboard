@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Fixed
+
+- **"Open portal as reseller" now opens the StorX panel, signed in (2026-12-31).** Since the resellers moved to StorX the old portal address leads to storx.cc, so the button landed on storx.cc signed out. For a company that uses StorX (it has a "Reseller panel (StorX)" key) the button now opens `app.storx.cc` signed in as that reseller, with a strip saying a staff member is in the panel; what the staff member does there is recorded under their name, as before. The link still works once and for one minute. A company without a StorX key keeps the old portal link. (বাংলা: "Open portal as reseller" চাপলে এখন সরাসরি StorX প্যানেল (app.storx.cc) সাইন-ইন অবস্থায় খোলে; স্টাফ যা করেন তা স্টাফের নামেই লেখা থাকে।)
+- **A reseller's Store Products tab answered "Error while loading page".** Every list whose rows come through a link table (the reseller's picked products, and any other such tab) sorted by an unnamed "created_at", which the live database refuses because both tables have one. It names the table now. (বাংলা: রিসেলারের Store Products ট্যাব আবার খোলে।)
+
+### Technical Notes
+
+- New nullable column `storefront_customer_tokens.staff_user_id` (migration `2026_12_31_100000_add_staff_user_id_to_storefront_customer_tokens`). New route `POST /api/v1/reseller/staff-entry`; `GET /api/v1/reseller/me` adds `opened_by`. `ResellerStaffPreview::fromApi()` lets `AuditLogService` attribute a StorX request made with such a login to the staff member. `StorefrontCustomerSession` accepts such a login also for a reseller who has no password yet. Accepting the referral team rules through the API is refused for a staff login (`reseller_only`), as on the portal. Needs the StorX portal's matching `/staff-entry/<token>` route.
+- `DefaultTableSort::column()` qualifies the column with the model's table when the query has a join. The test suite runs on SQLite, which accepts the ambiguous column, so `tests/Feature/ResellerStoreProductsTabTest.php` checks the SQL itself.
+
 ## [2.196.2] - 2026-12-30
 
 **Release type:** Patch/Fix Update

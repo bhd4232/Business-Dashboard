@@ -2,8 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\ResellerStaffEntryService;
 use App\Services\StorefrontCustomerSession;
+use App\Support\ResellerStaffPreview;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,6 +48,22 @@ class AuthenticateResellerPortal
         $request->attributes->set('reseller_login', $resolved['customer']);
         $request->attributes->set('reseller_is_staff', $isStaff);
         $request->attributes->set('storefront_customer_token', $resolved['token']);
+
+        // A login made by a staff member's "Open portal as reseller" link: what is recorded is theirs. A staff member
+        // switched off or moved since stops being able to use it at once.
+        if ($staffId = $resolved['token']->staff_user_id) {
+            $staff = User::query()->find($staffId);
+
+            if (! $staff || ! app(ResellerStaffEntryService::class)->mayOpen($staff, $reseller) || ! $staff->canAccessCompany((int) $reseller->company_id)) {
+                return response()->json(['ok' => false, 'error' => 'reseller_unauthenticated'], 401);
+            }
+
+            $request->attributes->set(ResellerStaffPreview::REQUEST_KEY, [
+                'reseller_id' => (int) $reseller->getKey(),
+                'staff_user_id' => (int) $staff->getKey(),
+                'staff_name' => (string) $staff->name,
+            ]);
+        }
 
         return $next($request);
     }
