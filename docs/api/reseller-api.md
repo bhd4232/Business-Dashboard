@@ -156,6 +156,10 @@ The public store itself is in [store-api.md](store-api.md). `me` and `dashboard`
 | `POST store/name` | `name`, `label`. Once only: later 409 `name_already_set` |
 | `POST store/logo` | Multipart `logo`: JPEG, PNG or WebP, 2 MB, 4000 px. `DELETE store/logo` removes it |
 | `POST store/banner` | Multipart `banner`, the same rules. `DELETE store/banner` removes it |
+| `POST store/slides` | Multipart `image`, the same rules: a new picture at the end of the store's top slides, kept 1600 px wide. At most 5 (`ResellerHeroSlides::MAX`), else 422 on `image`. Every answer of `store` has `slides[{id, image, link}]` in order. A reseller with only the older banner sees it as the slide `banner`; removing that slide empties the banner too |
+| `PATCH store/slides/{id}` | `link`: null (a tap opens all products) or `category:<slug>`; anything else 422 on `link`. Unknown id 404 |
+| `POST store/slides/order` | `ids`: every slide's id once, in the new order; else 422 on `ids` |
+| `DELETE store/slides/{id}` | Removes the slide. Unknown id 404 |
 | `GET store/pages` | The reseller's own pages: `id, title, slug, content, published, sort_order, updated_at` |
 | `POST store/pages`, `PATCH store/pages/{id}` | `title`, `slug` (empty: from the title), `content` (plain text, paragraphs split by an empty line; never shown as HTML), `published`, `sort_order`. 422 on `slug` (or `title`) for an address of About, Privacy or Contact or one already used (`ResellerStorePage::slugProblem()`, also the portal's Store pages). Another reseller's page is 404 |
 | `DELETE store/pages/{id}` | Removes it |

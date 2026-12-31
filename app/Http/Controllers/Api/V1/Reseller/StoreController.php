@@ -10,6 +10,7 @@ use App\Services\CompanyStorageService;
 use App\Services\ImageOptimizerService;
 use App\Services\ResellerDomainDnsChecker;
 use App\Support\CompanyMedia;
+use App\Support\ResellerHeroSlides;
 use App\Support\ResellerOwnDomain;
 use App\Support\ResellerPixels;
 use App\Support\ResellerStoreSetup;
@@ -141,20 +142,88 @@ class StoreController extends ResellerApiController
     /** @param  \Closure(string): array<string, mixed>  $columns */
     protected function picture(Request $request, ImageOptimizerService $images, CompanyStorageService $storage, string $field, \Closure $columns): JsonResponse
     {
+        $reseller = $this->reseller($request);
+        $reseller->update($columns($this->storePicture($request, $images, $storage, $reseller, $field)));
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    /** Checks the uploaded picture in `$field` and keeps a smaller copy. Returns its path. */
+    protected function storePicture(Request $request, ImageOptimizerService $images, CompanyStorageService $storage, Customer $reseller, string $field): string
+    {
         // A reseller is an outside account: no SVG (it can carry scripts) and no GIF.
         $request->validate([$field => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000']]);
-        $reseller = $this->reseller($request);
         $path = $images->optimizeAndStore(
             $request->file($field), $storage->publicDirectory($reseller->company, 'reseller-logos'), CompanyMedia::publicDiskName(),
-            // The banner fills the top of the store on a wide screen; a logo never renders large.
-            $field === 'banner' ? ImageOptimizerService::MAX_WIDTH_STANDARD : ImageOptimizerService::MAX_WIDTH_COMPACT, 85,
+            // The banner and the slides fill the top of the store on a wide screen; a logo never renders large.
+            $field === 'logo' ? ImageOptimizerService::MAX_WIDTH_COMPACT : ImageOptimizerService::MAX_WIDTH_STANDARD, 85,
         );
 
         if ($path === null) {
-            throw ValidationException::withMessages([$field => $field === 'logo' ? __('The logo could not be saved. Please try again.') : __('The banner could not be saved. Please try again.')]);
+            throw ValidationException::withMessages([$field => match ($field) {
+                'logo' => __('The logo could not be saved. Please try again.'),
+                'banner' => __('The banner could not be saved. Please try again.'),
+                default => __('The picture could not be saved. Please try again.'),
+            }]);
         }
 
-        $reseller->update($columns($path));
+        return $path;
+    }
+
+    /** A new picture at the end of the store's top slides (ResellerHeroSlides::MAX at most). */
+    public function addSlide(Request $request, ImageOptimizerService $images, CompanyStorageService $storage): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+        $slides = ResellerHeroSlides::of($reseller);
+
+        if (count($slides) >= ResellerHeroSlides::MAX) {
+            throw ValidationException::withMessages(['image' => __('A store can have :count slides. Remove one first.', ['count' => ResellerHeroSlides::MAX])]);
+        }
+
+        $slides[] = ResellerHeroSlides::make($this->storePicture($request, $images, $storage, $reseller, 'image'));
+        ResellerHeroSlides::save($reseller, $slides);
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    /** Where a tap on the slide goes: null (all products) or "category:<slug>". */
+    public function linkSlide(Request $request, string $slide): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+        $data = $request->validate(['link' => ['nullable', 'string', 'max:200', 'regex:'.ResellerHeroSlides::LINK]]);
+        $slides = ResellerHeroSlides::of($reseller);
+        $at = collect($slides)->search(fn (array $one): bool => $one['id'] === $slide);
+        abort_if($at === false, 404);
+
+        $slides[$at]['link'] = ResellerHeroSlides::link($data['link'] ?? null);
+        ResellerHeroSlides::save($reseller, $slides);
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    /** A new order: `ids`, every slide once. */
+    public function orderSlides(Request $request): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+        $slides = collect(ResellerHeroSlides::of($reseller))->keyBy('id');
+        $data = $request->validate(['ids' => ['required', 'array', 'max:'.ResellerHeroSlides::MAX], 'ids.*' => ['required', 'string', 'distinct']]);
+
+        if (count($data['ids']) !== $slides->count() || collect($data['ids'])->diff($slides->keys())->isNotEmpty()) {
+            throw ValidationException::withMessages(['ids' => __('The slides changed in the meantime. Please reload the page.')]);
+        }
+
+        ResellerHeroSlides::save($reseller, collect($data['ids'])->map(fn (string $id): array => $slides[$id])->all());
+
+        return response()->json(['data' => $this->payload($reseller->fresh())]);
+    }
+
+    public function removeSlide(Request $request, string $slide): JsonResponse
+    {
+        $reseller = $this->reseller($request);
+        $slides = ResellerHeroSlides::of($reseller);
+        abort_unless(collect($slides)->contains('id', $slide), 404);
+
+        ResellerHeroSlides::save($reseller, array_values(array_filter($slides, fn (array $one): bool => $one['id'] !== $slide)));
 
         return response()->json(['data' => $this->payload($reseller->fresh())]);
     }
@@ -299,6 +368,8 @@ class StoreController extends ResellerApiController
             'name' => $reseller->resellerStoreName(),
             'logo' => Media::url($reseller->reseller_logo ?: $reseller->reseller_logo_dark, $reseller->company),
             'banner' => Media::url($reseller->reseller_banner_image, $reseller->company),
+            // The pictures at the top of the store, in order (ResellerHeroSlides).
+            'slides' => ResellerHeroSlides::forPanel($reseller, $reseller->company),
             'brand' => ResellerStoreSetup::color($reseller->reseller_brand_color),
             ...array_map(fn (string $column): ?string => $reseller->{$column}, self::FIELDS),
             'missing' => collect(ResellerStoreSetup::mandatory($reseller))->reject(fn (array $part): bool => $part['done'])->keys()->all(),

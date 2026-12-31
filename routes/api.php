@@ -815,6 +815,10 @@ Route::prefix('v1/reseller')
             Route::delete('store/logo', [ResellerStoreSetupController::class, 'removeLogo']);
             Route::post('store/banner', [ResellerStoreSetupController::class, 'banner']);
             Route::delete('store/banner', [ResellerStoreSetupController::class, 'removeBanner']);
+            Route::post('store/slides', [ResellerStoreSetupController::class, 'addSlide'])->middleware('throttle:30,1');
+            Route::post('store/slides/order', [ResellerStoreSetupController::class, 'orderSlides']);
+            Route::patch('store/slides/{slide}', [ResellerStoreSetupController::class, 'linkSlide'])->where('slide', '[A-Za-z0-9]{1,20}');
+            Route::delete('store/slides/{slide}', [ResellerStoreSetupController::class, 'removeSlide'])->where('slide', '[A-Za-z0-9]{1,20}');
             Route::get('store/domain', [ResellerStoreSetupController::class, 'domain']);
             Route::patch('store/domain', [ResellerStoreSetupController::class, 'saveDomain'])->middleware('throttle:20,1');
             Route::post('store/domain/check', [ResellerStoreSetupController::class, 'checkDomain'])->middleware('throttle:10,1');

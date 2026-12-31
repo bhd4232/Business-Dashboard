@@ -26,7 +26,7 @@ class ResellerStoreSetup
         return [
             'header' => self::state([filled($reseller->reseller_store_name), filled($reseller->reseller_logo)]),
             'footer' => self::footer($reseller),
-            'look' => self::state([filled($reseller->reseller_banner_image), filled($reseller->reseller_welcome_text), self::colourChosen($reseller)]),
+            'look' => self::state([filled($reseller->reseller_banner_image) || ResellerHeroSlides::of($reseller) !== [], filled($reseller->reseller_welcome_text), self::colourChosen($reseller)]),
         ];
     }
 

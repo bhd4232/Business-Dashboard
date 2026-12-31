@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\CompanyApiKey;
 use App\Models\Customer;
@@ -331,6 +332,72 @@ class StorxStoreApiTest extends TestCase
         $this->store('GET', '')->assertJsonPath('data.tracking.meta', null);
 
         $this->panel('DELETE', 'store/banner', [], $token)->assertOk()->assertJsonPath('data.banner', null);
+    }
+
+    public function test_the_top_slides_are_the_resellers_own_pictures_in_their_order(): void
+    {
+        Storage::fake('public');
+        $token = $this->token();
+        $add = fn (UploadedFile $file, ?string $as = null): TestResponse => $this->post('/api/v1/reseller/store/slides', ['image' => $file], [
+            'Authorization' => 'Bearer '.$this->key, 'X-Customer-Token' => $as ?? $token, 'Accept' => 'application/json',
+        ]);
+
+        // The older single banner is the first slide; it stays a slide when another is added.
+        $this->reseller->forceFill(['reseller_banner_image' => 'banners/old.webp'])->save();
+        $this->panel('GET', 'store', [], $token)->assertOk()->assertJsonCount(1, 'data.slides')->assertJsonPath('data.slides.0.id', 'banner');
+
+        $add(UploadedFile::fake()->createWithContent('s.png', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))->assertStatus(422)->assertJsonValidationErrors('image');
+        $slides = $add(UploadedFile::fake()->image('one.png', 1600, 800))->assertOk()->json('data.slides');
+        $this->assertSame('banner', $slides[0]['id']);
+        $this->assertStringStartsWith('http', $slides[1]['image']);
+        $this->assertNull($slides[1]['link']);
+        $new = $slides[1]['id'];
+
+        // A tap goes to all products or a category; nothing else is taken.
+        foreach (['https://evil.test', 'javascript:alert(1)', 'category:', 'category:a b'] as $bad) {
+            $this->panel('PATCH', 'store/slides/'.$new, ['link' => $bad], $token)->assertStatus(422)->assertJsonValidationErrors('link');
+        }
+        $this->panel('PATCH', 'store/slides/'.$new, ['link' => 'category:gift'], $token)->assertOk()->assertJsonPath('data.slides.1.link', 'category:gift');
+        $this->panel('PATCH', 'store/slides/nope', ['link' => null], $token)->assertNotFound();
+
+        $this->panel('POST', 'store/slides/order', ['ids' => [$new]], $token)->assertStatus(422)->assertJsonValidationErrors('ids');
+        $this->panel('POST', 'store/slides/order', ['ids' => [$new, 'banner']], $token)->assertOk()->assertJsonPath('data.slides.0.id', $new)->assertJsonPath('data.slides.1.id', 'banner');
+
+        // Five at most.
+        foreach (range(1, 3) as $n) {
+            $add(UploadedFile::fake()->image($n.'.png', 1600, 800))->assertOk();
+        }
+        $add(UploadedFile::fake()->image('6.png', 1600, 800))->assertStatus(422)->assertJsonValidationErrors('image');
+
+        // The store shows the pictures in that order; a category the store does not show sends to all products.
+        $this->open();
+        $shown = $this->store('GET', '')->assertOk()->assertJsonCount(5, 'data.slides')->json('data.slides');
+        $this->assertSame(['image', 'link'], array_keys($shown[0]));
+        $this->assertNull($shown[0]['link']);
+
+        // Removing the old banner's slide empties the banner too, so it never comes back.
+        $this->panel('DELETE', 'store/slides/banner', [], $token)->assertOk()->assertJsonCount(4, 'data.slides');
+        $this->assertNull($this->reseller->fresh()->reseller_banner_image);
+
+        // Another reseller neither sees nor changes them.
+        $other = $this->token($this->makeReseller('01711000009'));
+        $this->panel('GET', 'store', [], $other)->assertOk()->assertJsonCount(0, 'data.slides');
+        $this->panel('DELETE', 'store/slides/'.$new, [], $other)->assertNotFound();
+        $this->assertCount(4, $this->reseller->fresh()->reseller_hero_slides);
+    }
+
+    public function test_a_slide_links_to_a_category_only_while_the_store_shows_it(): void
+    {
+        $this->open();
+        $product = $this->pick('Fan', tier: 300, price: 400);
+        $category = Category::query()->create(['company_id' => $this->company->getKey(), 'name' => 'Fans', 'slug' => 'fans', 'is_active' => true]);
+        $product->forceFill(['category_id' => $category->getKey()])->save();
+        $this->reseller->forceFill(['reseller_hero_slides' => [
+            ['id' => 'a1', 'image' => 'slides/a.webp', 'link' => 'category:fans'],
+            ['id' => 'b2', 'image' => 'slides/b.webp', 'link' => 'category:gone'],
+        ]])->save();
+
+        $this->store('GET', '')->assertOk()->assertJsonPath('data.slides.0.link', 'category:fans')->assertJsonPath('data.slides.1.link', null);
     }
 
     public function test_a_banner_is_kept_wide_enough_for_a_large_screen_and_a_logo_small(): void
