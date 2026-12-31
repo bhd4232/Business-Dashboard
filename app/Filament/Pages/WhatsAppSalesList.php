@@ -3,7 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
+use App\Filament\Support\ChatLabelActions;
+use App\Models\ChatLabel;
 use App\Models\Conversation;
+use App\Services\Crm\ChatLabelService;
 use App\Services\Crm\ChatSalesListService;
 use App\Support\BanglaDigits;
 use App\Support\CsvSafe;
@@ -12,6 +15,7 @@ use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -27,9 +31,11 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\Indicator;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\JoinClause;
 use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -47,6 +53,9 @@ class WhatsAppSalesList extends Page implements HasTable
 
     /** @var array<string, array<string, int>> the tab numbers read in this request, by the filters they were read with */
     private array $counts = [];
+
+    /** @var array<int, list<array{key:string, name:string, color:string, source:string}>> labels read in this request */
+    private array $chips = [];
 
     #[Url(as: 'tab')]
     public ?string $activeTab = null;
@@ -92,6 +101,13 @@ class WhatsAppSalesList extends Page implements HasTable
         abort_unless(static::canAccess(), 403);
 
         $this->loadDefaultActiveTab();
+
+        // "See customers" on the Chat labels page opens the list filtered by that label.
+        $label = (string) request()->query('label', '');
+
+        if ($label !== '') {
+            $this->tableFilters = ['label' => ['values' => [$label]]];
+        }
     }
 
     public function content(Schema $schema): Schema
@@ -188,6 +204,17 @@ class WhatsAppSalesList extends Page implements HasTable
         $this->counts = [];
     }
 
+    /** @return list<array{key:string, name:string, color:string, source:string}> */
+    public function chipsFor(Conversation $record): array
+    {
+        if (! array_key_exists($record->getKey(), $this->chips)) {
+            // Read once for the whole page of rows.
+            $this->chips += app(ChatLabelService::class)->chips(collect($this->getTableRecords()->all())->push($record));
+        }
+
+        return $this->chips[$record->getKey()] ?? [];
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -215,6 +242,14 @@ class WhatsAppSalesList extends Page implements HasTable
                             ->orWhere('conversations.contact_phone', 'like', "%{$term}%")
                             ->orWhereHas('customer', fn (Builder $customer): Builder => $customer->where('name', 'like', "%{$term}%")));
                     }),
+
+                TextColumn::make('labels')
+                    ->label(__('Labels'))
+                    ->state(fn (Conversation $record): array => array_column($this->chipsFor($record), 'name'))
+                    ->badge()
+                    ->color(fn (string $state, Conversation $record): array => ChatLabel::palette(collect($this->chipsFor($record))->firstWhere('name', $state)['color'] ?? null))
+                    ->placeholder('—')
+                    ->wrap(),
 
                 TextColumn::make('last_direction')
                     ->label(__('Reply status'))
@@ -254,6 +289,12 @@ class WhatsAppSalesList extends Page implements HasTable
                     ->extraAttributes(['class' => 'zz-sales-list-card-cell']),
             ])
             ->filters([
+                SelectFilter::make('label')
+                    ->label(__('Label'))
+                    ->multiple()
+                    ->options(fn (): array => app(ChatLabelService::class)->filterOptions())
+                    // Any of the chosen labels.
+                    ->query(fn (Builder $query, array $data): Builder => app(ChatLabelService::class)->filter($query, array_values($data['values'] ?? []))),
                 Filter::make('old')
                     ->schema([
                         Select::make('days')
@@ -307,6 +348,12 @@ class WhatsAppSalesList extends Page implements HasTable
                     ->button()->color('gray')
                     ->url(fn (Conversation $record): string => Inbox::getUrl(['conversation' => $record->getKey(), 'status' => 'all'])),
                 ActionGroup::make([
+                    ChatLabelActions::edit(
+                        fn (array $arguments, ?Conversation $record): ?Conversation => $record,
+                        function (): void {
+                            $this->chips = [];
+                        },
+                    ),
                     Action::make('call')
                         ->label(__('Call'))
                         ->icon(Heroicon::OutlinedPhone)
@@ -339,7 +386,57 @@ class WhatsAppSalesList extends Page implements HasTable
                     ->icon('heroicon-o-ellipsis-horizontal')
                     ->color('gray')
                     ->iconButton(),
+            ])
+            ->toolbarActions([
+                BulkAction::make('addLabel')
+                    ->label(__('Add label'))
+                    ->icon(Heroicon::OutlinedTag)
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->canManage())
+                    ->schema([
+                        Select::make('label')
+                            ->label(__('Label'))
+                            ->options(fn (): array => ChatLabel::query()->inUse()->orderBy('name')->pluck('name', 'id')->all())
+                            ->searchable()
+                            ->requiredWithout('name'),
+                        TextInput::make('name')
+                            ->label(__('Or a new label'))
+                            ->maxLength(100),
+                    ])
+                    ->action(function (Collection $records, array $data): void {
+                        abort_unless($this->canManage(), 403);
+                        $this->addLabel($records, $data);
+                    })
+                    ->deselectRecordsAfterCompletion(),
             ]);
+    }
+
+    /** @param array{label?:int|string|null, name?:string|null} $data */
+    private function addLabel(Collection $records, array $data): void
+    {
+        $service = app(ChatLabelService::class);
+        $added = 0;
+
+        foreach ($records as $record) {
+            // A label belongs to one company, so a list of several companies may need one of the same name in each.
+            $chosen = filled($data['name'] ?? null)
+                ? $service->findOrCreate((int) $record->company_id, (string) $data['name'])
+                : ChatLabel::query()->find($data['label'] ?? null);
+
+            if (! $chosen) {
+                continue;
+            }
+
+            if ((int) $chosen->company_id !== (int) $record->company_id) {
+                $chosen = $service->findOrCreate((int) $record->company_id, $chosen->name, $chosen->color);
+            }
+
+            $service->assign($record, $chosen, auth()->user());
+            $added++;
+        }
+
+        $this->chips = [];
+        Notification::make()->title(__('Label added to :count customers.', ['count' => BanglaDigits::number($added)]))->success()->send();
     }
 
     /** The rows the table currently shows (search, filters and sort applied), as CSV. */
@@ -351,27 +448,32 @@ class WhatsAppSalesList extends Page implements HasTable
             ->leftJoin('customers as named', fn (JoinClause $join) => $join
                 ->on('named.id', '=', 'conversations.customer_id')
                 ->whereNull('named.deleted_at'))
-            ->addSelect('named.name as customer_name')
-            ->toBase();
+            ->addSelect('named.name as customer_name');
         $service = app(ChatSalesListService::class);
+        $labels = app(ChatLabelService::class);
 
-        return response()->streamDownload(function () use ($rows, $service): void {
+        return response()->streamDownload(function () use ($rows, $service, $labels): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             // English headings: Meta Ads maps a column called "phone" by itself.
             // No escape character: a name typed by a stranger can then never break out of its cell.
-            fputcsv($out, ['name', 'phone', 'last_message', 'waiting_for_reply', 'orders', 'last_order', 'contacted'], escape: '');
+            fputcsv($out, ['name', 'phone', 'last_message', 'waiting_for_reply', 'orders', 'last_order', 'contacted', 'labels'], escape: '');
 
-            foreach ($rows->cursor() as $row) {
-                fputcsv($out, CsvSafe::row([
-                    $row->customer_name ?: $row->contact_name,
-                    $service->dialable((string) $row->contact_phone),
-                    substr((string) $row->last_at, 0, 10),
-                    $row->last_direction === 'incoming' ? 'yes' : 'no',
-                    (int) $row->orders_count,
-                    substr((string) $row->last_order_at, 0, 10),
-                    substr((string) $row->contacted_at, 0, 10),
-                ]), escape: '');
+            foreach ($rows->cursor()->chunk(500) as $page) {
+                $chips = $labels->chips($page->values());
+
+                foreach ($page as $row) {
+                    fputcsv($out, CsvSafe::row([
+                        $row->customer_name ?: $row->contact_name,
+                        $service->dialable((string) $row->contact_phone),
+                        substr((string) $row->getRawOriginal('last_at'), 0, 10),
+                        $row->last_direction === 'incoming' ? 'yes' : 'no',
+                        (int) $row->orders_count,
+                        substr((string) $row->getRawOriginal('last_order_at'), 0, 10),
+                        substr((string) $row->getRawOriginal('contacted_at'), 0, 10),
+                        implode(', ', array_column($chips[$row->getKey()] ?? [], 'name')),
+                    ]), escape: '');
+                }
             }
 
             fclose($out);

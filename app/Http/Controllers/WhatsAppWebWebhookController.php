@@ -8,6 +8,7 @@ use App\Jobs\SyncWhatsAppWebContactsJob;
 use App\Models\ConversationChannel;
 use App\Services\CompanyContext;
 use App\Services\WhatsAppWeb\WhatsAppWebArchiveService;
+use App\Services\WhatsAppWeb\WhatsAppWebLabelService;
 use App\Services\WhatsAppWeb\WhatsAppWebSender;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -49,6 +50,15 @@ class WhatsAppWebWebhookController extends Controller
             'history' => $this->applyHistoryProgress($channel, $data),
             'send_status' => $this->within($channel, fn () => app(WhatsAppWebSender::class)->applyStatus($channel, $data)),
             'send_paused' => $this->within($channel, fn () => app(WhatsAppWebSender::class)->applyPause($channel, (string) ($data['reason'] ?? ''))),
+            // The phone's WhatsApp Business labels, copied into the ERP (read only).
+            'labels' => $this->within($channel, fn () => app(WhatsAppWebLabelService::class)->applyLabels(
+                $channel,
+                array_values(array_filter((array) ($data['labels'] ?? []), 'is_array')),
+            )),
+            'label_chats' => $this->within($channel, fn () => app(WhatsAppWebLabelService::class)->applyChats(
+                $channel,
+                array_values(array_filter((array) ($data['chats'] ?? []), 'is_array')),
+            )),
             default => null,
         };
 
@@ -143,6 +153,10 @@ class WhatsAppWebWebhookController extends Controller
 
         if ($phone !== '') {
             $updates['web_phone'] = $phone;
+
+            if (filled($channel->web_phone) && $channel->web_phone !== $phone) {
+                $this->within($channel, fn () => app(WhatsAppWebLabelService::class)->forget($channel));
+            }
         }
 
         if ($status === 'connected') {

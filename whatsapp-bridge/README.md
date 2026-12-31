@@ -113,6 +113,17 @@ restarted is failed rather than sent twice.
 None of this makes an unofficial client allowed by WhatsApp. It keeps the
 number away from bursts and stops early.
 
+## WhatsApp Business labels
+
+The bridge reads the labels of the linked phone and which customer chats carry
+them, and passes them to the ERP. It never adds, renames or removes a label on
+WhatsApp. Changes made on the phone arrive as they happen. A number linked
+before the bridge read labels reads them once, about 20 seconds after it
+connects; the ERP can ask for them again at any time. Group chats and labels on
+single messages are left out. Changes are gathered for half a second and sent
+together, up to 200 in one event, so reading thousands of them does not hold up
+new messages.
+
 ## How it talks to the ERP
 
 - ERP → bridge (`Authorization: Bearer <BRIDGE_API_KEY>`):
@@ -120,11 +131,13 @@ number away from bursts and stops early.
   `GET /sessions/{id}` (status + QR as a data URL), `DELETE /sessions/{id}` (log out).
   `POST /sessions/{id}/messages` (`id`, `to`, `type` text or image, `text`,
   `media_url`, `limits`; answers 202 queued or 409 with a reason),
-  `POST /sessions/{id}/resume` (after sending stopped itself).
+  `POST /sessions/{id}/resume` (after sending stopped itself),
+  `POST /sessions/{id}/labels` (read the phone's labels again; 202, or 409 while
+  not connected).
   `GET /health` needs no key and answers only `{"ok": true}`.
 - Bridge → ERP: `POST /webhooks/whatsapp-web/{channel}` JSON events
   (`connection`, `messages`, `contacts`, `history`, `send_status`,
-  `send_paused`) and
+  `send_paused`, `labels`, `label_chats`) and
   `POST /webhooks/whatsapp-web/{channel}/media` raw bytes, all signed with
   `X-Bridge-Signature: sha256=<HMAC-SHA256>` using the channel's secret.
 - Every event is written to `DATA_DIR/<session>/outbox` before sending and

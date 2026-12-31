@@ -257,3 +257,38 @@ export function chunk (items, size) {
 
   return chunks
 }
+
+/** One WhatsApp Business label as the phone has it (also when it was deleted there). */
+export function normalizeLabel (label) {
+  const id = String(label?.id ?? '').trim()
+
+  if (id === '') {
+    return null
+  }
+
+  return {
+    id,
+    name: typeof label.name === 'string' ? label.name.trim() : '',
+    color: Number.isInteger(label.color) ? label.color : null,
+    deleted: Boolean(label.deleted),
+    // Labels WhatsApp made itself carry this; their name may be empty until it is edited.
+    predefined_id: label.predefinedId ? String(label.predefinedId) : null,
+  }
+}
+
+/** A label put on, or taken off, one customer chat. Labels on single messages are not kept. */
+export function normalizeLabelAssociation (event, lidToPhone = new Map()) {
+  const association = event?.association
+  const jid = association?.chatId
+
+  if (association?.type !== 'label_jid' || !isPersonalChat(jid)) {
+    return null
+  }
+
+  return {
+    label_id: String(association.labelId),
+    chat_jid: jid,
+    chat_phone: resolveChatPhone(jid, null, lidToPhone),
+    labeled: event.type === 'add',
+  }
+}

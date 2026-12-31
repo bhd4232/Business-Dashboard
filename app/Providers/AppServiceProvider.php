@@ -16,6 +16,7 @@ use App\Models\AiContentDraft;
 use App\Models\Category;
 use App\Models\ChannelPartner;
 use App\Models\ChannelPartnerPayout;
+use App\Models\ChatLabel;
 use App\Models\Company;
 use App\Models\CompanyFaq;
 use App\Models\Customer;
@@ -493,7 +494,7 @@ class AppServiceProvider extends ServiceProvider
             // Leads, quotations, a lead's follow-up activities and unfinished website forms have no module of their own
             // (opening and editing them is open to whoever sees the CRM), but deleting them,
             // and using their Trash, needs the CRM delete permission (owner decision 2026-11-03).
-            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true)
+            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class, ChatLabel::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->canDeleteCrmRecords();
             }
@@ -551,7 +552,7 @@ class AppServiceProvider extends ServiceProvider
             // replies: CRM manage. Media Hub sits in Settings: Settings manage. AI content drafts: the
             // Content Creation permission.
             $openModelPermission = match (true) {
-                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
+                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class, ChatLabel::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
                 $modelClass === AiContentDraft::class => 'ai_tools.content_creation',
                 $modelClass === Media::class => 'settings.manage',

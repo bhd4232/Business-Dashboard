@@ -82,6 +82,7 @@ final class AdminMenu
                     Pages\SalesFollowUps::class,
                     Pages\ToChase::class,
                     Pages\WhatsAppSalesList::class,
+                    Resources\ChatLabels\ChatLabelResource::class,
                     Pages\UnansweredQuestions::class,
                 ]),
                 new MenuTab('Broadcasts', [Resources\Broadcasts\BroadcastResource::class], more: true),

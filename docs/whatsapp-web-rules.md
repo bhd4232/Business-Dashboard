@@ -139,6 +139,13 @@ documents are at the links.
    silently sent as an SMS instead.
 10. **The phone comes first.** A message typed on the phone takes the chat from
     the AI, as a staff reply in the Inbox does.
+11. **Labels are only read.** The bridge reads the linked phone's WhatsApp
+    Business labels and which customer chats carry them (owner request
+    2026-12-31). It never adds, renames or removes a label on WhatsApp
+    (`addLabel`, `addChatLabel` and `removeChatLabel` are not used), and labels
+    put on in the ERP stay in the ERP. Writing labels to the phone would be one
+    more automated action on an unofficial client and needs the owner's word
+    first.
 
 ## Keeping up with WhatsApp's changes
 

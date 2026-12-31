@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
 use App\Filament\Concerns\HasGuardedNavigationBadge;
+use App\Filament\Support\ChatLabelActions;
 use App\Jobs\RefreshMessengerProfileJob;
 use App\Models\ChatOrderLink;
 use App\Models\Conversation;
@@ -14,6 +15,7 @@ use App\Models\Product;
 use App\Models\QuickReply;
 use App\Services\CompanyContext;
 use App\Services\Crm\AiSettingsService;
+use App\Services\Crm\ChatLabelService;
 use App\Services\Crm\ConversationMessengerService;
 use App\Services\Crm\ConversationModeService;
 use App\Support\CompanyMedia;
@@ -23,6 +25,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,6 +68,10 @@ class Inbox extends Page
 
     #[Url(as: 'assigned')]
     public string $assignedFilter = 'all';
+
+    /** A key of ChatLabelService::filterOptions(), or empty for every chat. */
+    #[Url(as: 'label')]
+    public string $labelFilter = '';
 
     public string $replyBody = '';
 
@@ -279,6 +286,10 @@ class Inbox extends Page
             $this->channelId = null;
         }
 
+        if ($this->labelFilter !== '' && ! array_key_exists($this->labelFilter, $this->labelOptions)) {
+            $this->labelFilter = '';
+        }
+
         if ($this->selectedConversationId !== null && ! Conversation::query()->whereKey($this->selectedConversationId)->exists()) {
             $this->selectedConversationId = null;
         }
@@ -310,6 +321,7 @@ class Inbox extends Page
             ->when($this->unreadOnly, fn (Builder $query): Builder => $query->where('unread_count', '>', 0))
             ->when($this->assignedFilter === 'mine', fn (Builder $query): Builder => $query->where('assigned_to', Auth::id()))
             ->when($this->assignedFilter === 'unassigned', fn (Builder $query): Builder => $query->whereNull('assigned_to'))
+            ->when($this->labelFilter !== '', fn (Builder $query): Builder => app(ChatLabelService::class)->filter($query, [$this->labelFilter]))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query
@@ -327,6 +339,33 @@ class Inbox extends Page
             ->orderByDesc('last_message_at')
             ->orderByDesc('id')
             ->paginate($this->conversationsPerPage, pageName: 'inboxPage');
+    }
+
+    /** @return array<string, string> */
+    public function getLabelOptionsProperty(): array
+    {
+        return app(ChatLabelService::class)->filterOptions();
+    }
+
+    /** @return array<int, list<array{key:string, name:string, color:string, source:string}>> the listed chats and the open one */
+    public function getLabelChipsProperty(): array
+    {
+        return app(ChatLabelService::class)->chips(
+            collect($this->conversations->items())->when($this->selectedConversation, fn (Collection $chats) => $chats->push($this->selectedConversation))
+        );
+    }
+
+    public function editLabelsAction(): Action
+    {
+        return ChatLabelActions::edit(
+            fn (): ?Conversation => $this->selectedConversation,
+            fn () => $this->forgetInboxComputedProperties(),
+        )->size(Size::Small)->outlined();
+    }
+
+    public function updatedLabelFilter(): void
+    {
+        $this->resetPage(pageName: 'inboxPage');
     }
 
     public function getSelectedConversationProperty(): ?Conversation
@@ -1035,6 +1074,8 @@ class Inbox extends Page
             $this->products,
             $this->selectedProduct,
             $this->quickReplies,
+            $this->labelChips,
+            $this->labelOptions,
         );
     }
 }

@@ -1506,6 +1506,13 @@ Focused verification:
 php artisan test --compact tests/Feature/MetaMessagingReliabilityTest.php tests/Feature/ConversationIngestTest.php tests/Feature/ConversationChannelResourceTest.php tests/Feature/InboxPageTest.php tests/Feature/EmbeddedSignupTest.php tests/Feature/CoexistenceSyncTest.php tests/Feature/QuickReplyTest.php
 ```
 
+#### Chat labels (2026-12-31)
+
+- A label is put on a **customer**, not on one chat: the number's last 10 digits (the chat's own id when there is no number), so it shows in every chat of that customer. Inbox and WhatsApp sales list show and filter them; a label is put on from the Inbox (**Labels** above the messages), from a row of the sales list (⋯ → Labels) or for many rows at once (**Add label**).
+- Three kinds show together. **ERP labels** are made and put on by staff. **Phone labels** are the WhatsApp Business labels of a QR-linked number, copied by the bridge: read only, changed on the phone (`docs/whatsapp-web-rules.md` rule 11). **Automatic labels** are worked out each time: Repeat customer (2 or more orders by default), New order (last order within a number of days; off until set) and Reseller (an approved reseller's number). Cancelled, returned and refunded orders do not count.
+- **Inbox → Follow-up → Chat labels** lists them with how many customers carry each, sets the automatic rules, asks a connected phone for its labels again, and deletes to Trash (needs `crm.delete`).
+- Deploy order: the ERP first, then redeploy `whatsapp-bridge`. A number linked before this reads its labels once by itself about 20 seconds after it connects.
+
 ### Investor / Mudarabah Module
 
 The company-scoped Mudarabah module lives under **Investments** in the Filament admin panel:

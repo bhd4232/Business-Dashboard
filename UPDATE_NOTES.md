@@ -1,6 +1,18 @@
 # Update Notes
 
-## 2026-12-31 (latest) — StorX: the reseller's own pictures at the top of their store
+## 2026-12-31 (latest) — Labels on customers (Inbox and WhatsApp sales list)
+
+- **Reason:** the owner labels customers in the WhatsApp Business app (হোলসেল রিপিট কাস্টমার, রিসেলার, হোলসেল নিউ অর্ডার, নিউ অর্ডার ফলো আপ) to find them again, and asked (2026-12-31) for all three: the phone's labels in the ERP, labels made and put on in the ERP, and labels worked out from orders.
+- **What it does:** a label belongs to the customer (number's last 10 digits), shows and filters in the Inbox and the sales list, and can be added to many rows at once. Phone labels of a QR-linked number are only read, never written (`docs/whatsapp-web-rules.md` rule 11); ERP labels are not sent to the phone. Automatic: Repeat customer (2+ orders), New order (within N days; **off until N is set**), Reseller (approved). The two numbers are my defaults for the owner to change under Chat labels → Automatic labels; the owner did not give them.
+- **Files:** migration `2026_12_31_110000_create_chat_label_tables.php`; models `ChatLabel`, `ChatLabelContact`, `WhatsAppPhoneLabel`, `WhatsAppPhoneLabelChat`; `app/Services/Crm/ChatLabelService.php`, `app/Services/WhatsAppWeb/WhatsAppWebLabelService.php`, `WhatsAppWebBridgeClient`, `WhatsAppWebWebhookController`; `app/Filament/Resources/ChatLabels/*`, `Support/ChatLabelActions.php`, `Pages/{Inbox,WhatsAppSalesList}.php`, `Support/Menu/AdminMenu.php`; `UserTrashService` (the new `created_by`); `AppServiceProvider` and `User` (delete needs `crm.delete`); `whatsapp-bridge/src/{session,normalize,server}.js`; lang en + bn; `tests/Feature/ChatLabelsTest.php`, `whatsapp-bridge/test/labels.test.js`.
+- **Deploy:** ERP first (runs the migration), then **redeploy the `whatsapp-bridge` service**; without it no phone label arrives. A linked number reads its labels by itself about 20 seconds after connecting.
+- **Changed an existing test:** `WhatsAppSalesListTest` expects the CSV's new `labels` column.
+- **Not tested on a real number:** the bridge was tested with a stand-in socket only; whether WhatsApp hands over every old label of the owner's phone is not proven until it is redeployed.
+- **Verification:** PHP 8.4. `whatsapp-bridge` `npm test`: 45 passed. Full `php artisan test` (four parallel parts, `BackupRestoreTest` alone): 6894 passed, 2 skipped, 3 failed; the same 3 fail on an untouched `origin/main` (`OrderListRedesignTest` ×2, `CapitalTest`: date tests that break on 31 Dec). After the last small fix, the label, menu, translation, ⓘ, isolation, Trash and sales-list tests were run again: 186 passed. `npm run build` done. Screens checked in a browser in Bangla and English at 1366px and 360px (Inbox, Labels window, sales list, Chat labels) on a throwaway database. MySQL 8.4 migrations: checked by GitHub after the push.
+
+Commit status: committed and pushed on `ccr-0ee48860-ck52qv`; `main` unchanged.
+
+## 2026-12-31 — StorX: the reseller's own pictures at the top of their store
 
 - **Reason:** the owner asked (2026-12-31) that resellers can put any pictures they like into the slides at the top of their StorX store from their panel, with simple options.
 - **What it does:** up to 5 pictures per store (`ResellerHeroSlides::MAX`), in the reseller's order, each with where a tap goes: all products (default) or one category the store shows. Stored on the reseller's own row (`customers.reseller_hero_slides`, json `[{id, image, link}]`), so no new table, nothing to delete or trash, and only the reseller's own token reaches it. The older single banner shows as the slide `banner` until the list is first changed; removing that slide also empties `reseller_banner_image`, so it does not come back. The old portal's My Store page and the Blade store still use the banner column only.

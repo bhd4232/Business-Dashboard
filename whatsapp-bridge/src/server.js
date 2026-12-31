@@ -90,7 +90,7 @@ const server = http.createServer(async (request, response) => {
       return send(response, 401, { error: 'Unauthorized' })
     }
 
-    const match = url.pathname.match(/^\/sessions\/([^/]+)(?:\/(messages|resume))?$/)
+    const match = url.pathname.match(/^\/sessions\/([^/]+)(?:\/(messages|resume|labels))?$/)
 
     if (!match || !SESSION_ID.test(match[1])) {
       return send(response, 404, { error: 'Not found' })
@@ -114,6 +114,12 @@ const server = http.createServer(async (request, response) => {
         await session.sender.resume()
 
         return send(response, 200, session.snapshot())
+      }
+
+      if (action === 'labels') {
+        return await session.readLabels()
+          ? send(response, 202, { status: 'reading' })
+          : send(response, 409, { error: 'not_connected' })
       }
 
       const body = await readJson(request)

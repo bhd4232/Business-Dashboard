@@ -31,7 +31,9 @@
     $conversationCompany = $conversation?->company ?? $conversation?->channel?->company;
     $conversationTimezone = \App\Support\LocalTime::zone();
     $showCompany = app(\App\Services\CompanyContext::class)->company() === null;
-    $activeFilters = (int) ($statusFilter !== 'open') + (int) ($assignedFilter !== 'all') + (int) $unreadOnly;
+    $activeFilters = (int) ($statusFilter !== 'open') + (int) ($assignedFilter !== 'all') + (int) $unreadOnly + (int) ($labelFilter !== '');
+    $labelChips = $this->labelChips;
+    $labelOptions = $this->labelOptions;
     $conversationCurrency = $conversationCompany?->currency ?: 'BDT';
     $isExternalConversation = $conversation && in_array($conversation->provider, ['whatsapp', 'messenger'], true);
     // A QR-linked number decides for itself whether a reply may go out, and says why not.
@@ -345,6 +347,20 @@
                                     </div>
                                 </div>
 
+                                @if ($labelOptions !== [])
+                                    <div>
+                                        <label for="inbox-label" class="mb-1 block text-sm font-medium">{{ __('Label') }}</label>
+                                        <x-filament::input.wrapper>
+                                            <x-filament::input.select id="inbox-label" name="conversation_label" wire:model.live="labelFilter">
+                                                <option value="">{{ __('All labels') }}</option>
+                                                @foreach ($labelOptions as $key => $label)
+                                                    <option value="{{ $key }}">{{ $label }}</option>
+                                                @endforeach
+                                            </x-filament::input.select>
+                                        </x-filament::input.wrapper>
+                                    </div>
+                                @endif
+
                                 <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
                                     <x-filament::input.checkbox name="unread_only" wire:model.live="unreadOnly" />
                                     {{ __('Unread only') }}
@@ -411,7 +427,7 @@
                             @endif
                         </div>
 
-                        <div class="min-h-0 flex-1 overflow-y-auto pe-1" wire:loading.class="opacity-60" wire:target="search,setStatusFilter,assignedFilter,unreadOnly,setChannelFilter">
+                        <div class="min-h-0 flex-1 overflow-y-auto pe-1" wire:loading.class="opacity-60" wire:target="search,setStatusFilter,assignedFilter,labelFilter,unreadOnly,setChannelFilter">
                             <ul class="space-y-[5px]" aria-label="{{ __('Conversation list') }}">
                                 @forelse ($conversations as $item)
                                     @php
@@ -483,6 +499,7 @@
                                                                 <span class="truncate text-xs opacity-70">{{ $item->assignedUser->name }}</span>
                                                             @endif
                                                         </span>
+                                                        <x-chat-label-chips :chips="$labelChips[$item->getKey()] ?? []" :limit="3" class="mt-1" />
                                                     </span>
                                                 </span>
                                             </x-filament::button>
@@ -579,6 +596,13 @@
                         </x-slot:afterHeader>
 
                         <h2 x-ref="threadHeading" tabindex="-1" class="sr-only">{{ __('Conversation with :name', ['name' => $displayName]) }}</h2>
+
+                        @if ($canManage || ($labelChips[$conversation->getKey()] ?? []) !== [])
+                            <div class="zz-inbox-labels mb-2 flex flex-wrap items-center gap-2" wire:key="labels-{{ $conversation->getKey() }}">
+                                <x-chat-label-chips :chips="$labelChips[$conversation->getKey()] ?? []" />
+                                {{ $this->editLabelsAction }}
+                            </div>
+                        @endif
 
                         <x-filament::section
                             {{-- info-tip:keep (a live value of the conversation) --}}
