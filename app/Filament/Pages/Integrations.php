@@ -1663,6 +1663,17 @@ class Integrations extends Page
                                     ->maxLength(100)
                                     ->live(debounce: 600)
                                     ->afterStateUpdated(fn () => $this->fillEmptyGatewayUrl()),
+                                TextInput::make('notification_credentials.storx_sms_sender_id')
+                                    ->label(__('Sender number for reseller stores'))
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => $state === null ? null : trim($state))
+                                    ->maxLength(100)
+                                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                        if (filled($value) && BulkSmsBdPolicy::isMaskingSender((string) $value)) {
+                                            $fail(__('Enter a number (a non-masking sender ID), not a name.'));
+                                        }
+                                    })
+                                    ->infoTip(__('A non-masking sender ID (a number) from your SMS gateway. SMS to the customers of reseller stores go from it, so no company name shows on their phone. Needed only if the SMS sender ID above is a name.'))
+                                    ->visible(fn (): bool => $this->hasSelectedCompany() && (bool) $this->selectedCompany()->reseller_module_enabled),
                                 Placeholder::make('sms_gateway_address')
                                     ->label(__('The address the system will call'))
                                     ->content(function (Get $get): HtmlString|string {

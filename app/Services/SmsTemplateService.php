@@ -22,6 +22,8 @@ use App\Support\BulkSmsBdPolicy;
  * - Order and project messages have no built-in wording: while a template is
  *   blank nothing is sent, so nobody is texted before the owner has written it.
  *   Each has a suggested wording the page can fill in.
+ * - The messages to the customer of a reseller's store (owner 2027-01-01) name the store only, never the company:
+ *   they have built-in Bangla wording, their own code message, and a saved text without :store is not used.
  * - The messages a reseller gets about the orders they placed have built-in
  *   wording in English and Bangla (owner request 2026-11-07: resellers are
  *   supposed to hear about their orders), so they work before anything is
@@ -41,6 +43,9 @@ class SmsTemplateService
 
     /** The SMS a reseller gets about the orders they placed (owner request 2026-11-07). */
     public const GROUP_RESELLER = 'reseller';
+
+    /** The SMS the customer of a reseller's store gets about their order (StoreBuyerSmsService). */
+    public const GROUP_STORE_BUYER = 'store_buyer';
 
     /** IMS v2 news to investors (App\Ims\Notifications\ImsNotifier). */
     public const GROUP_IMS = 'ims';
@@ -74,6 +79,9 @@ class SmsTemplateService
     public const OTP_INVESTOR_LOGIN = 'otp.investor_login';
 
     public const RESET_CUSTOMER_PASSWORD = 'reset.customer_password';
+
+    /** The code a buyer on a reseller's store gets (checkout, new account, new password), in the store's name. */
+    public const OTP_STORE_BUYER = 'otp.store_buyer';
 
     public const RESET_INVESTOR_PASSWORD = 'reset.investor_password';
 
@@ -134,6 +142,23 @@ class SmsTemplateService
         Order::STAGE_REFUNDED => 'Dear :name, the refund for your order :order has been processed. - :company',
     ];
 
+    /**
+     * What the customer of a reseller's store is texted, by order stage (ORDER_PLACED and these stages only). In the
+     * store's name; :pay and :contact are whole lines, empty when there is nothing to say (see STORE_BUYER_PAY_LINE).
+     * Sent in Bangla.
+     */
+    public const BUILT_IN_STORE_BUYER = [
+        self::ORDER_PLACED => ':store: Thank you :name! We have your order :order. We will confirm it soon.',
+        'order.'.Order::STAGE_CONFIRMED => ':store: Good news! Your order :order is confirmed and is being packed.',
+        'order.'.Order::STAGE_SHIPPING => ':store: Your parcel is on the way! Order :order.:pay',
+        'order.'.Order::STAGE_DELIVERED => ':store: Your parcel has arrived. Thank you for shopping with :store! Order :order.',
+        'order.'.Order::STAGE_CANCELLED => ':store: Sorry, your order :order was cancelled.:contact',
+    ];
+
+    public const STORE_BUYER_PAY_LINE = ' Please pay Tk :amount on delivery.';
+
+    public const STORE_BUYER_CONTACT_LINE = ' Questions: :phone';
+
     /** Suggested wording for an investor project status (same rules as above). */
     public const SUGGESTED_PROJECT = [
         self::PROJECT_RUNNING => 'Dear :name, Project :project has started with your investment of Tk :amount. - :company',
@@ -157,6 +182,11 @@ class SmsTemplateService
     public static function resellerKey(string $customerKey): string
     {
         return 'reseller.'.$customerKey;
+    }
+
+    public static function storeBuyerKey(string $customerKey): string
+    {
+        return 'store_buyer.'.$customerKey;
     }
 
     /**
@@ -233,6 +263,34 @@ class SmsTemplateService
             ];
         }
 
+        $storeBuyer = [
+            'store' => __('The reseller\'s store name'),
+            'name' => __('Customer name'),
+            'order' => __('Order number'),
+            'items' => __('Items ordered (product names with quantities)'),
+            'total' => __('Order total'),
+            'pay' => __('A line with the amount to pay on delivery (empty when nothing is to be paid)'),
+            'tracking' => __('Courier tracking ID (empty until a parcel is booked)'),
+            'contact' => __('A line with the store\'s phone number (empty when the store has none)'),
+        ];
+
+        foreach (self::BUILT_IN_STORE_BUYER as $customerKey => $wording) {
+            $stage = $customerKey === self::ORDER_PLACED ? null : substr($customerKey, strlen('order.'));
+
+            $definitions[self::storeBuyerKey($customerKey)] = [
+                'group' => self::GROUP_STORE_BUYER,
+                'label' => $stage === null ? __('Order placed') : __(Order::WORKFLOW_STAGES[$stage]),
+                'placeholders' => $storeBuyer,
+                'required' => ['store'],
+                'default' => $wording,
+                'suggested' => null,
+            ];
+        }
+
+        $definitions[self::OTP_STORE_BUYER] = array_replace(
+            $this->codeDefinition(__('Code for a reseller store\'s customer'), ['store' => __('The reseller\'s store name'), 'code' => __('The one-time code')], 'Your :store OTP is :code.'),
+            ['required' => ['store', 'code']],
+        );
         $definitions[self::OTP_CUSTOMER_SIGNUP] = $this->codeDefinition(__('Sign-up code (shop customers and resellers)'), $customerCode, 'Your :company OTP is :code.');
         $definitions[self::OTP_CUSTOMER_LOGIN] = $this->codeDefinition(__('Login code (shop customers and resellers)'), $customerCode, 'Your :company OTP is :code.');
         $definitions[self::RESET_CUSTOMER_PASSWORD] = $this->codeDefinition(__('Password reset code (shop customers and resellers)'), $customerCode, 'Your :company OTP is :code.');
@@ -355,6 +413,11 @@ class SmsTemplateService
             $custom = null;
         }
 
+        // A reseller store's customer is always told the store's name.
+        if ($custom !== null && in_array('store', $definition['required'], true) && ! str_contains($custom, ':store')) {
+            $custom = null;
+        }
+
         $template = $custom ?? $this->builtIn($key, $language);
 
         return $template === null ? null : BulkSmsBdPolicy::clean($this->fill($template, $values));
@@ -370,7 +433,11 @@ class SmsTemplateService
             return null;
         }
 
-        return $definition['group'] === self::GROUP_RESELLER ? __($default, [], $language) : $default;
+        return match ($definition['group']) {
+            self::GROUP_RESELLER => __($default, [], $language),
+            self::GROUP_STORE_BUYER => __($default, [], 'bn'),
+            default => $default,
+        };
     }
 
     /** Whether something would be sent for this message: the company's wording or a built-in text. */
@@ -419,7 +486,9 @@ class SmsTemplateService
 
         foreach ($definition['required'] as $name) {
             if (! str_contains((string) $body, ':'.$name)) {
-                $problems[] = __('This message must contain :placeholder, or the person receives no code.', ['placeholder' => ':'.$name]);
+                $problems[] = $name === 'store'
+                    ? __('This message must contain :placeholder: it goes to the customer of a reseller\'s store, in the store\'s name.', ['placeholder' => ':'.$name])
+                    : __('This message must contain :placeholder, or the person receives no code.', ['placeholder' => ':'.$name]);
             }
         }
 

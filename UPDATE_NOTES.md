@@ -1,6 +1,22 @@
 # Update Notes
 
-## 2027-01-01 (latest) — StorX store buyers: SMS code, one order a day, the first store, accounts
+## 2027-01-01 (latest) — StorX store customers: texts in the store's name, warning for an open panel order
+
+- **Reason:** the owner asked (2027-01-01) that a customer whose reseller already placed an order is warned with the order ID and can contact that reseller, and that every message before the courier's goes in the reseller store's name, never the company's.
+- **What it does:** see `docs/api/store-api.md` "Buyers" and "Messages to the store's customers". **Off by default:** *Text StorX store customers about their orders*. The warning works only while *Verify StorX store buyers by SMS* is on.
+- **The sender:** an SMS sender name is shown instead of any store name, so store texts use a number sender only. **If the company's sender is a name, enter a number under Integrations → SMS → Sender number for reseller stores, or store codes, reminders and order texts are not sent** (this includes the sign-in codes of the older ERP-hosted reseller stores).
+- **Cost:** each text is Bangla (about 2 SMS parts); the company's SMS account pays. Up to five texts per order.
+- **Confirmed by the owner (2027-01-01):** contact by WhatsApp with the order ID (no chat of our own); the warning lasts until the order is delivered or cancelled and no new order is taken meanwhile; a panel order ties the buyer to that store once confirmed; courier messages stay as they are.
+- **Important files:** `app/Services/{StoreBuyerSmsService,StorxBuyerService,StorefrontNotificationService,SmsTemplateService}.php`, `app/Jobs/SendStoreBuyerSmsJob.php`, `app/Console/Commands/SendAbandonedCartReminders.php`, `app/Services/Crm/BroadcastService.php`, migration `2027_01_02_100000_add_storx_buyer_sms_to_companies.php`, `tests/Feature/StorxStoreMessagesTest.php`.
+- **Changed an existing test:** `StorxBuyerApiTest` now sets the store sender number (its company sender is a name).
+- **Needs Bangla review:** the five customer texts and the new settings' wording.
+- **Deploy:** the ERP first (runs the migration), then the StorX portal. Then the number sender, a test SMS to a real phone, and only then the two switches.
+- **Not tested:** real SMS delivery, and what name or number a phone actually shows.
+- **Verification:** PHP 8.4, SQLite. New `StorxStoreMessagesTest`: 12 passed. Full `php artisan test` on the final code (four parallel parts, `BackupRestoreTest` alone): 6912 passed, 2 skipped, 9 failed in `EmailComposePageTest`, `ProductWebsiteFieldsFormTest`, `NextjsWebsiteContentFormTest`, `MobileAppOutreachApiTest`, `EmailMailboxAccessTest`, `BackupDrillTest`, `BackupSystemTest` and `NoorImportContentTest`; those eight files run on their own: 121 passed. Pint: new files clean; the only notes are in `Company.php` and `Integrations.php`, which had them before. Tried end to end in a 360px browser with the StorX portal on a throwaway database and a stand-in SMS gateway: 12 checks passed
+
+Commit status: on branch `feature/storx-checkout-otp`; not merged to `main`.
+
+## 2027-01-01 — StorX store buyers: SMS code, one order a day, the first store, accounts
 
 - **Reason:** the owner asked (2027-01-01) that a store order is taken only after an SMS code, that a number cannot order twice in a day from the customer side, that a buyer stays with the store they first bought from, that buyers can sign in to see their orders, that "forgot password" says when a number is not registered, and that one reseller never sees another's buyers.
 - **What it does:** see `docs/api/store-api.md` "Buyers". **Off by default:** Reseller Settings → Reseller module → *Verify StorX store buyers by SMS*. The privacy change (each reseller order keeps its own name and address) and the panel's "not registered" answer apply at once.

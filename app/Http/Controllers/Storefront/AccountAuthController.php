@@ -251,7 +251,7 @@ class AccountAuthController extends Controller
         $customer = $this->accounts->findRegisteredByIdentifier($identifier);
 
         if ($customer) {
-            $this->accounts->sendLoginOtp($company, $setting, $customer, $identifier);
+            $this->accounts->sendLoginOtp($company, $setting, $customer, $identifier, $this->storeName($request));
         }
 
         $request->session()->put($this->otpSessionKey($company), $identifier);
@@ -360,7 +360,7 @@ class AccountAuthController extends Controller
                 ]);
 
             case CustomerAccountService::VERIFY_SMS:
-                if (! $this->accounts->sendRegistrationCode($company, $setting, $data['phone'])) {
+                if (! $this->accounts->sendRegistrationCode($company, $setting, $data['phone'], $this->storeName($request))) {
                     throw ValidationException::withMessages([
                         'phone' => __('We couldn\'t send a verification code to this number. Please try again later.'),
                     ]);
@@ -442,7 +442,7 @@ class AccountAuthController extends Controller
             return redirect()->to($this->accountRoute($request, 'register'));
         }
 
-        $sent = $this->accounts->sendRegistrationCode($company, $setting, $pending['phone']);
+        $sent = $this->accounts->sendRegistrationCode($company, $setting, $pending['phone'], $this->storeName($request));
 
         return redirect()
             ->to($this->accountRoute($request, 'register.verify'))
@@ -516,7 +516,7 @@ class AccountAuthController extends Controller
         $customer = $this->accounts->findRegisteredByPhone($data['phone']);
 
         if ($customer) {
-            $this->accounts->sendPasswordResetCode($company, $setting, $customer);
+            $this->accounts->sendPasswordResetCode($company, $setting, $customer, $this->storeName($request));
         }
 
         // Same message whether or not a match was found, so a phone number
@@ -632,5 +632,13 @@ class AccountAuthController extends Controller
         $this->context->set($company);
 
         return [$company, $company->storefrontSetting];
+    }
+
+    /** On a reseller's own store: its name, which is all its buyers see in an SMS. */
+    protected function storeName(Request $request): ?string
+    {
+        $reseller = $request->attributes->get('storefront_reseller');
+
+        return $reseller instanceof Customer ? $reseller->resellerStoreName() : null;
     }
 }

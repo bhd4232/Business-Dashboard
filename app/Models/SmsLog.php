@@ -27,6 +27,9 @@ class SmsLog extends Model
 
     public const KIND_ORDER_STATUS = 'order_status';
 
+    /** To the customer of a reseller's store about their order (StoreBuyerSmsService). */
+    public const KIND_STORE_BUYER = 'store_buyer';
+
     public const KIND_TEST = 'test';
 
     /** Every other SMS the system sends (login and recovery codes, reminders, broadcasts): counted, never stored as text. */

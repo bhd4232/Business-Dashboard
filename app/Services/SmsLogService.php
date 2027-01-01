@@ -32,6 +32,7 @@ class SmsLogService
             'sms_off' => __('SMS is switched off. Switch it on in Integrations → SMS Gateway.'),
             'bad_gateway_url' => __('The SMS gateway URL of the site named in the brackets has no {phone} or no {message} in it, so nothing was sent. Open Integrations → SMS Gateway, choose that site in the Site picker and replace the sample words (Receiver, TestSMS) with {phone} and {message}.'),
             'no_api_key' => __('The SMS API key is empty. Enter it in Integrations → SMS Gateway → SMS API key and save.'),
+            'no_store_sender' => __('Messages to a reseller store\'s customers are not sent from a name sender. Enter a number in Integrations → SMS Gateway → Sender number for reseller stores and save.'),
             'duplicate' => __('The same message was already sent, so it was not sent twice.'),
             'excluded' => __('Not sent for imported past orders or Delivery Challan sales.'),
             'gateway_refused' => __('The SMS gateway refused the message.'),

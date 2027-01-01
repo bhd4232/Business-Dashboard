@@ -77,6 +77,11 @@ class BroadcastService
                 ->whereNull('opted_out_at')
                 ->whereNotNull('phone')
                 ->where('phone', '!=', '')
+                // Someone who only ever bought through a reseller is that reseller's customer: the company does not
+                // message them (owner 2027-01-01).
+                ->where(fn (Builder $query) => $query
+                    ->whereDoesntHave('orders', fn (Builder $orders) => $orders->withoutGlobalScopes()->whereNotNull('reseller_customer_id'))
+                    ->orWhereHas('orders', fn (Builder $orders) => $orders->withoutGlobalScopes()->whereNull('reseller_customer_id')))
                 ->get(['id', 'name', 'phone'])
                 ->each(function (Customer $customer) use ($rows): void {
                     $rows->push([

@@ -179,15 +179,7 @@ class CustomerAccountService
             'attempts' => 0,
         ], now()->addMinutes(self::REGISTRATION_CODE_MINUTES));
 
-        $sent = $this->notifications->sendSms(
-            $setting,
-            $phone,
-            (string) $this->templates->render((int) $company->getKey(), SmsTemplateService::OTP_CUSTOMER_SIGNUP, [
-                // A reseller's buyer must see the store's name, never the company's.
-                'company' => $from ?? $company->name,
-                'code' => $code,
-            ]),
-        );
+        $sent = $this->sendAccountCode($company, $setting, $phone, SmsTemplateService::OTP_CUSTOMER_SIGNUP, $code, $from);
 
         if (! $sent) {
             Cache::forget($key);
@@ -324,7 +316,7 @@ class CustomerAccountService
      * Sends a one-time login code over the channel implied by the identifier.
      * A one-minute resend cooldown prevents accidental or abusive bursts.
      */
-    public function sendLoginOtp(Company $company, StorefrontSetting $setting, Customer $customer, string $identifier): bool
+    public function sendLoginOtp(Company $company, StorefrontSetting $setting, Customer $customer, string $identifier, ?string $from = null): bool
     {
         if ($customer->login_otp_sent_at?->isAfter(now()->subMinute()) && $customer->login_otp_expires_at?->isFuture()) {
             return true;
@@ -342,15 +334,8 @@ class CustomerAccountService
         ])->save();
 
         $sent = $channel === 'email'
-            ? $this->notifications->sendLoginOtpEmail($setting, (string) $customer->email, $company->name, $code)
-            : $this->notifications->sendSms(
-                $setting,
-                $customer->phone,
-                (string) $this->templates->render((int) $company->getKey(), SmsTemplateService::OTP_CUSTOMER_LOGIN, [
-                    'company' => $company->name,
-                    'code' => $code,
-                ]),
-            );
+            ? $this->notifications->sendLoginOtpEmail($setting, (string) $customer->email, $from ?? $company->name, $code)
+            : $this->sendAccountCode($company, $setting, (string) $customer->phone, SmsTemplateService::OTP_CUSTOMER_LOGIN, $code, $from);
 
         if (! $sent) {
             $this->clearLoginOtp($customer);
@@ -393,7 +378,7 @@ class CustomerAccountService
      * configured for this company - the caller still shows the generic
      * "if an account exists" message either way.
      */
-    public function sendPasswordResetCode(Company $company, StorefrontSetting $setting, Customer $customer): bool
+    public function sendPasswordResetCode(Company $company, StorefrontSetting $setting, Customer $customer, ?string $from = null): bool
     {
         $code = (string) random_int(100000, 999999);
 
@@ -402,14 +387,20 @@ class CustomerAccountService
             'password_reset_expires_at' => now()->addMinutes(self::RESET_CODE_MINUTES),
         ])->save();
 
-        return $this->notifications->sendSms(
-            $setting,
-            $customer->phone,
-            (string) $this->templates->render((int) $company->getKey(), SmsTemplateService::RESET_CUSTOMER_PASSWORD, [
-                'company' => $company->name,
-                'code' => $code,
-            ]),
-        );
+        return $this->sendAccountCode($company, $setting, (string) $customer->phone, SmsTemplateService::RESET_CUSTOMER_PASSWORD, $code, $from);
+    }
+
+    /**
+     * Texts a code. `$from`: the store name of a reseller's store the buyer is on; they must see that name, never the
+     * company's, so it goes with the store's own wording and sender (StorefrontNotificationService::storeSender()).
+     */
+    protected function sendAccountCode(Company $company, StorefrontSetting $setting, string $phone, string $key, string $code, ?string $from): bool
+    {
+        $message = $from === null
+            ? $this->templates->render((int) $company->getKey(), $key, ['company' => $company->name, 'code' => $code])
+            : $this->templates->render((int) $company->getKey(), SmsTemplateService::OTP_STORE_BUYER, ['store' => $from, 'code' => $code]);
+
+        return $this->notifications->sendSms($setting, $phone, (string) $message, asStore: $from !== null);
     }
 
     public function resetPassword(Customer $customer, string $code, string $newPassword): bool

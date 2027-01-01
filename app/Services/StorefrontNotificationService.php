@@ -10,6 +10,7 @@ use App\Models\StorefrontSetting;
 use App\Services\Meta\MetaGraphService;
 use App\Services\Ses\SesApiService;
 use App\Services\Ses\SesTrackingService;
+use App\Support\BulkSmsBdPolicy;
 use App\Support\PhoneLinks;
 use App\Support\SafeHttp;
 use App\Support\SmsSegments;
@@ -39,7 +40,7 @@ use Symfony\Component\Mime\Email;
 class StorefrontNotificationService
 {
     /** notification_credentials keys edited on Settings → Integrations → SMS Gateway (not on Storefront Settings). */
-    public const SMS_CREDENTIAL_KEYS = ['sms_enabled', 'sms_api_url', 'sms_api_key', 'sms_sender_id', 'sms_price_per_sms', 'sms_low_balance_alert'];
+    public const SMS_CREDENTIAL_KEYS = ['sms_enabled', 'sms_api_url', 'sms_api_key', 'sms_sender_id', 'storx_sms_sender_id', 'sms_price_per_sms', 'sms_low_balance_alert'];
 
     /** notification_credentials keys edited on Settings → Integrations → Email Setup (not on Storefront Settings). */
     public const MAIL_CREDENTIAL_KEYS = ['mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name'];
@@ -138,12 +139,40 @@ class StorefrontNotificationService
     }
 
     /**
-     * Sends one SMS for a caller that keeps no SMS log of its own (a login or recovery code, a reminder, a
-     * broadcast message) and counts it for the SMS dashboard.
+     * The sender an SMS to the customer of a reseller's store goes from (owner 2027-01-01: those messages are in the
+     * store's name only). A sender ID made of letters is the company's brand and would stand above the store's words
+     * on the phone, so it is never used: the number saved for reseller stores, else the site's own sender when that is
+     * a number or left to the gateway ("" then). Null when there is no such sender, and the SMS is not sent.
      */
-    public function sendSms(StorefrontSetting $setting, string $phone, string $message): bool
+    public function storeSender(StorefrontSetting $setting): ?string
     {
-        $result = $this->sendSmsDetailed($setting, $phone, $message);
+        $credentials = $setting->notification_credentials ?? [];
+        $template = trim((string) ($credentials['sms_api_url'] ?? ''));
+        $own = trim((string) ($credentials['storx_sms_sender_id'] ?? ''));
+        $site = trim((string) ($credentials['sms_sender_id'] ?? ''));
+
+        // An address with the sender typed into it: only that sender can be used.
+        if ($template !== '' && ! str_contains($template, '{sender_id}')) {
+            $typed = preg_match('/[?&](?:sender_?id|sender|from)=([^&{]*)/i', $template, $match) === 1 ? rawurldecode($match[1]) : '';
+
+            return BulkSmsBdPolicy::isMaskingSender($typed) ? null : $typed;
+        }
+
+        if ($own !== '') {
+            return BulkSmsBdPolicy::isMaskingSender($own) ? null : $own;
+        }
+
+        return BulkSmsBdPolicy::isMaskingSender($site) ? null : $site;
+    }
+
+    /**
+     * Sends one SMS for a caller that keeps no SMS log of its own (a login or recovery code, a reminder, a
+     * broadcast message) and counts it for the SMS dashboard. `$asStore`: the customer of a reseller's store gets it,
+     * so it goes from storeSender().
+     */
+    public function sendSms(StorefrontSetting $setting, string $phone, string $message, bool $asStore = false): bool
+    {
+        $result = $this->sendSmsDetailed($setting, $phone, $message, asStore: $asStore);
 
         app(SmsLogService::class)->other($setting, $phone, $result);
 
@@ -210,13 +239,23 @@ class StorefrontNotificationService
      *
      * @return array{ok: bool, reason: ?string, code: ?int, meaning: ?string, detail: ?string, segments: int, request: ?string}
      */
-    public function sendSmsDetailed(StorefrontSetting $setting, string $phone, string $message, bool $ownGatewayOnly = false): array
+    public function sendSmsDetailed(StorefrontSetting $setting, string $phone, string $message, bool $ownGatewayOnly = false, bool $asStore = false): array
     {
         $gateway = $ownGatewayOnly ? $setting : $this->workingGateway($setting);
+        $extra = ['segments' => SmsSegments::count($message)];
+        $sender = null;
+
+        if ($asStore) {
+            $sender = $this->storeSender($gateway);
+
+            if ($sender === null) {
+                return ['ok' => false, 'reason' => 'no_store_sender', 'code' => null, 'meaning' => null, 'detail' => null, 'request' => null] + $extra;
+            }
+        }
 
         return [
-            ...$this->deliverSms($gateway, $phone, $message),
-            'segments' => SmsSegments::count($message),
+            ...$this->deliverSms($gateway, $phone, $message, $sender),
+            ...$extra,
             'request' => $this->smsRequestPreview($gateway, $phone),
         ];
     }
@@ -265,10 +304,17 @@ class StorefrontNotificationService
         return (string) preg_replace('/((?:api_?key|key|token|secret|pass(?:word)?)=)[^&]*/i', '${1}***', $url);
     }
 
-    /** @return array{ok: bool, reason: ?string, code: ?int, meaning: ?string, detail: ?string} */
-    protected function deliverSms(StorefrontSetting $setting, string $phone, string $message): array
+    /**
+     * @param  ?string  $sender  used in place of the site's sender ID (storeSender()); null keeps the site's
+     * @return array{ok: bool, reason: ?string, code: ?int, meaning: ?string, detail: ?string}
+     */
+    protected function deliverSms(StorefrontSetting $setting, string $phone, string $message, ?string $sender = null): array
     {
         $credentials = $setting->notification_credentials ?? [];
+
+        if ($sender !== null) {
+            $credentials['sms_sender_id'] = $sender;
+        }
         $urlTemplate = trim((string) ($credentials['sms_api_url'] ?? ''));
         $apiKey = trim((string) ($credentials['sms_api_key'] ?? ''));
 

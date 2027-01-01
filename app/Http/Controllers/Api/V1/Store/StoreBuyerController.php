@@ -86,8 +86,11 @@ class StoreBuyerController extends Controller
         }
 
         $home = $this->buyers->homeStore($company, $phone);
+        // Only after the code: the number's owner is the one who learns the order number.
+        $open = $home && ! $home->is($reseller) ? null : $this->buyers->openPanelOrder($company, $reseller, $phone);
 
         return response()->json(['data' => [
+            'open_order' => $open ? ['number' => $open->order_number] : null,
             'verification' => $pass,
             'minutes' => StorxBuyerService::VERIFIED_MINUTES,
             'has_account' => $this->buyers->accountsOn($company) ? $this->buyers->hasAccount($phone) : null,

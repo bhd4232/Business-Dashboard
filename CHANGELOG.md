@@ -2,11 +2,18 @@
 
 ### Added
 
+- **StorX stores text their customers in the store's own name, off until switched on (owner request 2027-01-01).** Reseller Settings → *Text StorX store customers about their orders* (Super Admin). A short Bangla SMS when an order is received (from the store or placed by the reseller in the panel), confirmed, on the way, delivered or cancelled, starting with the store's name; the company is never named. The words can be changed under SMS Templates → *Reseller store customers*, where the store name cannot be left out. Courier companies' own messages are as before. (বাংলা: চালু করলে রিসেলার স্টোরের কাস্টমার অর্ডারের প্রতিটা ধাপে স্টোরের নামে SMS পাবেন।)
+- **A number sender for reseller stores.** Integrations → SMS → *Sender number for reseller stores*. Store codes and order texts never go out from a name (masking) sender; with a name sender and no number here they are not sent at all.
+- **An open panel order stops a second one (owner request 2027-01-01).** While buyer verification is on: a customer whose reseller placed an order for them that has not arrived sees the order ID after the SMS code, can copy it and message the reseller on WhatsApp, and cannot order again until it is delivered or cancelled. Once confirmed, that order also ties the buyer to that reseller's store.
 - **StorX stores: buyers prove their number by SMS, off until switched on (owner request 2027-01-01).** Reseller Settings → *Verify StorX store buyers by SMS* (Super Admin; needs the SMS gateway). While on: no store order without the code; one order a day from one number across the reseller stores (the reseller panel can still place more); a buyer stays with the store they first bought from for 180 days; a new number chooses a password with its first order and can sign in on that store to see their orders. A forgotten password for a number that never bought there says it is not registered.
 
 ### Changed
 
 - **StorX reseller panel: "forgot password" now says when a number is not registered (owner request 2027-01-01).** It used to answer the same for every number. 10 askings an hour per visitor.
+
+### Fixed
+
+- **Company messages no longer reach reseller stores' customers.** Abandoned-cart reminders for a reseller store are now one SMS in the store's name (no company link, WhatsApp or e-mail), SMS/e-mail broadcasts to customers leave out people whose only orders are resellers', and the codes of the older ERP-hosted reseller stores carry the store's name.
 
 ### Security
 
@@ -17,6 +24,7 @@
 - Migration `2027_01_01_100000_add_storx_buyer_verification`: `companies.storx_checkout_verification_enabled`, `storefront_customer_tokens.store_reseller_id`, and fills `orders.delivery_address` on reseller orders that had none.
 - New: `StorxBuyerService`, `Api\V1\Store\StoreBuyerController`, `AuthenticateStoreBuyer`, store API calls `code`, `code/verify`, `account`, `login`, `logout`, `account/orders` (`docs/api/store-api.md`).
 - MySQL 8.4 migrations of this change passed on GitHub (2027-01-01).
+- Migration `2027_01_02_100000_add_storx_buyer_sms_to_companies`: `companies.storx_buyer_sms_enabled`. New `StoreBuyerSmsService`, `SendStoreBuyerSmsJob`; new notification credential `storx_sms_sender_id`; SMS log kind `store_buyer`.
 
 ## [2.197.0] - 2027-01-01
 

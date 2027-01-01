@@ -110,6 +110,12 @@ class SmsTemplatesForm extends Component implements HasActions, HasSchemas
                                 InfoTip::note(__('Sent to the reseller who placed an order: when it is placed and when it reaches that stage. The customer on the order is not texted. Leave a message empty to send the built-in wording shown in grey. The application approved, profit payable and withdrawal paid messages are written in Reseller Settings.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_RESELLER),
                             ]),
+                        Tab::make(__('Reseller store customers'))
+                            ->icon(Heroicon::OutlinedBuildingStorefront)
+                            ->schema([
+                                InfoTip::note(__('Sent to the customer of a reseller\'s store, in the store\'s name, while "Text StorX store customers about their orders" is on in Reseller Settings. Leave a message empty to send the built-in Bangla wording shown in grey. Keep :store in every message. Never write the company\'s name here. These go from a number sender, not from a name.')),
+                                ...$this->fieldsFor($templates, SmsTemplateService::GROUP_STORE_BUYER),
+                            ]),
                         Tab::make(__('OTP & password reset'))
                             ->icon(Heroicon::OutlinedKey)
                             ->schema([

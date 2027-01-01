@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Services\OrderStatusEmailService;
 use App\Services\OrderStatusSmsService;
 use App\Services\OrderWhatsAppCardService;
+use App\Services\StoreBuyerSmsService;
 use App\Services\StorefrontMetaDispatchService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,15 @@ class OrderStatusTransition extends Model
             try {
                 if (Schema::hasTable('sms_templates')) {
                     app(OrderStatusSmsService::class)->dispatchForTransition($transition);
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
+            // A reseller store's customer is texted in the store's name (Reseller Settings); same rule.
+            try {
+                if (Schema::hasTable('sms_templates')) {
+                    app(StoreBuyerSmsService::class)->dispatchForTransition($transition);
                 }
             } catch (Throwable $exception) {
                 report($exception);

@@ -18,6 +18,7 @@ use App\Services\ResellerCouponService;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ShippingFeeService;
+use App\Services\StoreBuyerSmsService;
 use App\Services\WebsiteWebhookDispatcher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -403,6 +404,7 @@ class Order extends Model
             try {
                 if (Schema::hasTable('sms_templates')) {
                     app(OrderStatusSmsService::class)->dispatchForOrderPlaced($order);
+                    app(StoreBuyerSmsService::class)->dispatchForOrderPlaced($order);
                 }
 
                 // The email with the owner's wording (Email Templates), when she has written one.

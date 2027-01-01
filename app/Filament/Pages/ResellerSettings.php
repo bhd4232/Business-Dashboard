@@ -118,6 +118,7 @@ class ResellerSettings extends Page
             'reseller_custom_domains_enabled' => (bool) $company->reseller_custom_domains_enabled,
             'storx_old_store_redirect' => (bool) $company->storx_old_store_redirect,
             'storx_checkout_verification_enabled' => (bool) $company->storx_checkout_verification_enabled,
+            'storx_buyer_sms_enabled' => (bool) $company->storx_buyer_sms_enabled,
             'reseller_portal_domain' => $company->reseller_portal_domain,
             'reseller_subdomain_setup_minutes' => (int) ($setting?->reseller_subdomain_setup_minutes ?? 10),
             'reseller_cost_per_unit' => (float) ($setting?->reseller_cost_per_unit ?? 0),
@@ -245,14 +246,12 @@ class ResellerSettings extends Page
                                             ->infoTip(__('For a reseller who has a StorX address: their old store address (name.<this company\'s domain> or /store/<name>) opens their StorX store instead (permanent redirect). Store pages and product pages move; a cart, checkout or order page in progress stays here. Turn it off to serve the old stores again at once.')),
                                         Toggle::make('storx_checkout_verification_enabled')
                                             ->label(__('Verify StorX store buyers by SMS'))
-                                            ->infoTip(__('A buyer on a reseller\'s StorX store gets an SMS code before the order is taken. The stores accept one order a day from one number, a buyer stays with the store they first bought from for 180 days, and buyers can sign in to see their orders. Resellers can still place orders from their panel. Check first that an SMS really arrives: while this is on, no store takes an order without the code. Each code is one SMS.'))
-                                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                                                $setting = $this->company()?->storefrontSetting;
-
-                                                if ($value && ! ($setting && app(StorefrontNotificationService::class)->smsConfigured($setting))) {
-                                                    $fail(__('Set up the SMS gateway first, then turn this on.'));
-                                                }
-                                            }),
+                                            ->infoTip(__('A buyer on a reseller\'s StorX store gets an SMS code before the order is taken. The stores accept one order a day from one number, a buyer stays with the store they first bought from for 180 days, and buyers can sign in to see their orders. Resellers can still place orders from their panel; while such an order has not arrived, that reseller\'s store takes no new order from the number and shows its order number. Check first that an SMS really arrives: while this is on, no store takes an order without the code. Each code is one SMS.'))
+                                            ->rule(fn (): Closure => $this->storeSmsRule()),
+                                        Toggle::make('storx_buyer_sms_enabled')
+                                            ->label(__('Text StorX store customers about their orders'))
+                                            ->infoTip(__('The customer of a reseller\'s store gets an SMS when their order is placed, confirmed, sent out, delivered and cancelled, in the store\'s name only, from a number sender. This includes orders a reseller placed from their panel. The wording is under Integrations → SMS Gateway → Message templates → Reseller store customers. Each message is paid from the company\'s SMS balance; a Bangla message usually counts as 2 SMS.'))
+                                            ->rule(fn (): Closure => $this->storeSmsRule()),
                                         TextInput::make('reseller_subdomain_setup_minutes')
                                             ->label(__('Subdomain set-up time (minutes)'))
                                             ->numeric()
@@ -720,6 +719,25 @@ class ResellerSettings extends Page
             ->send();
     }
 
+    /** A switch that sends SMS to store customers needs a gateway, and a sender that is not the company's name. */
+    protected function storeSmsRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! $value) {
+                return;
+            }
+
+            $notifications = app(StorefrontNotificationService::class);
+            $setting = $this->company()?->storefrontSetting;
+
+            if (! $setting || ! $notifications->smsConfigured($setting)) {
+                $fail(__('Set up the SMS gateway first, then turn this on.'));
+            } elseif ($notifications->storeSender($notifications->workingGateway($setting)) === null) {
+                $fail(__('Your SMS sender ID is a name, which the customer would see above the store\'s message. Enter a number in Integrations → SMS Gateway → Sender number for reseller stores, save, then turn this on.'));
+            }
+        };
+    }
+
     /** The language of the grey built-in texts: Bangla for a masking sender ID, else the site's language. */
     protected function builtInLanguage(): string
     {
@@ -856,6 +874,7 @@ class ResellerSettings extends Page
                 'reseller_custom_domains_enabled' => (bool) $data['reseller_custom_domains_enabled'],
                 'storx_old_store_redirect' => (bool) ($data['storx_old_store_redirect'] ?? false),
                 'storx_checkout_verification_enabled' => (bool) ($data['storx_checkout_verification_enabled'] ?? false),
+                'storx_buyer_sms_enabled' => (bool) ($data['storx_buyer_sms_enabled'] ?? false),
                 'reseller_portal_domain' => $domain,
             ])->save();
         }

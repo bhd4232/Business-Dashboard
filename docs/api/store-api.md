@@ -46,14 +46,15 @@ Limits (`store-api`): 6,000 a minute per key; 60 a minute per `client_ip` for ca
 Only while the company turns on **Verify StorX store buyers by SMS** (Reseller Settings, `companies.storx_checkout_verification_enabled`, off by default; it cannot be turned on before the SMS gateway is set up). `GET /` answers `buyer{verification, accounts}`; `accounts` also needs `customer_accounts_enabled`. The rules are `StorxBuyerService` (owner 2027-01-01):
 
 - **An order needs the code.** `checkout` takes `verification` (the pass below). Without a good one: 422 `phone_not_verified`.
+- **A panel order that has not arrived yet:** while an order the reseller placed for the number from their panel is not delivered, cancelled or returned, **that reseller's** store takes no new order from it: 409 `open_order` with `number`. Other stores say nothing about it.
 - **One order a day.** Once any reseller's store took an order from a number, every store answers 422 `ordered_today` until the day ends (company time zone). A cancelled order counts. Orders from the reseller panel do not count and are not limited. An order paid through a gateway is made when the money arrives, even if another was made meanwhile.
-- **The first store keeps the buyer for 180 days:** the store of the oldest order in that time that was not cancelled, while it is open. Any other store answers 409 `other_store` with `label`.
+- **The first store keeps the buyer for 180 days:** the store of the oldest order in that time that was not cancelled, while it is open. A panel order counts from the moment it is confirmed, not while it is a draft. Any other store answers 409 `other_store` with `label`.
 - **A new number gets an account:** while `accounts`, `checkout` needs `password` (8 or more) when the number has none (422 on `password`), and answers `login` with a placed or payment-required order. A login is not repeated when the same `Idempotency-Key` is sent again.
 
 | Call | Answer |
 |---|---|
 | `POST code` | `phone`, `purpose` (`order` default, `signup`, `reset`), `client_ip` → 202 `expires_in_minutes`. The SMS carries the store's name. One SMS a minute per number (asking again answers 202 and the first code works), 6 a day; 10 askings an hour per `client_ip`: 429 `too_many_codes`. `reset` for a number with no account that has bought from **this** store: 422 `not_registered`. 422 `sms_unavailable`, `sms_failed`; 404 `not_offered` |
-| `POST code/verify` | `phone`, `code` → `verification` (works 30 minutes, this number on this store), `minutes`, `has_account` (null without accounts), `ordered_today`, `other_store{label}` or null. 422 `code_invalid` (5 tries per code) |
+| `POST code/verify` | `phone`, `code` → `verification` (works 30 minutes, this number on this store), `minutes`, `has_account` (null without accounts), `ordered_today`, `other_store{label}` or null, `open_order{number}` or null. 422 `code_invalid` (5 tries per code) |
 | `POST account` | `phone`, `verification`, `name` (needed for a new account only), `password`, `client_user_agent` → 201 login. A new account, or a new password that ends every other login. 422 `phone_not_verified`, 403 `account_switched_off` |
 | `POST login` | `phone`, `password`, `remember`, `client_ip`, `client_user_agent` → login `{token, expires_at, name, phone}`. 422 `invalid_credentials`, 429 `too_many_attempts` |
 | `POST logout` | Ends this login |
@@ -61,6 +62,15 @@ Only while the company turns on **Verify StorX store buyers by SMS** (Reseller S
 | `GET account/orders/{number}` | The same plus `lines[{name,option,image,quantity,price,subtotal}]`, `delivery`, `discount` (both null on an advance order, whose bill is the reseller's) |
 
 The last three send the login as `X-Customer-Token`. **A store login works on that store only**: the reseller panel, the website's account area and other stores answer 401, and their logins do not open a store account. The account shows the orders this number placed on this store; orders the reseller made from their panel are not in it.
+
+## Messages to the store's customers
+
+SMS from the company's side to a reseller's buyer name the **store** only and never go from a name (masking) sender ID: the number in Integrations → SMS Gateway → *Sender number for reseller stores* (`storx_sms_sender_id`), else the site's own sender when that is a number. With neither, nothing is sent (SMS log: `no_store_sender`) and `POST code` answers `sms_unavailable`. The courier's own messages are not the ERP's.
+
+- Codes: the `otp.store_buyer` wording, "Your :store OTP is :code."
+- Order messages (`StoreBuyerSmsService`): placed, confirmed, on the way, delivered, cancelled, in Bangla by default, for panel and store orders alike, **only while *Text StorX store customers about their orders* is on** (`companies.storx_buyer_sms_enabled`, off by default).
+- A cart left on a reseller's store is reminded by one SMS with the store's name: no company link, WhatsApp template or email.
+- Company broadcasts skip customers who only ever bought through a reseller.
 
 ## Own domains
 

@@ -165,6 +165,11 @@ class StoreCheckoutController extends Controller
                 return $this->error('other_store', 409, ['label' => $home->storx_label]);
             }
 
+            // The reseller already placed an order for this number that has not arrived yet: they hear about that one.
+            if ($open = $this->buyers->openPanelOrder($company, $reseller, $phone)) {
+                return $this->error('open_order', 409, ['number' => $open->order_number]);
+            }
+
             if ($this->buyers->orderedToday($company, $phone)) {
                 return $this->error('ordered_today', 422);
             }

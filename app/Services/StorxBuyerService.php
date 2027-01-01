@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\CourierBooking;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\StorefrontCustomerToken;
@@ -82,7 +83,8 @@ class StorxBuyerService
     {
         $setting = $company->storefrontSetting;
 
-        if (! $setting || ! $this->notifications->smsConfigured($setting)) {
+        if (! $setting || ! $this->notifications->smsConfigured($setting)
+            || $this->notifications->storeSender($this->notifications->workingGateway($setting)) === null) {
             return 'unavailable';
         }
 
@@ -146,12 +148,19 @@ class StorxBuyerService
 
     /**
      * The store this number stays with: where it first bought in the last HOME_DAYS days, if that store is still open.
-     * Cancelled orders do not tie anybody to a store.
+     * Cancelled orders do not tie anybody to a store. An order a reseller placed for the number from their panel ties
+     * it from the moment it is confirmed (owner 2027-01-01), so typing a number alone claims nobody.
      */
     public function homeStore(Company $company, string $phone): ?Customer
     {
-        $resellers = $this->storeOrders($company, $phone)
-            ->where('status', '!=', Order::STATUS_CANCELLED)
+        $resellers = $this->resellerOrders($company, $phone)
+            ->where(fn (Builder $bought): Builder => $bought
+                ->where(fn (Builder $store): Builder => $store
+                    ->where('source', Order::SOURCE_STOREFRONT)
+                    ->where('status', '!=', Order::STATUS_CANCELLED))
+                ->orWhere(fn (Builder $panel): Builder => $panel
+                    ->where('source', Order::SOURCE_RESELLER_PORTAL)
+                    ->whereNotIn('status', [Order::STATUS_DRAFT, Order::STATUS_CANCELLED])))
             ->where('created_at', '>=', now()->subDays(self::HOME_DAYS))
             ->orderBy('id')
             ->pluck('reseller_customer_id')
@@ -241,14 +250,41 @@ class StorxBuyerService
         return $this->storeOrders($company, $phone)->where('reseller_customer_id', $reseller->getKey());
     }
 
+    /**
+     * An order this reseller placed for the number from their panel that is still on its way: not delivered, cancelled
+     * or returned. While it is, the store takes no new order from the number and shows this one (owner 2027-01-01).
+     */
+    public function openPanelOrder(Company $company, Customer $reseller, string $phone): ?Order
+    {
+        return $this->resellerOrders($company, $phone)
+            ->where('source', Order::SOURCE_RESELLER_PORTAL)
+            ->where('reseller_customer_id', $reseller->getKey())
+            ->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED])
+            ->where(fn (Builder $open): Builder => $open
+                // A parcel on the road is still open, whatever the order status says.
+                ->whereIn('delivery_status', Order::SHIPPING_DELIVERY_STATUSES)
+                ->orWhere(fn (Builder $waiting): Builder => $waiting
+                    ->where('status', '!=', Order::STATUS_COMPLETED)
+                    ->where(fn (Builder $parcel): Builder => $parcel
+                        ->whereNull('delivery_status')
+                        ->orWhereNotIn('delivery_status', [CourierBooking::STATUS_DELIVERED, CourierBooking::STATUS_RETURNED]))))
+            ->latest('id')
+            ->first();
+    }
+
     /** @return Builder<Order> every order this number placed on any reseller's store */
     protected function storeOrders(Company $company, string $phone): Builder
+    {
+        return $this->resellerOrders($company, $phone)->where('source', Order::SOURCE_STOREFRONT);
+    }
+
+    /** @return Builder<Order> every reseller's order for this number, on a store or from a panel */
+    protected function resellerOrders(Company $company, string $phone): Builder
     {
         $phones = $this->policies->phoneVariants($phone);
 
         return Order::query()
             ->where('company_id', $company->getKey())
-            ->where('source', Order::SOURCE_STOREFRONT)
             ->whereNotNull('reseller_customer_id')
             ->whereHas('customer', fn (Builder $customer): Builder => $customer->whereIn('phone', $phones));
     }
