@@ -9,6 +9,7 @@
 
 ### Changed
 
+- **Inbox: the big "Conversations" header above the chat list is gone (owner request 2027-01-01).** The selected chip now carries the number of chats it shows (for example "All 11"), and the new-conversation button sits beside the search, so the list starts higher, on phones and computers. (বাংলা: "কথোপকথন" লেখা বড় ঘরটা আর নেই। কয়টা চ্যাট আছে সেটা এখন বাছা বোতামের পাশেই থাকে, যেমন "সব ১১"।)
 - **The chat screen on phones is rebuilt so the messages can be read (owner report 2027-01-01).** An open chat now fills the screen down to the bottom bar: a one-line header (back, name, channel and number, **⋮**), the messages, and a one-line writing box (**+**, text, send). Replies switched off show as one short line with the reason behind ⓘ, not a large yellow box. Status, assignment, AI or team, labels, contact details and channel health moved into the **⋮** window. **+** holds the product order link, quick reply and internal note; a waiting AI draft is a small button above the box. Up to tablet width the header and **⋮** work the same way. The computer screen is unchanged apart from the label buttons. (বাংলা: ফোনে চ্যাট খুললে এখন পুরো পর্দা জুড়ে মেসেজ দেখা যায়। ওপরে এক লাইনের হেডার, নিচে এক লাইনের লেখার ঘর, বাকি সব অপশন ⋮-এর ভেতরে।)
 
 ### Fixed

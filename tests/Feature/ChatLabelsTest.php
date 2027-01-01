@@ -148,8 +148,11 @@ class ChatLabelsTest extends TestCase
             ->assertSeeHtml('zz-inbox-chips')
             ->assertSeeHtml("showChats('{$key}')")
             ->assertSeeHtml('aria-label="Manage labels"')
+            // No header card above the list: the chip that is on says how many chats it shows.
+            ->assertSeeHtml('title="2 matching conversations"')
             ->call('showChats', $key)
             ->assertSet('labelFilter', $key)
+            ->assertSeeHtml('title="1 matching conversations"')
             ->assertSee('Labelled Person')
             ->assertDontSee('Unread Person')
             ->call('showChats', 'unread')

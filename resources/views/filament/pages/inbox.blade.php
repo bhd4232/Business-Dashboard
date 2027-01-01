@@ -36,6 +36,8 @@
     $labelChips = $this->labelChips;
     $labelChoices = $this->labelChoices;
     $unreadChats = $this->unreadChatsCount;
+    $matchingCount = \App\Support\BanglaDigits::numberFormat($conversations->total());
+    $matchingChats = __(':count matching conversations', ['count' => $matchingCount]);
     $conversationCurrency = $conversationCompany?->currency ?: 'BDT';
     $isExternalConversation = $conversation && in_array($conversation->provider, ['whatsapp', 'messenger'], true);
     // A QR-linked number decides for itself whether a reply may go out, and says why not.
@@ -253,54 +255,25 @@
                     'block' => ! $conversation,
                 ])
             >
-                {{-- info-tip:keep (a live value of the conversation) --}}
                 <x-filament::section
                     x-cloak
                     x-bind:data-collapsed="railCollapsed().toString()"
-                    class="flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:min-w-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col [&[data-collapsed=true]>.fi-section-header]:justify-center [&[data-collapsed=true]>.fi-section-header]:px-2 [&[data-collapsed=true]>.fi-section-header>.fi-icon]:hidden [&[data-collapsed=true]_.fi-section-header-text-ctn]:hidden [&[data-collapsed=true]_.fi-section-header-after-ctn]:ms-0 [&[data-collapsed=true]_.fi-section-content]:p-2"
-                    icon="heroicon-o-chat-bubble-left-right"
-                    :heading="__('Conversations')"
-                    :description="__(':count matching conversations', ['count' => \App\Support\BanglaDigits::numberFormat($conversations->total())])"
+                    class="flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:min-w-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col [&[data-collapsed=true]_.fi-section-content]:p-2"
                 >
-                    <x-slot:afterHeader>
-                        <div class="flex items-center gap-1">
-                            @if ($canCreateManualConversation)
-                                <span x-show="! railCollapsed()">
-                                    <x-filament::icon-button
-                                        icon="heroicon-o-plus"
-                                        wire:click="$toggle('showManualForm')"
-                                        :label="__('Log a manual conversation')"
-                                        color="gray"
-                                        :aria-expanded="$showManualForm ? 'true' : 'false'"
-                                        aria-controls="manual-conversation-form"
-                                    />
-                                </span>
-                            @endif
-
-                            <span class="hidden xl:inline-flex" x-show="! railCollapsed()">
-                                <x-filament::icon-button
-                                    icon="heroicon-o-chevron-left"
-                                    color="gray"
-                                    :label="__('Collapse conversations')"
-                                    aria-controls="inbox-conversations-content"
-                                    x-bind:aria-expanded="(! railCollapsed()).toString()"
-                                    x-on:click="toggleConversationRail()"
-                                />
-                            </span>
-                            <span class="hidden xl:inline-flex" x-show="railCollapsed()">
-                                <x-filament::icon-button
-                                    icon="heroicon-o-chevron-right"
-                                    color="gray"
-                                    :label="__('Expand conversations')"
-                                    aria-controls="inbox-conversations-content"
-                                    x-bind:aria-expanded="(! railCollapsed()).toString()"
-                                    x-on:click="toggleConversationRail()"
-                                />
-                            </span>
-                        </div>
-                    </x-slot:afterHeader>
-
                     <div id="inbox-conversations-content" class="flex h-full min-h-0 min-w-0 flex-col gap-[5px]">
+                        <h2 class="sr-only">{{ __('Conversations') }}</h2>
+
+                        <div class="hidden justify-center xl:flex" x-show="railCollapsed()">
+                            <x-filament::icon-button
+                                icon="heroicon-o-chevron-right"
+                                color="gray"
+                                :label="__('Expand conversations')"
+                                aria-controls="inbox-conversations-content"
+                                x-bind:aria-expanded="(! railCollapsed()).toString()"
+                                x-on:click="toggleConversationRail()"
+                            />
+                        </div>
+
                         <div x-show="! railCollapsed()" class="space-y-[5px]" x-data="{ filtersOpen: false }">
                             <div class="flex items-center gap-2">
                                 <div class="min-w-0 flex-1">
@@ -327,12 +300,33 @@
                                     x-bind:aria-expanded="filtersOpen.toString()"
                                     x-on:click="filtersOpen = ! filtersOpen"
                                 />
+                                @if ($canCreateManualConversation)
+                                    <x-filament::icon-button
+                                        icon="heroicon-o-pencil-square"
+                                        wire:click="$toggle('showManualForm')"
+                                        :label="__('Log a manual conversation')"
+                                        :tooltip="__('Log a manual conversation')"
+                                        color="gray"
+                                        :aria-expanded="$showManualForm ? 'true' : 'false'"
+                                        aria-controls="manual-conversation-form"
+                                    />
+                                @endif
+                                <span class="hidden xl:inline-flex">
+                                    <x-filament::icon-button
+                                        icon="heroicon-o-chevron-left"
+                                        color="gray"
+                                        :label="__('Collapse conversations')"
+                                        aria-controls="inbox-conversations-content"
+                                        x-bind:aria-expanded="(! railCollapsed()).toString()"
+                                        x-on:click="toggleConversationRail()"
+                                    />
+                                </span>
                             </div>
 
                             {{-- Like WhatsApp: every chat, the unread ones, or one label's chats. --}}
                             <div class="zz-inbox-chips" role="group" aria-label="{{ __('Filter chats') }}">
-                                <x-filament::button size="sm" :color="! $unreadOnly && $labelFilter === '' ? 'primary' : 'gray'" :outlined="$unreadOnly || $labelFilter !== ''" wire:click="showChats('')" :aria-pressed="! $unreadOnly && $labelFilter === '' ? 'true' : 'false'">
-                                    {{ __('All') }}
+                                <x-filament::button size="sm" :color="! $unreadOnly && $labelFilter === '' ? 'primary' : 'gray'" :outlined="$unreadOnly || $labelFilter !== ''" wire:click="showChats('')" :aria-pressed="! $unreadOnly && $labelFilter === '' ? 'true' : 'false'" :title="! $unreadOnly && $labelFilter === '' ? $matchingChats : null">
+                                    {{ __('All') }}@if (! $unreadOnly && $labelFilter === '') {{ $matchingCount }}@endif
                                 </x-filament::button>
                                 <x-filament::button size="sm" :color="$unreadOnly ? 'primary' : 'gray'" :outlined="! $unreadOnly" wire:click="showChats('unread')" :aria-pressed="$unreadOnly ? 'true' : 'false'">
                                     {{ __('Unread') }}@if ($unreadChats > 0) {{ \App\Support\BanglaDigits::numberFormat($unreadChats) }}@endif
@@ -346,11 +340,12 @@
                                         :icon="$choice['auto'] ? 'heroicon-m-sparkles' : null"
                                         wire:click="showChats('{{ $choice['key'] }}')"
                                         :aria-pressed="$labelFilter === $choice['key'] ? 'true' : 'false'"
+                                        :title="$labelFilter === $choice['key'] ? $matchingChats : null"
                                     >
                                         @unless ($choice['auto'])
                                             <span class="zz-chip-dot" style="background-color: {{ \App\Models\ChatLabel::palette($choice['color'])[500] }}" aria-hidden="true"></span>
                                         @endunless
-                                        {{ $choice['name'] }}
+                                        {{ $choice['name'] }}@if ($labelFilter === $choice['key']) {{ $matchingCount }}@endif
                                     </x-filament::button>
                                 @endforeach
                                 @if (\App\Filament\Resources\ChatLabels\ChatLabelResource::canCreate())
