@@ -79,7 +79,7 @@ class AiConnectionCheck
                 ->timeout(60)
                 ->connectTimeout(10)
                 ->attach('file', $this->silence(), 'connection-test.wav')
-                ->post($url, ['model' => $model])
+                ->post($url, AiVoiceTranscriber::formFields($model))
                 ->throw()
                 ->json();
         } catch (Throwable $exception) {

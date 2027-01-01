@@ -182,7 +182,17 @@ class CrmSalesAutomationTest extends TestCase
         $this->assertSame('ল্যাম্পের দাম কত?', $note->fresh()->body);
         $this->assertSame('sent', CrmAiRun::query()->latest('id')->first()->status);
         Http::assertSent(fn ($request): bool => str_contains($request->url(), 'audio/transcriptions')
-            && collect($request->data())->contains(fn ($part): bool => ($part['name'] ?? null) === 'model' && $part['contents'] === 'gpt-transcribe'));
+            && collect($request->data())->contains(fn ($part): bool => ($part['name'] ?? null) === 'model' && $part['contents'] === 'gpt-transcribe')
+            && collect($request->data())->where('name', 'languages[]')->pluck('contents')->all() === ['bn', 'en']);
+    }
+
+    public function test_the_voice_request_names_the_expected_language_in_the_field_the_model_reads(): void
+    {
+        $sent = fn (string $model): array => array_map(fn (array $part): string => $part['name'].'='.$part['contents'], AiVoiceTranscriber::formFields($model));
+
+        $this->assertSame(['model=gpt-transcribe', 'languages[]=bn', 'languages[]=en'], $sent('gpt-transcribe'));
+        $this->assertSame(['model=whisper-1', 'language=bn'], $sent('whisper-1'));
+        $this->assertSame(['model=whisper-large-v3', 'language=bn'], $sent('whisper-large-v3'));
     }
 
     public function test_a_custom_voice_endpoint_gets_the_compatible_default_model(): void

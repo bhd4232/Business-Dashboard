@@ -16,6 +16,13 @@
 
 - **Dark mode on a phone: the button row of a popup window was white.**
 
+## [2.197.1] - 2027-01-01
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- A customer's voice note is now sent to the transcription service with the expected language (Bangla, and English for `gpt-transcribe`), so the model no longer has to guess it. (বাংলা: কাস্টমারের ভয়েস মেসেজ লেখায় রূপান্তরের সময় এখন ভাষা (বাংলা) জানিয়ে দেওয়া হয়, তাই মডেলকে আর ভাষা আন্দাজ করতে হয় না।)
 ## [2.197.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

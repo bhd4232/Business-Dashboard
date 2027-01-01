@@ -72,9 +72,7 @@ class AiVoiceTranscriber
                 ->timeout(60)
                 ->connectTimeout(10)
                 ->attach('file', $bytes, 'voice-note.'.$this->extension($message->media_mime))
-                ->post($url, [
-                    'model' => $model,
-                ])
+                ->post($url, self::formFields($model))
                 ->throw()
                 ->json();
         } catch (\Throwable $exception) {
@@ -101,6 +99,32 @@ class AiVoiceTranscriber
     public static function defaultModel(string $url): string
     {
         return parse_url($url, PHP_URL_HOST) === 'api.openai.com' ? self::OPENAI_MODEL : self::COMPATIBLE_MODEL;
+    }
+
+    /**
+     * The form fields sent with the audio. They name the expected language, so
+     * the model does not have to guess it from a short voice note.
+     * gpt-transcribe reads a list (`languages[]`), which lets mixed Bangla and
+     * English be named; other models read a single `language`. Each part is
+     * spelled out because an array value would be sent as `languages[0]`.
+     *
+     * @return list<array{name: string, contents: string}>
+     */
+    public static function formFields(string $model): array
+    {
+        $languages = str_starts_with($model, self::OPENAI_MODEL)
+            ? ['languages[]' => ['bn', 'en']]
+            : ['language' => ['bn']];
+
+        $fields = [['name' => 'model', 'contents' => $model]];
+
+        foreach ($languages as $name => $codes) {
+            foreach ($codes as $code) {
+                $fields[] = ['name' => $name, 'contents' => $code];
+            }
+        }
+
+        return $fields;
     }
 
     protected function extension(?string $mime): string
