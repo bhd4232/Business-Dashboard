@@ -7,7 +7,7 @@
 - **Files:** `app/Services/Crm/AiVoiceTranscriber.php`, `app/Services/Ai/AiConnectionCheck.php`, `tests/Feature/CrmSalesAutomationTest.php`.
 - **Verification:** PHP 8.4; full `php artisan test`: 6892 passed, 6 skipped, 2 failed (both PDF/picture tests; this machine has no Imagick); `npm run build` done. Not tried against a real transcription service.
 
-Commit status: committed and pushed to `feature/voice-language-hint`; `main` unchanged.
+Commit status: committed on `feature/voice-language-hint` and, with the owner's approval (2027-01-01), pushed to `main`.
 
 ## 2026-12-31 (latest) — Labels on customers (Inbox and WhatsApp sales list)
 
