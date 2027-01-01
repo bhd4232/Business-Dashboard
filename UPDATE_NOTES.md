@@ -10,7 +10,9 @@
 - **Not tested on a real number:** the bridge was tested with a stand-in socket only; whether WhatsApp hands over every old label of the owner's phone is not proven until it is redeployed.
 - **Verification:** PHP 8.4. `whatsapp-bridge` `npm test`: 45 passed. Full `php artisan test` (four parallel parts, `BackupRestoreTest` alone): 6894 passed, 2 skipped, 3 failed; the same 3 fail on an untouched `origin/main` (`OrderListRedesignTest` ×2, `CapitalTest`: date tests that break on 31 Dec). After the last small fix, the label, menu, translation, ⓘ, isolation, Trash and sales-list tests were run again: 186 passed. `npm run build` done. Screens checked in a browser in Bangla and English at 1366px and 360px (Inbox, Labels window, sales list, Chat labels) on a throwaway database. MySQL 8.4 migrations: passed on GitHub after the push. Then the phone layout was tidied (open chat: labels on one swipeable line; Chat labels page: shared phone card); re-shot at 390px and checked at 360px, label / Inbox / sales-list / menu / ⓘ tests run again. On a phone the sales list has no row selection (the shared phone card), so adding one label to many customers at once is on a computer only.
 
-Commit status: committed and pushed on `ccr-0ee48860-ck52qv`; `main` unchanged.
+Before going live (2027-01-01): `main` had not moved; full `php artisan test` on the final code 6897 passed, 2 skipped, 0 failed (the three date tests pass again after the year turned); `npm run build` and the bridge's 45 tests passed.
+
+Commit status: committed on `ccr-0ee48860-ck52qv` and, with the owner's approval (2027-01-01), pushed to `main`.
 
 ## 2026-12-31 — StorX: the reseller's own pictures at the top of their store
 
