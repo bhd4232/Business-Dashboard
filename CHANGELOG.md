@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.197.0] - 2027-01-01
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Labels on customers, in the Inbox and the WhatsApp sales list (owner request 2026-12-31).** Staff can put labels on a customer and filter by them; the label stays with the customer's number in all of their chats, and can be added to many rows of the sales list at once. On a number linked by QR code the WhatsApp Business app's own labels are copied in (read only: nothing is changed on the phone, and labels added in the ERP are not sent to it). Three labels are worked out by themselves: **Repeat customer** (2 or more orders), **New order** (last order within a number of days you set; off until then) and **Reseller**. New page **Inbox → Follow-up → Chat labels** for the list, the automatic rules, "Read labels from the phone" and Trash. On a phone the labels of an open chat stay on one line (swipe sideways) and the Chat labels page shows one card per label. The sales list CSV gains a `labels` column. **Needs the `whatsapp-bridge` service redeployed after this release**, else the phone's labels do not arrive. (বাংলা: কাস্টমারকে এখন লেবেল দেওয়া যাবে, আর Inbox ও হোয়াটসঅ্যাপ বিক্রির তালিকায় লেবেল দিয়ে ফিল্টার করা যাবে। QR কোডে যুক্ত নম্বরের ফোনের লেবেলগুলো নিজে থেকেই ERP-তে আসবে (ফোনে কিছু বদলানো হয় না)। "রিপিট কাস্টমার", "নতুন অর্ডার" আর "রিসেলার" লেবেল অর্ডার থেকে নিজে বসবে। রিলিজের পর `whatsapp-bridge` আবার ডিপ্লয় করতে হবে।)
@@ -9,7 +13,6 @@
 
 - Chat labels: tables `chat_labels` (soft delete), `chat_label_contacts`, `whatsapp_phone_labels`, `whatsapp_phone_label_chats` (migration `2026_12_31_110000_create_chat_label_tables`); `ChatLabelService`, `WhatsAppWebLabelService`, `ChatLabelResource`; bridge events `labels` / `label_chats` and `POST /sessions/{id}/labels`; deleting a chat label needs `crm.delete`. Tests: `ChatLabelsTest`, `whatsapp-bridge/test/labels.test.js`.
 - New column `customers.reseller_hero_slides` (json, migration `2026_12_31_100000_add_reseller_hero_slides_to_customers_table`), `App\Support\ResellerHeroSlides`, `Api\V1\Reseller\StoreController::{addSlide,linkSlide,orderSlides,removeSlide}` (picture checks shared with the logo and banner in `storePicture()`), `slides` in `GET /api/v1/stores/{label}`. The store-look step on the old portal's dashboard counts slides like a banner. Tests in `StorxStoreApiTest`.
-
 ## [2.196.2] - 2026-12-30
 
 **Release type:** Patch/Fix Update
