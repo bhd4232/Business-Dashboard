@@ -134,6 +134,40 @@ class ChatLabelsTest extends TestCase
         $this->assertSame(1, ChatLabel::onlyTrashed()->count());
     }
 
+    public function test_the_chips_above_the_chat_list_filter_by_label_or_unread_one_at_a_time(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $chat = $this->chat('8801711000001', name: 'Labelled Person');
+        $other = $this->chat('8801711000002', name: 'Unread Person');
+        $other->forceFill(['unread_count' => 3])->saveQuietly();
+        $label = ChatLabel::query()->create(['company_id' => $this->company->id, 'name' => 'Wholesale', 'color' => 'green']);
+        app(ChatLabelService::class)->assign($chat, $label);
+        $key = 'l:'.$label->id;
+
+        $page = Livewire::test(Inbox::class)
+            ->assertSeeHtml('zz-inbox-chips')
+            ->assertSeeHtml("showChats('{$key}')")
+            ->assertSeeHtml('aria-label="Manage labels"')
+            ->call('showChats', $key)
+            ->assertSet('labelFilter', $key)
+            ->assertSee('Labelled Person')
+            ->assertDontSee('Unread Person')
+            ->call('showChats', 'unread')
+            ->assertSet('labelFilter', '')
+            ->assertSet('unreadOnly', true)
+            ->assertSee('Unread Person')
+            ->assertDontSee('Labelled Person')
+            // Tapping the chip that is on turns it off.
+            ->call('showChats', 'unread')
+            ->assertSet('unreadOnly', false)
+            ->assertSee('Labelled Person')
+            ->assertSee('Unread Person');
+
+        $page->call('showChats', $key)->call('showChats', $key)->assertSet('labelFilter', '')
+            ->call('showChats', 'l:999999')->assertSet('labelFilter', '')
+            ->call('showChats', $key)->call('showChats', '')->assertSet('labelFilter', '')->assertSet('unreadOnly', false);
+    }
+
     public function test_a_label_put_on_here_shows_in_every_chat_of_the_number_and_filters_both_lists(): void
     {
         $this->actingAs($this->superAdmin());

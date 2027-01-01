@@ -881,19 +881,195 @@
     min-width: 0;
 }
 
-/* Phones and tablets: the workspace ends above the bottom bar, and an open chat
-   gives the section tabs' room to the messages. */
+/* Phones and tablets: the workspace ends above the bottom bar. */
 @media (max-width: 63.999rem) {
     .fi-page:has(.zz-section-tabs) .zz-inbox .zz-inbox-grid {
         height: calc(100dvh - 260px - env(safe-area-inset-bottom));
+    }
+}
+
+/* The chips above the chat list (all, unread, labels): one line, swiped sideways. */
+.zz-inbox .zz-inbox-chips {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    overflow-x: auto;
+    padding: 2px;
+    scrollbar-width: none;
+}
+
+.zz-inbox .zz-inbox-chips > * {
+    flex: none;
+}
+
+.zz-inbox .zz-inbox-chips .fi-btn {
+    border-radius: 999px;
+}
+
+/* A mouse cannot swipe, so on a computer the chips take more lines instead. */
+@media (min-width: 80rem) {
+    .zz-inbox .zz-inbox-chips {
+        flex-wrap: wrap;
+        max-height: 5.5rem;
+        overflow-y: auto;
+    }
+}
+
+.zz-inbox .zz-chip-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-end: 0.25rem;
+    border-radius: 999px;
+}
+
+/* Below 1280px one chat shows at a time (owner approved 2026-12-31 design): a one-line header, the messages, and the
+   reply box in one row. The computer's three columns keep their own header and boxes. */
+@media (max-width: 79.999rem) {
+    .zz-inbox .zz-inbox-thread-panel > .fi-section-header {
+        display: none;
+    }
+
+    .zz-inbox .zz-inbox-thread-panel > .fi-section-content-ctn {
+        border-top-width: 0;
+    }
+
+    .zz-inbox .zz-chat-head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding-block: 0.125rem 0.375rem;
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    .dark .zz-inbox .zz-chat-head {
+        border-bottom-color: rgb(255 255 255 / 0.1);
+    }
+
+    .zz-inbox .zz-status-dot {
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 999px;
+        background: var(--gray-400);
+    }
+
+    .zz-inbox .zz-status-dot[data-status="open"] {
+        background: var(--success-500);
+    }
+
+    .zz-inbox .zz-status-dot[data-status="pending"] {
+        background: var(--warning-500);
+    }
+
+    .zz-inbox .zz-chat-alert {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding-block: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--danger-600);
+    }
+
+    .zz-inbox .zz-reply-blocked {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .zz-inbox .zz-reply-blocked-note {
+        display: flex;
+        min-width: 0;
+        flex: 1 1 0%;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2.5rem;
+        padding-inline: 0.75rem;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--warning-500) 14%, transparent);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--warning-700);
+    }
+
+    .dark .zz-inbox .zz-reply-blocked-note {
+        color: var(--warning-300);
+    }
+
+    /* The box alone: no icon inside it, and a long catalog or quick-reply list scrolls instead of hiding the chat. */
+    .zz-inbox .zz-inbox-composer .fi-input-wrp-prefix {
+        display: none;
+    }
+
+    .zz-inbox .zz-composer-panels {
+        max-height: 40dvh;
+        overflow-y: auto;
+    }
+
+    .zz-inbox .zz-composer-panels:empty {
+        display: none;
+    }
+
+    /* Round buttons beside the box. */
+    .zz-inbox .zz-composer-row .fi-icon-btn,
+    .zz-inbox .zz-reply-blocked > .fi-icon-btn {
+        width: 2.5rem;
+        height: 2.5rem;
+        margin: 0;
+        border-radius: 999px;
+        background-color: var(--gray-100);
+    }
+
+    .dark .zz-inbox .zz-composer-row .fi-icon-btn,
+    .dark .zz-inbox .zz-reply-blocked > .fi-icon-btn {
+        background-color: var(--gray-800);
+    }
+
+    .zz-inbox .zz-composer-row .fi-icon-btn.zz-composer-send {
+        background-color: var(--primary-600);
+        color: #fff;
+    }
+
+    .zz-inbox .zz-composer-send:disabled {
+        opacity: 0.5;
+    }
+}
+
+/* Phones: the open chat takes the screen down to the bottom bar; the page header and the top bar wait behind it. */
+@media (max-width: 63.999rem) {
+    body:has(.zz-inbox-thread-panel) {
+        overflow: hidden;
     }
 
     body:has(.zz-inbox-thread-panel) .fi-page .zz-section-tabs {
         display: none;
     }
 
-    body .fi-page:has(.zz-inbox-thread-panel) .zz-inbox .zz-inbox-grid {
-        height: calc(100dvh - 192px - env(safe-area-inset-bottom));
+    .zz-inbox .zz-inbox-thread-pane {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        padding-top: env(safe-area-inset-top);
+        background: var(--gray-50);
+    }
+
+    body:has(.zz-bottom-nav) .zz-inbox .zz-inbox-thread-pane {
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .dark .zz-inbox .zz-inbox-thread-pane {
+        background: var(--gray-950);
+    }
+
+    .zz-inbox .zz-inbox-thread-panel {
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    /* The ⋮ window comes up from the bottom, just above the bar. */
+    .zz-chat-tools.fi-modal > .fi-modal-window-ctn {
+        grid-template-rows: 1fr auto 0;
     }
 }
 
@@ -4866,8 +5042,9 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
         background-color: var(--color-white, #fff);
     }
 
-    body:has(.zz-bottom-nav) .dark .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer,
-    .dark body:has(.zz-bottom-nav) .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer {
+    /* As specific as the white rule above, or dark mode keeps a white button row. */
+    .dark body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer,
+    .dark body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer {
         border-top-color: rgb(255 255 255 / 0.1);
         background-color: var(--gray-900);
     }
@@ -22028,8 +22205,7 @@ a.zz-ai-tool-card:hover {
 }
 
 /* Inbox pilot: the exception keeps its chat workspace, but the shared page
-   header, selected-row treatment and phone thread heading use the compact
-   language. None of the grid, message, composer or Livewire markup moves. */
+   header and selected-row treatment use the compact language. */
 .zz-inbox .zz-inbox-conversation-card.is-selected {
     border-color: var(--primary-500) !important;
     background: color-mix(in oklab, var(--primary-500) 11%, white) !important;
@@ -22041,52 +22217,6 @@ a.zz-ai-tool-card:hover {
     border-color: var(--primary-500) !important;
     background: color-mix(in oklab, var(--primary-500) 18%, var(--gray-900)) !important;
     color: var(--gray-50) !important;
-}
-
-@media (max-width: 63.9375rem) {
-    /* Filament puts the icon, heading, description and afterHeader in one
-       non-wrapping row. On a phone that squeezes "Nusrat Jahan" into a 99px
-       column. Let the identity take the full first line and put the back
-       control and live badges on the second. */
-    .zz-inbox .zz-inbox-thread-panel > .fi-section-header {
-        flex-wrap: wrap;
-        align-items: flex-start;
-        row-gap: 0.5rem;
-        padding: 0.625rem;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel > .fi-section-header > .fi-icon {
-        margin-top: 0.125rem;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel > .fi-section-header > .fi-section-header-text-ctn {
-        flex: 1 1 0%;
-        min-width: 0;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel .fi-section-header-heading {
-        font-size: 1rem;
-        line-height: 1.35rem;
-        overflow-wrap: anywhere;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel .fi-section-header-description {
-        overflow-wrap: anywhere;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel > .fi-section-header > .fi-section-header-after-ctn {
-        flex: 1 0 100%;
-        margin-inline-start: 0;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel > .fi-section-header > .fi-section-header-after-ctn > div {
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .zz-inbox .zz-inbox-thread-panel > .fi-section-header > .fi-section-header-after-ctn > div > .fi-icon-btn:first-child {
-        margin-inline-end: auto;
-    }
 }
 
 /* Agent Desk pilot: compact instruction editor with the existing test chat and

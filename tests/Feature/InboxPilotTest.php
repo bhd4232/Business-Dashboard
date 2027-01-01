@@ -108,6 +108,11 @@ class InboxPilotTest extends TestCase
         $page->call('checkForChanges')->assertActionVisible('useAiSuggestion')
             ->callAction('useAiSuggestion')->assertSet('replyBody', 'It is 450 taka.')->assertActionHidden('useAiSuggestion');
 
+        // On a phone the same draft is offered above the reply box, because the page header is behind the chat.
+        CrmAiRun::query()->create(['company_id' => $company->getKey(), 'conversation_id' => $conversation->getKey(), 'source_message_id' => $question->getKey(), 'status' => 'suggested', 'suggested_reply' => 'It is 460 taka.']);
+        $page->call('checkForChanges')->assertSeeHtml('wire:click="applyAiSuggestion"')
+            ->call('applyAiSuggestion')->assertSet('replyBody', 'It is 460 taka.')->assertDontSeeHtml('wire:click="applyAiSuggestion"');
+
         CrmAiRun::query()->create(['company_id' => $company->getKey(), 'conversation_id' => $conversation->getKey(), 'source_message_id' => $question->getKey(), 'status' => 'suggested', 'suggested_reply' => 'Old answer.']);
         $say('And for ten pieces?');
 
@@ -115,7 +120,7 @@ class InboxPilotTest extends TestCase
         Livewire::test(Inbox::class)->call('selectConversation', $conversation->getKey())->assertActionHidden('useAiSuggestion');
     }
 
-    public function test_inbox_thread_heading_has_a_phone_layout_rule_without_changing_the_chat_grid(): void
+    public function test_below_desktop_width_the_chat_has_a_one_line_header_and_fills_a_phone_without_changing_the_chat_grid(): void
     {
         $view = File::get(resource_path('views/filament/pages/inbox.blade.php'));
         $theme = File::get(resource_path('css/filament/admin/theme.css'));
@@ -125,8 +130,10 @@ class InboxPilotTest extends TestCase
         $this->assertStringContainsString("'is-selected' => \$isSelected", $view);
         $this->assertStringContainsString('data-selected="{{ $isSelected ? \'true\' : \'false\' }}"', $view);
         $this->assertStringContainsString('.zz-inbox-thread-panel > .fi-section-header {', $theme);
-        $this->assertStringContainsString('.zz-inbox-thread-panel > .fi-section-header > .fi-section-header-text-ctn {', $theme);
-        $this->assertStringContainsString('.zz-inbox-thread-panel > .fi-section-header > .fi-section-header-after-ctn {', $theme);
+        $this->assertStringContainsString('class="zz-chat-head xl:hidden"', $view);
+        $this->assertStringContainsString('.zz-inbox .zz-chat-head {', $theme);
+        $this->assertStringContainsString('.zz-inbox .zz-inbox-thread-pane {', $theme);
+        $this->assertStringContainsString('bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));', $theme);
         $this->assertStringContainsString('.zz-inbox-conversation-card.is-selected {', $theme);
         $this->assertStringContainsString('h-[calc(100dvh-9rem)] min-h-0', $view);
         $this->assertStringContainsString('class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pe-1"', $view);

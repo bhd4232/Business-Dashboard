@@ -171,16 +171,7 @@ class Inbox extends Page
             Action::make('useAiSuggestion')->label(__('Use AI suggestion'))->icon(Heroicon::OutlinedSparkles)
                 ->visible(fn () => $this->canManageConversations && $this->waitingAiSuggestion() !== null)
                 ->action(function (): void {
-                    abort_unless($this->canManageConversations, 403);
-                    $run = $this->waitingAiSuggestion();
-                    if (! $run) {
-                        Notification::make()->title(__('No current AI suggestion.'))->warning()->send();
-
-                        return;
-                    }
-                    $this->replyBody = $run->suggested_reply;
-                    $this->composerMode = 'reply';
-                    $run->update(['status' => 'reviewed']);
+                    $this->applyAiSuggestion();
                 }),
             ActionGroup::make($channelActions)
                 ->label(function () use ($channels): string {
@@ -215,16 +206,9 @@ class Inbox extends Page
                     ->icon(Heroicon::OutlinedBeaker)
                     ->color('gray')
                     ->tooltip(__('Practice mode: the AI answers only test chats until you go live. Mark the chat you use to try the AI.'))
-                    ->visible(fn () => $this->canManageConversations && $this->selectedConversationId !== null && ($this->selectedChatIsTest() || ! $this->aiIsLive()))
+                    ->visible(fn () => $this->canMarkTestChat)
                     ->action(function (): void {
-                        $this->authorizeInboxManagement();
-                        $conversation = Conversation::query()->find($this->selectedConversationId);
-                        if (! $conversation) {
-                            return;
-                        }
-                        $conversation->forceFill(['is_staff_test' => ! $conversation->is_staff_test])->save();
-                        $this->forgetInboxComputedProperties();
-                        Notification::make()->title($conversation->is_staff_test ? __('This chat is a test chat. The AI will answer it.') : __('The test mark is removed.'))->success()->send();
+                        $this->toggleTestChat();
                     }),
             ])
                 ->label(__('More actions'))
@@ -232,6 +216,49 @@ class Inbox extends Page
                 ->iconButton()
                 ->color('gray'),
         ];
+    }
+
+    /** Puts the waiting AI draft in the reply box (the header button, and the chip above the box on a phone). */
+    public function applyAiSuggestion(): void
+    {
+        $this->authorizeInboxManagement();
+        $run = $this->waitingAiSuggestion();
+
+        if (! $run) {
+            Notification::make()->title(__('No current AI suggestion.'))->warning()->send();
+
+            return;
+        }
+
+        $this->replyBody = $run->suggested_reply;
+        $this->composerMode = 'reply';
+        $run->update(['status' => 'reviewed']);
+    }
+
+    public function getHasAiSuggestionProperty(): bool
+    {
+        return $this->canManageConversations && $this->waitingAiSuggestion() !== null;
+    }
+
+    public function getCanMarkTestChatProperty(): bool
+    {
+        return $this->canManageConversations && $this->selectedConversationId !== null && ($this->selectedChatIsTest() || ! $this->aiIsLive());
+    }
+
+    /** Practice mode: marks the open chat as a test chat, or removes the mark. */
+    public function toggleTestChat(): void
+    {
+        $this->authorizeInboxManagement();
+        abort_unless($this->canMarkTestChat, 403);
+        $conversation = Conversation::query()->find($this->selectedConversationId);
+
+        if (! $conversation) {
+            return;
+        }
+
+        $conversation->forceFill(['is_staff_test' => ! $conversation->is_staff_test])->save();
+        $this->forgetInboxComputedProperties();
+        Notification::make()->title($conversation->is_staff_test ? __('This chat is a test chat. The AI will answer it.') : __('The test mark is removed.'))->success()->send();
     }
 
     /** The AI's draft for the open chat, unless the customer has written again since it was made. */
@@ -345,6 +372,37 @@ class Inbox extends Page
     public function getLabelOptionsProperty(): array
     {
         return app(ChatLabelService::class)->filterOptions();
+    }
+
+    /** @return list<array{key:string, name:string, color:string, auto:bool}> the label chips above the chat list */
+    public function getLabelChoicesProperty(): array
+    {
+        return app(ChatLabelService::class)->choices();
+    }
+
+    /** Unread chats among those the channel and status filters show: the number on the "Unread" chip. */
+    public function getUnreadChatsCountProperty(): int
+    {
+        return Conversation::query()
+            ->when($this->channelId !== null, fn (Builder $query): Builder => $query->where('channel_id', $this->channelId))
+            ->when($this->statusFilter !== 'all', fn (Builder $query): Builder => $query->where('status', $this->statusFilter))
+            ->where('unread_count', '>', 0)
+            ->count();
+    }
+
+    /**
+     * The chips above the chat list, like WhatsApp's: every chat, the unread ones, or one label's chats.
+     * Tapping the chip that is on turns it off.
+     */
+    public function showChats(string $chip = ''): void
+    {
+        $unread = $chip === 'unread' && ! $this->unreadOnly;
+        $label = $chip !== $this->labelFilter && array_key_exists($chip, $this->labelOptions) ? $chip : '';
+
+        $this->unreadOnly = $unread;
+        $this->labelFilter = $label;
+        $this->resetPage(pageName: 'inboxPage');
+        $this->forgetInboxComputedProperties();
     }
 
     /** @return array<int, list<array{key:string, name:string, color:string, source:string}>> the listed chats and the open one */
@@ -734,6 +792,7 @@ class Inbox extends Page
 
         $conversation->forceFill(['unread_count' => max(1, $conversation->unread_count)])->saveQuietly();
         $this->forgetInboxComputedProperties();
+        $this->dispatch('close-modal', id: 'inbox-chat-tools');
         $this->deselectConversation();
     }
 
@@ -1076,6 +1135,10 @@ class Inbox extends Page
             $this->quickReplies,
             $this->labelChips,
             $this->labelOptions,
+            $this->labelChoices,
+            $this->unreadChatsCount,
+            $this->hasAiSuggestion,
+            $this->canMarkTestChat,
         );
     }
 }

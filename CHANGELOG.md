@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Inbox: label buttons above the chat list (owner request 2027-01-01).** As in WhatsApp: **All**, **Unread** (with the number) and one button for every label in use, including the automatic ones. A tap shows only those chats; tapping it again or **All** shows everything. **+** opens the Chat labels page (for those who may add one). The Label list and "Unread only" box moved out of the filter (funnel) panel to these buttons. (বাংলা: চ্যাট তালিকার ওপরেই এখন লেবেলের বোতাম: সব, অপঠিত আর প্রতিটা লেবেল। চাপলেই শুধু সেই চ্যাটগুলো দেখাবে।)
+- **Inbox on a phone: "WhatsApp" button on a chat that cannot be answered from the ERP.** It opens the customer's number in the phone's own WhatsApp. It is not shown to a customer who asked to stop, or for a chat the customer never wrote in.
+
+### Changed
+
+- **The chat screen on phones is rebuilt so the messages can be read (owner report 2027-01-01).** An open chat now fills the screen down to the bottom bar: a one-line header (back, name, channel and number, **⋮**), the messages, and a one-line writing box (**+**, text, send). Replies switched off show as one short line with the reason behind ⓘ, not a large yellow box. Status, assignment, AI or team, labels, contact details and channel health moved into the **⋮** window. **+** holds the product order link, quick reply and internal note; a waiting AI draft is a small button above the box. Up to tablet width the header and **⋮** work the same way. The computer screen is unchanged apart from the label buttons. (বাংলা: ফোনে চ্যাট খুললে এখন পুরো পর্দা জুড়ে মেসেজ দেখা যায়। ওপরে এক লাইনের হেডার, নিচে এক লাইনের লেখার ঘর, বাকি সব অপশন ⋮-এর ভেতরে।)
+
+### Fixed
+
+- **Dark mode on a phone: the button row of a popup window was white.**
+
 ## [2.197.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

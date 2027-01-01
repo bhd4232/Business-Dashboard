@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2027-01-01 — Inbox: a phone chat screen that shows the messages, and label buttons above the chat list
+
+- **Reason:** the owner sent a phone screenshot (2027-01-01): boxes, header and callouts left about one line for the messages, and the Send button floated high. A design was shown first and approved. In the same message the owner asked for labels above the chat list, as in WhatsApp, to filter the chats.
+- **What it does:** below `xl` (1280px) an open chat has one compact header and a **⋮** window with everything that was in the old boxes; below `lg` (1024px, where the bottom bar is) the chat pane is fixed over the page and ends just above the bar. Chips above the list filter by one label or unread at a time (`Inbox::showChats()`), with the same URL filters as before (`?label=`, `?unread=1`). The **WhatsApp** button only opens `wa.me` for the customer already in the chat: nothing is sent by the ERP, and it is hidden after an opt-out or when the customer never wrote (`docs/whatsapp-web-rules.md`).
+- **Files:** `app/Filament/Pages/Inbox.php`; `resources/views/filament/pages/inbox.blade.php`; `resources/css/filament/admin/theme.css` (also the dark popup footer); `app/Services/Crm/ChatLabelService.php` (`choices()`); 6 lang keys (en + bn); `tests/Feature/{InboxPilotTest,ChatLabelsTest,WhatsAppWebSendingTest}.php`; `PROJECT_GUIDE.md`; `docs/codebase-map/crm-messaging.md`.
+- **Changed an existing test:** `InboxPilotTest`'s phone header test checked the old two-line header's CSS; it now checks the new header and pane.
+- **Verification:** PHP 8.4. Inbox, chat label, WhatsApp Web sending and archive, conversation mode, practice mode, quick reply, order link, ⓘ, translation and bottom bar tests on the final code: 300 passed. `npm run build` done. Screens tried in a browser on a throwaway database in Bangla: phone 411px and 360px (dark and light), tablet 1100px, computer 1366px; the ⋮ window through a refresh, a status change and "mark unread". **Not tried:** a real phone with its keyboard open. Full `php artisan test`: still running when this was committed; its result is added in the next commit.
+
+Commit status: committed and pushed on `claude/festive-babbage-3yeqwo`; `main` unchanged.
+
 ## 2026-12-31 (latest) — Labels on customers (Inbox and WhatsApp sales list)
 
 - **Reason:** the owner labels customers in the WhatsApp Business app (হোলসেল রিপিট কাস্টমার, রিসেলার, হোলসেল নিউ অর্ডার, নিউ অর্ডার ফলো আপ) to find them again, and asked (2026-12-31) for all three: the phone's labels in the ERP, labels made and put on in the ERP, and labels worked out from orders.

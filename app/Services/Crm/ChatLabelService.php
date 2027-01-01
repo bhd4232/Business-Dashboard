@@ -123,6 +123,31 @@ class ChatLabelService
     }
 
     /**
+     * The label chips above the Inbox's chat list: the company's labels by name, then the automatic ones. The keys
+     * are those of filterOptions(). Two companies' labels of one name also say their company.
+     *
+     * @return list<array{key:string, name:string, color:string, auto:bool}>
+     */
+    public function choices(): array
+    {
+        $labels = ChatLabel::query()->inUse()->with('company')->orderBy('name')->get();
+        $named = $labels->countBy(fn (ChatLabel $label): string => mb_strtolower($label->name));
+
+        $choices = $labels->map(fn (ChatLabel $label): array => [
+            'key' => 'l:'.$label->id,
+            'name' => $named[mb_strtolower($label->name)] > 1 && $label->company ? $label->name.' · '.$label->company->name : $label->name,
+            'color' => (string) $label->color,
+            'auto' => false,
+        ])->values()->all();
+
+        foreach ($this->automaticLabels() as $key => $label) {
+            $choices[] = ['key' => $key, 'name' => $label['name'], 'color' => $label['color'], 'auto' => true];
+        }
+
+        return $choices;
+    }
+
+    /**
      * Keeps the chats whose customer carries any of the chosen labels (keys of filterOptions()).
      *
      * @param  list<string>  $keys
