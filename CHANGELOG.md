@@ -24,7 +24,7 @@
 - Migration `2027_01_01_100000_add_storx_buyer_verification`: `companies.storx_checkout_verification_enabled`, `storefront_customer_tokens.store_reseller_id`, and fills `orders.delivery_address` on reseller orders that had none.
 - New: `StorxBuyerService`, `Api\V1\Store\StoreBuyerController`, `AuthenticateStoreBuyer`, store API calls `code`, `code/verify`, `account`, `login`, `logout`, `account/orders` (`docs/api/store-api.md`).
 - MySQL 8.4 migrations of this change passed on GitHub (2027-01-01).
-- Migration `2027_01_02_100000_add_storx_buyer_sms_to_companies`: `companies.storx_buyer_sms_enabled`. New `StoreBuyerSmsService`, `SendStoreBuyerSmsJob`; new notification credential `storx_sms_sender_id`; SMS log kind `store_buyer`.
+- Migration `2027_01_02_100000_add_storx_buyer_sms_to_companies`: `companies.storx_buyer_sms_enabled`. New `StoreBuyerSmsService`, `SendStoreBuyerSmsJob`; new notification credential `storx_sms_sender_id`; SMS log kind `store_buyer`. Its MySQL 8.4 check passed on GitHub (2027-01-01).
 
 ## [2.197.0] - 2027-01-01
 
