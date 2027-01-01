@@ -33,6 +33,8 @@ class AccountController extends ResellerApiController
     /** Wrong reset codes per phone number before a wait, and the wait. The same for numbers without an account. */
     protected const RESET_TRIES = 5;
 
+    private const FORGOT_PER_HOUR = 10;
+
     protected const RESET_WAIT_SECONDS = 15 * 60;
 
     public function __construct(
@@ -144,21 +146,35 @@ class AccountController extends ResellerApiController
             ->leaderFor($this->context->company(), $code) ?? false) ?: null;
     }
 
-    /** Texts a reset code. The answer is the same whether or not a reseller has that phone. */
+    /**
+     * Texts a reset code. A number with no panel registration is told so (owner 2027-01-01), a limited number of times
+     * per visitor so numbers cannot be tried one after another.
+     */
     public function forgotPassword(Request $request, StorefrontNotificationService $notifications): JsonResponse
     {
-        $data = $request->validate(['phone' => ['required', 'string', 'max:40', $this->phoneRule()]]);
+        $data = $request->validate(['phone' => ['required', 'string', 'max:40', $this->phoneRule()], 'client_ip' => ['nullable', 'ip']]);
         $phone = Phone::normalize($data['phone']);
 
         if (! $notifications->smsConfigured($this->setting())) {
             return $this->fail('sms_unavailable', 422);
         }
 
+        $visitor = 'reseller-api:forgot:'.$this->context->id().':'.($data['client_ip'] ?? $request->ip());
+
+        if (RateLimiter::tooManyAttempts($visitor, self::FORGOT_PER_HOUR)) {
+            return $this->fail('too_many_attempts', 429, ['retry_after' => RateLimiter::availableIn($visitor)]);
+        }
+
+        RateLimiter::hit($visitor, 3600);
+        $customer = $this->findLogin($phone);
+
+        if (! $customer) {
+            return $this->fail('not_registered', 422);
+        }
+
         // One SMS a minute per number; the code already sent keeps working.
-        RateLimiter::attempt($this->phoneKey('sms', $phone), 1, function () use ($phone): void {
-            if ($customer = $this->findLogin($phone)) {
-                $this->accounts->sendPasswordResetCode($this->context->company(), $this->setting(), $customer);
-            }
+        RateLimiter::attempt($this->phoneKey('sms', $phone), 1, function () use ($customer): void {
+            $this->accounts->sendPasswordResetCode($this->context->company(), $this->setting(), $customer);
         }, 60);
 
         return response()->json(['data' => ['expires_in_minutes' => CustomerAccountService::RESET_CODE_MINUTES]], 202);

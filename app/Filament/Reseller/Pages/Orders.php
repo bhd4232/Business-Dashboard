@@ -445,7 +445,8 @@ class Orders extends Page implements HasTable
 
                 TextColumn::make('customer.name')
                     ->visibleFrom('md')
-                    ->label(__('Customer')),
+                    ->label(__('Customer'))
+                    ->state(fn (Order $record): ?string => $record->deliveryName()),
 
                 TextColumn::make('customer.phone')
                     ->visibleFrom('md')

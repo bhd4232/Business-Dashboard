@@ -1,5 +1,22 @@
 ## [Unreleased]
 
+### Added
+
+- **StorX stores: buyers prove their number by SMS, off until switched on (owner request 2027-01-01).** Reseller Settings → *Verify StorX store buyers by SMS* (Super Admin; needs the SMS gateway). While on: no store order without the code; one order a day from one number across the reseller stores (the reseller panel can still place more); a buyer stays with the store they first bought from for 180 days; a new number chooses a password with its first order and can sign in on that store to see their orders. A forgotten password for a number that never bought there says it is not registered.
+
+### Changed
+
+- **StorX reseller panel: "forgot password" now says when a number is not registered (owner request 2027-01-01).** It used to answer the same for every number. 10 askings an hour per visitor.
+
+### Security
+
+- **One reseller no longer sees what another typed for the same buyer.** One phone number is one shared customer record, and a reseller's order showed the record's latest name and address. Every reseller order now keeps its own copy, and the reseller's customer list and search use only their own orders. Orders already placed get a copy of what they show today.
+
+### Technical Notes
+
+- Migration `2027_01_01_100000_add_storx_buyer_verification`: `companies.storx_checkout_verification_enabled`, `storefront_customer_tokens.store_reseller_id`, and fills `orders.delivery_address` on reseller orders that had none.
+- New: `StorxBuyerService`, `Api\V1\Store\StoreBuyerController`, `AuthenticateStoreBuyer`, store API calls `code`, `code/verify`, `account`, `login`, `logout`, `account/orders` (`docs/api/store-api.md`).
+
 ## [2.197.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

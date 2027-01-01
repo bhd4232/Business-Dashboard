@@ -161,7 +161,7 @@ class CustomerAccountService
      * Kept in the cache, not on a customer row: the number may have no
      * customer record yet.
      */
-    public function sendRegistrationCode(Company $company, StorefrontSetting $setting, string $phone): bool
+    public function sendRegistrationCode(Company $company, StorefrontSetting $setting, string $phone, ?string $from = null): bool
     {
         $key = $this->registrationCodeKey($company, $phone);
         $pending = Cache::get($key);
@@ -183,7 +183,8 @@ class CustomerAccountService
             $setting,
             $phone,
             (string) $this->templates->render((int) $company->getKey(), SmsTemplateService::OTP_CUSTOMER_SIGNUP, [
-                'company' => $company->name,
+                // A reseller's buyer must see the store's name, never the company's.
+                'company' => $from ?? $company->name,
                 'code' => $code,
             ]),
         );

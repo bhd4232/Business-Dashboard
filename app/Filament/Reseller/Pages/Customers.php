@@ -73,9 +73,11 @@ class Customers extends Page implements HasTable
                 ])
                 ->withMax(['orders as own_last_order_date' => $own], 'order_date'))
             ->columns([
-                TextColumn::make('name')
+                // The name typed on this reseller's latest order: the shared record may carry one typed elsewhere.
+                TextColumn::make('own_name')
                     ->label(__('Customer'))
-                    ->searchable(),
+                    ->state(fn (Customer $record): ?string => $record->orders()->where('reseller_customer_id', $resellerId)->latest('id')->value('customer_name'))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('orders', fn (Builder $orders): Builder => $own($orders)->where('customer_name', 'like', '%'.$search.'%'))),
                 TextColumn::make('phone')
                     ->label(__('Phone'))
                     ->searchable(),

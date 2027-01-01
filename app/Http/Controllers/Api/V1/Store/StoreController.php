@@ -11,6 +11,7 @@ use App\Models\StorefrontPaymentMethod;
 use App\Services\CompanyContext;
 use App\Services\ResellerStoreCatalog;
 use App\Services\StorefrontCheckoutService;
+use App\Services\StorxBuyerService;
 use App\Support\BanglishSearch;
 use App\Support\ResellerHeroSlides;
 use App\Support\ResellerOwnDomain;
@@ -31,6 +32,7 @@ class StoreController extends Controller
         protected CompanyContext $context,
         protected ResellerStoreCatalog $catalog,
         protected StorefrontCheckoutService $checkout,
+        protected StorxBuyerService $buyers,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -60,6 +62,8 @@ class StoreController extends Controller
             'ready' => ResellerStoreSetup::ready($reseller),
             'cash_on_delivery' => $this->checkout->activePaymentMethods($company->storefrontSetting)
                 ->contains(fn (StorefrontPaymentMethod $method): bool => $method->type === StorefrontPaymentMethod::TYPE_COD),
+            // What a buyer of this store has to do (StorxBuyerService): prove their number to order, and may sign in.
+            'buyer' => ['verification' => $this->buyers->required($company), 'accounts' => $this->buyers->accountsOn($company)],
             'categories' => $categories,
             // Only the ids, each checked against its own shape: StorX writes the script, never the reseller.
             'tracking' => [

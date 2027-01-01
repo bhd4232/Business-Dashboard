@@ -28,6 +28,7 @@ class StorefrontCustomerToken extends Model
         'company_id',
         'customer_id',
         'token_hash',
+        'store_reseller_id',
         'user_agent',
         'last_used_at',
         'expires_at',
@@ -43,8 +44,11 @@ class StorefrontCustomerToken extends Model
         return $this->belongsTo(Customer::class);
     }
 
-    /** @return array{0: self, 1: string} the stored row and the plain token (never retrievable again) */
-    public static function issue(Customer $customer, bool $remember = false, ?string $userAgent = null): array
+    /**
+     * @param  int|null  $storeResellerId  a login made on this reseller's StorX store: it works there and nowhere else
+     * @return array{0: self, 1: string} the stored row and the plain token (never retrievable again)
+     */
+    public static function issue(Customer $customer, bool $remember = false, ?string $userAgent = null, ?int $storeResellerId = null): array
     {
         $token = Str::random(64);
 
@@ -52,6 +56,7 @@ class StorefrontCustomerToken extends Model
             'company_id' => $customer->company_id,
             'customer_id' => $customer->getKey(),
             'token_hash' => hash('sha256', $token),
+            'store_reseller_id' => $storeResellerId,
             'user_agent' => $userAgent !== null ? Str::limit($userAgent, 250, '') : null,
             'expires_at' => $remember ? now()->addDays(self::REMEMBER_DAYS) : now()->addHours(self::SESSION_HOURS),
         ]);

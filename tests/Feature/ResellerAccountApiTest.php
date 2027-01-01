@@ -146,23 +146,33 @@ class ResellerAccountApiTest extends TestCase
         $this->assertNotEmpty($this->reset('01833333333', $this->lastCode())->assertOk()->json('data.token'));
     }
 
-    public function test_nobody_learns_who_is_a_reseller_and_guessing_stops_after_five(): void
+    public function test_an_unregistered_number_is_told_so_and_guessing_stops_after_five(): void
     {
         $this->customer('01822222222', 'approved');
         $this->customer('01833333333');              // an ordinary customer
         $this->customer('01844444444', 'rejected');
 
-        $answers = collect(['01822222222', '01833333333', '01844444444', '01899999999'])->map(function (string $phone): array {
-            $sent = $this->send('password/forgot', ['phone' => $phone])->json();
-            $code = $phone === '01822222222' ? $this->wrong($this->lastCode()) : '123456';
-            $tries = array_map(fn (): string => $this->reset($phone, $code, '10.0.0.'.random_int(1, 250))->json('error'), range(1, 6));
+        foreach (['01833333333', '01844444444', '01899999999'] as $phone) {
+            $this->send('password/forgot', ['phone' => $phone])->assertStatus(422)->assertJsonPath('error', 'not_registered');
+        }
 
-            return [$sent, $tries];
-        });
-
+        Http::assertSentCount(0);
+        $this->send('password/forgot', ['phone' => '01822222222'])->assertStatus(202);
         Http::assertSentCount(1);
-        $this->assertCount(1, $answers->unique(fn (array $answer): string => json_encode($answer)));
-        $this->assertSame([...array_fill(0, 5, 'code_invalid'), 'too_many_attempts'], $answers[0][1]);
+
+        $code = $this->wrong($this->lastCode());
+        $tries = array_map(fn (): string => $this->reset('01822222222', $code, '10.0.0.'.random_int(1, 250))->json('error'), range(1, 6));
+        $this->assertSame([...array_fill(0, 5, 'code_invalid'), 'too_many_attempts'], $tries);
+    }
+
+    public function test_numbers_cannot_be_tried_one_after_another(): void
+    {
+        foreach (range(1, 10) as $i) {
+            $this->send('password/forgot', ['phone' => '0189999990'.($i % 10), 'client_ip' => '203.0.113.9'])->assertStatus(422);
+        }
+
+        $this->send('password/forgot', ['phone' => '01899999911', 'client_ip' => '203.0.113.9'])->assertStatus(429)->assertJsonPath('error', 'too_many_attempts');
+        $this->send('password/forgot', ['phone' => '01899999911', 'client_ip' => '203.0.113.10'])->assertStatus(422)->assertJsonPath('error', 'not_registered');
     }
 
     public function test_other_ways_to_change_a_password_also_end_storx_logins(): void

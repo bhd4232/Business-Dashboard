@@ -17,6 +17,7 @@ use App\Services\ResellerSubdomainProbe;
 use App\Services\ResellerTeamImpactService;
 use App\Services\ResellerTeamLeaderService;
 use App\Services\SmsTemplateService;
+use App\Services\StorefrontNotificationService;
 use App\Support\MoneyFormatter;
 use App\Support\ResellerStorePages;
 use App\Support\ResellerTerms;
@@ -116,6 +117,7 @@ class ResellerSettings extends Page
             'reseller_subdomains_enabled' => (bool) $company->reseller_subdomains_enabled,
             'reseller_custom_domains_enabled' => (bool) $company->reseller_custom_domains_enabled,
             'storx_old_store_redirect' => (bool) $company->storx_old_store_redirect,
+            'storx_checkout_verification_enabled' => (bool) $company->storx_checkout_verification_enabled,
             'reseller_portal_domain' => $company->reseller_portal_domain,
             'reseller_subdomain_setup_minutes' => (int) ($setting?->reseller_subdomain_setup_minutes ?? 10),
             'reseller_cost_per_unit' => (float) ($setting?->reseller_cost_per_unit ?? 0),
@@ -241,6 +243,16 @@ class ResellerSettings extends Page
                                         Toggle::make('storx_old_store_redirect')
                                             ->label(__('Send old store links to StorX'))
                                             ->infoTip(__('For a reseller who has a StorX address: their old store address (name.<this company\'s domain> or /store/<name>) opens their StorX store instead (permanent redirect). Store pages and product pages move; a cart, checkout or order page in progress stays here. Turn it off to serve the old stores again at once.')),
+                                        Toggle::make('storx_checkout_verification_enabled')
+                                            ->label(__('Verify StorX store buyers by SMS'))
+                                            ->infoTip(__('A buyer on a reseller\'s StorX store gets an SMS code before the order is taken. The stores accept one order a day from one number, a buyer stays with the store they first bought from for 180 days, and buyers can sign in to see their orders. Resellers can still place orders from their panel. Check first that an SMS really arrives: while this is on, no store takes an order without the code. Each code is one SMS.'))
+                                            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                                $setting = $this->company()?->storefrontSetting;
+
+                                                if ($value && ! ($setting && app(StorefrontNotificationService::class)->smsConfigured($setting))) {
+                                                    $fail(__('Set up the SMS gateway first, then turn this on.'));
+                                                }
+                                            }),
                                         TextInput::make('reseller_subdomain_setup_minutes')
                                             ->label(__('Subdomain set-up time (minutes)'))
                                             ->numeric()
@@ -843,6 +855,7 @@ class ResellerSettings extends Page
                 'reseller_subdomains_enabled' => (bool) $data['reseller_subdomains_enabled'],
                 'reseller_custom_domains_enabled' => (bool) $data['reseller_custom_domains_enabled'],
                 'storx_old_store_redirect' => (bool) ($data['storx_old_store_redirect'] ?? false),
+                'storx_checkout_verification_enabled' => (bool) ($data['storx_checkout_verification_enabled'] ?? false),
                 'reseller_portal_domain' => $domain,
             ])->save();
         }

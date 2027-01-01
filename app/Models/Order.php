@@ -369,6 +369,7 @@ class Order extends Model
             }
 
             $order->customer_name = static::ownCustomerName($order) ?? $order->customer_name;
+            $order->keepResellerBuyer();
             $order->applyDeliveryMethodRules();
         }));
 
@@ -678,14 +679,39 @@ class Order extends Model
     }
 
     /**
+     * A reseller's order keeps its own copy of the buyer's name and address (owner 2027-01-01: one reseller never sees
+     * another's buyers). One phone number is one shared customer record, so without the copy the next order typed with
+     * that number, by anybody, would show on this one.
+     */
+    protected function keepResellerBuyer(): void
+    {
+        if ($this->reseller_customer_id === null || blank($this->customer_id) || filled($this->delivery_address)) {
+            return;
+        }
+
+        if ($this->exists && ! $this->isDirty(['customer_id', 'reseller_customer_id', 'delivery_address'])) {
+            return;
+        }
+
+        $address = Customer::withoutGlobalScopes()->whereKey($this->customer_id)->value('address');
+
+        if (filled($address)) {
+            $this->delivery_address = $address;
+        }
+    }
+
+    /**
      * The name of this order's own customer, whichever company is chosen right
      * now: an order is saved from webhooks, jobs and commands that may have no
      * company set, and the customer relation would find nothing there (audit SEC-18).
      */
     protected static function ownCustomerName(Order $order): ?string
     {
-        // The order holds its own name and address (see deliveryAddress()): the name typed with it stays.
-        if (filled($order->delivery_address) && filled($order->customer_name)) {
+        // The order holds its own name and address (see deliveryAddress()): the name typed with it stays. A reseller's
+        // order always does, unless staff moved it to another buyer.
+        $movedToAnotherBuyer = $order->exists && $order->isDirty('customer_id');
+
+        if (filled($order->customer_name) && (filled($order->delivery_address) || ($order->reseller_customer_id !== null && ! $movedToAnotherBuyer))) {
             return $order->customer_name;
         }
 

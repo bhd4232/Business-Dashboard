@@ -17,7 +17,7 @@ class StorefrontCustomerSession
     public const HEADER = 'X-Customer-Token';
 
     /** @return array{customer: Customer, token: StorefrontCustomerToken}|null */
-    public function resolve(Request $request): ?array
+    public function resolve(Request $request, ?int $storeResellerId = null): ?array
     {
         $plain = trim((string) $request->header(self::HEADER, ''));
 
@@ -31,6 +31,13 @@ class StorefrontCustomerSession
         // A customer an admin has deactivated, or whose password was removed,
         // can no longer use an old login.
         if (! $token || ! $customer || ! $customer->is_active || blank($customer->password)) {
+            return null;
+        }
+
+        // A login made on a reseller's store opens that store only: never the reseller panel, the website or another store.
+        $tokenStore = $token->store_reseller_id === null ? null : (int) $token->store_reseller_id;
+
+        if ($tokenStore !== $storeResellerId) {
             return null;
         }
 

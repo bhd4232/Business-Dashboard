@@ -1,6 +1,19 @@
 # Update Notes
 
-## 2026-12-31 (latest) — Labels on customers (Inbox and WhatsApp sales list)
+## 2027-01-01 (latest) — StorX store buyers: SMS code, one order a day, the first store, accounts
+
+- **Reason:** the owner asked (2027-01-01) that a store order is taken only after an SMS code, that a number cannot order twice in a day from the customer side, that a buyer stays with the store they first bought from, that buyers can sign in to see their orders, that "forgot password" says when a number is not registered, and that one reseller never sees another's buyers.
+- **What it does:** see `docs/api/store-api.md` "Buyers". **Off by default:** Reseller Settings → Reseller module → *Verify StorX store buyers by SMS*. The privacy change (each reseller order keeps its own name and address) and the panel's "not registered" answer apply at once.
+- **Decided while building, to be confirmed by the owner:** cancelled orders count for the day but tie nobody to a store; orders from the reseller panel neither count nor tie; the block is across all reseller stores, not the company's retail website; a new number must choose a password with its first order.
+- **Important files:** `app/Services/StorxBuyerService.php`, `app/Http/Controllers/Api/V1/Store/{StoreBuyerController,StoreCheckoutController}.php`, `app/Models/Order.php`, migration `2027_01_01_100000_add_storx_buyer_verification.php`, `tests/Feature/StorxBuyerApiTest.php`.
+- **Changed an existing test:** `ResellerAccountApiTest` expected "forgot password" to answer the same for every number; the owner's request replaces that.
+- **Deploy:** the ERP first (runs the migration), then the StorX portal. Before switching on, send a test SMS to a real number: while on, no store takes an order without the code, and each code costs one SMS.
+- **Not tested:** real SMS delivery; MySQL (tests ran on SQLite).
+- **Verification:** PHP 8.4, SQLite. Full `php artisan test` (four parallel parts, `BackupRestoreTest` alone): 6902 passed, 2 skipped, 7 failed in `PrivateAttachmentStorageTest`, `MediaHubTest`, `NextjsWebsiteContentFormTest`, `EmailMailboxAccessTest` and `BackupDrillTest`; those five files run on their own: 49 passed. After the last change (a new password no longer needs a name) the buyer, reseller, StorX and storefront tests were run again (1034 passed), and the language and ⓘ tests (176 passed). `npm run build` done. Pint: the only notes are in three files that had them before this change. Tried end to end in a 360px browser with the StorX portal on a throwaway database and a stand-in SMS gateway: 21 checks passed.
+
+Commit status: on branch `feature/storx-checkout-otp`; not merged to `main`.
+
+## 2026-12-31 — Labels on customers (Inbox and WhatsApp sales list)
 
 - **Reason:** the owner labels customers in the WhatsApp Business app (হোলসেল রিপিট কাস্টমার, রিসেলার, হোলসেল নিউ অর্ডার, নিউ অর্ডার ফলো আপ) to find them again, and asked (2026-12-31) for all three: the phone's labels in the ERP, labels made and put on in the ERP, and labels worked out from orders.
 - **What it does:** a label belongs to the customer (number's last 10 digits), shows and filters in the Inbox and the sales list, and can be added to many rows at once. Phone labels of a QR-linked number are only read, never written (`docs/whatsapp-web-rules.md` rule 11); ERP labels are not sent to the phone. Automatic: Repeat customer (2+ orders), New order (within N days; **off until N is set**), Reseller (approved). The two numbers are my defaults for the owner to change under Chat labels → Automatic labels; the owner did not give them.

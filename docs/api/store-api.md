@@ -4,11 +4,11 @@ The public store of one reseller at `{label}.storx.cc`. The StorX app's **server
 
 Unknown label, reseller not approved, module off or another company's key: 404 `store_not_found`. The address a store was corrected away from (`storx_previous_label`, one step back only): 404 `store_moved` with `label`, the store's address now; StorX sends the visitor there with a permanent redirect.
 
-**Never in an answer:** the reseller's cost, wholesale prices, stock numbers (except how many are left when a cart asks for more), the company's name or phone.
+**Never in an answer:** the reseller's cost, wholesale prices, stock numbers (except how many are left when a cart asks for more), the company's name or phone, or anything about a buyer of another store (except what "Buyers" below tells a buyer about their own number).
 
 | Call | Answer |
 |---|---|
-| `GET /` | `label, name, tagline, about, brand, logo, banner, slides[{image, link}], phone, whatsapp, email, address, facebook, ready, cash_on_delivery, categories[{slug,name,image,count}], tracking{ga, meta, consent_required}, pages[{title,slug}]`. `tracking` holds ids only, each of its own shape or null; StorX writes the script, and waits for the visitor's yes when `consent_required`. `slides`: the reseller's own pictures for the top of the store, in order (2:1, cut by StorX when added); `link` null (all products) or `category:<slug>`, null again when the store no longer shows that category. `pages`: the reseller's own published pages. `ready` false: open, but keep it out of search engines |
+| `GET /` | `label, name, tagline, about, brand, logo, banner, slides[{image, link}], phone, whatsapp, email, address, facebook, ready, cash_on_delivery, buyer{verification,accounts}, categories[{slug,name,image,count}], tracking{ga, meta, consent_required}, pages[{title,slug}]`. `tracking` holds ids only, each of its own shape or null; StorX writes the script, and waits for the visitor's yes when `consent_required`. `slides`: the reseller's own pictures for the top of the store, in order (2:1, cut by StorX when added); `link` null (all products) or `category:<slug>`, null again when the store no longer shows that category. `pages`: the reseller's own published pages. `ready` false: open, but keep it out of search engines |
 | `GET products?q&category&page` | `data[card], total, page, pages`, 24 a page, newest first |
 | `GET products/{slug}` | A card plus `images, summary, description_html` (sanitised), `specs[{label,value}], options[{id,name,price,in_stock,image}], own_text, related[card]` |
 | `GET pages/{about,privacy,contact}` | `title, paragraphs[]` |
@@ -40,6 +40,27 @@ Checkout takes the same plus `name, phone, email, address, note, payment_method,
 `return_url` and `cancel_url` must be on `https://{label}.{STORX_DOMAIN}` (`http://{label}.localhost` while developing). `payment` and `ref` are added to the return address.
 
 Limits (`store-api`): 6,000 a minute per key; 60 a minute per `client_ip` for calls that are not GET.
+
+## Buyers
+
+Only while the company turns on **Verify StorX store buyers by SMS** (Reseller Settings, `companies.storx_checkout_verification_enabled`, off by default; it cannot be turned on before the SMS gateway is set up). `GET /` answers `buyer{verification, accounts}`; `accounts` also needs `customer_accounts_enabled`. The rules are `StorxBuyerService` (owner 2027-01-01):
+
+- **An order needs the code.** `checkout` takes `verification` (the pass below). Without a good one: 422 `phone_not_verified`.
+- **One order a day.** Once any reseller's store took an order from a number, every store answers 422 `ordered_today` until the day ends (company time zone). A cancelled order counts. Orders from the reseller panel do not count and are not limited. An order paid through a gateway is made when the money arrives, even if another was made meanwhile.
+- **The first store keeps the buyer for 180 days:** the store of the oldest order in that time that was not cancelled, while it is open. Any other store answers 409 `other_store` with `label`.
+- **A new number gets an account:** while `accounts`, `checkout` needs `password` (8 or more) when the number has none (422 on `password`), and answers `login` with a placed or payment-required order. A login is not repeated when the same `Idempotency-Key` is sent again.
+
+| Call | Answer |
+|---|---|
+| `POST code` | `phone`, `purpose` (`order` default, `signup`, `reset`), `client_ip` → 202 `expires_in_minutes`. The SMS carries the store's name. One SMS a minute per number (asking again answers 202 and the first code works), 6 a day; 10 askings an hour per `client_ip`: 429 `too_many_codes`. `reset` for a number with no account that has bought from **this** store: 422 `not_registered`. 422 `sms_unavailable`, `sms_failed`; 404 `not_offered` |
+| `POST code/verify` | `phone`, `code` → `verification` (works 30 minutes, this number on this store), `minutes`, `has_account` (null without accounts), `ordered_today`, `other_store{label}` or null. 422 `code_invalid` (5 tries per code) |
+| `POST account` | `phone`, `verification`, `name` (needed for a new account only), `password`, `client_user_agent` → 201 login. A new account, or a new password that ends every other login. 422 `phone_not_verified`, 403 `account_switched_off` |
+| `POST login` | `phone`, `password`, `remember`, `client_ip`, `client_user_agent` → login `{token, expires_at, name, phone}`. 422 `invalid_credentials`, 429 `too_many_attempts` |
+| `POST logout` | Ends this login |
+| `GET account/orders?page` | `customer{name,phone}`, `data[{number,date,stage,title,items,total}]`, `page`, `pages` |
+| `GET account/orders/{number}` | The same plus `lines[{name,option,image,quantity,price,subtotal}]`, `delivery`, `discount` (both null on an advance order, whose bill is the reseller's) |
+
+The last three send the login as `X-Customer-Token`. **A store login works on that store only**: the reseller panel, the website's account area and other stores answer 401, and their logins do not open a store account. The account shows the orders this number placed on this store; orders the reseller made from their panel are not in it.
 
 ## Own domains
 

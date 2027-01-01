@@ -27,7 +27,7 @@ The reseller behind the token is worked out on every request (`Customer::actingR
 | `GET apply/terms` | `code` (optional), `client_ip` → `reseller[{title, body}]` (the company's own terms, else the standard ones), `team_program` (the team leader program is on), `code_found`, `team[]` (the team terms, only for a leader's code). Codes are looked up at most 60 a minute per visitor | |
 | `POST apply` | `name`, `phone`, `business_name`, `note`, `password` (8 or more), `code`, `terms` (must be accepted), `referral_code` (only read while the program is on; an unknown one is a 422 on `referral_code`), `client_ip`. See below | |
 | `POST apply/again` | `identifier`, `password`, `business_name`, `note` → `{status: pending}`. A turned-down applicant applies again; anyone else gets 422 `invalid_credentials` (same lockout as sign-in) | |
-| `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. The same answer whether or not a reseller has the phone; at most one SMS a minute per number | |
+| `POST password/forgot` | `phone`, `client_ip` → 202 `expires_in_minutes`. 422 `not_registered` when no panel registration has the phone (owner 2027-01-01); 10 an hour per visitor, then 429 `too_many_attempts`; at most one SMS a minute per number | |
 | `POST password/reset` | `phone`, `code`, `password`, `client_ip`, `client_user_agent` → a login as from `login`, or `{status: pending}` while the application waits. Ends every other login | |
 | `POST logout` | ends this login only | |
 | `GET me` | `name`, `store_name`, `store_url`, `role` (`owner`/`staff`), `unread` (notifications), `team` (the Referral team page has something for this owner) | |

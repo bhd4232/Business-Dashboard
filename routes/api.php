@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Reseller\SelfServiceController as ResellerSelfSe
 use App\Http\Controllers\Api\V1\Reseller\StoreController as ResellerStoreSetupController;
 use App\Http\Controllers\Api\V1\Reseller\ReferralTeamController as ResellerReferralTeamController;
 use App\Http\Controllers\Api\V1\Reseller\TeamController as ResellerTeamController;
+use App\Http\Controllers\Api\V1\Store\StoreBuyerController;
 use App\Http\Controllers\Api\V1\Store\StoreCheckoutController;
 use App\Http\Controllers\Api\V1\Store\StoreController;
 use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
@@ -85,6 +86,7 @@ use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateResellerPortal;
 use App\Http\Middleware\AuthenticateMobileApp;
 use App\Http\Middleware\EnsureMobileImsOfficeAccess;
+use App\Http\Middleware\AuthenticateStoreBuyer;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
 use App\Http\Middleware\AuthenticateSupplierImportToken;
 use App\Http\Middleware\EnsureNextjsSiteEnabled;
@@ -883,4 +885,15 @@ Route::prefix('v1/stores/{label}')
         Route::post('checkout', [StoreCheckoutController::class, 'place']);
         Route::post('payments/{payment}/finalize', [StoreCheckoutController::class, 'finalizePayment']);
         Route::get('orders/{number}', [StoreCheckoutController::class, 'order']);
+
+        // The store's buyers: the SMS code, their account and their orders on this store (StorxBuyerService).
+        Route::post('code', [StoreBuyerController::class, 'sendCode']);
+        Route::post('code/verify', [StoreBuyerController::class, 'verifyCode']);
+        Route::post('account', [StoreBuyerController::class, 'saveAccount']);
+        Route::post('login', [StoreBuyerController::class, 'login']);
+        Route::middleware(AuthenticateStoreBuyer::class)->group(function (): void {
+            Route::post('logout', [StoreBuyerController::class, 'logout']);
+            Route::get('account/orders', [StoreBuyerController::class, 'orders']);
+            Route::get('account/orders/{number}', [StoreBuyerController::class, 'order']);
+        });
     });

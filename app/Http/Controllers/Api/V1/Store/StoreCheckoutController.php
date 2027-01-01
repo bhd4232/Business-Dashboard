@@ -11,6 +11,7 @@ use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Services\CheckoutOutcome;
 use App\Services\CompanyContext;
+use App\Services\CustomerAccountService;
 use App\Services\ResellerCouponService;
 use App\Services\ResellerPricing;
 use App\Services\ResellerStoreCartResolver;
@@ -19,6 +20,7 @@ use App\Services\StorefrontCatalogService;
 use App\Services\StorefrontCheckoutService;
 use App\Services\StorefrontDeliveryAreaResolver;
 use App\Services\StorefrontPaymentService;
+use App\Services\StorxBuyerService;
 use App\Support\ResellerOwnDomain;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontApi\Signing;
@@ -46,6 +48,8 @@ class StoreCheckoutController extends Controller
         protected StorefrontDeliveryAreaResolver $areas,
         protected StorefrontPaymentService $payments,
         protected ResellerCouponService $coupons,
+        protected StorxBuyerService $buyers,
+        protected CustomerAccountService $accounts,
     ) {}
 
     public function quote(Request $request): JsonResponse
@@ -66,11 +70,16 @@ class StoreCheckoutController extends Controller
                 'return_url' => ['required', 'url', 'max:500'],
                 'cancel_url' => ['required', 'url', 'max:500'],
                 'client_ip' => ['nullable', 'ip'],
+                // Only while the company asks buyers to prove their number (StorxBuyerService).
+                'verification' => ['nullable', 'string', 'max:100'],
+                'password' => ['nullable', 'string', 'min:8', 'max:200'],
+                'client_user_agent' => ['nullable', 'string', 'max:500'],
             ]);
         $return = $this->storeUrl($data['return_url'], $reseller, 'return_url');
         $cancel = $this->storeUrl($data['cancel_url'], $reseller, 'cancel_url');
+        $login = null;
 
-        return $this->once($request, function () use ($request, $company, $reseller, $setting, $data, $return, $cancel): CheckoutOutcome|JsonResponse {
+        $response = $this->once($request, function () use ($request, $company, $reseller, $setting, $data, $return, $cancel, &$login): CheckoutOutcome|JsonResponse {
             $resolved = $this->resolve($data['items']);
             $address = trim($data['address']);
             $code = $data['coupon_code'] ?? null;
@@ -87,30 +96,117 @@ class StoreCheckoutController extends Controller
                 return $this->error('price_changed', 409, ['quote' => $this->quotePayload($request, $resolved, $address, $code)]);
             }
 
-            try {
-                return $this->checkout->process(
-                    $company,
-                    $setting,
-                    $request,
-                    $resolved['lines'],
-                    $this->checkout->normalizeContact(Arr::only($data, ['name', 'phone', 'email', 'address', 'note', 'payment_method', 'sender_number', 'trx_id', 'coupon_code'])),
-                    fn (StorefrontPayment $payment): array => [
-                        $return.(str_contains($return, '?') ? '&' : '?').http_build_query(['payment' => $payment->getKey(), 'ref' => Signing::paymentRef($payment)]),
-                        $cancel,
-                    ],
-                    // Never this API caller's own address: with no visitor address, address rules are skipped.
-                    clientIp: (string) ($data['client_ip'] ?? ''),
-                    resellerId: (int) $reseller->getKey(),
-                );
-            } catch (ValidationException $exception) {
-                // This refusal names the company's phone number, which a reseller's customer must not see.
-                if (array_key_exists('checkout', $exception->errors())) {
-                    return $this->error('order_refused', 422);
-                }
+            $place = function () use ($request, $company, $reseller, $setting, $data, $resolved, $return, $cancel): CheckoutOutcome|JsonResponse {
+                try {
+                    return $this->checkout->process(
+                        $company,
+                        $setting,
+                        $request,
+                        $resolved['lines'],
+                        $this->checkout->normalizeContact(Arr::only($data, ['name', 'phone', 'email', 'address', 'note', 'payment_method', 'sender_number', 'trx_id', 'coupon_code'])),
+                        fn (StorefrontPayment $payment): array => [
+                            $return.(str_contains($return, '?') ? '&' : '?').http_build_query(['payment' => $payment->getKey(), 'ref' => Signing::paymentRef($payment)]),
+                            $cancel,
+                        ],
+                        // Never this API caller's own address: with no visitor address, address rules are skipped.
+                        clientIp: (string) ($data['client_ip'] ?? ''),
+                        resellerId: (int) $reseller->getKey(),
+                    );
+                } catch (ValidationException $exception) {
+                    // This refusal names the company's phone number, which a reseller's customer must not see.
+                    if (array_key_exists('checkout', $exception->errors())) {
+                        return $this->error('order_refused', 422);
+                    }
 
-                throw $exception;
-            }
+                    throw $exception;
+                }
+            };
+
+            return $this->buyers->required($company) ? $this->placeForProvedBuyer($company, $reseller, $data, $place, $login) : $place();
         });
+
+        // The buyer's login is not kept with the answer in the cache: a replay of it carries none.
+        if ($login !== null && $response->isSuccessful()) {
+            $payload = $response->getData(true);
+            $payload['data']['login'] = $login;
+            $response->setData($payload);
+        }
+
+        return $response;
+    }
+
+    /**
+     * The rules for a buyer who must prove their number (owner 2027-01-01): the code was entered, they stay with the
+     * store they first bought from, one order per number per day across the reseller stores, and a new number gets an
+     * account with the password they chose.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  Closure(): (CheckoutOutcome|JsonResponse)  $place
+     * @param  array<string, mixed>|null  $login
+     */
+    protected function placeForProvedBuyer(Company $company, Customer $reseller, array $data, Closure $place, ?array &$login): CheckoutOutcome|JsonResponse
+    {
+        $phone = $this->buyers->phone($data['phone'])
+            ?? throw ValidationException::withMessages(['phone' => __('Enter a valid phone number.')]);
+
+        if (! $this->buyers->proved($data['verification'] ?? null, $company, $reseller, $phone)) {
+            return $this->error('phone_not_verified', 422);
+        }
+
+        // Asked only now: before the code, nothing says whether a number has an account.
+        if ($this->buyers->accountsOn($company) && ! $this->buyers->hasAccount($phone) && blank($data['password'] ?? null)) {
+            throw ValidationException::withMessages(['password' => __('Choose a password of at least 8 characters to see your order later.')]);
+        }
+
+        return $this->buyers->holdNumber($company, $phone, function () use ($company, $reseller, $data, $place, $phone, &$login): CheckoutOutcome|JsonResponse {
+            $home = $this->buyers->homeStore($company, $phone);
+
+            if ($home && ! $home->is($reseller)) {
+                return $this->error('other_store', 409, ['label' => $home->storx_label]);
+            }
+
+            if ($this->buyers->orderedToday($company, $phone)) {
+                return $this->error('ordered_today', 422);
+            }
+
+            $outcome = $place();
+
+            if ($outcome instanceof CheckoutOutcome) {
+                $login = $this->buyerLogin($company, $reseller, $phone, $data);
+
+                // A payment still has to be made: they may come back and try again with the same code.
+                if ($outcome->placed()) {
+                    $this->buyers->used((string) $data['verification']);
+                }
+            }
+
+            return $outcome;
+        });
+    }
+
+    /**
+     * The proved buyer's login on this store, making their account first when the number has none. The order stands
+     * whatever happens here.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    protected function buyerLogin(Company $company, Customer $reseller, string $phone, array $data): ?array
+    {
+        if (! $this->buyers->accountsOn($company)) {
+            return null;
+        }
+
+        try {
+            $customer = $this->accounts->findRegisteredByPhone($phone)
+                ?? $this->buyers->setPassword($phone, $data['name'], $data['password'], $data['address']);
+
+            return $customer?->is_active ? $this->buyers->signIn($customer, $reseller, false, $data['client_user_agent'] ?? null) : null;
+        } catch (\Throwable $exception) {
+            Log::warning('The buyer of a StorX order could not be given an account', ['reseller' => $reseller->getKey(), 'error' => $exception->getMessage()]);
+
+            return null;
+        }
     }
 
     /** The customer is back from the payment page: ask the gateway, then place the order. */

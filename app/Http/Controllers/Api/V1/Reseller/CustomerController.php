@@ -35,7 +35,9 @@ class CustomerController extends ResellerApiController
 
         $page = Customer::query()
             ->whereHas('orders', $own)
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner->where('name', 'like', '%'.$q.'%')->orWhere('phone', 'like', '%'.$q.'%')))
+            // The name is searched on this reseller's own orders: the shared record may carry a name typed elsewhere.
+            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner->where('phone', 'like', '%'.$q.'%')
+                ->orWhereHas('orders', fn (Builder $orders): Builder => $own($orders)->where('customer_name', 'like', '%'.$q.'%'))))
             ->with(['orders' => fn ($query) => $query->where('reseller_customer_id', $id)->whereIn('status', Order::ACCOUNTED_STATUSES)->with('items')])
             ->withCount([
                 'orders as own_orders_count' => $own,
@@ -47,10 +49,15 @@ class CustomerController extends ResellerApiController
             ->orderByDesc('own_last_order_date')->orderByDesc('id')
             ->paginate(self::PER_PAGE);
 
+        // The name as typed on this reseller's latest order, never the shared record's.
+        $names = Order::query()->where('reseller_customer_id', $id)
+            ->whereIn('customer_id', collect($page->items())->map->getKey())
+            ->orderBy('id')->pluck('customer_name', 'customer_id');
+
         return response()->json([
             'data' => collect($page->items())->map(fn (Customer $customer): array => [
                 'id' => (int) $customer->getKey(),
-                'name' => $customer->name,
+                'name' => $names->get($customer->getKey()),
                 'phone' => $customer->phone,
                 'orders' => (int) $customer->own_orders_count,
                 'delivered' => (int) $customer->own_completed_count,

@@ -13140,5 +13140,10 @@
     "These come from the phone or are worked out from orders, so they are not changed here. Change a phone label in the WhatsApp Business app.": "এগুলো ফোন থেকে এসেছে অথবা অর্ডার থেকে হিসাব হয়, তাই এখানে বদলানো যায় না। ফোনের লেবেল WhatsApp Business অ্যাপে বদলাতে হবে।",
     "This label comes from the phone, so rename it in the WhatsApp Business app.": "এই লেবেল ফোন থেকে এসেছে, তাই নাম WhatsApp Business অ্যাপে বদলাতে হবে।",
     "Yellow": "হলুদ",
-    "Grey": "ধূসর"
+    "Grey": "ধূসর",
+    "Choose a password of at least 8 characters to see your order later.": "পরে অর্ডার দেখতে অন্তত ৮ অক্ষরের একটা পাসওয়ার্ড লিখতে হবে।",
+    "Verify StorX store buyers by SMS": "StorX স্টোরের ক্রেতা SMS দিয়ে যাচাই করা",
+    "A buyer on a reseller's StorX store gets an SMS code before the order is taken. The stores accept one order a day from one number, a buyer stays with the store they first bought from for 180 days, and buyers can sign in to see their orders. Resellers can still place orders from their panel. Check first that an SMS really arrives: while this is on, no store takes an order without the code. Each code is one SMS.": "রিসেলারের StorX স্টোরে অর্ডার নেওয়ার আগে ক্রেতার কাছে SMS কোড যায়। এক নম্বর থেকে স্টোরগুলো দিনে একটাই অর্ডার নেয়, ক্রেতা যে স্টোর থেকে প্রথম কেনেন ১৮০ দিন সেই স্টোরেই থাকেন, আর লগ ইন করে নিজের অর্ডার দেখতে পারেন। রিসেলার তার প্যানেল থেকে আগের মতোই অর্ডার দিতে পারেন। আগে দেখে নিতে হবে SMS সত্যিই পৌঁছায় কিনা: এটা চালু থাকলে কোড ছাড়া কোনো স্টোর অর্ডার নেয় না। প্রতিটা কোডে একটা SMS খরচ হয়।",
+    "Set up the SMS gateway first, then turn this on.": "আগে SMS গেটওয়ে সেট করতে হবে, তারপর এটা চালু করতে হবে।",
+    "Enter your name.": "আপনার নাম লিখতে হবে।"
 }
