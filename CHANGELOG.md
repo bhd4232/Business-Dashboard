@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.198.0] - 2027-01-01
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -15,7 +17,6 @@
 ### Fixed
 
 - **Dark mode on a phone: the button row of a popup window was white.**
-
 ## [2.197.1] - 2027-01-01
 
 **Release type:** Patch/Fix Update
