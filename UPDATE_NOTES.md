@@ -9,7 +9,9 @@
 - **Changed an existing test:** `InboxPilotTest`'s phone header test checked the old two-line header's CSS; it now checks the new header and pane.
 - **Verification:** PHP 8.4. Inbox, chat label, WhatsApp Web sending and archive, conversation mode, practice mode, quick reply, order link, ⓘ, translation and bottom bar tests on the final code: 300 passed. `npm run build` done. Screens tried in a browser on a throwaway database in Bangla: phone 411px and 360px (dark and light), tablet 1100px, computer 1366px; the ⋮ window through a refresh, a status change and "mark unread". **Not tried:** a real phone with its keyboard open. Full `php artisan test` (finished after both commits): 6899 passed, 2 skipped, 0 failed. It began on the first change, before the header card was removed; the tests listed below were run again after that.
 
-Commit status: committed and pushed on `claude/festive-babbage-3yeqwo`; `main` unchanged.
+Before going live (2027-01-01): `main` had moved (v2.197.1, voice note language) and was merged in, keeping both sides' notes. On the merged code: `npm run build` done; full suite in four parallel parts plus `BackupRestoreTest` alone, 6902 tests, 2 skipped. 11 backup, upload and import tests failed in the parallel run; their six classes, run again in one process, all passed (125 tests), so the parts had disturbed each other's files.
+
+Commit status: committed on `claude/festive-babbage-3yeqwo` and, with the owner's approval (2027-01-01), pushed to `main`.
 
 ## 2027-01-01 (latest) — Voice notes: the language is named
 
