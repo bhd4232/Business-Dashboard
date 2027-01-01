@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2027-01-01 (latest) — Voice notes: the language is named
+
+- **Reason:** the owner reported that voice transcription is not working well. The request named no language. Whether this is the cause is not proven: live settings and logs were not looked at.
+- **What it does:** `gpt-transcribe` gets `languages[]=bn`, `languages[]=en`; every other model gets `language=bn`. The connection test sends the same fields. Bangla is fixed in code, so a voice note in another language from a non-`gpt-transcribe` model may be read wrongly.
+- **Files:** `app/Services/Crm/AiVoiceTranscriber.php`, `app/Services/Ai/AiConnectionCheck.php`, `tests/Feature/CrmSalesAutomationTest.php`.
+- **Verification:** PHP 8.4; full `php artisan test`: 6892 passed, 6 skipped, 2 failed (both PDF/picture tests; this machine has no Imagick); `npm run build` done. Not tried against a real transcription service.
+
+Commit status: committed and pushed to `feature/voice-language-hint`; `main` unchanged.
+
 ## 2026-12-31 (latest) — Labels on customers (Inbox and WhatsApp sales list)
 
 - **Reason:** the owner labels customers in the WhatsApp Business app (হোলসেল রিপিট কাস্টমার, রিসেলার, হোলসেল নিউ অর্ডার, নিউ অর্ডার ফলো আপ) to find them again, and asked (2026-12-31) for all three: the phone's labels in the ERP, labels made and put on in the ERP, and labels worked out from orders.
