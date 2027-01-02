@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.201.0] - 2027-01-02
+
+**Release type:** Minor Feature Update
+
 ### Fixed
 
 - **Settlements could pay the wrong amount, lose money or count it twice (owner request 2027-01-02, "check that settlements really work").** Each case was reproduced in a test before it was fixed:
@@ -16,7 +20,6 @@
 
 - **IMS office → Profit and payouts → Settlement check.** A read-only page that looks through the company's settlements and payouts for records that do not add up (a leaver without capital, a share that does not match, extra capital in a running project, a payout voucher nothing points to, and more). It changes nothing.
 - The payouts list shows **To send** (total minus what is kept or reinvested), and "Mark as Paid" says the amount. The account form warns when the investors would get more or less than their share because the invested money and the purchase total differ.
-
 ## [2.200.0] - 2027-01-02
 
 **Release type:** Minor Feature Update
