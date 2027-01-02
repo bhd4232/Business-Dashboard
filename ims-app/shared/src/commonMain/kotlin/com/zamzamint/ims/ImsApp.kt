@@ -1509,6 +1509,10 @@ fun ImsApp() {
                         scanParcels = com.zamzamint.ims.ui.staff.ScanParcelsActions(
                             find = { cId, code -> repo.scanParcelFind(s, cId, code) },
                             move = { cId, body -> repo.scanParcelsMove(s, cId, body) },
+                            findReturn = { cId, code -> repo.returnScanFind(s, cId, code) },
+                            markReturned = { cId, id, reason -> repo.returnScanMark(s, cId, id, reason) },
+                            countReturned = { cId, id, body -> repo.returnScanCount(s, cId, id, body) },
+                            parcelReceived = { cId, id -> repo.returnScanParcel(s, cId, id) },
                         ),
                         // Wide desktop: the picked order opens beside the list (DESKTOP-WEB-PLAN.md).
                         orderPane = { r, close ->

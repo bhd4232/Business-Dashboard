@@ -2842,5 +2842,22 @@
     <string name="scan_parcel_remove">Remove from the list</string>
     <string name="scan_parcel_move_to">Move them all to</string>
     <string name="scan_parcel_move">Move all</string>
-    <string name="scan_parcel_info">Scan the invoice, the parcel slip or a lot sticker with the camera, or type the invoice number or the courier&apos;s parcel ID and press Enter (a USB scanner does this by itself). Each order joins the list; pick the stage and press Move all. Each order follows the website&apos;s own stage rules: a scan only moves an order forward, and one that cannot move stays in the list with the reason.</string>
+    <string name="scan_parcel_info">Scan the invoice, the parcel slip or a lot sticker with the camera, or type the invoice number or the courier&apos;s parcel ID and press Enter (a USB scanner does this by itself). Move forward: each order joins the list; pick the stage and press Move all. Each order follows the website&apos;s own stage rules: a scan only moves an order forward, and one that cannot move stays in the list with the reason. Came back: the order shows what it is waiting for, as the website&apos;s Scan returns: count the good and the damaged pieces (only the counted ones go back to stock), mark an unreported return as Returned with a reason first, or confirm the parcel.</string>
+    <string name="scan_parcel_forward">Move forward</string>
+    <string name="scan_return_tab">Came back</string>
+    <string name="scan_return_check">Count the pieces that came back: only these go back to stock.</string>
+    <string name="scan_return_no_stock">You are not allowed to change stock.</string>
+    <string name="scan_return_mark_note">The courier has not reported this return. Write why, and mark it Returned first.</string>
+    <string name="scan_return_checked">Every piece of this order is already counted.</string>
+    <string name="scan_return_cancelled">A cancelled order: its stock is already back. Only the parcel is left to confirm.</string>
+    <string name="scan_return_closed">Nothing on this order is waiting to come back.</string>
+    <string name="scan_return_line">Sold %1$d · counted back %2$d · left %3$d</string>
+    <string name="scan_return_good">Good</string>
+    <string name="scan_return_damaged">Damaged</string>
+    <string name="scan_return_reason">Why it came back</string>
+    <string name="scan_return_parcels">%1$d parcel(s) waiting to be received</string>
+    <string name="scan_return_save">Put back in stock</string>
+    <string name="scan_return_mark">Mark as Returned</string>
+    <string name="scan_return_parcel">Parcel received</string>
+    <string name="scan_return_whole">Enter whole numbers, 0 or more.</string>
 </resources>

@@ -13153,5 +13153,9 @@
     "Counted :counted, the books said :was: :difference recorded.": "গুনে পাওয়া গেছে :counted, খাতায় ছিল :was: :difference লেখা হলো।",
     "The AI is still reading the photo. Try again in a moment.": "AI এখনো ছবিটা পড়ছে। একটু পরে আবার চেষ্টা করুন।",
     "The AI found no expenses in this photo. Add lines by hand or upload a clearer photo.": "AI এই ছবিতে কোনো খরচ পায়নি। হাতে লিখুন বা আরও পরিষ্কার ছবি আপলোড করুন।",
-    "The receipt photo must be uploaded.": "রসিদের ছবি আপলোড করতে হবে"
+    "The receipt photo must be uploaded.": "রসিদের ছবি আপলোড করতে হবে",
+    "The reason must be written.": "কারণ লিখতে হবে",
+    "This order cannot be marked Returned now.": "এই অর্ডারটি এখন রিটার্ন হিসেবে চিহ্নিত করা যাবে না।",
+    "Nothing is waiting to be counted on this order.": "এই অর্ডারে গোনার মতো কিছু বাকি নেই।",
+    "Count the pieces that came back first.": "আগে ফেরত আসা পিসগুলো গুনতে হবে।"
 }

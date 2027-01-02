@@ -1442,6 +1442,18 @@ class Repository {
     suspend fun scanParcelsMove(session: Session, companyId: Long, body: ScanParcelsMove): ScanParcelsMoved =
         if (session.sample) sampleRefused() else call { it.scanParcelsMove(companyId, body) }
 
+    suspend fun returnScanFind(session: Session, companyId: Long, code: String): ReturnScan =
+        if (session.sample) sampleRefused() else call { it.returnScanFind(companyId, code.trim()) }
+
+    suspend fun returnScanMark(session: Session, companyId: Long, orderId: Long, reason: String): ReturnScan =
+        if (session.sample) sampleRefused() else call { it.returnScanMark(companyId, orderId, ReturnScanMark(reason.trim())) }
+
+    suspend fun returnScanCount(session: Session, companyId: Long, orderId: Long, body: ReturnScanCount): ReturnScan =
+        if (session.sample) sampleRefused() else call { it.returnScanCount(companyId, orderId, body) }
+
+    suspend fun returnScanParcel(session: Session, companyId: Long, orderId: Long): ReturnScan =
+        if (session.sample) sampleRefused() else call { it.returnScanParcel(companyId, orderId) }
+
     /** The receipt photo, upright and at most 2000 px on its longest side (enough to read small print). */
     suspend fun costScanRead(session: Session, companyId: Long, photo: Photo): CostScan {
         if (session.sample) sampleRefused()

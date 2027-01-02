@@ -46,3 +46,35 @@ object ScanParcelsSamples {
             ),
         )
 }
+
+/**
+ * Orders → scan → Returned (ERP audit A5, part 2): the website's Scan returns. [state]: check (count the pieces),
+ * mark (mark it Returned with a reason first), checked / cancelled (only the parcel to confirm), closed (nothing to do).
+ */
+@Serializable
+data class ReturnScan(
+    val order: ScanParcelRow,
+    val state: String = "closed",
+    val lines: List<ReturnScanLine> = emptyList(),
+    @SerialName("expected_parcels") val expectedParcels: Int = 0,
+    @SerialName("can_stock") val canStock: Boolean = false,
+    val message: String? = null,
+)
+
+@Serializable
+data class ReturnScanLine(
+    @SerialName("item_id") val itemId: Long,
+    val label: String = "",
+    val sold: Int = 0,
+    val back: Int = 0,
+    val remaining: Int = 0,
+)
+
+@Serializable
+data class ReturnScanMark(val reason: String)
+
+@Serializable
+data class ReturnScanCount(val lines: List<ReturnScanCounted>)
+
+@Serializable
+data class ReturnScanCounted(@SerialName("item_id") val itemId: Long, val good: Int, val damaged: Int)

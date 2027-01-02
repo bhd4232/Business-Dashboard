@@ -74,6 +74,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeAccountsController as MobileAppOffi
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsImportsController as MobileAppOfficeAccountsImportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeSupplierAccountController as MobileAppOfficeSupplierAccountController;
 use App\Http\Controllers\Api\MobileApp\OfficeScanParcelsController as MobileAppOfficeScanParcelsController;
+use App\Http\Controllers\Api\MobileApp\OfficeScanReturnsController as MobileAppOfficeScanReturnsController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOfficeGroupsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -241,6 +242,11 @@ Route::prefix('v1/app')
             // Scan parcels (ERP audit A5): the website's batch move, in the app.
             Route::get('orders/{company}/scan', [MobileAppOfficeScanParcelsController::class, 'find'])->whereNumber('company')->middleware('throttle:120,1');
             Route::post('orders/{company}/scan/move', [MobileAppOfficeScanParcelsController::class, 'move'])->whereNumber('company')->middleware('throttle:20,1');
+            // Scan returns (ERP audit A5, part 2): the website's count of what came back.
+            Route::get('orders/{company}/returns-scan', [MobileAppOfficeScanReturnsController::class, 'find'])->whereNumber('company')->middleware('throttle:120,1');
+            Route::post('orders/{company}/returns-scan/{order}/mark', [MobileAppOfficeScanReturnsController::class, 'mark'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            Route::post('orders/{company}/returns-scan/{order}/count', [MobileAppOfficeScanReturnsController::class, 'count'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
+            Route::post('orders/{company}/returns-scan/{order}/parcel', [MobileAppOfficeScanReturnsController::class, 'parcel'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');
             Route::get('orders/{company}/{order}', [MobileAppOfficeOrdersController::class, 'show'])->whereNumber(['company', 'order']);
             Route::get('orders/{company}/{order}/summary-pdf', [MobileAppOfficeOrdersController::class, 'summaryPdf'])->whereNumber(['company', 'order']);
             Route::post('orders/{company}/{order}/stage', [MobileAppOfficeOrdersController::class, 'transitionStage'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');

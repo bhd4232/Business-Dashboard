@@ -3267,6 +3267,19 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun scanParcelsMove(company: Long, body: ScanParcelsMove): ScanParcelsMoved =
         http.call<ScanParcelsMoved>("POST", "api/v1/app/office/orders/${http.path(company)}/scan/move", body = http.json(body))
 
+    // Scan returns (ERP audit A5, part 2): the website's count of what came back.
+    suspend fun returnScanFind(company: Long, code: String): ReturnScan =
+        http.call<ReturnScan>("GET", "api/v1/app/office/orders/${http.path(company)}/returns-scan", query = listOf("code" to code))
+
+    suspend fun returnScanMark(company: Long, order: Long, body: ReturnScanMark): ReturnScan =
+        http.call<ReturnScan>("POST", "api/v1/app/office/orders/${http.path(company)}/returns-scan/${http.path(order)}/mark", body = http.json(body))
+
+    suspend fun returnScanCount(company: Long, order: Long, body: ReturnScanCount): ReturnScan =
+        http.call<ReturnScan>("POST", "api/v1/app/office/orders/${http.path(company)}/returns-scan/${http.path(order)}/count", body = http.json(body))
+
+    suspend fun returnScanParcel(company: Long, order: Long): ReturnScan =
+        http.call<ReturnScan>("POST", "api/v1/app/office/orders/${http.path(company)}/returns-scan/${http.path(order)}/parcel")
+
     // "Record a cost" read from a receipt photo (ERP audit A4): the web's Smart Scan and its Publish.
     suspend fun costScanRead(company: Long, photo: MultipartBody.Part): CostScan =
         http.call<CostScan>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost/scan", body = http.multipart(parts = listOf(photo)))

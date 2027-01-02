@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2027-01-02 (night, 5) — ZamZam One: scan returns in the same window (ERP audit A5, part 2) — the audit's A-list is done
+
+- **Reason:** the second half of A5, in the same scan window as part 1 (one door: Staff → Orders → scan), not a new page.
+- **What it does:** tabs "এগিয়ে দিন" (part 1) and "ফেরত এসেছে". On the second, a scanned invoice / parcel ID / tracking code shows the order and, exactly as the website's Scan returns (`state()` copied from `Filament\Pages\ScanReturns`): `check` — each line with sold / counted back / left and two fields, Good (pre-filled with what is left) and Damaged (0), button "স্টকে তুলুন" (`ReturnedGoodsService::checkIn()`; more than is left refused; the parcel is marked received when nothing is left); `mark` — reason field and "রিটার্ন হিসেবে চিহ্নিত করুন" (`OrderStatusWorkflowService`, `STAGE_RETURNED`, source `scan`); `checked` / `cancelled` — "পার্সেল পেয়েছি" when a parcel is waiting (`markParcelReceived()`); `closed` — nothing to do. Counting needs the right to add stock movements (as the website); without it the app says so and the button is off. Counts in the messages are in Bangla digits.
+- **With this, A3–A9 of the ERP audit are all done** (A8 by the existing stock card). A10 (the open Gemini test issues) is next.
+- **Files:** `app/Http/Controllers/Api/MobileApp/OfficeScanReturnsController.php` (new), `routes/api.php`, `lang/en.json`, `lang/bn.json` (4 keys); app `data/ScanParcels.kt`, `data/Api.kt`, `data/Repository.kt`, `ui/staff/StaffScanParcels.kt`, `ImsApp.kt`, 17 strings en + bn (the ⓘ text now covers both tabs); tests `tests/Feature/Api/MobileAppScanReturnsTest.php` (Http faked), `ApiJsonScanParcelsTest.kt`; docs `ERP-AUDIT-2027-01.md` (A5 ✅), `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`.
+- **Needs Bangla review:** the 17 `scan_return_*` / `scan_parcel_forward` app strings and the 4 new server sentences.
+- **Verification:** `MobileAppScanReturnsTest` 4 passed (found by tracking code, 5 left; 4 + 3 refused with the website's sentence; 2 good + 1 damaged → stock 7, parcel still expected; 2 more → stock 9, parcel received; a delivered order needs a reason, then Returned and countable; a cancelled order's parcel only marked received, stock unchanged; without the stock right counting is 403; without `sales.update` 403; unknown code 404). App: `ApiJsonScanParcelsTest` 2 passed; web build succeeds; browser (phone, Bangla, sample Staff): both tabs show. **Full suite** (before part 2, in 4 parallel parts): 6,909 passed, 7 skipped, 8 failed; the 7 failing classes rerun alone: 124 passed, 1 failed — `OrderVariationsTest` (the PDF picture), which fails on this machine without these changes.
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 (night, 4) — ZamZam One: scan parcels on the Staff Orders page (ERP audit A5, part 1)
 
 - **Reason:** audit item A5 (the website's Scan parcels / Scan returns had no app version). Placed on the Staff side where orders already are (the Orders page header), not a new page.

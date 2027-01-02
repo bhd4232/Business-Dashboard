@@ -13153,5 +13153,9 @@
     "Counted :counted, the books said :was: :difference recorded.": "Counted :counted, the books said :was: :difference recorded.",
     "The AI is still reading the photo. Try again in a moment.": "The AI is still reading the photo. Try again in a moment.",
     "The AI found no expenses in this photo. Add lines by hand or upload a clearer photo.": "The AI found no expenses in this photo. Add lines by hand or upload a clearer photo.",
-    "The receipt photo must be uploaded.": "The receipt photo must be uploaded."
+    "The receipt photo must be uploaded.": "The receipt photo must be uploaded.",
+    "The reason must be written.": "The reason must be written.",
+    "This order cannot be marked Returned now.": "This order cannot be marked Returned now.",
+    "Nothing is waiting to be counted on this order.": "Nothing is waiting to be counted on this order.",
+    "Count the pieces that came back first.": "Count the pieces that came back first."
 }

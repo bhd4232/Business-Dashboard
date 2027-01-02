@@ -32,4 +32,22 @@ class ApiJsonScanParcelsTest {
 
         assertEquals("""{"order_ids":[5,6],"stage":"shipping"}""", json.encodeToString(ScanParcelsMove(listOf(5, 6), "shipping")))
     }
+
+    @Test
+    fun a_returned_order_decodes_with_what_is_left_to_count() {
+        val read = json.decodeFromString<ReturnScan>(
+            """{"ok":true,"order":{"id":9,"order_number":"INV-9","customer_name":"Buyer","stage":"returned","stage_label":"Returned","total_amount":"1500.00"},
+               "state":"check","lines":[{"item_id":31,"label":"Cap","sold":5,"back":3,"remaining":2}],"expected_parcels":1,"can_stock":true,
+               "message":"2 pieces were added back to stock."}""",
+        )
+        assertEquals("check", read.state)
+        assertEquals(2, read.lines.single().remaining)
+        assertEquals(31L, read.lines.single().itemId)
+        assertEquals(1, read.expectedParcels)
+        assertEquals("2 pieces were added back to stock.", read.message)
+        assertEquals(
+            """{"lines":[{"item_id":31,"good":2,"damaged":0}]}""",
+            json.encodeToString(ReturnScanCount(listOf(ReturnScanCounted(31, 2, 0)))),
+        )
+    }
 }
