@@ -158,11 +158,11 @@
 | ✅ A1 | কেনা দামের অনুমতির ফাঁক বন্ধ | সব | `ProductForm`, `ProductsTable` (`canSeeCostPrice`) |
 | ✅ A2 | পণ্যের স্টকের খাতা + গুদাম-প্রতি স্টক | CEO Stock, Staff, Products | Stock Movements |
 | ✅ A3 | "টাকা এলো" (credit voucher) Accounts Center-এ | CEO | Vouchers |
-| A4 | খরচের রসিদ scan → খরচ | CEO Accounts, Staff | Expense Scans |
+| ✅ A4 | খরচের রসিদ scan → খরচ — হিসাব → "খরচ লিখুন"-এর উপরে "রসিদের ছবি থেকে পড়ুন" (ওয়েবসাইটের Smart Scan আর Publish) | CEO Accounts, Staff | Expense Scans |
 | A5 | Courier parcel / return scan | Staff | Scan Parcels, Scan Returns |
 | ✅ A6 | Supplier-এর খাতা (গুদাম → পারচেজ → সাপ্লায়ার → একজন সাপ্লায়ার) | CEO Warehouse, Staff | Supplier report / Supplier account |
 | ✅ A7 | এক পণ্য গুনে মেলানো (Stock Desk-এর "count") — স্টকের "সমন্বয় / নষ্ট" ফর্মে "গণনা" | Staff, CEO | Stock Desk |
-| A8 | গুদাম বদলের ইতিহাস, গুদামের স্টক রিপোর্ট | Staff | Warehouse transfer history / stock report |
+| ✅ A8 | গুদাম বদলের ইতিহাস, গুদামের স্টক — নতুন পাতা লাগেনি: পণ্যের "স্টকের খাতা" (A2) গুদাম-প্রতি স্টক দেখায় আর প্রতিটা গুদাম বদল "Warehouse transfer" নামে দেখায় (গুদাম বেছে ছাঁকা যায়); স্টক তালিকায় গুদাম filter আগেই আছে। আলাদা কোম্পানি-জোড়া তালিকা = বাড়তি পাতা (মালিকের নিয়ম ২০২৭-০১-০২), তাই করা হয়নি। | Staff | Warehouse transfer history / stock report |
 | ✅ A9 | GRN — import-এর পাতায় নয়, সাপ্লায়ারের হিসাবে (A6-এর সাথে; নিচে §৫.৪) | CEO, Staff | Purchase Receipts |
 | A10 | Gemini test-এর খোলা সমস্যা: CEO-036, INV-007, STF-001 … STF-015 | সব | `ims-app-testing/fixes/open/` |
 

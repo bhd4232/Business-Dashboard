@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsVouchersController;
+use App\Http\Controllers\Api\MobileApp\OfficeCostScanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,3 +18,8 @@ Route::post('accounts/{company}/vouchers/{voucher}/reject', [OfficeAccountsVouch
 Route::get('accounts/{company}/money-in/customers', [OfficeAccountsVouchersController::class, 'moneyInCustomers'])->whereNumber('company');
 Route::get('accounts/{company}/money-in/customers/{customer}/invoices', [OfficeAccountsVouchersController::class, 'moneyInInvoices'])->whereNumber(['company', 'customer']);
 Route::post('accounts/{company}/money-in', [OfficeAccountsVouchersController::class, 'moneyIn'])->whereNumber('company')->middleware('throttle:30,1');
+
+// "Record a cost" read from a receipt photo (ERP audit A4): the web's Smart Scan and its Publish.
+Route::post('accounts/{company}/cost/scan', [OfficeCostScanController::class, 'read'])->whereNumber('company')->middleware('throttle:10,1');
+Route::get('accounts/{company}/cost/scan/{scan}', [OfficeCostScanController::class, 'show'])->whereNumber(['company', 'scan']);
+Route::post('accounts/{company}/cost/scan/{scan}/save', [OfficeCostScanController::class, 'save'])->whereNumber(['company', 'scan'])->middleware('throttle:30,1');

@@ -13150,5 +13150,8 @@
     "Saved. The money is added to the account once the voucher is verified and approved.": "সেভ হয়েছে। ভাউচার যাচাই ও অনুমোদন হলে টাকা অ্যাকাউন্টে যোগ হবে।",
     "Other things": "অন্যান্য জিনিস",
     "Import cost": "দেশে আনার খরচ",
-    "Counted :counted, the books said :was: :difference recorded.": "গুনে পাওয়া গেছে :counted, খাতায় ছিল :was: :difference লেখা হলো।"
+    "Counted :counted, the books said :was: :difference recorded.": "গুনে পাওয়া গেছে :counted, খাতায় ছিল :was: :difference লেখা হলো।",
+    "The AI is still reading the photo. Try again in a moment.": "AI এখনো ছবিটা পড়ছে। একটু পরে আবার চেষ্টা করুন।",
+    "The AI found no expenses in this photo. Add lines by hand or upload a clearer photo.": "AI এই ছবিতে কোনো খরচ পায়নি। হাতে লিখুন বা আরও পরিষ্কার ছবি আপলোড করুন।",
+    "The receipt photo must be uploaded.": "রসিদের ছবি আপলোড করতে হবে"
 }

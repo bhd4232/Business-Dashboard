@@ -1434,6 +1434,19 @@ class Repository {
     suspend fun accountsCost(session: Session, companyId: Long, body: TradeCostBody): TradeDone =
         if (session.sample) sampleRefused() else call { it.accountsCost(companyId, body) }
 
+    /** The receipt photo, upright and at most 2000 px on its longest side (enough to read small print). */
+    suspend fun costScanRead(session: Session, companyId: Long, photo: Photo): CostScan {
+        if (session.sample) sampleRefused()
+        val part = MultipartBody.Part.createFormData("photo", "receipt.jpg", photo.bytes.toRequestBody(photo.type.toMediaType()))
+        return call { it.costScanRead(companyId, part) }
+    }
+
+    suspend fun costScan(session: Session, companyId: Long, id: Long): CostScan =
+        call { it.costScan(companyId, id) }
+
+    suspend fun costScanSave(session: Session, companyId: Long, id: Long, body: CostScanSave): TradeDone =
+        if (session.sample) sampleRefused() else call { it.costScanSave(companyId, id, body) }
+
     // "Money came in" (ERP audit A3); sample mode shows sample customers and saves nothing.
     suspend fun moneyInCustomers(session: Session, companyId: Long, q: String): MoneyInCustomers =
         if (session.sample) SampleData.moneyInCustomers(q) else call { it.moneyInCustomers(companyId, q) }
@@ -2851,6 +2864,7 @@ object SampleData {
         costCategories = listOf(TradeCostKind(1, "Truck fare"), TradeCostKind(2, "Office rent")),
         confirmationSources = listOf(MoneyInSource("whatsapp", "WhatsApp"), MoneyInSource("sms", "SMS"), MoneyInSource("phone_call", "Phone Call"), MoneyInSource("manual", "Manual")),
         can = AccountsCan(move = true, paySupplier = true, cost = true, moneyIn = true, export = true, costPrice = true),
+        canScan = true,
     )
 
     private val sampleMoneyInCustomers = listOf(

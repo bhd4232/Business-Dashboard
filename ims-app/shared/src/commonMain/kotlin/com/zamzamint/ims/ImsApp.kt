@@ -95,6 +95,7 @@ import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.AccountPageScreen
 import com.zamzamint.ims.ui.pages.AccountsActions
+import com.zamzamint.ims.ui.pages.CostScanActions
 import com.zamzamint.ims.ui.pages.MoneyInActions
 import com.zamzamint.ims.ui.pages.AccountsCenterScreen
 
@@ -2423,6 +2424,11 @@ fun ImsApp() {
                         move = { cId, body -> repo.accountsMove(s, cId, body) },
                         paySupplier = { cId, body -> repo.accountsPaySupplier(s, cId, body) },
                         cost = { cId, body -> repo.accountsCost(s, cId, body) },
+                        costScan = CostScanActions(
+                            read = { cId, photo -> repo.costScanRead(s, cId, photo) },
+                            check = { cId, id -> repo.costScan(s, cId, id) },
+                            save = { cId, id, body -> repo.costScanSave(s, cId, id, body) },
+                        ),
                         downloadReport = { cId, type, period, format -> repo.accountsReport(s, cId, type, period, format) },
                         openAccount = { cId, id -> nav.navigate("accounts-center/$cId/$id") },
                         // The voucher page opens for any voucher.* permission (the web Voucher page's rule).

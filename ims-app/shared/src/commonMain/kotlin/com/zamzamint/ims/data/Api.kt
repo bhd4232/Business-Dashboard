@@ -3260,6 +3260,16 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun accountsCost(company: Long, body: TradeCostBody): TradeDone =
         http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost", body = http.json(body))
 
+    // "Record a cost" read from a receipt photo (ERP audit A4): the web's Smart Scan and its Publish.
+    suspend fun costScanRead(company: Long, photo: MultipartBody.Part): CostScan =
+        http.call<CostScan>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost/scan", body = http.multipart(parts = listOf(photo)))
+
+    suspend fun costScan(company: Long, id: Long): CostScan =
+        http.call<CostScan>("GET", "api/v1/app/office/accounts/${http.path(company)}/cost/scan/${http.path(id)}")
+
+    suspend fun costScanSave(company: Long, id: Long, body: CostScanSave): TradeDone =
+        http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost/scan/${http.path(id)}/save", body = http.json(body))
+
     // Accounts Center phase 3: the waiting vouchers and the web's Verify / Approve / Reject (AccountsVouchers.kt).
     suspend fun accountsVouchers(company: Long): WaitingVouchers =
         http.call<WaitingVouchers>("GET", "api/v1/app/office/accounts/${http.path(company)}/vouchers")
@@ -4778,6 +4788,8 @@ data class AccountsOptions(
     /** "How did you find out?" for "Money came in" (the web credit voucher's "Confirmed Via"). */
     @SerialName("confirmation_sources") val confirmationSources: List<MoneyInSource> = emptyList(),
     val can: AccountsCan = AccountsCan(),
+    /** "Record a cost" may be read from a receipt photo (ERP audit A4): Smart Scan allowed and set up. */
+    @SerialName("can_scan") val canScan: Boolean = false,
 )
 
 @Serializable

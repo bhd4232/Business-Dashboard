@@ -86,6 +86,8 @@ import com.zamzamint.ims.ui.components.EmptyBento
 import com.zamzamint.ims.ui.components.ImsAlertDialog
 import com.zamzamint.ims.ui.components.ImsTextButton
 import com.zamzamint.ims.ui.components.InfoTipButton
+import com.zamzamint.ims.ui.components.TintPillButton
+import com.zamzamint.ims.platform.Strings
 import com.zamzamint.ims.ui.components.MetricTile
 import com.zamzamint.ims.ui.components.Pastel
 import com.zamzamint.ims.ui.components.PastelBadge
@@ -129,6 +131,15 @@ class AccountsActions(
     val openImports: (() -> Unit)? = null,
     /** "Money came in" (ERP audit A3, AccountsMoneyInScreen.kt); null hides the row. */
     val moneyIn: MoneyInActions? = null,
+    /** "Record a cost" read from a receipt photo (ERP audit A4); shown only when the options say can_scan. */
+    val costScan: CostScanActions? = null,
+)
+
+/** The website's Smart Scan: hand over the photo, ask until the AI is done, save through the web's Publish. */
+class CostScanActions(
+    val read: suspend (companyId: Long, photo: com.zamzamint.ims.data.Photo) -> com.zamzamint.ims.data.CostScan,
+    val check: suspend (companyId: Long, scanId: Long) -> com.zamzamint.ims.data.CostScan,
+    val save: suspend (companyId: Long, scanId: Long, body: com.zamzamint.ims.data.CostScanSave) -> TradeDone,
 )
 
 private enum class MoneyForm { Move, Supplier, Cost, MoneyIn }
@@ -671,6 +682,51 @@ private fun MoneyFormDialog(
     var amount by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     var note by remember { mutableStateOf("") }
+    // Receipt photo (ERP audit A4): what the AI read; several lines are saved together from one account.
+    var scan by remember { mutableStateOf<com.zamzamint.ims.data.CostScan?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    val many = scan?.ready == true && scan!!.lines.size > 1
+
+    fun fillFrom(read: com.zamzamint.ims.data.CostScan) {
+        scan = read
+        val line = read.lines.singleOrNull() ?: return
+        line.amount?.let { amount = it }
+        line.date?.takeIf { it <= LocalDate.now().toString() }?.let { date = it }
+        category = options?.costCategories?.firstOrNull { it.id == line.categoryId }
+        if (category == null) newCategory = line.newCategory.orEmpty()
+        note = listOfNotNull(line.description, line.reference).filter { it.isNotBlank() }.joinToString(" · ").take(255)
+    }
+
+    fun readPhoto(file: com.zamzamint.ims.platform.PlatformFile) {
+        val scanActions = actions.costScan ?: return
+        scanning = true
+        error = null
+        scan = null
+        scope.launch {
+            runCatching {
+                val photo = readPhoto(file, side = 2000) ?: throw IllegalStateException(Strings.get(R.string.acc_scan_bad_photo))
+                var read = scanActions.read(companyId, photo)
+                // The AI answers in a few seconds; ask again every 3 s for up to 90 s.
+                var tries = 0
+                while (read.reading && tries < 30) {
+                    kotlinx.coroutines.delay(3000)
+                    read = scanActions.check(companyId, read.id)
+                    tries++
+                }
+                read
+            }.onSuccess { read ->
+                when {
+                    read.ready -> fillFrom(read)
+                    read.reading -> error = Strings.get(R.string.acc_scan_slow)
+                    else -> error = read.error ?: Strings.get(R.string.acc_scan_nothing)
+                }
+            }.onFailure { e ->
+                if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut()
+                else error = (e as? IllegalStateException)?.message ?: com.zamzamint.ims.ui.auth.errorMessage(e)
+            }
+            scanning = false
+        }
+    }
 
     LaunchedEffect(companyId) {
         runCatching { actions.loadOptions(companyId) }
@@ -679,12 +735,12 @@ private fun MoneyFormDialog(
     }
 
     val positive = (amount.trim().toDoubleOrNull() ?: 0.0) > 0.0
-    val canSave = !busy && options != null && positive && date.isNotBlank() && when (which) {
+    val canSave = !busy && !scanning && options != null && (many && from != null || positive && date.isNotBlank() && when (which) {
         MoneyForm.Move -> from != null && to != null && from?.id != to?.id
         MoneyForm.Supplier -> supplier != null && from != null
         MoneyForm.Cost -> (category != null || newCategory.isNotBlank()) && from != null
         MoneyForm.MoneyIn -> false
-    }
+    })
 
     fun save() {
         if (!canSave) return
@@ -696,7 +752,16 @@ private fun MoneyFormDialog(
                 when (which) {
                     MoneyForm.Move -> actions.move(companyId, TradeMoveMoneyBody(from?.id, to?.id, amount.trim(), date, n))
                     MoneyForm.Supplier -> actions.paySupplier(companyId, TradePaySupplierBody(supplier?.id, amount.trim(), date, from?.id, n))
-                    MoneyForm.Cost -> actions.cost(companyId, TradeCostBody(category?.id, if (category == null) newCategory.trim() else null, amount.trim(), date, from?.id, n))
+                    MoneyForm.Cost -> {
+                        val read = scan?.takeIf { it.ready }
+                        val saveScan = actions.costScan?.save
+                        if (read != null && saveScan != null) {
+                            // The web's Publish: one expense per line read (a one-line scan with the form's own fields).
+                            saveScan(companyId, read.id, if (many) com.zamzamint.ims.data.CostScanSave(from?.id) else com.zamzamint.ims.data.CostScanSave(from?.id, amount.trim(), date, category?.id, if (category == null) newCategory.trim() else null, n))
+                        } else {
+                            actions.cost(companyId, TradeCostBody(category?.id, if (category == null) newCategory.trim() else null, amount.trim(), date, from?.id, n))
+                        }
+                    }
                     MoneyForm.MoneyIn -> TradeDone()
                 }
             }.onSuccess { done ->
@@ -741,27 +806,73 @@ private fun MoneyFormDialog(
                     }
                     MoneyForm.MoneyIn -> Unit
                     MoneyForm.Cost -> {
-                        DropField(stringResource(R.string.acc_what_for), stringResource(R.string.acc_pick_cost), opts?.costCategories.orEmpty(), category, { it.name }, clearable = true, onClear = { category = null }) { category = it }
-                        if (category == null) {
-                            OutlinedTextField(newCategory, { newCategory = it }, label = { Text(stringResource(R.string.acc_new_cost)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        if (opts?.canScan == true && actions.costScan != null) {
+                            CostScanRow(scanning, scan, cur, onPhoto = ::readPhoto)
+                        }
+                        if (!many) {
+                            DropField(stringResource(R.string.acc_what_for), stringResource(R.string.acc_pick_cost), opts?.costCategories.orEmpty(), category, { it.name }, clearable = true, onClear = { category = null }) { category = it }
+                            if (category == null) {
+                                OutlinedTextField(newCategory, { newCategory = it }, label = { Text(stringResource(R.string.acc_new_cost)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            }
                         }
                         DropField(stringResource(R.string.acc_paid_from), stringResource(R.string.acc_pick_account), accounts, from, { it.name }, { accountNote(it, cur) }) { from = it }
                     }
                 }
-                OutlinedTextField(
+                if (!many) OutlinedTextField(
                     amount, { v -> amount = v.filter { it.isDigit() || it == '.' } },
                     label = { Text(stringResource(R.string.acc_amount)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-                PickDateField(date, { date = it }, label = stringResource(R.string.acc_date), max = LocalDate.now())
-                OutlinedTextField(note, { note = it.take(255) }, label = { Text(stringResource(R.string.acc_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (!many) {
+                    PickDateField(date, { date = it }, label = stringResource(R.string.acc_date), max = LocalDate.now())
+                    OutlinedTextField(note, { note = it.take(255) }, label = { Text(stringResource(R.string.acc_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
                 error?.let { Text(it, color = Ims.Red, fontSize = 13.sp) }
             }
         },
         confirmButton = { ImsTextButton(onClick = { save() }, enabled = canSave) { Text(stringResource(R.string.acc_save)) } },
         dismissButton = { ImsTextButton(onClick = { if (!busy) onDismiss() }) { Text(stringResource(R.string.acc_cancel)) } },
     )
+}
+
+/**
+ * "Read it from a receipt photo" at the top of "Record a cost" (ERP audit A4): camera or gallery, then what the AI
+ * read — one line fills the form below, several are listed and saved together.
+ */
+@Composable
+private fun CostScanRow(scanning: Boolean, scan: com.zamzamint.ims.data.CostScan?, cur: String, onPhoto: (com.zamzamint.ims.platform.PlatformFile) -> Unit) {
+    val camera = com.zamzamint.ims.platform.rememberCamera { file -> if (file != null) onPhoto(file) }
+    val gallery = com.zamzamint.ims.platform.rememberImagePicker { file -> onPhoto(file) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ims.LimeSoft).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(CeoIcons.Receipt, contentDescription = null, tint = Ims.LimeDeep, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.acc_scan_title), color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            InfoTipButton(stringResource(R.string.acc_scan_info))
+        }
+        when {
+            scanning -> Text(stringResource(R.string.acc_scan_reading), color = Ims.TextMuted, fontSize = 13.sp)
+            scan?.ready == true && scan.lines.size > 1 -> {
+                Text(Money.digits(stringResource(R.string.acc_scan_many, scan.lines.size)), color = Ims.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                scan.lines.forEach { line ->
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(line.description?.takeIf { it.isNotBlank() } ?: line.newCategory.orEmpty(), color = Ims.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                        Text(line.amount?.let { Money.full(it, cur) } ?: "—", color = Ims.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+            scan?.ready == true -> Text(stringResource(R.string.acc_scan_filled), color = Ims.LimeDeep, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        }
+        if (!scanning) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TintPillButton(stringResource(R.string.wh_lc_upload_camera), onClick = camera, tone = Pastel.Lime, strong = true, modifier = Modifier.weight(1f))
+                TintPillButton(stringResource(R.string.acc_scan_gallery), onClick = gallery, tone = Pastel.Sky, modifier = Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 @Composable

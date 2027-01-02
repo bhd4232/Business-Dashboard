@@ -13150,5 +13150,8 @@
     "Saved. The money is added to the account once the voucher is verified and approved.": "Saved. The money is added to the account once the voucher is verified and approved.",
     "Other things": "Other things",
     "Import cost": "Import cost",
-    "Counted :counted, the books said :was: :difference recorded.": "Counted :counted, the books said :was: :difference recorded."
+    "Counted :counted, the books said :was: :difference recorded.": "Counted :counted, the books said :was: :difference recorded.",
+    "The AI is still reading the photo. Try again in a moment.": "The AI is still reading the photo. Try again in a moment.",
+    "The AI found no expenses in this photo. Add lines by hand or upload a clearer photo.": "The AI found no expenses in this photo. Add lines by hand or upload a clearer photo.",
+    "The receipt photo must be uploaded.": "The receipt photo must be uploaded."
 }

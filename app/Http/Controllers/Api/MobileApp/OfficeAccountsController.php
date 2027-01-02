@@ -140,6 +140,8 @@ class OfficeAccountsController extends Controller
                 // "How was it confirmed?" for "Money came in" (the web credit voucher's "Confirmed Via").
                 'confirmation_sources' => collect(Voucher::CONFIRMATION_SOURCES)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
                 'can' => $this->can($user),
+                // "Record a cost" may be read from a receipt photo (ERP audit A4): Smart Scan allowed and set up.
+                'can_scan' => OfficeCostScanController::canScan($user, $company),
             ]);
         });
     }

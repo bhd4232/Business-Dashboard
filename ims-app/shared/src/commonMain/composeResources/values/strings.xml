@@ -2824,4 +2824,13 @@
     <string name="sa_opening">Opening</string>
     <string name="stock_type_count">Count</string>
     <string name="stock_counted_label">Counted on the shelf</string>
+    <string name="acc_scan_title">Read it from a receipt photo</string>
+    <string name="acc_scan_info">Take a photo of the receipt or cash memo, or choose one. The AI reads it with the website&apos;s Smart Scan: one cost fills this form for you to check; a receipt with several costs is saved as several costs from the account you pick. Nothing is saved until you press Save.</string>
+    <string name="acc_scan_reading">The AI is reading the receipt…</string>
+    <string name="acc_scan_filled">Filled from the receipt: check it, then save</string>
+    <string name="acc_scan_many">%1$d costs on this receipt, saved together:</string>
+    <string name="acc_scan_gallery">Choose a photo</string>
+    <string name="acc_scan_bad_photo">This picture could not be read. Choose another photo.</string>
+    <string name="acc_scan_slow">The AI is taking long. Try again in a moment.</string>
+    <string name="acc_scan_nothing">No cost was found in this photo. Fill the form by hand or take a clearer photo.</string>
 </resources>

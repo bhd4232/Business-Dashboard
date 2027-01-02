@@ -2824,4 +2824,13 @@
     <string name="sa_opening">শুরুর হিসাব</string>
     <string name="stock_type_count">গণনা</string>
     <string name="stock_counted_label">গুনে কত পেলেন</string>
+    <string name="acc_scan_title">রসিদের ছবি থেকে পড়ুন</string>
+    <string name="acc_scan_info">রসিদ বা ক্যাশ মেমোর ছবি তুলুন বা বেছে নিন। ওয়েবসাইটের স্মার্ট স্ক্যান দিয়ে AI পড়ে নেয়: একটা খরচ হলে এই ফর্মে বসে যায়, আপনি মিলিয়ে নেবেন; কয়েকটা খরচ হলে যে অ্যাকাউন্ট বাছবেন সেখান থেকে আলাদা আলাদা খরচ হিসেবে সেভ হয়। সেভ না চাপা পর্যন্ত কিছুই সেভ হয় না।</string>
+    <string name="acc_scan_reading">AI রসিদটা পড়ছে…</string>
+    <string name="acc_scan_filled">রসিদ থেকে বসানো হলো: মিলিয়ে নিয়ে সেভ করুন</string>
+    <string name="acc_scan_many">এই রসিদে %1$dটা খরচ, একসাথে সেভ হবে:</string>
+    <string name="acc_scan_gallery">ছবি বাছুন</string>
+    <string name="acc_scan_bad_photo">ছবিটা পড়া গেল না। অন্য একটা ছবি সিলেক্ট করতে হবে।</string>
+    <string name="acc_scan_slow">AI সময় নিচ্ছে। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="acc_scan_nothing">এই ছবিতে কোনো খরচ পাওয়া যায়নি। হাতে লিখুন বা আরও পরিষ্কার ছবি তুলুন।</string>
 </resources>
