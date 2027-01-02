@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2027-01-02 (night, 4) — ZamZam One: scan parcels on the Staff Orders page (ERP audit A5, part 1)
+
+- **Reason:** audit item A5 (the website's Scan parcels / Scan returns had no app version). Placed on the Staff side where orders already are (the Orders page header), not a new page.
+- **What it does:** with "update sales", a scan button next to Customers opens "পার্সেল স্ক্যান": company chips (more than one company), a field (typed number + Enter, or a USB scanner) and the camera button (`rememberQrScanner`), the list of scanned orders (number, customer, stage; remove ×), the stage chips (the website's list without the stages that need a reason; Shipping picked first), and "সব এগিয়ে দিন". The server finds the order exactly as the website does (`ScannedOrder::find()`: invoice number any case, the courier's parcel ID or tracking code) and moves each through `OrderStatusWorkflowService` with source `scan` and the person. A scan only moves forward; an order that cannot move stays in the list with the reason (shown in red). The instructions are behind the ⓘ.
+- **Still to do (A5 part 2):** Scan returns (the website counts good and damaged pieces per line through `ReturnedGoodsService`, marks an unreported return, confirms parcels) — bigger; next.
+- **Files:** `app/Http/Controllers/Api/MobileApp/OfficeScanParcelsController.php` (new), `routes/api.php`; app `data/ScanParcels.kt` (new), `data/Api.kt`, `data/Repository.kt`, `ui/staff/StaffScanParcels.kt` (new), `ui/staff/StaffPages.kt`, `ImsApp.kt`, 10 strings en + bn; tests `tests/Feature/Api/MobileAppScanParcelsTest.php`, `ims-app/shared/src/androidHostTest/.../ApiJsonScanParcelsTest.kt`; `docs/codebase-map/sales-orders-couriers.md`, `CHANGELOG.md`, `PROJECT_GUIDE.md`.
+- **Verification:** `MobileAppScanParcelsTest` 2 passed (stages without the reason ones; invoice number in lower case, parcel ID and tracking code found; unknown number 404 with the website's sentence; two orders moved to Shipping and a draft skipped with its reason; a reason stage refused; another company's order not found and not moved; without `sales.update` 403). App: `ApiJsonScanParcelsTest` passed; web build succeeds; browser (phone, Bangla, sample Staff): the scan button in the Orders header opens the window with the field, camera button, ⓘ and Bangla stage chips.
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 (night, 3) — ZamZam One: a cost read from a receipt photo (ERP audit A4); A8 needs no new page
 
 - **Reason:** audit item A4, placed where the owner's rule of 2027-01-02 puts it: inside Accounts' existing "Record a cost" form, not a new page.

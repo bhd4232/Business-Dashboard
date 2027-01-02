@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.Storefront
@@ -324,9 +325,17 @@ fun StaffOrdersScreen(
      * the left and the picked order in this pane on the right, instead of opening a new page.
      */
     orderPane: (@Composable (row: OrderRow, onClose: () -> Unit) -> Unit)? = null,
+    /** Scan parcels (ERP audit A5, StaffScanParcels.kt); shown with sales.update. */
+    scanParcels: ScanParcelsActions? = null,
 ) {
     var status by rememberSaveable { mutableStateOf("all") }
     var query by rememberSaveable { mutableStateOf("") }
+    var scanning by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    val canScan = scanParcels != null && session.user.hasPermission("sales.update")
+    if (scanning && scanParcels != null) {
+        ScanParcelsDialog(session, scanParcels, onSignedOut, onDismiss = { scanning = false }, onMoved = { reload++ })
+    }
 
     if (isDesktop()) {
         StaffOrdersDesktop(session, load, onSignedOut, onBack, onCustomers, onNewOrder, onOpenOrder, orderPane, status, { status = it }, query, { query = it })
@@ -336,12 +345,15 @@ fun StaffOrdersScreen(
     Box(Modifier.fillMaxSize()) {
         StaffPageFrame(
             session, stringResource(R.string.staff_orders_a), stringResource(R.string.staff_orders_b), onBack,
-            actions = { CircleButton(Icons.Outlined.People, stringResource(R.string.customers_title), onCustomers) },
+            actions = {
+                if (canScan) CircleButton(Icons.Outlined.QrCodeScanner, stringResource(R.string.scan_parcel_title), { scanning = true })
+                CircleButton(Icons.Outlined.People, stringResource(R.string.customers_title), onCustomers)
+            },
         ) {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 StaffSearch(query, { query = it }, stringResource(R.string.orders_search_hint))
             }
-            Loadable(load = { load(status, query) }, onSignedOut = onSignedOut, reloadKey = "$status|$query") { data ->
+            Loadable(load = { load(status, query) }, onSignedOut = onSignedOut, reloadKey = "$status|$query|$reload") { data ->
                 val counts = data.counts
                 LazyColumn(
                     Modifier.fillMaxSize(),

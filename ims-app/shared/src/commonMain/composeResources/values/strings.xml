@@ -2833,4 +2833,14 @@
     <string name="acc_scan_bad_photo">This picture could not be read. Choose another photo.</string>
     <string name="acc_scan_slow">The AI is taking long. Try again in a moment.</string>
     <string name="acc_scan_nothing">No cost was found in this photo. Fill the form by hand or take a clearer photo.</string>
+    <string name="scan_parcel_title">Scan parcels</string>
+    <string name="scan_parcel_code">Invoice number or parcel ID</string>
+    <string name="scan_parcel_camera">Scan with the camera</string>
+    <string name="scan_parcel_empty">No order scanned yet.</string>
+    <string name="scan_parcel_count">%1$d orders scanned</string>
+    <string name="scan_parcel_twice">%1$s is already in the list.</string>
+    <string name="scan_parcel_remove">Remove from the list</string>
+    <string name="scan_parcel_move_to">Move them all to</string>
+    <string name="scan_parcel_move">Move all</string>
+    <string name="scan_parcel_info">Scan the invoice, the parcel slip or a lot sticker with the camera, or type the invoice number or the courier&apos;s parcel ID and press Enter (a USB scanner does this by itself). Each order joins the list; pick the stage and press Move all. Each order follows the website&apos;s own stage rules: a scan only moves an order forward, and one that cannot move stays in the list with the reason.</string>
 </resources>

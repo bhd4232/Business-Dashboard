@@ -2833,4 +2833,14 @@
     <string name="acc_scan_bad_photo">ছবিটা পড়া গেল না। অন্য একটা ছবি সিলেক্ট করতে হবে।</string>
     <string name="acc_scan_slow">AI সময় নিচ্ছে। একটু পরে আবার চেষ্টা করুন।</string>
     <string name="acc_scan_nothing">এই ছবিতে কোনো খরচ পাওয়া যায়নি। হাতে লিখুন বা আরও পরিষ্কার ছবি তুলুন।</string>
+    <string name="scan_parcel_title">পার্সেল স্ক্যান</string>
+    <string name="scan_parcel_code">ইনভয়েস নম্বর বা পার্সেল আইডি</string>
+    <string name="scan_parcel_camera">ক্যামেরা দিয়ে স্ক্যান</string>
+    <string name="scan_parcel_empty">এখনো কোনো অর্ডার স্ক্যান হয়নি।</string>
+    <string name="scan_parcel_count">%1$dটা অর্ডার স্ক্যান হয়েছে</string>
+    <string name="scan_parcel_twice">%1$s আগেই তালিকায় আছে।</string>
+    <string name="scan_parcel_remove">তালিকা থেকে সরান</string>
+    <string name="scan_parcel_move_to">সবগুলো কোন ধাপে যাবে</string>
+    <string name="scan_parcel_move">সব এগিয়ে দিন</string>
+    <string name="scan_parcel_info">ক্যামেরা দিয়ে ইনভয়েস, পার্সেল স্লিপ বা লট স্টিকার স্ক্যান করুন, অথবা ইনভয়েস নম্বর বা কুরিয়ারের পার্সেল আইডি লিখে Enter চাপুন (USB স্ক্যানার নিজেই এটা করে)। প্রতিটা অর্ডার তালিকায় যোগ হয়; ধাপ বেছে "সব এগিয়ে দিন" চাপুন। প্রতিটা অর্ডার ওয়েবসাইটের নিয়মেই চলে: স্ক্যান শুধু সামনে এগোয়, আর যেটা এগোতে পারে না সেটা কারণসহ তালিকায় থেকে যায়।</string>
 </resources>

@@ -1,4 +1,5 @@
 # Sales, Orders & Couriers
+> Last checked: 2027-01-02, branch `claude/jolly-davinci-nph2kb` (app scan parcels, ERP audit A5: `Api\MobileApp\OfficeScanParcelsController` (`find`, `move`), routes `GET office/orders/{company}/scan`, `POST office/orders/{company}/scan/move`; reads `App\Support\ScannedOrder`, moves through `OrderStatusWorkflowService` with source `scan`; test `MobileAppScanParcelsTest`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (risk lists have phone cards in `filament/customer-risk/`; `CustomerRiskEvent` has `customer()`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (scan pages share `filament/courier-scan/scanner.blade.php`; handover sheet fields are a Filament form, print is a page action)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (courier status, return, webhook and settlement lists have phone cards in `views/filament/courier-logs/` and `courier-payments/`)
@@ -35,6 +36,7 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 - `app/Services/CustomerRiskService.php` — Evaluates customer trust scores (0–100) and flags delivery risk factors.
 - `app/Models/CustomerBlacklist.php` — Dual-tier customer blacklist supporting both tenant-scoped and global (cross-company) blocks.
 - `app/Filament/Resources/Orders/OrderResource.php` — Filament admin interface for managing sales orders, line items, and courier bookings.
+- `app/Http/Controllers/Api/MobileApp/OfficeScanParcelsController.php` — The app's Scan parcels (Staff → Orders header): the same `ScannedOrder` lookup and batch move as the web page, `sales.update`.
 - `app/Filament/Pages/ScanParcels.php` — Barcode scanning interface for warehouse fulfillment and parcel verification.
 - `app/Http/Controllers/CourierWebhookController.php` — Entry point for carrier tracking and delivery status webhooks.
 

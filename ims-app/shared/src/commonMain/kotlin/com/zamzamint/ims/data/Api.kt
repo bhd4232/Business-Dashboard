@@ -3260,6 +3260,13 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun accountsCost(company: Long, body: TradeCostBody): TradeDone =
         http.call<TradeDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost", body = http.json(body))
 
+    // Scan parcels (ERP audit A5): the website's lookup and batch move.
+    suspend fun scanParcelFind(company: Long, code: String?): ScanParcelsFind =
+        http.call<ScanParcelsFind>("GET", "api/v1/app/office/orders/${http.path(company)}/scan", query = listOf("code" to code))
+
+    suspend fun scanParcelsMove(company: Long, body: ScanParcelsMove): ScanParcelsMoved =
+        http.call<ScanParcelsMoved>("POST", "api/v1/app/office/orders/${http.path(company)}/scan/move", body = http.json(body))
+
     // "Record a cost" read from a receipt photo (ERP audit A4): the web's Smart Scan and its Publish.
     suspend fun costScanRead(company: Long, photo: MultipartBody.Part): CostScan =
         http.call<CostScan>("POST", "api/v1/app/office/accounts/${http.path(company)}/cost/scan", body = http.multipart(parts = listOf(photo)))

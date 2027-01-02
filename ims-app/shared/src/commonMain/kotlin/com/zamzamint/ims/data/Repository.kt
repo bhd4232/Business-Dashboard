@@ -1434,6 +1434,14 @@ class Repository {
     suspend fun accountsCost(session: Session, companyId: Long, body: TradeCostBody): TradeDone =
         if (session.sample) sampleRefused() else call { it.accountsCost(companyId, body) }
 
+    /** Scan parcels (ERP audit A5): with no code, only the stages. */
+    suspend fun scanParcelFind(session: Session, companyId: Long, code: String?): ScanParcelsFind =
+        if (session.sample) { if (code.isNullOrBlank()) ScanParcelsSamples.find else sampleRefused() }
+        else call { it.scanParcelFind(companyId, code?.trim()?.takeIf { c -> c.isNotEmpty() }) }
+
+    suspend fun scanParcelsMove(session: Session, companyId: Long, body: ScanParcelsMove): ScanParcelsMoved =
+        if (session.sample) sampleRefused() else call { it.scanParcelsMove(companyId, body) }
+
     /** The receipt photo, upright and at most 2000 px on its longest side (enough to read small print). */
     suspend fun costScanRead(session: Session, companyId: Long, photo: Photo): CostScan {
         if (session.sample) sampleRefused()

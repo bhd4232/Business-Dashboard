@@ -73,6 +73,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOff
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsController as MobileAppOfficeAccountsController;
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsImportsController as MobileAppOfficeAccountsImportsController;
 use App\Http\Controllers\Api\MobileApp\OfficeSupplierAccountController as MobileAppOfficeSupplierAccountController;
+use App\Http\Controllers\Api\MobileApp\OfficeScanParcelsController as MobileAppOfficeScanParcelsController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOfficeGroupsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -237,6 +238,9 @@ Route::prefix('v1/app')
             Route::get('orders', [MobileAppOfficeOrdersController::class, 'orders']);
             Route::get('orders/create-options', [MobileAppOfficeOrdersController::class, 'createOptions']);
             Route::post('orders/{company}', [MobileAppOfficeOrdersController::class, 'store'])->whereNumber('company')->middleware('throttle:20,1');
+            // Scan parcels (ERP audit A5): the website's batch move, in the app.
+            Route::get('orders/{company}/scan', [MobileAppOfficeScanParcelsController::class, 'find'])->whereNumber('company')->middleware('throttle:120,1');
+            Route::post('orders/{company}/scan/move', [MobileAppOfficeScanParcelsController::class, 'move'])->whereNumber('company')->middleware('throttle:20,1');
             Route::get('orders/{company}/{order}', [MobileAppOfficeOrdersController::class, 'show'])->whereNumber(['company', 'order']);
             Route::get('orders/{company}/{order}/summary-pdf', [MobileAppOfficeOrdersController::class, 'summaryPdf'])->whereNumber(['company', 'order']);
             Route::post('orders/{company}/{order}/stage', [MobileAppOfficeOrdersController::class, 'transitionStage'])->whereNumber(['company', 'order'])->middleware('throttle:30,1');

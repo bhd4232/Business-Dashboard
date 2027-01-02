@@ -1506,6 +1506,10 @@ fun ImsApp() {
                         onCustomers = { nav.navigate(Routes.Customers) },
                         onNewOrder = { nav.navigate(Routes.OrderCreate) },
                         onOpenOrder = { r -> nav.navigate("orders/${r.companyId}/${r.id}") },
+                        scanParcels = com.zamzamint.ims.ui.staff.ScanParcelsActions(
+                            find = { cId, code -> repo.scanParcelFind(s, cId, code) },
+                            move = { cId, body -> repo.scanParcelsMove(s, cId, body) },
+                        ),
                         // Wide desktop: the picked order opens beside the list (DESKTOP-WEB-PLAN.md).
                         orderPane = { r, close ->
                             OrderDetailScreen(
