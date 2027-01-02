@@ -9,7 +9,7 @@ Reason: the owner sent a phone screenshot: Scan parcels → Use camera → "The 
 - `filament/courier-scan/scanner.blade.php`: stops the camera when the page is left (`destroy()`), separate message for a refused camera (en + bn).
 - Verification: in headless Chromium with a fake camera and a stand-in barcode reader, Scan parcels reached by in-app navigation opens the camera, adds the order, and releases the camera on leaving. Not tried on a real phone; the APK itself is only built by CI on `main`.
 - **To do after the deploy:** Settings → App releases → Publish the new build, Update on the phone, allow the camera when asked.
-- The full test suite was still running when this was committed.
+- Full `php artisan test` (plain, no `--env`): 6904 tests, 2 skipped, 0 failed; `npm run build` OK.
 - Commit status: on the feature branch, not on `main` yet.
 
 ## 2027-01-01 — Inbox: a phone chat screen that shows the messages, and label buttons above the chat list
