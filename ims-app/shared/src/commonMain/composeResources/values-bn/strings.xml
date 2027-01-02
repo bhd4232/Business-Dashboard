@@ -2805,4 +2805,9 @@
     <string name="ps_m10">অক্টোবর</string>
     <string name="ps_m11">নভেম্বর</string>
     <string name="ps_m12">ডিসেম্বর</string>
+    <string name="ps_home_sub">%1$s-এ যা কিনেছি</string>
+    <string name="ps_home_sub_all">%1$s-এ যা কিনেছি · %2$dটা কোম্পানি</string>
+    <string name="ps_home_none">এ মাসে এখনো কিছু কেনা হয়নি</string>
+    <string name="ps_home_count">%1$dটা ক্রয়</string>
+    <string name="ps_home_way">%1$dটা পথে</string>
 </resources>

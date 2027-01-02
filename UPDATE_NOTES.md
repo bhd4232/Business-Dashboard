@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2027-01-02 (home card) — ZamZam One: "ক্রয় সামারি" on the CEO home
+
+- **Reason:** after the purchase summary page the owner chose "Add home card" (2027-01-02).
+- **What it does:** a card right under the Accounts card on the CEO home (phone and computer): title, "Bought in January 2027" ("· 3 companies" when more than one), the month's total in lakh / thousand words, pills for purchases and for those still on the way; "Nothing bought yet this month" when empty. A tap opens the Purchase summary page.
+- **Rules:** the same purchases and money as the page (not cancelled or draft, subtotal + allocated cost), added up over every company the person opens in the home's currency (as the Accounts card). Only with Import money's permission and "See product cost price"; otherwise `purchases` is null and no card shows. The page itself still opens on one company (company chips to switch), so with several companies the card's figure is the sum and the page shows each.
+- **Files:** `app/Ims/Accounts/PurchaseSummary.php` (`monthTotal()`), `app/Http/Controllers/Api/MobileApp/OfficeAccountsImportsController.php` (`homeCard()`), `OfficeController.php` (`purchases` in `home`); app `data/PurchaseSummary.kt` (`PurchaseHomeCard`, sample), `data/Api.kt` (`CeoHome.purchases`), `data/Repository.kt` (sample home), `ui/pages/PurchaseSummaryScreen.kt` (`PurchaseSummaryHomeCard`), `ui/home/HomeScreens.kt` (phone and computer), `ImsApp.kt` (`CeoArea.PurchaseSummary`), 5 strings en + bn; tests `MobileAppPurchaseSummaryTest` (home card test), `ApiJsonPurchaseSummaryTest.kt`; docs `CONTEXT.md`, `docs/codebase-map/accounts-finance.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`.
+- **Needs Bangla review:** `ps_home_sub`, `ps_home_sub_all`, `ps_home_none`, `ps_home_count`, `ps_home_way`.
+- **Verification:** PHP 8.4. `MobileAppPurchaseSummaryTest` 3 passed (the card's money over two companies, cancelled and last-month purchases left out, the same money as the page, no card for an accountant). App: `ApiJsonPurchaseSummaryTest` 3 passed; Wasm web build succeeds. Opened in a browser, sample mode: phone size in Bangla and English (card under Accounts, tap opens the page) and computer size (1366px, right column under Accounts).
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 (latest) — ZamZam One: "ক্রয় সামারি" (purchase summary)
 
 - **Reason:** the owner opened a hand-made one-page purchase report of one company and said the CEO likes exactly that: simple things, a modern look (2027-01-02). Asked how to make the app's pages that simple, I proposed copying its way of writing (one sentence with one big figure in lakh / thousand words, a picture card per kind of thing, the detail one tap away, a small table, a line saying where the numbers come from); the owner chose "ক্রয় সামারি আগে". A4–A9 stay on hold.

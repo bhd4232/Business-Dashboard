@@ -2805,4 +2805,9 @@
     <string name="ps_m10">October</string>
     <string name="ps_m11">November</string>
     <string name="ps_m12">December</string>
+    <string name="ps_home_sub">Bought in %1$s</string>
+    <string name="ps_home_sub_all">Bought in %1$s · %2$d companies</string>
+    <string name="ps_home_none">Nothing bought yet this month</string>
+    <string name="ps_home_count">%1$d purchases</string>
+    <string name="ps_home_way">%1$d on the way</string>
 </resources>

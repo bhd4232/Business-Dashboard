@@ -130,6 +130,30 @@ class PurchaseSummary
         ];
     }
 
+    /**
+     * The month's figure alone, for the card on the CEO home (owner 2027-01-02): the same purchases and the same
+     * money as build(), read with two small queries instead of every item and picture.
+     *
+     * @return array{total: float, purchase_count: int, on_the_way: int}
+     */
+    public function monthTotal(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $purchases = $this->counted()
+            ->whereBetween('purchase_date', [$from->toDateString(), $to->toDateString()])
+            ->get(['id', 'status']);
+
+        $total = $purchases->isEmpty() ? 0.0 : (float) PurchaseItem::query()
+            ->whereIn('purchase_id', $purchases->modelKeys())
+            ->selectRaw('COALESCE(SUM(subtotal), 0) + COALESCE(SUM(allocated_cost), 0) AS money')
+            ->value('money');
+
+        return [
+            'total' => $total,
+            'purchase_count' => $purchases->count(),
+            'on_the_way' => $purchases->where('status', '!=', Purchase::STATUS_RECEIVED)->count(),
+        ];
+    }
+
     /** Purchases that count: not cancelled, not a draft. */
     protected function counted()
     {

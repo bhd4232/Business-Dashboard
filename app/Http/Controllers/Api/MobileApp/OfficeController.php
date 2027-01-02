@@ -98,6 +98,8 @@ class OfficeController extends Controller
 
                 // CEO Quotations card under the four tiles (owner 2026-12-26); null without crm.view.
                 'quotations' => app(OfficeCeoQuotationsController::class)->homeBlock($request->attributes->get('mobile_app_user')),
+                // "ক্রয় সামারি" card (owner 2027-01-02): this month's buying; null without Import money and cost price.
+                'purchases' => OfficeAccountsImportsController::homeCard($request->attributes->get('mobile_app_user'), $currency),
                 // Business health and today's sales, for the CEO's 5-second look (CEO-007/025, owner 2026-12-10).
                 ...$this->health($request, $todo),
                 'companies' => count($rows),

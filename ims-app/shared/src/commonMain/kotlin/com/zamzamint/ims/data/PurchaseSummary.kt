@@ -56,8 +56,27 @@ data class PurchaseGroupItem(
 @Serializable
 data class PurchaseGroupCost(val label: String = "", val amount: String = "0.00")
 
+/**
+ * The "ক্রয় সামারি" card on the CEO home (owner 2027-01-02): this month's buying over every company the person
+ * opens in the home's currency. Null in CeoHome for someone who may not see buying prices.
+ */
+@Serializable
+data class PurchaseHomeCard(
+    val month: String = "",
+    val total: String = "0.00",
+    @SerialName("purchase_count") val purchaseCount: Int = 0,
+    @SerialName("on_the_way") val onTheWay: Int = 0,
+    val companies: Int = 0,
+)
+
 /** Made-up figures for sample mode (shown with the "SAMPLE DATA" badge); never a real company's. */
 object PurchaseSummarySamples {
+    /** The home card: the same money as this month's sample page, so the card and the page agree. */
+    fun home(): PurchaseHomeCard {
+        val now = com.zamzamint.ims.platform.time.LocalDate.now()
+        return PurchaseHomeCard("${now.year}-${now.monthValue.toString().padStart(2, '0')}", "2643050.00", purchaseCount = 3, onTheWay = 1, companies = 1)
+    }
+
     fun page(companyId: Long?, month: String?): PurchaseSummary {
         val now = com.zamzamint.ims.platform.time.LocalDate.now()
         val thisMonth = "${now.year}-${now.monthValue.toString().padStart(2, '0')}"

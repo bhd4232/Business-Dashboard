@@ -127,6 +127,34 @@ class MobileAppPurchaseSummaryTest extends TestCase
         $this->getJson("/api/v1/app/office/accounts/purchase-summary?company_id={$other->id}", $allowed)->assertNotFound();
     }
 
+    public function test_the_ceo_home_card_adds_up_this_month_over_the_companies(): void
+    {
+        $noor = $this->company('Noor');
+        $gadget = $this->company('Gadget');
+        $owner = $this->staffOf($noor, 'super_admin');
+
+        $this->in($noor, function () use ($noor): void {
+            $this->purchase($noor, 'PO-1', '2027-01-01', ['c_and_f' => 10000], [['Battery', 'Cell', 10, 5000]]);
+            $this->purchase($noor, 'PO-2', '2027-01-02', [], [['Battery', 'Cell', 2, 5000]], Purchase::STATUS_RECEIVED);
+            // Not this month, not counted.
+            $this->purchase($noor, 'PO-0', '2026-12-31', [], [['Battery', 'Cell', 99, 5000]]);
+            $this->purchase($noor, 'PO-X', '2027-01-02', [], [['Battery', 'Cell', 99, 5000]], Purchase::STATUS_CANCELLED);
+        });
+        $this->in($gadget, fn () => $this->purchase($gadget, 'PO-G', '2027-01-02', [], [['Phones', 'Phone', 3, 1000]]));
+
+        // 50,000 + 10,000 C&F + 10,000 + 3,000: three purchases, two not received yet; every company a super
+        // admin opens is counted (the test database's own one too).
+        $this->getJson('/api/v1/app/office/home', $this->bearer($owner))->assertOk()
+            ->assertJsonPath('purchases', ['month' => '2027-01', 'total' => '73000.00', 'purchase_count' => 3, 'on_the_way' => 2, 'companies' => Company::query()->count()]);
+        // The page's figure for one company is the same money.
+        $this->getJson("/api/v1/app/office/accounts/purchase-summary?company_id={$noor->id}", $this->bearer($owner))
+            ->assertOk()->assertJsonPath('total', '70000.00');
+
+        // No card for someone who may not see buying prices.
+        $this->getJson('/api/v1/app/office/home', $this->bearer($this->staffOf($noor, 'accountant')))->assertOk()
+            ->assertJsonPath('purchases', null);
+    }
+
     /** @param  list<array{0: string, 1: string, 2: int, 3: float}>  $lines */
     private function purchase(Company $company, string $number, string $date, array $costs, array $lines, string $status = Purchase::STATUS_CHITTAGONG_ARRIVED): void
     {

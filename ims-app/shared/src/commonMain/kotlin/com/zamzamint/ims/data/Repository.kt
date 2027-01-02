@@ -1976,6 +1976,7 @@ object SampleData {
         warehouseInTransit = true,
         websiteOnline = true,
         quotations = CeoQuotationSamples.home,
+        purchases = PurchaseSummarySamples.home(),
         // Same rules as the server (App\\Ims\\Warehouse\\ImportAlerts): PO-041 is 7 days at the port, PO-042 is 5 days past its ETA,
         // KYC (4 days) and payouts (3 days) waited past the 2-day target.
         health = BusinessHealth(

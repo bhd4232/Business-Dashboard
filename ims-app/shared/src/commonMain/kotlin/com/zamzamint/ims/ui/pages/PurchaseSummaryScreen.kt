@@ -44,6 +44,7 @@ import com.zamzamint.ims.Res as R
 import com.zamzamint.ims.data.Money
 import com.zamzamint.ims.data.PurchaseGroup
 import com.zamzamint.ims.data.PurchaseGroupItem
+import com.zamzamint.ims.data.PurchaseHomeCard
 import com.zamzamint.ims.data.PurchaseSummary
 import com.zamzamint.ims.data.Session
 import com.zamzamint.ims.platform.stringResource
@@ -55,6 +56,7 @@ import com.zamzamint.ims.ui.components.ImsSheetShape
 import com.zamzamint.ims.ui.components.InfoTipButton
 import com.zamzamint.ims.ui.components.LocalBarSpace
 import com.zamzamint.ims.ui.components.Pastel
+import com.zamzamint.ims.ui.components.PastelBadge
 import com.zamzamint.ims.ui.components.PillTone
 import com.zamzamint.ims.ui.components.RemoteImage
 import com.zamzamint.ims.ui.components.SoftChip
@@ -133,6 +135,41 @@ private fun SummaryBody(data: PurchaseSummary, onCompany: (Long) -> Unit, onMont
     }
 
     open?.let { g -> GroupSheet(g) { open = null } }
+}
+
+/**
+ * The card on the CEO home (owner 2027-01-02): this month's buying as the page says it, in lakh / thousand
+ * words, with how many purchases and how many are still on the way. A tap opens the page.
+ */
+@Composable
+fun PurchaseSummaryHomeCard(card: PurchaseHomeCard, onOpen: () -> Unit) {
+    BentoCard(Modifier.fillMaxWidth(), onOpen, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PastelBadge(CeoIcons.ShoppingBag, Pastel.Lime, 48.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.ps_title), color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                val month = monthText(card.month)
+                Text(
+                    Money.digits(if (card.companies > 1) stringResource(R.string.ps_home_sub_all, month, card.companies) else stringResource(R.string.ps_home_sub, month)),
+                    color = Ims.TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(CeoIcons.ChevronRight, contentDescription = null, tint = Ims.TextMuted, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        if (card.purchaseCount == 0) {
+            Text(stringResource(R.string.ps_home_none), color = Ims.TextMuted, fontSize = 15.sp)
+        } else {
+            Text(Money.words(card.total, withTaka = true), color = Ims.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, lineHeight = 30.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusPill(Money.digits(stringResource(R.string.ps_home_count, card.purchaseCount)), PillTone.Lime, compact = true)
+                if (card.onTheWay > 0) StatusPill(Money.digits(stringResource(R.string.ps_home_way, card.onTheWay)), PillTone.Neutral, compact = true)
+            }
+        }
+    }
 }
 
 /** The sentence with the one big figure, on the soft lime highlight card. */

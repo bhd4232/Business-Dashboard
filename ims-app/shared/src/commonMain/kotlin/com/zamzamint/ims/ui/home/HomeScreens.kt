@@ -236,6 +236,9 @@ enum class CeoArea {
 
     // CEO Quotations (owner 2026-12-26): a card under the four tiles, before "More work".
     Quotations,
+
+    // "ক্রয় সামারি" (owner 2027-01-02): a card under the Accounts card.
+    PurchaseSummary,
 }
 
 @Composable
@@ -286,6 +289,12 @@ private fun CeoBody(home: CeoHome, user: com.zamzamint.ims.data.AppUser, onOpen:
         home.accounts?.let { card ->
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp)) {
                 com.zamzamint.ims.ui.pages.AccountsHomeCard(card, home.currency) { onOpen(CeoArea.Accounts) }
+            }
+        }
+        // "ক্রয় সামারি" (owner 2027-01-02): this month's buying in words, right under the money.
+        home.purchases?.let { card ->
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp)) {
+                com.zamzamint.ims.ui.pages.PurchaseSummaryHomeCard(card) { onOpen(CeoArea.PurchaseSummary) }
             }
         }
         val tools = moreWorkTiles(user)
@@ -407,6 +416,9 @@ private fun CeoDeskFigures(home: CeoHome, onOpen: (CeoArea) -> Unit, columns: In
     // Accounts and Quotations (owner 2026-12-26): the same two cards as on the phone home, same order.
     home.accounts?.let { card ->
         Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.AccountsHomeCard(card, home.currency) { onOpen(CeoArea.Accounts) } }
+    }
+    home.purchases?.let { card ->
+        Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.PurchaseSummaryHomeCard(card) { onOpen(CeoArea.PurchaseSummary) } }
     }
     home.quotations?.let { q ->
         Box(Modifier.handCursorDesk()) { com.zamzamint.ims.ui.pages.CeoQuotationsCard(q, onOpen = { onOpen(CeoArea.Quotations) }) }

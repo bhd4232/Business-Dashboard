@@ -243,6 +243,46 @@ class OfficeAccountsImportsController extends Controller
         ]);
     }
 
+    /**
+     * The Purchase summary card on the CEO home (owner 2027-01-02): this month's buying over every company the
+     * person may open in the home's currency. Null for someone who may not open the page (buying prices).
+     *
+     * @return array{month: string, total: string, purchase_count: int, on_the_way: int, companies: int}|null
+     */
+    public static function homeCard(User $user, string $currency): ?array
+    {
+        if (! self::canSee($user) || ! $user->canSeeCostPrice()) {
+            return null;
+        }
+
+        $now = CarbonImmutable::now(LocalTime::zone());
+        $total = 0.0;
+        $count = $onTheWay = $companies = 0;
+
+        foreach (app(MobileAppStaffAccess::class)->companiesFor($user) as $company) {
+            if ((string) ($company->currency ?: 'BDT') !== $currency) {
+                continue;
+            }
+            $companies++;
+            $month = app(CompanyContext::class)->within($company, fn (): array => (new PurchaseSummary($company))->monthTotal($now->startOfMonth(), $now->endOfMonth()));
+            $total += $month['total'];
+            $count += $month['purchase_count'];
+            $onTheWay += $month['on_the_way'];
+        }
+
+        if ($companies === 0) {
+            return null;
+        }
+
+        return [
+            'month' => $now->format('Y-m'),
+            'total' => number_format(round($total, 2), 2, '.', ''),
+            'purchase_count' => $count,
+            'on_the_way' => $onTheWay,
+            'companies' => $companies,
+        ];
+    }
+
     public static function canSee(User $user): bool
     {
         return OfficeAccountsController::canSee($user) && $user->canPerformModelAbility('viewAny', Purchase::class);

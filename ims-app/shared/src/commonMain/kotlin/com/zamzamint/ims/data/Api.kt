@@ -1213,6 +1213,8 @@ data class CeoHome(
     @SerialName("selected_company") val selectedCompany: Long? = null,
     // The Accounts card under the four tiles (owner 2026-12-26); null when this person may not see accounts.
     val accounts: AccountsCard? = null,
+    // The "ক্রয় সামারি" card (owner 2027-01-02); null without Import money and "See product cost price".
+    val purchases: PurchaseHomeCard? = null,
 )
 
 /** CEO home's Accounts card: money in every bank / cash / mobile account now, and today's in and out. */

@@ -891,6 +891,7 @@ fun ImsApp() {
                         CeoArea.Accounts -> nav.navigate(Routes.Accounts)
 
                         CeoArea.Quotations -> nav.navigate(Routes.CeoQuotations)
+                        CeoArea.PurchaseSummary -> nav.navigate(Routes.PurchaseSummary)
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }

@@ -21,7 +21,7 @@ class ApiJsonPurchaseSummaryTest {
     @Test
     fun readsTheMonthGroupsItemsAndCosts() {
         val page = json.decodeFromString<PurchaseSummary>("""
-{"ok":true,"company_id":4,"company_name":"Noor","companies":[{"id":4,"name":"Noor"}],"currency":"BDT",
+{"ok":true,"investment_pool":"0.00","office_pending":0,"company_id":4,"company_name":"Noor","companies":[{"id":4,"name":"Noor"}],"currency":"BDT",
  "month":"2026-12","months":["2027-01","2026-12"],"total":"3484640.00","goods":"2798400.00","extra":"686240.00",
  "purchase_count":1,"on_the_way":1,"purchases":["PO-1"],
  "groups":[{"key":"c3","name":"Battery","kinds":2,"pieces":440,"goods":"2798400.00","extra":"686240.00","total":"3484640.00","image_url":null,
@@ -54,5 +54,21 @@ class ApiJsonPurchaseSummaryTest {
         } finally {
             AppLanguage.activeTag = before
         }
+    }
+
+    @Test
+    fun the_ceo_home_reads_the_purchase_card_and_works_without_it() {
+        val home = json.decodeFromString<CeoHome>(
+            """{"ok":true,"investment_pool":"0.00","office_pending":0,"currency":"BDT","purchases":{"month":"2027-01","total":"73000.00","purchase_count":3,"on_the_way":2,"companies":2}}""",
+        )
+        val card = requireNotNull(home.purchases)
+        assertEquals("2027-01", card.month)
+        assertEquals("73000.00", card.total)
+        assertEquals(3, card.purchaseCount)
+        assertEquals(2, card.onTheWay)
+        assertEquals(2, card.companies)
+        // Someone without cost prices, or an older server: no card.
+        assertEquals(null, json.decodeFromString<CeoHome>("""{"ok":true,"investment_pool":"0.00","office_pending":0,"purchases":null}""").purchases)
+        assertEquals(null, json.decodeFromString<CeoHome>("""{"ok":true,"investment_pool":"0.00","office_pending":0}""").purchases)
     }
 }
