@@ -176,7 +176,7 @@ class InvestorPortalService
             'total_invested' => $this->totalInvested($account),
             'profit_received' => round((float) $this->payouts($account)->where('payment_status', 'paid')->sum('profit_share_amount'), 2),
             'profit_pending' => round((float) $this->payouts($account)->where('payment_status', 'pending')->sum('profit_share_amount'), 2),
-            'paid_out' => round((float) $this->payouts($account)->where('payment_status', 'paid')->sum('total_payout'), 2),
+            'paid_out' => round((float) $this->payouts($account)->where('payment_status', 'paid')->with('cycleElection')->get()->sum(fn (SettlementPayout $payout): float => $payout->payableAmount()), 2),
         ];
     }
 
@@ -254,8 +254,9 @@ class InvestorPortalService
                 $entries->push($this->entry($settlement->settled_at, 'loss', __('Loss taken from capital'), $settlement->project, -(float) $payout->capital_loss_amount));
             }
 
-            if ($payout->payment_status === 'paid') {
-                $entries->push($this->entry($payout->paid_at ?? $payout->updated_at, 'payout', __('Paid to you'), $settlement->project, -(float) $payout->total_payout));
+            // Profit kept in the group was not sent: it is not "paid to you".
+            if ($payout->payment_status === 'paid' && $payout->payableAmount() > 0) {
+                $entries->push($this->entry($payout->paid_at ?? $payout->updated_at, 'payout', __('Paid to you'), $settlement->project, -$payout->payableAmount()));
             }
 
             $election = $payout->cycleElection;

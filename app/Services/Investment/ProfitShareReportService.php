@@ -7,6 +7,7 @@ use App\Models\InvestmentProject;
 use App\Models\InvestorBankAccount;
 use App\Models\ProjectProfitReport;
 use App\Models\SettlementPayout;
+use App\Support\ImsNumbers;
 use Illuminate\Support\Collection;
 
 /**
@@ -49,6 +50,36 @@ class ProfitShareReportService
             'yearly_percent' => $purchase > 0 ? round($pool / $purchase * (360 / $days) * 100, 2) : 0.0,
             'rate_per_lac' => $rate,
         ];
+    }
+
+    /**
+     * The rate per lakh comes from the purchase total, but is paid on the invested
+     * money. When the two differ, the investors get more or less than their share:
+     * this is what to warn about before the account is saved. Null when they agree
+     * (a difference of rounding only).
+     *
+     * @param  array<string, mixed>  $figures  as `figures()` returns them
+     */
+    public function shareGapWarning(InvestmentProject $project, array $figures): ?string
+    {
+        if ($figures['pool'] <= 0) {
+            return null;
+        }
+
+        $lines = $this->lines($project, (int) $figures['rate_per_lac']);
+        $total = round((float) $lines->sum('profit'), 2);
+        $capital = round((float) $lines->sum('amount'), 2);
+
+        if ($capital <= 0 || abs($total - $figures['pool']) <= max(1.0, $capital / 100000)) {
+            return null;
+        }
+
+        return __('Check: the investors would get :total in total, but their share is :pool. The invested money (:capital) is not the same as the purchase total (:purchase).', [
+            'total' => ImsNumbers::money($total),
+            'pool' => ImsNumbers::money($figures['pool']),
+            'capital' => ImsNumbers::money($capital),
+            'purchase' => ImsNumbers::money($figures['purchase_total']),
+        ]);
     }
 
     /**

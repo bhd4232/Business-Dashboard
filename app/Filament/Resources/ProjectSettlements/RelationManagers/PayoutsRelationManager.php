@@ -79,6 +79,11 @@ class PayoutsRelationManager extends RelationManager
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('profit_share_amount')->label(__('Profit share'))->moneyWithoutTrailingZeroes('BDT'),
             TextColumn::make('total_payout')->label(__('Total payout'))->moneyWithoutTrailingZeroes('BDT'),
+            TextColumn::make('amount_to_send')
+                ->label(__('To send'))
+                ->state(fn (SettlementPayout $record): float => $record->amountToSend())
+                ->weight('bold')
+                ->moneyWithoutTrailingZeroes('BDT'),
             TextColumn::make('recipient_name'),
             TextColumn::make('payment_status')->label(__('Payment status'))->badge()
                 ->formatStateUsing(fn (?string $state): string => match ($state) {
@@ -112,7 +117,7 @@ class PayoutsRelationManager extends RelationManager
                 ->label(__('Record Election'))
                 ->icon('heroicon-o-arrow-path-rounded-square')
                 ->color('gray')
-                ->visible(fn (SettlementPayout $record): bool => ! $record->cycleElection && (auth()->user()?->hasPermission('investments.settle') ?? false))
+                ->visible(fn (SettlementPayout $record): bool => ! $record->cycleElection && $this->getOwnerRecord()->status !== 'draft' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->schema([
                     Select::make('election')
                         ->options(Lang::map(InvestorCycleElection::ELECTIONS))
@@ -158,15 +163,22 @@ class PayoutsRelationManager extends RelationManager
                 ->color('danger')
                 ->visible(fn (SettlementPayout $record): bool => $record->cycleElection !== null && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
-                ->modalDescription(__('This removes the recorded election. The reinvestment Investment row (if one was created) is kept — void it separately if it was a mistake.'))
+                ->modalDescription(__('This removes the recorded choice. Kept profit is taken out of the later project again and becomes payable. A reinvest deposit (if one was created) is kept; remove it separately if it was a mistake.'))
                 ->action(function (SettlementPayout $record): void {
-                    $record->cycleElection?->delete();
+                    try {
+                        app(CycleElectionService::class)->undo($record);
+                    } catch (RuntimeException $exception) {
+                        Notification::make()->danger()->title(__('Could not undo the choice'))->body($exception->getMessage())->send();
+
+                        return;
+                    }
+
                     Notification::make()->success()->title(__('Election removed'))->send();
                 }),
             Action::make('markPaid')->label(__('Mark as Paid'))->icon('heroicon-o-check-circle')->color('success')
                 ->visible(fn ($record): bool => $this->payoutsUnlocked() && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
-                ->modalDescription(__('Confirm the payout has actually been sent to the investor.'))
+                ->modalDescription(fn (SettlementPayout $record): string => __('Send :amount to the investor, then confirm. Confirm only after the money has actually been sent.', ['amount' => MoneyFormatter::screenCurrency($record->amountToSend())]))
                 ->schema([PayoutProofAction::field(fn () => CompanyMedia::require($this->getOwnerRecord()))])
                 ->action(function (SettlementPayout $record, array $data): void {
                     try {

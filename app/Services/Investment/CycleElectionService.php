@@ -2,6 +2,7 @@
 
 namespace App\Services\Investment;
 
+use App\Ims\Capital\CapitalCalculator;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\InvestorCycleElection;
@@ -32,6 +33,10 @@ class CycleElectionService
     ): InvestorCycleElection {
         if ($payout->cycleElection()->exists()) {
             throw new RuntimeException('This payout already has a recorded election.');
+        }
+
+        if ($payout->settlement?->status === 'draft') {
+            throw new RuntimeException(__('Show the account to the investors first, then record their choice.'));
         }
 
         if (in_array($election, InvestorCycleElection::KEEP_ELECTIONS, true)) {
@@ -129,15 +134,23 @@ class CycleElectionService
         }
 
         // The member whose deposit carries this investor's money in the project (the largest, when there are several).
-        $row = Investment::query()
+        $rows = Investment::query()
             ->where('project_id', $project->getKey())
             ->where('investor_id', $payout->investor_id)
-            ->whereNotNull('group_member_id')
-            ->orderByDesc('amount')
-            ->first();
+            ->whereNotNull('group_member_id');
+
+        if (! (clone $rows)->exists()) {
+            throw new RuntimeException(__('This investor has no member deposit in the group.'));
+        }
+
+        // Someone who is leaving the group cannot keep money in it: it would be
+        // in no project and never paid.
+        $row = (float) $payout->principal_returned_amount > 0
+            ? null
+            : $rows->whereHas('groupMember', fn ($query) => $query->active())->orderByDesc('amount')->first();
 
         if (! $row) {
-            throw new RuntimeException(__('This investor has no member deposit in the group.'));
+            throw new RuntimeException(__('This investor is leaving the group, so the profit has to be paid.'));
         }
 
         return DB::transaction(function () use ($payout, $election, $amount, $project, $group, $row, $recordedByUserId): InvestorCycleElection {
@@ -151,17 +164,70 @@ class CycleElectionService
                 'recorded_by' => $recordedByUserId,
             ]);
 
-            // The next project may have started before the profit was settled: its copy grows now.
-            $next = $group->projects()
+            // Later projects may have started before the profit was settled: the
+            // copies of the ones still running grow now.
+            $later = $group->projects()
                 ->where('sequence_in_group', '>', (int) $project->sequence_in_group)
-                ->orderBy('sequence_in_group')->first();
+                ->whereIn('status', ['open', 'running'])
+                ->whereDoesntHave('settlement')
+                ->pluck('investment_projects.id');
 
-            if ($next && in_array($next->status, ['open', 'running'], true) && ! $next->settlement()->exists()) {
-                $copy = Investment::query()->where('project_id', $next->getKey())->where('group_member_id', $row->group_member_id)->first();
-                $copy?->update(['amount' => round((float) $copy->amount + $amount, 2)]);
+            foreach (Investment::query()->whereIn('project_id', $later)->where('group_member_id', $row->group_member_id)->get() as $copy) {
+                $copy->update(['amount' => round((float) $copy->amount + $amount, 2)]);
             }
 
             return $recorded;
+        });
+    }
+
+    /**
+     * Takes a recorded choice back while the payout is unpaid. Kept profit also
+     * comes out of the later projects it was added to; a reinvest deposit is
+     * money already recorded and is removed on its own (the screen says so).
+     */
+    public function undo(SettlementPayout $payout): void
+    {
+        DB::transaction(function () use ($payout): void {
+            $locked = SettlementPayout::query()->lockForUpdate()->findOrFail($payout->getKey());
+            $election = $locked->cycleElection;
+
+            if (! $election) {
+                return;
+            }
+
+            if ($locked->payment_status !== 'pending') {
+                throw new RuntimeException(__('This payout is already paid, so its choice can no longer be undone.'));
+            }
+
+            $project = $locked->settlement?->project;
+            $member = $election->reinvestmentMember;
+
+            if (! in_array($election->election, InvestorCycleElection::KEEP_ELECTIONS, true) || ! $project?->group_id || ! $member) {
+                $election->delete();
+
+                return;
+            }
+
+            $later = InvestmentProject::query()
+                ->where('group_id', $project->group_id)
+                ->where('sequence_in_group', '>', (int) $project->sequence_in_group);
+
+            if ((clone $later)->whereHas('settlement')->exists()) {
+                throw new RuntimeException(__('The kept profit is already part of a later project\'s account, so this choice can no longer be undone.'));
+            }
+
+            $amount = (float) $election->reinvest_amount;
+            $election->delete();
+            $capital = app(CapitalCalculator::class)->forMember($member->fresh())['outstanding'];
+
+            foreach (Investment::query()->whereIn('project_id', $later->pluck('id'))->where('group_member_id', $member->getKey())->active()->get() as $copy) {
+                // Never below the member's capital: a copy that never got the kept money stays as it is.
+                $left = round(max($capital, (float) $copy->amount - $amount), 2);
+
+                if ($left > 0 && $left < (float) $copy->amount) {
+                    $copy->update(['amount' => $left]);
+                }
+            }
         });
     }
 }

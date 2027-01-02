@@ -382,6 +382,10 @@ class OfficeSettleController extends OfficeMoneyOutController
             $amount = is_array($item) ? ($item['amount'] ?? null) : null;
 
             if ($label === '') {
+                if ((float) (is_numeric($amount) ? $amount : 0) != 0.0) {
+                    throw ValidationException::withMessages(['items' => __('Write the details of every line that has an amount.')]);
+                }
+
                 continue;
             }
 

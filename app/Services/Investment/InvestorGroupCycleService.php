@@ -104,6 +104,24 @@ class InvestorGroupCycleService
     }
 
     /**
+     * Applies the notices that have run out by the end of the group's latest
+     * project, before its account is worked out. The account can be made before
+     * the next project is started (always so with automatic cycles off), and a
+     * leaving member's principal has to be in that account's payouts.
+     */
+    public function applyNoticesForAccount(InvestmentProject $project): void
+    {
+        $group = $project->group;
+        $sequence = (int) $project->sequence_in_group;
+
+        if (! $group || ! $group->isRunning() || ! $group->running_since || (int) $group->latestProject()->value('sequence_in_group') !== $sequence) {
+            return;
+        }
+
+        $this->applyMaturedNotices($group, $sequence);
+    }
+
+    /**
      * Members with a matured notice leave at the end of project `$sequence`:
      * marked withdrawn from that day and tagged with the project they leave
      * after, so its settlement returns their principal.

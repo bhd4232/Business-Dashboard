@@ -59,6 +59,7 @@ class OfficeNavigation
                 [ProjectSettlementResource::class, 'Settlements', 'heroicon-o-calculator'],
                 [PayoutBatchResource::class, 'Payout Batches', 'heroicon-o-queue-list'],
                 [Resources\CapitalReturns\CapitalReturnResource::class, 'Capital returns', 'heroicon-o-arrow-uturn-left'],
+                [Pages\SettlementCheck::class, 'Settlement check', 'heroicon-o-shield-check'],
             ]],
             ['group' => 'Talk to investors', 'icon' => 'heroicon-o-chat-bubble-left-right', 'items' => [
                 [InvestorRequestResource::class, 'Investor Requests', 'heroicon-o-inbox-arrow-down'],

@@ -19,6 +19,7 @@
         @endif
         @if ($record->cycleElection?->election)
             <span>{{ __(InvestorCycleElection::ELECTIONS[$record->cycleElection->election] ?? $record->cycleElection->election) }}</span>
+            <span>{{ __('To send') }} {{ MoneyFormatter::screenCurrency($record->amountToSend(), 'BDT') }}</span>
         @endif
     </div>
 </div>

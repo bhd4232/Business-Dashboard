@@ -40,6 +40,20 @@ class SettlementPayout extends Model
         return round(max(0.0, (float) $this->total_payout - $this->keptInGroup()), 2);
     }
 
+    /**
+     * The money staff actually send: the total payout minus what stays with the
+     * company, whether kept in the group or reinvested. The books record a
+     * reinvest in full (payout out, new deposit in), so vouchers keep using
+     * `payableAmount()`.
+     */
+    public function amountToSend(): float
+    {
+        $election = $this->cycleElection;
+        $held = $election && $election->election !== 'withdraw' ? (float) $election->reinvest_amount : 0.0;
+
+        return round(max(0.0, (float) $this->total_payout - $held), 2);
+    }
+
     public function settlement()
     {
         return $this->belongsTo(ProjectSettlement::class);

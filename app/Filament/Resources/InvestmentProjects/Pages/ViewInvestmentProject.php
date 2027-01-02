@@ -78,7 +78,10 @@ class ViewInvestmentProject extends ViewRecord
             }
         }
 
-        return new HtmlString('<table class="w-full text-sm">'.collect($rows)->map(fn (array $row): string => '<tr><td class="py-1 pe-6">'.e($row[0]).'</td><td class="py-1 text-end font-medium whitespace-nowrap">'.e($row[1]).'</td></tr>')->implode('').'</table>');
+        $warning = $withNet ? $service->shareGapWarning($this->record, $figures) : null;
+
+        return new HtmlString('<table class="w-full text-sm">'.collect($rows)->map(fn (array $row): string => '<tr><td class="py-1 pe-6">'.e($row[0]).'</td><td class="py-1 text-end font-medium whitespace-nowrap">'.e($row[1]).'</td></tr>')->implode('').'</table>'
+            .($warning ? '<p class="mt-2 text-sm font-semibold text-danger-600" role="alert">'.e($warning).'</p>' : ''));
     }
 
     protected function getHeaderActions(): array
@@ -112,6 +115,10 @@ class ViewInvestmentProject extends ViewRecord
                     && app(ProjectProfitShareService::class)->canCalculate($this->record))
                 ->modalHeading(__('Account of :project', ['project' => $this->record->name]))
                 ->modalWidth('3xl')
+                // Stays visible (not an ⓘ): it tells what saving will undo.
+                ->modalDescription(fn (): ?string => $this->record->settlement && \App\Models\InvestorCycleElection::query()->whereIn('election', \App\Models\InvestorCycleElection::KEEP_ELECTIONS)->whereIn('settlement_payout_id', $this->record->settlement->payouts()->select('id'))->exists()
+                    ? __('Some investors chose to keep their profit. Saving the account removes those choices: record them again afterwards.')
+                    : null)
                 ->fillForm(fn (): array => [
                     'machine_name' => $this->record->profitReport?->machine_name,
                     'purchase_items' => $this->record->profitReport?->purchase_items ?: [['label' => '', 'amount' => null]],
@@ -126,7 +133,7 @@ class ViewInvestmentProject extends ViewRecord
                             TextInput::make('machine_name')->label(__('Machine / goods name'))->maxLength(255),
                             Repeater::make('purchase_items')->label(__('Cost up to arrival in Bangladesh'))
                                 ->schema([
-                                    TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
+                                    TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255)->requiredWith('amount'),
                                     TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳')->live(onBlur: true),
                                 ])->table([
                                     \Filament\Forms\Components\Repeater\TableColumn::make(__('Details')),
@@ -140,7 +147,7 @@ class ViewInvestmentProject extends ViewRecord
                         ->schema([
                             Repeater::make('local_items')->label(__('Expenses in Bangladesh (local expenses, loading, unloading …)'))
                                 ->schema([
-                                    TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
+                                    TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255)->requiredWith('amount'),
                                     TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳')->live(onBlur: true),
                                 ])->table([
                                     \Filament\Forms\Components\Repeater\TableColumn::make(__('Details')),

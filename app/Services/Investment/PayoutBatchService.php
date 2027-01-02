@@ -282,6 +282,13 @@ class PayoutBatchService
         $paidOn ??= now()->toDateString();
 
         DB::transaction(function () use ($batch, $by, $bankReference, $paidOn): void {
+            // Read again under a lock, so one batch is never booked twice.
+            $status = PayoutBatch::query()->lockForUpdate()->whereKey($batch->getKey())->value('status');
+
+            if (! in_array($status, [PayoutBatch::STATUS_APPROVED, PayoutBatch::STATUS_EXPORTED], true)) {
+                throw ValidationException::withMessages(['batch' => __('Only an approved batch can be recorded as paid.')]);
+            }
+
             $items = $batch->items()->where('status', PayoutBatchItem::STATUS_PENDING)->with('payable.settlement')->get();
             $this->assertPayablesStillPending($items);
             $payables = [];

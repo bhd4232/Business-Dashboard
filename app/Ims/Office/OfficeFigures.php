@@ -59,8 +59,10 @@ class OfficeFigures
     /** Payouts confirmed and still to be paid. */
     public function payoutsDue(): float
     {
-        return round((float) SettlementPayout::query()->where('payment_status', 'pending')
-            ->whereHas('settlement', fn ($query) => $query->where('status', 'confirmed'))->sum('total_payout'), 2);
+        $due = SettlementPayout::query()->where('payment_status', 'pending')
+            ->whereHas('settlement', fn ($query) => $query->where('status', 'confirmed'));
+
+        return AllCompaniesFigures::toSend($due);
     }
 
     /**

@@ -28,7 +28,7 @@ class ProfitReportForm
     {
         $lines = fn (string $name, string $label, int $defaultItems): Repeater => Repeater::make($name)->label($label)
             ->schema([
-                TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
+                TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255)->requiredWith('amount'),
                 TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳')->live(debounce: 500),
             ])->table([
                 TableColumn::make(__('Details')),
@@ -116,6 +116,10 @@ class ProfitReportForm
 
         if ($figures['net'] < 0) {
             $lines[] = $line(__('Loss: :amount. Investors get no profit; no capital is cut.', ['amount' => ImsNumbers::money($figures['loss'])]), false, true);
+        }
+
+        if ($warning = $service->shareGapWarning($project, $figures)) {
+            $lines[] = $line($warning, true, true);
         }
 
         foreach ($service->lines($project, (int) $figures['rate_per_lac']) as $investor) {

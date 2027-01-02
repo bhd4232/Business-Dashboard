@@ -39,7 +39,15 @@ class PayoutCompletionService
             throw ValidationException::withMessages(['payment_status' => __('This payout is in :batch. Record it as paid there, or take it out of the batch first.', ['batch' => $batch->label()])]);
         }
 
-        DB::transaction(fn () => $this->applyPaid($payout, [...$data, 'paid_at' => now()->toDateString()]));
+        DB::transaction(function () use ($payout, $data): void {
+            // Read again under a lock: two people pressing "Mark as Paid" at the
+            // same moment must not book the money twice.
+            if ($payout->newQuery()->lockForUpdate()->whereKey($payout->getKey())->value('payment_status') !== 'pending') {
+                throw ValidationException::withMessages(['payment_status' => __('Only a pending payout of a confirmed settlement can be marked paid.')]);
+            }
+
+            $this->applyPaid($payout, [...$data, 'paid_at' => now()->toDateString()]);
+        });
 
         if ($payout instanceof SettlementPayout) {
             $this->ledger->recordInvestorPayoutPaid($payout, (int) $by->getKey());
@@ -67,8 +75,8 @@ class PayoutCompletionService
         }
 
         // IMS v2: "money sent to you" (one payout or a whole batch).
-        if ($payout instanceof SettlementPayout && $payout->investor && Company::query()->find($payout->company_id)?->imsIsLive() && $payout->payableAmount() > 0) {
-            app(ImsNotifier::class)->send('payout_paid', $payout->investor, ['amount' => $payout->payableAmount()]);
+        if ($payout instanceof SettlementPayout && $payout->investor && Company::query()->find($payout->company_id)?->imsIsLive() && $payout->amountToSend() > 0) {
+            app(ImsNotifier::class)->send('payout_paid', $payout->investor, ['amount' => $payout->amountToSend()]);
         }
     }
 

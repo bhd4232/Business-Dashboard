@@ -2,6 +2,7 @@
 
 namespace App\Services\Investment;
 
+use App\Ims\Capital\GroupCapitalSync;
 use App\Models\InvestmentProject;
 use App\Models\ProjectSettlement;
 use App\Services\AuditLogService;
@@ -76,6 +77,8 @@ class ProjectProfitShareService
      */
     public function calculate(InvestmentProject $project, array $report, ?Carbon $settledOn, int $userId, bool $publish = false): ProjectSettlement
     {
+        $this->assertEveryAmountHasDetails($report['purchase_items'] ?? [], $report['local_items'] ?? []);
+
         return \Illuminate\Support\Facades\DB::transaction(function () use ($project, $report, $settledOn, $userId, $publish): ProjectSettlement {
             $project = InvestmentProject::query()->whereKey($project->getKey())->lockForUpdate()->firstOrFail();
 
@@ -113,6 +116,21 @@ class ProjectProfitShareService
         });
     }
 
+    /**
+     * A line without details is left out of the report, so an amount typed on
+     * one would silently change the profit: it is refused instead.
+     */
+    public function assertEveryAmountHasDetails(?array ...$lists): void
+    {
+        foreach ($lists as $items) {
+            foreach ($items ?? [] as $item) {
+                if (is_array($item) && blank($item['label'] ?? null) && (float) ($item['amount'] ?? 0) != 0.0) {
+                    throw new RuntimeException(__('Write the details of every line that has an amount.'));
+                }
+            }
+        }
+    }
+
     /** @return list<array{label: string, amount: float}> */
     public function cleanItems(?array $items): array
     {
@@ -145,6 +163,7 @@ class ProjectProfitShareService
                 throw new RuntimeException(__('Save the profit share report first.'));
             }
 
+            $this->settlements->assertChoicesAllowRedo($locked);
             $settledOn = $locked->settled_at;
             $before = $locked->only(['net_profit', 'investor_pool_amount', 'rate_per_lac']);
 
@@ -153,6 +172,8 @@ class ProjectProfitShareService
             $locked->documents()->delete();
             $locked->delete();
             $project->forceFill(['status' => 'closed'])->saveQuietly();
+            // A kept profit went with the old payouts: later projects are set back.
+            app(GroupCapitalSync::class)->afterSettlementOf($project);
 
             $fresh = $this->settlements->calculateAndSettle($project->refresh(), 0, $userId, manualNetProfit: $fromReport['net'], settledOn: $settledOn, fixedRatePerLac: $fromReport['rate']);
 

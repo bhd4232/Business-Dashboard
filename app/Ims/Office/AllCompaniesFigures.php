@@ -6,12 +6,14 @@ use App\Ims\Todo\OwnerTodo;
 use App\Models\Company;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
+use App\Models\InvestorCycleElection;
 use App\Models\Investor;
 use App\Models\InvestorGroupMember;
 use App\Models\SettlementPayout;
 use App\Services\CompanyContext;
 use App\Support\ModuleGuard;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -91,7 +93,7 @@ class AllCompaniesFigures
             'capital_at_work' => $this->figures->capitalAtWork(),
             'received_this_month' => $this->figures->receivedThisMonth($now),
             'profit_paid_this_month' => $this->figures->profitPaidThisMonth($now),
-            'payouts_due' => round((float) (clone $due)->sum('total_payout'), 2),
+            'payouts_due' => self::toSend($due),
             'payouts_due_count' => (clone $due)->count(),
             'new_investors' => Investor::query()->whereBetween('created_at', [$now->startOfMonth(), $now->endOfMonth()])->count(),
             'waiting' => $this->todo->items(),
@@ -99,5 +101,16 @@ class AllCompaniesFigures
                 ->map(fn (InvestmentProject $project): array => ['project' => $project, 'invested' => (float) $project->totalInvested()])
                 ->all(),
         ];
+    }
+
+    /** What is still to be sent for these payouts: profit kept in the group or reinvested is not sent. */
+    public static function toSend(Builder $due): float
+    {
+        $total = (float) (clone $due)->sum('total_payout');
+        $held = (float) InvestorCycleElection::query()->where('election', '!=', 'withdraw')
+            ->whereIn('settlement_payout_id', (clone $due)->select('settlement_payouts.id'))
+            ->sum('reinvest_amount');
+
+        return round(max(0.0, $total - $held), 2);
     }
 }

@@ -1,4 +1,5 @@
 # Investments & IMS v2
+> Last checked: 2027-01-02, branch `claude/blissful-wright-4c4jy0` (settlement faults fixed: `SettlementService::assertChoicesAllowRedo()`, `InvestorGroupCycleService::applyNoticesForAccount()`, `CycleElectionService::undo()`, `SettlementPayout::amountToSend()`; new read-only `SettlementAudit` + office page `SettlementCheck`; test `SettlementSafetyTest`)
 > Last checked: 2026-12-30, branch `feature/investor-google-sheet-sync` (Google Sheet sync: `InvestorSheetSync`, `InvestorSheetRow`, `GoogleSheetsClient`, `InvestorSheetSyncService`, `InvestorSheetSyncSettings` page, `investments:sync-sheets`, tables `investor_sheet_syncs` / `investor_sheet_rows`)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (investor admin screens show localized numbers and dates)
 > Last checked: 2026-12-27, branch `feature/ims-app-owner-test-ceo-quotes` (app only: desktop layout of the CEO Quotations pages, `ui/pages/CeoQuotationsDesktop.kt`; no server change)
@@ -97,7 +98,8 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Services/Investment/GroupDepositCorrectionService.php` | Removes a wrong deposit from a running group: Trash, and the money reversed by an opposite voucher. |
 | `app/Services/Investment/ProjectProfitShareService.php` | One-click profit share: closes an ended project, settles by entered profit and confirms; `confirmDraftFromReport()` replaces a draft with one worked out from the (corrected) report and confirms it. |
 | `app/Filament/Resources/InvestmentProjects/ProfitReportForm.php` | The profit share report form with live figures (gross, net, investors' share, rate per lakh, each investor's profit); used by Profit share report, Share profit with investors and Confirm Settlement. |
-| `app/Services/Investment/SettlementService.php` | Calculates Mudarabah profit shares and executes project settlement disbursements. |
+| `app/Services/Investment/SettlementService.php` | Calculates Mudarabah profit shares and executes project settlement disbursements; refuses redoing an account whose payout choices already moved money (`assertChoicesAllowRedo()`). |
+| `app/Services/Investment/SettlementAudit.php` | Read-only check of settlements and payouts for records that do not add up (the office "Settlement check" page). |
 | `app/Services/Investment/InvestorGroupBackfillService.php` | Moves ungrouped projects into groups (one group per project, project renamed to its group code, old code kept in the audit log). |
 | `app/Services/Investment/InvestorGroupBackfillUndoService.php` | The way back from the backfill: ungroups the project, keeps its investments, deletes the group and member copies, restores the old code; only for a group still in the backfill's state. |
 | `app/Services/Investment/PayoutProofService.php` | Attaches banking transaction receipts to completed payout batches. |
@@ -136,6 +138,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Filament/Pages/InvestorSheetSyncSettings.php` | Investments → Google Sheet sync: sheet link, service account key, tabs, Test connection, Sync now, last result and rows that need attention (`investments.manage`). |
 | `app/Filament/Pages/InvestorPortalSettings.php` | Admin settings for the investor portal, custom portal domain, IMS/central domains, SMS message pointer and portal account counts. |
 | `app/Filament/Ims/Office/Pages/PendingMoney.php` | Reconciliation queue for incoming bank transfers awaiting verification. |
+| `app/Filament/Ims/Office/Pages/SettlementCheck.php` | Office → Profit and payouts → Settlement check: lists `SettlementAudit` findings, opens the record; changes nothing. |
 | `app/Filament/Ims/Office/Resources/CapitalReturns/CapitalReturnResource.php` | Queue for approving and disbursing matured capital repayments. |
 | `app/Filament/Ims/Office/Resources/FeedPosts/FeedPostResource.php` | Content editor for publishing project updates to the investor feed. |
 | `app/Filament/Ims/Office/Resources/FeedPosts/Pages/TrashedFeedPosts.php` | Trash page for deleted feed posts (restore or delete permanently; needs `ims.feed.write`). |

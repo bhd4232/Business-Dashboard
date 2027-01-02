@@ -3,6 +3,21 @@
 ### Fixed
 
 - **StorX slides no longer remove a banner set on the old reseller portal.** A reseller who had their own slides and then set a banner on the old portal's My Store page lost that banner at the next change to the slides (add, link, move or remove). Now the banner column is emptied only when the reseller removes the slide made from it, and only while the column still holds that picture at the moment of saving, so a banner saved on the old portal in the same instant stays too. (বাংলা: পুরনো রিসেলার পোর্টালে দেওয়া ব্যানার StorX-এ স্লাইড বদলালে আর মুছে যায় না।)
+- **Settlements could pay the wrong amount, lose money or count it twice (owner request 2027-01-02, "check that settlements really work").** Each case was reproduced in a test before it was fixed:
+  - A member who was leaving the group did not get their capital back if the account was made before the next project was started (the usual order with automatic cycles off), and the books then showed it as returned. The account now applies the exit notice first.
+  - A cost or expense line with an amount but no details was dropped without a word, so the profit came out too high. It is now refused: "যে লাইনে টাকার অঙ্ক আছে তার বিবরণ লিখতে হবে".
+  - "Change the account" or "Redo this account" after a reinvest choice counted the money twice (the new deposit stayed and the payout was payable again). It is refused until the choice is undone.
+  - "Undo Election" of a kept profit paid it in cash but also left it in the next project's capital. It is now taken out again.
+  - Someone leaving the group could "keep" profit there; the money was then neither paid nor invested. Refused now.
+  - A choice could be recorded on a draft account the investors had not seen. Choices now come after "Show to the investors".
+  - Profit kept after the next project had already closed did not reach the running one.
+  - "Mark as Paid" pressed by two people at the same moment booked two vouchers (the same for a payout batch).
+  - "Payouts due", the investor's "paid out" total and statement counted profit that was kept in the group as money to send or sent.
+
+### Added
+
+- **IMS office → Profit and payouts → Settlement check.** A read-only page that looks through the company's settlements and payouts for records that do not add up (a leaver without capital, a share that does not match, extra capital in a running project, a payout voucher nothing points to, and more). It changes nothing.
+- The payouts list shows **To send** (total minus what is kept or reinvested), and "Mark as Paid" says the amount. The account form warns when the investors would get more or less than their share because the invested money and the purchase total differ.
 
 ## [2.198.0] - 2027-01-01
 

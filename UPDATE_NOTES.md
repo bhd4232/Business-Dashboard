@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2027-01-02 — Settlement money check: faults fixed, Settlement check page
+
+- **Reason:** the owner asked (2027-01-02) to revise the IMS office and check that settlements really work.
+- **What was found and fixed:** see the CHANGELOG entry. The cases were reproduced first; the new tests fail on the old code and pass now.
+- **Not changed (owner decisions):** (1) the rate per lakh is worked from the purchase total and paid on the invested money, so the two must match (a warning was added); (2) "Settle finished projects" and the group's bulk settlement ignore the profit typed there (the report's figure is used); (3) "Profit proposals" work out profit from sales, a second way that can give another figure for the same project; (4) a payout of zero (all profit kept) still needs "Mark as Paid" to close its settlement; (5) a reinvest can still be recorded on an already paid payout; (6) the IMS office menu is not rearranged yet.
+- **Not checked:** live data. Open **IMS office → Settlement check** on the live site. Amounts typed without details before this fix cannot be detected from the stored records.
+- **App:** no app change needed; the server now sends the amount to send in `payable` and refuses the cases above.
+- **Files:** `app/Services/Investment/{SettlementService,CycleElectionService,ProjectProfitShareService,InvestorGroupCycleService,PayoutCompletionService,PayoutBatchService,ProfitShareReportService,SettlementAudit}.php`; `app/Models/SettlementPayout.php`; `app/Filament/Ims/Office/{OfficeNavigation.php,Pages/SettlementCheck.php}`; `app/Ims/Office/{OfficeFigures,AllCompaniesFigures}.php`; payouts list and account forms; `app/Services/InvestorPortalService.php`; `tests/Feature/SettlementSafetyTest.php`; lang files.
+- **Verification:** `SettlementSafetyTest` 11 passed (its first 9 cases fail on the old code); settlement, payout, group, translation, menu and guard tests passed; `npm run build` done on the code merged with `main`. The full suite on the merged code was still running when this was committed; its result is recorded in the next commit.
+- **Commit status:** committed and pushed to `claude/blissful-wright-4c4jy0`; not on `main` (waits for the owner).
+
 ## 2027-01-02 (latest) — StorX slides keep a banner set on the old portal
 
 - **Reason:** the automated review of pull request 20 (Codex) found that any change to a reseller's StorX slides emptied `reseller_banner_image` when the list had no slide `banner`, so a banner set later on the old portal's My Store page (which still writes that column, and the Blade store still shows) was lost. Confirmed in the code; the owner asked for the fix (2026-12-31). Its review of pull request 21 then found that a banner saved on the old portal in the same instant as the removal could still be lost (the check read the copy loaded at the start of the request); the owner asked for that fix too (2027-01-02).

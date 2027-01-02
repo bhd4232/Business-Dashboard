@@ -8,6 +8,7 @@ use App\Jobs\SendInvestorProjectStatusSmsJob;
 use App\Models\ChannelPartnerPayout;
 use App\Models\Company;
 use App\Models\InvestmentProject;
+use App\Models\InvestorCycleElection;
 use App\Models\ProjectSettlement;
 use App\Models\SettlementPayout;
 use App\Models\User;
@@ -81,6 +82,10 @@ class SettlementService
                     );
                 }
             }
+
+            // A member whose exit notice has run out leaves with this account,
+            // whether or not the daily run has got to it yet.
+            app(InvestorGroupCycleService::class)->applyNoticesForAccount($lockedProject);
 
             // Owner (2026-09-28): an investment leaves the settlement from the
             // moment its principal is withdrawn.
@@ -298,6 +303,8 @@ class SettlementService
                 throw new RuntimeException('A payout on this settlement has already been paid — it cannot be voided. Record a reversal instead.');
             }
 
+            $this->assertChoicesAllowRedo($locked);
+
             $snapshot = $locked->only(['status', 'outcome', 'net_profit', 'investor_pool_amount', 'channel_partner_amount', 'company_net_amount']);
             $settledAt = $locked->settled_at;
             $project = $locked->project()->lockForUpdate()->first();
@@ -325,6 +332,35 @@ class SettlementService
                 app(GroupCapitalSync::class)->afterSettlementOf($project);
             }
         });
+    }
+
+    /**
+     * Making an account again removes its payouts, and with them the choices
+     * recorded on them. That is refused where money has already moved on the
+     * strength of a choice: a reinvest deposit that still exists (it would be
+     * counted again), or kept profit already used by a later project's account.
+     */
+    public function assertChoicesAllowRedo(ProjectSettlement $settlement): void
+    {
+        $elections = InvestorCycleElection::query()
+            ->whereIn('settlement_payout_id', $settlement->payouts()->select('id'))
+            ->with(['reinvestmentMember', 'reinvestment'])
+            ->get();
+
+        $reinvested = $elections->contains(fn (InvestorCycleElection $election): bool => in_array($election->election, ['reinvest', 'partial_reinvest'], true)
+            && ($election->reinvestmentMember !== null || $election->reinvestment !== null));
+
+        if ($reinvested) {
+            throw new RuntimeException(__('A payout of this account was reinvested. Undo that choice and remove the reinvested deposit first.'));
+        }
+
+        $project = $settlement->project;
+
+        if ($project?->group_id
+            && $elections->contains(fn (InvestorCycleElection $election): bool => in_array($election->election, InvestorCycleElection::KEEP_ELECTIONS, true))
+            && InvestmentProject::query()->where('group_id', $project->group_id)->where('sequence_in_group', '>', (int) $project->sequence_in_group)->whereHas('settlement')->exists()) {
+            throw new RuntimeException(__('Profit kept from this account is already part of a later project\'s account. Redo that later account first.'));
+        }
     }
 
     /** The latest void record of this project that can still be brought back, or null. */
