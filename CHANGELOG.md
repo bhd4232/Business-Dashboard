@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Scan parcels and Scan returns can open the camera in the Android app (owner report 2027-01-02).** The app never asked Android for the camera, so the page got "The camera could not be opened." The app now declares the camera and asks for it the first time. **This needs the new app version:** publish it under Settings → App releases, then update the app on the phone.
+- **The camera is switched off when you leave a scan page**, and a refused camera now says what to do (update the app, or allow the camera in the phone's settings).
+
 ## [2.198.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

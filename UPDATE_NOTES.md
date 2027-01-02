@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2027-01-02 — Parcel scan camera in the Android app
+
+Reason: the owner sent a phone screenshot: Scan parcels → Use camera → "The camera could not be opened." in the Android app.
+
+- Cause: `android/app` declared no `android.permission.CAMERA`, so Capacitor's permission request is refused and the WebView denies the page's `getUserMedia`. The admin panel sends no camera-blocking header.
+- `android/app/src/erp/AndroidManifest.xml`: CAMERA permission, camera hardware not required (ERP app only, not ZamZam Mail).
+- `filament/courier-scan/scanner.blade.php`: stops the camera when the page is left (`destroy()`), separate message for a refused camera (en + bn).
+- Verification: in headless Chromium with a fake camera and a stand-in barcode reader, Scan parcels reached by in-app navigation opens the camera, adds the order, and releases the camera on leaving. Not tried on a real phone; the APK itself is only built by CI on `main`.
+- **To do after the deploy:** Settings → App releases → Publish the new build, Update on the phone, allow the camera when asked.
+- The full test suite was still running when this was committed.
+- Commit status: on the feature branch, not on `main` yet.
+
 ## 2027-01-01 — Inbox: a phone chat screen that shows the messages, and label buttons above the chat list
 
 - **Reason:** the owner sent a phone screenshot (2027-01-01): boxes, header and callouts left about one line for the messages, and the Send button floated high. A design was shown first and approved. In the same message the owner asked for labels above the chat list, as in WhatsApp, to filter the chats.

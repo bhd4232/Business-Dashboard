@@ -5,6 +5,12 @@
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Scan parcels / Scan returns read the barcode with the camera. Without this line the WebView refuses the page's
+         camera request; Android still asks the person the first time (Capacitor does the asking). Not a required
+         feature: a device without a camera installs the app and types the number. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <application>
         <!-- Android's answer to an update handed to the PackageInstaller. Not exported: only the system's PendingIntent reaches it. -->
         <receiver
