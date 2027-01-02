@@ -360,6 +360,33 @@ class WhatsAppWebSendingTest extends TestCase
         $this->assertFalse($this->channel->fresh()->web_send_enabled);
     }
 
+    public function test_a_chat_that_cannot_be_answered_here_offers_the_phones_whatsapp_but_never_after_stop(): void
+    {
+        $conversation = $this->live('IN1');
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->id]);
+        $link = 'https://wa.me/8801812345678';
+
+        // Replies are off for the number: one slim line, a note button and the phone's WhatsApp.
+        Livewire::test(Inbox::class)
+            ->call('selectConversation', $conversation->id)
+            ->assertSeeHtml('zz-reply-blocked')
+            ->assertSee(__('Reply from the phone'))
+            ->assertSeeHtml($link);
+
+        $this->turnOn();
+        Livewire::test(Inbox::class)
+            ->call('selectConversation', $conversation->id)
+            ->assertDontSeeHtml('zz-reply-blocked')
+            ->assertDontSeeHtml($link);
+
+        $this->channel->forceFill(['web_send_enabled' => false])->save();
+        $this->live('IN2', ['body' => 'stop']);
+
+        Livewire::test(Inbox::class)
+            ->call('selectConversation', $conversation->id)
+            ->assertDontSeeHtml($link);
+    }
+
     public function test_the_inbox_says_why_a_chat_cannot_be_answered_and_can_undo_a_stop(): void
     {
         $this->turnOn();

@@ -18,6 +18,8 @@ use App\Models\Category;
 use App\Models\ChannelPartner;
 use App\Models\ChannelPartnerPayout;
 use App\Models\ChaseMark;
+use App\Models\ChatLabel;
+use App\Models\ChatLabelContact;
 use App\Models\ChatOrderLink;
 use App\Models\Company;
 use App\Models\CompanyApiKey;
@@ -190,6 +192,8 @@ use App\Models\Voucher;
 use App\Models\VoucherAttachment;
 use App\Models\Warehouse;
 use App\Models\WhatsAppContact;
+use App\Models\WhatsAppPhoneLabel;
+use App\Models\WhatsAppPhoneLabelChat;
 use App\Scopes\CompanyScope;
 use App\Services\CompanyContext;
 use App\Services\ReportService;
@@ -224,7 +228,7 @@ class MultiCompanyIsolationTest extends TestCase
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class, AiUsageLog::class, AiContentDraft::class,
             Lead::class, LeadItem::class, LeadAttachment::class, FormLead::class, StaffSheet::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
-            ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
+            ChaseMark::class, ChatLabel::class, ChatLabelContact::class, WhatsAppPhoneLabel::class, WhatsAppPhoneLabelChat::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,
             InvestmentProject::class, Investor::class, InvestorDraft::class, \App\Models\InvestorSheetSync::class, \App\Models\InvestorSheetRow::class, InvestorPortalAccount::class, InvestorBankAccount::class, AgreementTemplate::class, AgreementAcceptance::class, InvestorRequest::class, PayoutBatch::class, PayoutBatchItem::class, InvestorGroup::class, InvestorGroupMember::class,
             Investment::class, ProjectCostItem::class, \App\Models\ProjectProfitReport::class, ExchangeRate::class,

@@ -1,5 +1,6 @@
 > Merge 2026-12-27 (`feature/ims-app-owner-test` + `main`): the Staff "+" quick quotation / sale keeps `office/quotations` (`OfficeQuotationsController`); the Noor Solar quotation portal moved to `office/quotation-portal` (`OfficeQuotationPortalController`), so the two never answer the same address. One PDF template for both: main's letterhead plus the portal's fields when filled.
 # CRM & Omnichannel Messaging
+> Last checked: 2027-01-01 (Inbox: label chips above the chat list, phone chat screen with the `inbox-chat-tools` window); before it: 2026-12-31, branch `ccr-0ee48860-ck52qv` (chat labels: `ChatLabelService`, `WhatsAppWebLabelService`, `ChatLabelResource`, tables `chat_labels`, `chat_label_contacts`, `whatsapp_phone_labels`, `whatsapp_phone_label_chats`, bridge events `labels` / `label_chats` and `POST /sessions/{id}/labels`)
 > Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: `AiLlmClient` cut-off / refusal handling and switched-off models)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 144–152: Bangla numbers on the email and portal settings)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (redesign pages 134–143: Bangla numbers on the chat and AI settings)
@@ -77,6 +78,8 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Models/ConversationMessage.php` | Individual message record storing text, attachments, direction (inbound/outbound), and AI tags. |
 | `app/Models/ConversationModeEvent.php` | Audit log of mode transitions (`ai` to `manual` and vice-versa) with reasons and agent IDs. |
 | `app/Models/WhatsAppContact.php` | Cached WhatsApp address book records and profile pictures synced from the phone. |
+| `app/Models/ChatLabel.php`, `ChatLabelContact.php` | A company's chat labels (soft-deleted, with Trash) and the customers staff put them on. A customer is the number's last 10 digits, or the chat's own id when there is no number. |
+| `app/Models/WhatsAppPhoneLabel.php`, `WhatsAppPhoneLabelChat.php` | Read-only mirror of each QR-linked phone's WhatsApp Business labels and the chats that carry them; a phone label points at the ERP label of the same name. |
 | `app/Models/SmsTemplate.php` | Dynamic SMS templates with variable placeholders for order updates and verification. |
 | `app/Models/SmsLog.php` | One row per SMS: queued, sent, refused by the gateway, or skipped, with the reason and the SMS parts used. Order SMS keep their text; every other SMS (login/recovery codes, reminders, broadcasts) is a `kind = other` row with phone, result and parts only, never the text. |
 | `app/Models/EmailTemplate.php` | One company's subject and body for one email (`order.confirmed`, `code.customer_login`, `ims.profit_shared` ...), or one of the owner's own templates (`custom.<id>`, `is_custom`). Company-scoped. |
@@ -106,6 +109,8 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Resources/KnowledgeDocuments/KnowledgeDocumentResource.php` | CRUD interface for AI-compatible knowledge base documents (plain text / Markdown); compact rows/phone cards, Active filter, Document card with Import file, Test a question and Restore-first Trash. |
 | `app/Services/Crm/AttentionQueueService.php` | Filters conversations requiring urgent human review due to escalation or negative sentiment. |
 | `app/Services/Crm/ToChaseService.php` | Identifies high-value pending sales conversations requiring proactive customer outreach. |
+| `app/Services/Crm/ChatLabelService.php` | Chat labels: filter options, `choices()` for the Inbox chips, `filter()` for any conversations query, `chips()` for a page of chats, put on / take off, and the automatic labels (Repeat customer, New order, Reseller) worked out from orders and approved resellers each time. Their rules are in `companies.settings['chat_labels']`. |
+| `app/Services/WhatsAppWeb/WhatsAppWebLabelService.php` | Applies the bridge's `labels` and `label_chats` events to the mirror and ties phone labels to ERP labels; forgets them when another phone is linked to the channel. |
 | `app/Services/Crm/ChatSalesListService.php` | The WhatsApp sales list in one query: the newest chat of each customer number (last 10 digits, per company), who wrote last, orders (by phone or the linked customer; cancelled, returned and refunded left out), the To chase contact marks, opted-out numbers removed, the word search in customers' own messages, and `counts()` for the page's tabs (one read). Read-only on the archive. The last-message lookup forces the `(conversation_id, sent_at)` index (without it MySQL can scan the whole table for every row). |
 | `app/Services/Crm/BroadcastService.php` | Dispatches rate-limited bulk campaigns via Meta Cloud API or SMS. The customer audience skips customers in Trash (`withoutTrashed()`, the query strips global scopes). |
 | `app/Services/Crm/LeadConversionService.php` | Converts qualified leads into customer accounts and sales orders. A customer in Trash with the lead's phone is restored and reused (`Customer::matchOrRestore`), never duplicated. |
@@ -195,7 +200,9 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Pages/AgentDesk.php` | Where the owner writes the sales agent instructions, saves/publishes drafts, runs a real-tool test chat and restores earlier versions. Compact page; business rules are in `AiInstructionService` and `AiReplyService`. |
 | `app/Filament/Pages/NeedsAttention.php` | Queue of AI handovers and website leads in tabs (Waiting, Late, Given to me, Done, All): one button per row (Open inbox or Open lead), Claim and Done under ⋯, phone cards (`filament/needs-attention/card`), 15-second polling. |
 | `app/Filament/Pages/ToChase.php` | Derived prospect chasing queue for carts, unpaid checkouts and leads with no order: a table over `ToChaseService::views()` with tabs, search, a look-back filter, WhatsApp on the row and Call / Mark contacted / Undo under ⋯. |
-| `app/Filament/Pages/WhatsAppSalesList.php` | CRM → WhatsApp sales list (`/admin/crm/whatsapp-sales-list`, `crm.view`): tabs All / Waiting for our reply / Never ordered / Old buyers / Contacted, last-message, word and include-contacted filters, Open inbox with Call / WhatsApp / Mark contacted under ⋯, and Download CSV (`crm.manage`). Sends nothing. |
+| `app/Filament/Resources/ChatLabels/ChatLabelResource.php` | CRM → Chat labels (`/admin/crm/chat-labels`, `crm.view`; changes `crm.manage`, delete `crm.delete`): the labels, where each comes from, how many customers carry it, See customers, the automatic-label rules and Read labels from the phone; Trash page. |
+| `app/Filament/Support/ChatLabelActions.php` | The Labels window of one customer, used by the Inbox and the WhatsApp sales list. |
+| `app/Filament/Pages/WhatsAppSalesList.php` | CRM → WhatsApp sales list (`/admin/crm/whatsapp-sales-list`, `crm.view`): tabs All / Waiting for our reply / Never ordered / Old buyers / Contacted, last-message, word and include-contacted filters, Open inbox with Labels / Call / WhatsApp / Mark contacted under ⋯, a Labels column and filter, Add label for the selected rows, and Download CSV (`crm.manage`). Sends nothing. |
 | `app/Filament/Pages/UnansweredQuestions.php` | 30-day queue of questions the AI handed over with no saved answer. Add FAQ answer on each row, Add knowledge / Open inbox under ⋯; phone card on the shared `components/record-card.blade.php` (list pages with the class `zz-card-list-page`). |
 | `app/Filament/Pages/AiInboxReport.php` | AI inbox analytics with nine existing measures, period switch, reasons and channel breakdown; compact KPI/phone-card presentation only. |
 | `app/Filament/Pages/SmsDashboard.php` | Settings → SMS Dashboard: SMS sent / refused / skipped, parts, estimated cost (price per SMS is set on Integrations → SMS Gateway), the BulkSMSBD balance with a low-balance warning and a recharge link. Needs the manage-settings permission. |
@@ -259,6 +266,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `resources/views/filament/pages/agent-desk.blade.php` | Compact Agent Desk editor: Instructions, Test chat and Versions cards; hints in InfoTips, phone-stacked fields and scoped `zz-agent-*` styling. |
 | `resources/views/filament/pages/needs-attention.blade.php`, `resources/views/filament/needs-attention/card.blade.php` | Table wrapper for the Needs attention list layer and its card-only phone item; scoped `zz-attention-*` CSS in the admin theme. |
 | `resources/views/filament/to-chase/card.blade.php` | The phone card of the To chase table; scoped `zz-chase-*` CSS in the admin theme. |
+| `resources/views/components/chat-label-chips.blade.php` | A customer's labels as badges (phone and automatic ones carry an icon), used by the Inbox and the sales list. |
 | `resources/views/filament/whats-app-sales-list/card.blade.php` | The phone card of the WhatsApp sales list; scoped `zz-sales-list-*` CSS in the admin theme. |
 | `resources/views/filament/pages/unanswered-questions.blade.php`, `resources/views/filament/unanswered-questions/card.blade.php` | Table wrapper for the Unanswered questions list layer and its card-only phone question item; scoped `zz-unanswered-*` CSS in the admin theme. |
 | `resources/views/filament/pages/sales-automation.blade.php` | Multi-tab sales automation and attention queue template. |
@@ -274,6 +282,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 
 ### Migrations (name pattern only)
 - Find a table's migrations by searching `database/migrations/` for the table name: several tables are created together in one migration, so the file name does not always match the table.
+- `database/migrations/2026_12_31_110000_create_chat_label_tables.php`
 - `database/migrations/*create_sms_templates_table.php`
 - `database/migrations/*create_sms_logs_table.php`
 - `database/migrations/*create_email_logs_table.php`
@@ -287,6 +296,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `tests/Feature/ConversationModeTest.php` | Tests automatic AI-to-manual switching when staff responds, and timeout reversion. |
 | `tests/Feature/CrmSalesAutomationTest.php` | Tests automated sales follow-up cadences and cart link generation. |
 | `tests/Feature/CrmTrashTest.php` | Tests the Trash for leads (+ activities), quotations, chat channels and reseller levels: webhooks, sends, broadcasts, reminders, Needs attention, the website retry, the public quotation link, and a scan that every channel lookup skips Trash. |
+| `tests/Feature/ChatLabelsTest.php` | Chat labels: the phone's labels copied, renamed and removed, hidden WhatsApp IDs, labels put on in the Inbox and sales list, filters, automatic labels, Trash and permissions, company isolation. The bridge's side is tested in `whatsapp-bridge/test/labels.test.js`. |
 | `tests/Feature/WhatsAppSalesListTest.php` | WhatsApp sales list: one row per number, who wrote last, order matching, opt-out, word search, contact marks, company isolation, page actions, CSV and permissions. |
 | `tests/Feature/BroadcastTest.php` | Tests marketing campaign creation, audience filtering, and throttled sending. |
 | `tests/Feature/LeadConversionTest.php` | Tests converting leads into customer accounts and sales orders. |

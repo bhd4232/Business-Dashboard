@@ -223,7 +223,8 @@ class ChatSalesListService
             ->selectSub($wroteSinceContact, 'wrote_since_contact');
     }
 
-    private function ordersByPhone(): QueryBuilder
+    /** Orders that count, per company and number (last 10 digits): orders_count, last_order_at. */
+    public function ordersByPhone(): QueryBuilder
     {
         $key = self::phoneKey('customers.phone');
 
@@ -236,7 +237,8 @@ class ChatSalesListService
             ->toBase();
     }
 
-    private function ordersByCustomer(): QueryBuilder
+    /** Orders that count, per customer: orders_count, last_order_at. */
+    public function ordersByCustomer(): QueryBuilder
     {
         return Order::query()
             ->whereNotIn('status', self::NOT_A_PURCHASE)

@@ -346,7 +346,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'reports.export' => 'Reports: Export',
         'crm.view' => 'CRM Inbox: View',
         'crm.manage' => 'CRM Inbox: Reply and Manage',
-        'crm.delete' => 'CRM: Delete Leads, Quotations and Follow-up Activities (move to Trash, Restore and Delete Permanently)',
+        'crm.delete' => 'CRM: Delete Leads, Quotations, Follow-up Activities and Chat Labels (move to Trash, Restore and Delete Permanently)',
         'quotations.access' => 'Quotations (app): See quotations and open their PDF, in companies with the Quotation portal on',
         'quotations.manage' => 'Quotations (app): Register customers, make and edit quotations, change their status',
         'content.delete' => 'Knowledge Base and Documentation Articles: Delete (move to Trash, Restore and Delete Permanently)',

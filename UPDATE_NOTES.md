@@ -9,7 +9,43 @@
 
 Commit status: committed and pushed on `feature/storx-hero-slides-banner` (from `origin/main` after pull request 20); `main` unchanged.
 
-## 2026-12-31 (latest) — StorX: the reseller's own pictures at the top of their store
+## 2027-01-01 — Inbox: a phone chat screen that shows the messages, and label buttons above the chat list
+
+- **Reason:** the owner sent a phone screenshot (2027-01-01): boxes, header and callouts left about one line for the messages, and the Send button floated high. A design was shown first and approved. In the same message the owner asked for labels above the chat list, as in WhatsApp, to filter the chats.
+- **What it does:** below `xl` (1280px) an open chat has one compact header and a **⋮** window with everything that was in the old boxes; below `lg` (1024px, where the bottom bar is) the chat pane is fixed over the page and ends just above the bar. Chips above the list filter by one label or unread at a time (`Inbox::showChats()`), with the same URL filters as before (`?label=`, `?unread=1`). The **WhatsApp** button only opens `wa.me` for the customer already in the chat: nothing is sent by the ERP, and it is hidden after an opt-out or when the customer never wrote (`docs/whatsapp-web-rules.md`).
+- **Files:** `app/Filament/Pages/Inbox.php`; `resources/views/filament/pages/inbox.blade.php`; `resources/css/filament/admin/theme.css` (also the dark popup footer); `app/Services/Crm/ChatLabelService.php` (`choices()`); 6 lang keys (en + bn); `tests/Feature/{InboxPilotTest,ChatLabelsTest,WhatsAppWebSendingTest}.php`; `PROJECT_GUIDE.md`; `docs/codebase-map/crm-messaging.md`.
+- **Same day, second request:** the "Conversations" header card above the list was too big. It is removed (kept as a screen-reader heading); the chip that is on shows the matching count, new conversation and collapse sit in the search row, and the collapsed rail on a computer has its own expand button. Verified after it: inbox, chat label, WhatsApp Web sending, practice mode, ⓘ and translation tests 216 passed; phone (411px) and computer (1366px) in a browser, new-conversation form, collapse and expand. No new styles, so no rebuild.
+- **Changed an existing test:** `InboxPilotTest`'s phone header test checked the old two-line header's CSS; it now checks the new header and pane.
+- **Verification:** PHP 8.4. Inbox, chat label, WhatsApp Web sending and archive, conversation mode, practice mode, quick reply, order link, ⓘ, translation and bottom bar tests on the final code: 300 passed. `npm run build` done. Screens tried in a browser on a throwaway database in Bangla: phone 411px and 360px (dark and light), tablet 1100px, computer 1366px; the ⋮ window through a refresh, a status change and "mark unread". **Not tried:** a real phone with its keyboard open. Full `php artisan test` (finished after both commits): 6899 passed, 2 skipped, 0 failed. It began on the first change, before the header card was removed; the tests listed below were run again after that.
+
+Before going live (2027-01-01): `main` had moved (v2.197.1, voice note language) and was merged in, keeping both sides' notes. On the merged code: `npm run build` done; full suite in four parallel parts plus `BackupRestoreTest` alone, 6902 tests, 2 skipped. 11 backup, upload and import tests failed in the parallel run; their six classes, run again in one process, all passed (125 tests), so the parts had disturbed each other's files.
+
+Commit status: committed on `claude/festive-babbage-3yeqwo` and, with the owner's approval (2027-01-01), pushed to `main`.
+
+## 2027-01-01 (latest) — Voice notes: the language is named
+
+- **Reason:** the owner reported that voice transcription is not working well. The request named no language. Whether this is the cause is not proven: live settings and logs were not looked at.
+- **What it does:** `gpt-transcribe` gets `languages[]=bn`, `languages[]=en`; every other model gets `language=bn`. The connection test sends the same fields. Bangla is fixed in code, so a voice note in another language from a non-`gpt-transcribe` model may be read wrongly.
+- **Files:** `app/Services/Crm/AiVoiceTranscriber.php`, `app/Services/Ai/AiConnectionCheck.php`, `tests/Feature/CrmSalesAutomationTest.php`.
+- **Verification:** PHP 8.4; full `php artisan test`: 6892 passed, 6 skipped, 2 failed (both PDF/picture tests; this machine has no Imagick); `npm run build` done. Not tried against a real transcription service.
+
+Commit status: committed on `feature/voice-language-hint` and, with the owner's approval (2027-01-01), pushed to `main`.
+
+## 2026-12-31 (latest) — Labels on customers (Inbox and WhatsApp sales list)
+
+- **Reason:** the owner labels customers in the WhatsApp Business app (হোলসেল রিপিট কাস্টমার, রিসেলার, হোলসেল নিউ অর্ডার, নিউ অর্ডার ফলো আপ) to find them again, and asked (2026-12-31) for all three: the phone's labels in the ERP, labels made and put on in the ERP, and labels worked out from orders.
+- **What it does:** a label belongs to the customer (number's last 10 digits), shows and filters in the Inbox and the sales list, and can be added to many rows at once. Phone labels of a QR-linked number are only read, never written (`docs/whatsapp-web-rules.md` rule 11); ERP labels are not sent to the phone. Automatic: Repeat customer (2+ orders), New order (within N days; **off until N is set**), Reseller (approved). The two numbers are my defaults for the owner to change under Chat labels → Automatic labels; the owner did not give them.
+- **Files:** migration `2026_12_31_110000_create_chat_label_tables.php`; models `ChatLabel`, `ChatLabelContact`, `WhatsAppPhoneLabel`, `WhatsAppPhoneLabelChat`; `app/Services/Crm/ChatLabelService.php`, `app/Services/WhatsAppWeb/WhatsAppWebLabelService.php`, `WhatsAppWebBridgeClient`, `WhatsAppWebWebhookController`; `app/Filament/Resources/ChatLabels/*`, `Support/ChatLabelActions.php`, `Pages/{Inbox,WhatsAppSalesList}.php`, `Support/Menu/AdminMenu.php`; `UserTrashService` (the new `created_by`); `AppServiceProvider` and `User` (delete needs `crm.delete`); `whatsapp-bridge/src/{session,normalize,server}.js`; lang en + bn; `tests/Feature/ChatLabelsTest.php`, `whatsapp-bridge/test/labels.test.js`.
+- **Deploy:** ERP first (runs the migration), then **redeploy the `whatsapp-bridge` service**; without it no phone label arrives. A linked number reads its labels by itself about 20 seconds after connecting.
+- **Changed an existing test:** `WhatsAppSalesListTest` expects the CSV's new `labels` column.
+- **Not tested on a real number:** the bridge was tested with a stand-in socket only; whether WhatsApp hands over every old label of the owner's phone is not proven until it is redeployed.
+- **Verification:** PHP 8.4. `whatsapp-bridge` `npm test`: 45 passed. Full `php artisan test` (four parallel parts, `BackupRestoreTest` alone): 6894 passed, 2 skipped, 3 failed; the same 3 fail on an untouched `origin/main` (`OrderListRedesignTest` ×2, `CapitalTest`: date tests that break on 31 Dec). After the last small fix, the label, menu, translation, ⓘ, isolation, Trash and sales-list tests were run again: 186 passed. `npm run build` done. Screens checked in a browser in Bangla and English at 1366px and 360px (Inbox, Labels window, sales list, Chat labels) on a throwaway database. MySQL 8.4 migrations: passed on GitHub after the push. Then the phone layout was tidied (open chat: labels on one swipeable line; Chat labels page: shared phone card); re-shot at 390px and checked at 360px, label / Inbox / sales-list / menu / ⓘ tests run again. On a phone the sales list has no row selection (the shared phone card), so adding one label to many customers at once is on a computer only.
+
+Before going live (2027-01-01): `main` had not moved; full `php artisan test` on the final code 6897 passed, 2 skipped, 0 failed (the three date tests pass again after the year turned); `npm run build` and the bridge's 45 tests passed.
+
+Commit status: committed on `ccr-0ee48860-ck52qv` and, with the owner's approval (2027-01-01), pushed to `main`.
+
+## 2026-12-31 — StorX: the reseller's own pictures at the top of their store
 
 - **Reason:** the owner asked (2026-12-31) that resellers can put any pictures they like into the slides at the top of their StorX store from their panel, with simple options.
 - **What it does:** up to 5 pictures per store (`ResellerHeroSlides::MAX`), in the reseller's order, each with where a tap goes: all products (default) or one category the store shows. Stored on the reseller's own row (`customers.reseller_hero_slides`, json `[{id, image, link}]`), so no new table, nothing to delete or trash, and only the reseller's own token reaches it. The older single banner shows as the slide `banner` until the list is first changed; removing that slide also empties `reseller_banner_image`, so it does not come back. The old portal's My Store page and the Blade store still use the banner column only.

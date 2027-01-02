@@ -1,17 +1,46 @@
 ## [Unreleased]
 
+### Fixed
+
+- **StorX slides no longer remove a banner set on the old reseller portal.** A reseller who had their own slides and then set a banner on the old portal's My Store page lost that banner at the next change to the slides (add, link, move or remove). Now the banner column is emptied only when the reseller removes the slide made from it, and only while the column still holds that picture at the moment of saving, so a banner saved on the old portal in the same instant stays too. (বাংলা: পুরনো রিসেলার পোর্টালে দেওয়া ব্যানার StorX-এ স্লাইড বদলালে আর মুছে যায় না।)
+
+## [2.198.0] - 2027-01-01
+
+**Release type:** Minor Feature Update
+
 ### Added
 
-- **StorX: a reseller puts their own pictures at the top of their store (owner request 2026-12-31).** Up to 5 pictures, shown one after another at the top of the store's first page, in the order the reseller chooses; a tap opens all products or a category the reseller picks. Added, moved and removed from the StorX panel's store page (API `store/slides*`); the store gets them as `slides`. A reseller who already had a banner finds it as the first slide. With no pictures the store shows its products there, as before. (বাংলা: রিসেলার এখন নিজের দোকানের একদম ওপরে নিজের ছবি দিতে পারবেন, ৫টা পর্যন্ত। ক্রম নিজে ঠিক করবেন, আর ছবিতে চাপলে সব পণ্য না কোনো ক্যাটাগরি খুলবে, সেটাও বাছবেন। আগের ব্যানার থাকলে সেটা প্রথম স্লাইড হিসেবে থাকে।)
+- **Inbox: label buttons above the chat list (owner request 2027-01-01).** As in WhatsApp: **All**, **Unread** (with the number) and one button for every label in use, including the automatic ones. A tap shows only those chats; tapping it again or **All** shows everything. **+** opens the Chat labels page (for those who may add one). The Label list and "Unread only" box moved out of the filter (funnel) panel to these buttons. (বাংলা: চ্যাট তালিকার ওপরেই এখন লেবেলের বোতাম: সব, অপঠিত আর প্রতিটা লেবেল। চাপলেই শুধু সেই চ্যাটগুলো দেখাবে।)
+- **Inbox on a phone: "WhatsApp" button on a chat that cannot be answered from the ERP.** It opens the customer's number in the phone's own WhatsApp. It is not shown to a customer who asked to stop, or for a chat the customer never wrote in.
+
+### Changed
+
+- **Inbox: the big "Conversations" header above the chat list is gone (owner request 2027-01-01).** The selected chip now carries the number of chats it shows (for example "All 11"), and the new-conversation button sits beside the search, so the list starts higher, on phones and computers. (বাংলা: "কথোপকথন" লেখা বড় ঘরটা আর নেই। কয়টা চ্যাট আছে সেটা এখন বাছা বোতামের পাশেই থাকে, যেমন "সব ১১"।)
+- **The chat screen on phones is rebuilt so the messages can be read (owner report 2027-01-01).** An open chat now fills the screen down to the bottom bar: a one-line header (back, name, channel and number, **⋮**), the messages, and a one-line writing box (**+**, text, send). Replies switched off show as one short line with the reason behind ⓘ, not a large yellow box. Status, assignment, AI or team, labels, contact details and channel health moved into the **⋮** window. **+** holds the product order link, quick reply and internal note; a waiting AI draft is a small button above the box. Up to tablet width the header and **⋮** work the same way. The computer screen is unchanged apart from the label buttons. (বাংলা: ফোনে চ্যাট খুললে এখন পুরো পর্দা জুড়ে মেসেজ দেখা যায়। ওপরে এক লাইনের হেডার, নিচে এক লাইনের লেখার ঘর, বাকি সব অপশন ⋮-এর ভেতরে।)
 
 ### Fixed
 
-- **StorX slides no longer remove a banner set on the old reseller portal.** A reseller who had their own slides and then set a banner on the old portal's My Store page lost that banner at the next change to the slides (add, link, move or remove). Now the banner column is emptied only when the reseller removes the slide made from it, and only while it still holds that picture. (বাংলা: পুরনো রিসেলার পোর্টালে দেওয়া ব্যানার StorX-এ স্লাইড বদলালে আর মুছে যায় না।)
+- **Dark mode on a phone: the button row of a popup window was white.**
+## [2.197.1] - 2027-01-01
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- A customer's voice note is now sent to the transcription service with the expected language (Bangla, and English for `gpt-transcribe`), so the model no longer has to guess it. (বাংলা: কাস্টমারের ভয়েস মেসেজ লেখায় রূপান্তরের সময় এখন ভাষা (বাংলা) জানিয়ে দেওয়া হয়, তাই মডেলকে আর ভাষা আন্দাজ করতে হয় না।)
+## [2.197.0] - 2027-01-01
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Labels on customers, in the Inbox and the WhatsApp sales list (owner request 2026-12-31).** Staff can put labels on a customer and filter by them; the label stays with the customer's number in all of their chats, and can be added to many rows of the sales list at once. On a number linked by QR code the WhatsApp Business app's own labels are copied in (read only: nothing is changed on the phone, and labels added in the ERP are not sent to it). Three labels are worked out by themselves: **Repeat customer** (2 or more orders), **New order** (last order within a number of days you set; off until then) and **Reseller**. New page **Inbox → Follow-up → Chat labels** for the list, the automatic rules, "Read labels from the phone" and Trash. On a phone the labels of an open chat stay on one line (swipe sideways) and the Chat labels page shows one card per label. The sales list CSV gains a `labels` column. **Needs the `whatsapp-bridge` service redeployed after this release**, else the phone's labels do not arrive. (বাংলা: কাস্টমারকে এখন লেবেল দেওয়া যাবে, আর Inbox ও হোয়াটসঅ্যাপ বিক্রির তালিকায় লেবেল দিয়ে ফিল্টার করা যাবে। QR কোডে যুক্ত নম্বরের ফোনের লেবেলগুলো নিজে থেকেই ERP-তে আসবে (ফোনে কিছু বদলানো হয় না)। "রিপিট কাস্টমার", "নতুন অর্ডার" আর "রিসেলার" লেবেল অর্ডার থেকে নিজে বসবে। রিলিজের পর `whatsapp-bridge` আবার ডিপ্লয় করতে হবে।)
+- **StorX: a reseller puts their own pictures at the top of their store (owner request 2026-12-31).** Up to 5 pictures, shown one after another at the top of the store's first page, in the order the reseller chooses; a tap opens all products or a category the reseller picks. Added, moved and removed from the StorX panel's store page (API `store/slides*`); the store gets them as `slides`. A reseller who already had a banner finds it as the first slide. With no pictures the store shows its products there, as before. (বাংলা: রিসেলার এখন নিজের দোকানের একদম ওপরে নিজের ছবি দিতে পারবেন, ৫টা পর্যন্ত। ক্রম নিজে ঠিক করবেন, আর ছবিতে চাপলে সব পণ্য না কোনো ক্যাটাগরি খুলবে, সেটাও বাছবেন। আগের ব্যানার থাকলে সেটা প্রথম স্লাইড হিসেবে থাকে।)
 
 ### Technical Notes
 
+- Chat labels: tables `chat_labels` (soft delete), `chat_label_contacts`, `whatsapp_phone_labels`, `whatsapp_phone_label_chats` (migration `2026_12_31_110000_create_chat_label_tables`); `ChatLabelService`, `WhatsAppWebLabelService`, `ChatLabelResource`; bridge events `labels` / `label_chats` and `POST /sessions/{id}/labels`; deleting a chat label needs `crm.delete`. Tests: `ChatLabelsTest`, `whatsapp-bridge/test/labels.test.js`.
 - New column `customers.reseller_hero_slides` (json, migration `2026_12_31_100000_add_reseller_hero_slides_to_customers_table`), `App\Support\ResellerHeroSlides`, `Api\V1\Reseller\StoreController::{addSlide,linkSlide,orderSlides,removeSlide}` (picture checks shared with the logo and banner in `storePicture()`), `slides` in `GET /api/v1/stores/{label}`. The store-look step on the old portal's dashboard counts slides like a banner. Tests in `StorxStoreApiTest`.
-
 ## [2.196.2] - 2026-12-30
 
 **Release type:** Patch/Fix Update

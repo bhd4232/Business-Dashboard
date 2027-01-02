@@ -38,6 +38,7 @@
             @endif
         </span>
     </div>
+    <x-chat-label-chips :chips="$page->chipsFor($record)" />
     @if ($contacted)
         <span class="zz-sales-list-card-contacted">{{ __('Contacted :when', ['when' => LocalTime::todayOrDateTime($record->contacted_at)]) }}</span>
     @endif

@@ -9,15 +9,26 @@ import makeWASocket, {
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import QRCode from 'qrcode'
-import { chunk, isPersonalChat, lidPairsFromMessages, normalizeContact, normalizeMessage, phoneFromJid, splitLiveMessages } from './normalize.js'
+import { chunk, isPersonalChat, lidPairsFromMessages, normalizeContact, normalizeLabel, normalizeLabelAssociation, normalizeMessage, phoneFromJid, splitLiveMessages } from './normalize.js'
 import { Outbox, classifyResponse, sign } from './outbox.js'
 import { SendQueue } from './sender.js'
 
 const MESSAGE_BATCH = 200
 const CONTACT_BATCH = 500
+// Labels arrive one at a time, thousands at once when they are read again. They are
+// gathered for a moment and sent together, so they never crowd out new messages.
+const LABEL_BATCH = 200
+const LABEL_GATHER_MS = 500
 const QR_PHASE_TIMEOUT = 408
 const REPORTED_STATUSES = ['qr', 'qr_expired', 'connected', 'logged_out', 'banned', 'replaced', 'error']
 const SENT_CONTENT_KEPT = 500
+// WhatsApp keeps labels and which chat carries them in this app state collection.
+const LABEL_COLLECTION = 'regular'
+// Bumped when the bridge learns to read something new about labels, so every
+// already-linked device reads them again once.
+const LABEL_READ_VERSION = 1
+// Enough time after connecting for the device to have its app state keys.
+const LABEL_READ_DELAY_MS = 20_000
 
 /**
  * One linked WhatsApp Web device (one ERP channel). Logs in by QR like
@@ -45,6 +56,9 @@ export class Session {
     this.lidToPhone = new Map()
     this.stopping = false
     this.reconnectTimer = null
+    this.labelTimer = null
+    this.labelBuffer = { labels: [], chats: [] }
+    this.labelGatherTimer = null
 
     this.events = new Outbox({
       dir: path.join(this.dir, 'outbox', 'events'),
@@ -164,6 +178,94 @@ export class Session {
     sock.ev.on('contacts.update', (contacts) => this.guard(() => this.archiveContacts(contacts)))
     sock.ev.on('messages.update', (updates) => this.guard(() => this.onMessageUpdates(updates)))
     sock.ev.on('message-capping.update', (info) => this.guard(() => this.onMessageCapping(info)))
+    // WhatsApp Business labels are only ever read; the bridge never changes them.
+    sock.ev.on('labels.edit', (label) => this.guard(() => this.onLabel(label)))
+    sock.ev.on('labels.association', (event) => this.guard(() => this.onLabelAssociation(event)))
+  }
+
+  async onLabel (label) {
+    const item = normalizeLabel(label)
+
+    if (item) {
+      await this.gatherLabel('labels', item)
+    }
+  }
+
+  async onLabelAssociation (event) {
+    const jid = event?.association?.chatId
+
+    if (isPersonalChat(jid)) {
+      await this.resolveLids([jid])
+    }
+
+    const item = normalizeLabelAssociation(event, this.lidToPhone)
+
+    if (item) {
+      await this.gatherLabel('chats', item)
+    }
+  }
+
+  async gatherLabel (kind, item) {
+    this.labelBuffer[kind].push(item)
+
+    if (this.labelBuffer[kind].length >= LABEL_BATCH) {
+      await this.flushLabels()
+
+      return
+    }
+
+    this.labelGatherTimer ??= setTimeout(() => this.guard(() => this.flushLabels()), LABEL_GATHER_MS)
+  }
+
+  async flushLabels () {
+    clearTimeout(this.labelGatherTimer)
+    this.labelGatherTimer = null
+
+    const { labels, chats } = this.labelBuffer
+    this.labelBuffer = { labels: [], chats: [] }
+
+    if (labels.length > 0) {
+      await this.queueEvent('labels', { labels })
+    }
+
+    if (chats.length > 0) {
+      await this.queueEvent('label_chats', { chats })
+    }
+  }
+
+  /**
+   * Asks WhatsApp for every label and labelled chat again. A device linked
+   * before the bridge read labels would otherwise never hear of the old ones.
+   * Returns false while the device is not connected.
+   */
+  async readLabels () {
+    const sock = this.sock
+
+    if (this.status !== 'connected' || !sock?.resyncAppState) {
+      return false
+    }
+
+    // Without its saved version the collection is sent whole, so every label is told again.
+    await sock.authState.keys.set({ 'app-state-sync-version': { [LABEL_COLLECTION]: null } })
+    await sock.resyncAppState([LABEL_COLLECTION], false)
+    await writeFile(path.join(this.dir, 'labels.json'), JSON.stringify({ version: LABEL_READ_VERSION }))
+
+    return true
+  }
+
+  /** The one automatic read after an upgrade (or a fresh link). */
+  async readLabelsOnce () {
+    try {
+      const { version } = JSON.parse(await readFile(path.join(this.dir, 'labels.json'), 'utf8'))
+
+      if (version >= LABEL_READ_VERSION) {
+        return
+      }
+    } catch {
+      // Never read yet.
+    }
+
+    await this.readLabels()
   }
 
   async transmit ({ id, to, type, text, media_url: mediaUrl }) {
@@ -204,6 +306,9 @@ export class Session {
   }
 
   closeSocket () {
+    clearTimeout(this.labelTimer)
+    this.guard(() => this.flushLabels())
+
     if (this.sock) {
       this.sock.ev.removeAllListeners()
       this.sock.end(undefined)
@@ -236,6 +341,8 @@ export class Session {
       this.phone = phoneFromJid(sock.user?.id?.replace(/:\d+@/, '@')) ?? this.phone
       this.name = sock.user?.name ?? sock.user?.verifiedName ?? this.name
       this.setStatus('connected')
+      this.labelTimer = setTimeout(() => this.guard(() => this.readLabelsOnce()), LABEL_READ_DELAY_MS)
+      this.labelTimer.unref?.()
 
       if (this.sender.used) {
         // Ask WhatsApp whether the account is restricted; the answer arrives as a connection update.
@@ -258,7 +365,7 @@ export class Session {
       if (code === DisconnectReason.loggedOut) {
         // Unlinked from the phone (or WhatsApp logged the device out). The
         // ERP keeps everything already archived; a new QR scan is needed.
-        await rm(this.authDir, { recursive: true, force: true })
+        await this.forgetDevice()
         this.setStatus('logged_out')
         await this.sender.pause('logged_out')
 
@@ -475,6 +582,12 @@ export class Session {
     return classifyResponse(response.status)
   }
 
+  /** Removes the linked device's login; its labels are read again after the next scan. */
+  async forgetDevice () {
+    await rm(this.authDir, { recursive: true, force: true })
+    await rm(path.join(this.dir, 'labels.json'), { force: true })
+  }
+
   /** Unlinks the device from the phone. Already-archived ERP data is untouched. */
   async logout () {
     this.stopping = true
@@ -487,7 +600,7 @@ export class Session {
     }
 
     this.closeSocket()
-    await rm(this.authDir, { recursive: true, force: true })
+    await this.forgetDevice()
     this.qr = null
     this.setStatus('logged_out')
     await this.sender.pause('logged_out')

@@ -70,6 +70,25 @@ class WhatsAppWebBridgeClient
         return $this->call($channel, fn (PendingRequest $http): Response => $http->post($this->sessionPath($channel).'/resume'));
     }
 
+    /** Asks the bridge to send every WhatsApp Business label again. False while the number is not connected. */
+    public function readLabels(ConversationChannel $channel): bool
+    {
+        $response = $this->send($channel, fn (PendingRequest $http): Response => $http->post($this->sessionPath($channel).'/labels'));
+
+        if ($response->status() === 409) {
+            return false;
+        }
+
+        // A bridge from before labels answers 404 to the unknown address.
+        if ($response->status() === 404) {
+            throw new WhatsAppWebBridgeException(__('The bridge could not read the labels. Redeploy the bridge to its newest version, connect the number, then try again.'));
+        }
+
+        $this->decode($response);
+
+        return true;
+    }
+
     protected function call(ConversationChannel $channel, callable $request): array
     {
         return $this->decode($this->send($channel, $request));

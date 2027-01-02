@@ -191,7 +191,7 @@ class WhatsAppSalesListTest extends TestCase
         $lines = array_values(array_filter(explode("\n", $csv)));
 
         $this->assertCount(2, $lines);
-        $this->assertSame('name,phone,last_message,waiting_for_reply,orders,last_order,contacted', ltrim($lines[0], "\xEF\xBB\xBF"));
+        $this->assertSame('name,phone,last_message,waiting_for_reply,orders,last_order,contacted,labels', ltrim($lines[0], "\xEF\xBB\xBF"));
         $this->assertStringStartsWith("'=cmd,8801711000001,", $lines[1], 'a name typed by a stranger never runs as a formula');
         $this->assertStringContainsString(',yes,1,'.now()->subDays(3)->toDateString().',', $lines[1]);
     }
