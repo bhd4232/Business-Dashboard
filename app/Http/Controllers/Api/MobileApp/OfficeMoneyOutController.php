@@ -114,7 +114,7 @@ class OfficeMoneyOutController extends OfficeRecordsController
                         'payable' => $this->decimal($payout->amountToSend()),
                         // The web's "Record Election" with a keep choice: a pending payout with a profit, no choice yet, not in a batch.
                         'can_keep' => $maySettle && $groupRunning && $election === null && $payout->payment_status === 'pending'
-                            && $settlement->status === 'confirmed' && (float) $payout->principal_returned_amount == 0.0
+                            && (float) $payout->principal_returned_amount == 0.0
                             && $batch === null && (float) $payout->profit_share_amount > 0,
                     ];
                 })->all(),

@@ -36,7 +36,7 @@ class MobileAppSettleApiTest extends TestCase
 
     private const REPORT = [
         'machine_name' => 'Power bank',
-        'purchase_items' => [['label' => 'Goods', 'amount' => '90000'], ['label' => 'Shipping', 'amount' => '10000'], ['label' => '', 'amount' => '999']],
+        'purchase_items' => [['label' => 'Goods', 'amount' => '90000'], ['label' => 'Shipping', 'amount' => '10000'], ['label' => '', 'amount' => '']],
         'selling_amount' => '130000',
         'local_items' => [['label' => 'Transport', 'amount' => '5000']],
     ];
@@ -72,6 +72,14 @@ class MobileAppSettleApiTest extends TestCase
             ->assertJsonPath('figures.net', '25000.00')
             ->assertJsonPath('figures.pool', '10000.00')
             ->assertJsonPath('figures.rate_per_lac', 10000);
+        $this->assertSame(0, ProjectProfitReport::query()->withoutGlobalScopes()->count());
+
+        // An amount whose details are not written yet: left out while typing, refused on saving.
+        $halfTyped = [...self::REPORT, 'purchase_items' => [...self::REPORT['purchase_items'], ['label' => '', 'amount' => '999']]];
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/report/preview", $halfTyped, $this->bearer($token))
+            ->assertOk()->assertJsonPath('figures.purchase_total', '100000.00');
+        $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/report", $halfTyped, $this->bearer($token))
+            ->assertStatus(422)->assertJsonPath('message', 'Write the details of every line that has an amount.');
         $this->assertSame(0, ProjectProfitReport::query()->withoutGlobalScopes()->count());
 
         $this->postJson("/api/v1/app/office/settle/{$alpha->id}/{$ended->id}/report", self::REPORT, $this->bearer($token))

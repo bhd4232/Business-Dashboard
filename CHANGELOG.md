@@ -9,7 +9,6 @@
   - "Change the account" or "Redo this account" after a reinvest choice counted the money twice (the new deposit stayed and the payout was payable again). It is refused until the choice is undone.
   - "Undo Election" of a kept profit paid it in cash but also left it in the next project's capital. It is now taken out again.
   - Someone leaving the group could "keep" profit there; the money was then neither paid nor invested. Refused now.
-  - A choice could be recorded on a draft account the investors had not seen. Choices now come after "Show to the investors".
   - Profit kept after the next project had already closed did not reach the running one.
   - "Mark as Paid" pressed by two people at the same moment booked two vouchers (the same for a payout batch).
   - "Payouts due", the investor's "paid out" total and statement counted profit that was kept in the group as money to send or sent.

@@ -15,6 +15,7 @@ use App\Models\InvestorCycleElection;
 use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
 use App\Models\ProjectCostItem;
+use App\Models\ProjectSettlement;
 use App\Models\SettlementPayout;
 use App\Models\StorefrontSetting;
 use App\Models\User;
@@ -195,14 +196,26 @@ class SettlementSafetyTest extends TestCase
         $this->assertSame(500000.0 + (float) $payout->profit_share_amount, $amount(3));
     }
 
-    public function test_a_choice_is_recorded_only_after_the_account_is_shown(): void
+    public function test_kept_profit_chosen_on_a_draft_leaves_the_running_project_when_the_account_is_made_again(): void
     {
-        [, , $payout] = $this->settledGroupCycle();
+        [$group, $member, $payout] = $this->settledGroupCycle(nextStarted: true);
         $project = $payout->settlement->project;
+        $running = fn (): float => (float) $group->projects()->where('sequence_in_group', 2)->firstOrFail()
+            ->investments()->where('group_member_id', $member->id)->firstOrFail()->amount;
         app(SettlementService::class)->discardUnpaid($payout->settlement, 'wrong figures typed', $this->staff->id);
-        $draft = app(ProjectProfitShareService::class)->calculate($project->fresh(), self::GOODS, null, $this->staff->id);
+        $account = app(ProjectProfitShareService::class);
+        $keepOnDraft = function (ProjectSettlement $draft) use ($member, $running): void {
+            app(CycleElectionService::class)->recordElection($draft->payouts()->where('investor_id', $member->investor_id)->firstOrFail(), 'keep', null, null, $this->staff->id);
+            $this->assertGreaterThan(500000.0, $running());
+        };
 
-        $this->refused(fn () => app(CycleElectionService::class)->recordElection($draft->payouts()->firstOrFail(), 'keep', null, null, $this->staff->id));
+        $keepOnDraft($account->calculate($project->fresh(), self::GOODS, null, $this->staff->id));
+        $draft = $account->calculate($project->fresh(), self::GOODS, null, $this->staff->id);
+        $this->assertSame(500000.0, $running(), '"Change the account" takes the kept profit out again.');
+
+        $keepOnDraft($draft);
+        $account->confirmDraftFromReport($draft->fresh(), $this->staff->id);
+        $this->assertSame(500000.0, $running(), 'So does confirming the draft from the report.');
     }
 
     public function test_a_payout_is_booked_once_even_from_a_stale_screen(): void

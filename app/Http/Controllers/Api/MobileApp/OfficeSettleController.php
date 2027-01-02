@@ -106,7 +106,8 @@ class OfficeSettleController extends OfficeMoneyOutController
             $project = InvestmentProject::query()->findOrFail($id);
 
             try {
-                $data = $this->reportInput($request);
+                // Still being typed: a line whose details are not written yet is left out, not refused.
+                $data = $this->reportInput($request, saving: false);
             } catch (ValidationException $exception) {
                 return $this->refused($exception);
             }
@@ -334,13 +335,13 @@ class OfficeSettleController extends OfficeMoneyOutController
     }
 
     /**
-     * The report as typed, cleaned like the web form: lines without details are dropped.
+     * The report as typed, cleaned like the web form: empty lines are dropped, and saving an amount without details is refused.
      *
      * @return array{machine_name: ?string, purchase_items: list<array{label: string, amount: float}>, selling_amount: float, local_items: list<array{label: string, amount: float}>}
      *
      * @throws ValidationException
      */
-    protected function reportInput(Request $request): array
+    protected function reportInput(Request $request, bool $saving = true): array
     {
         $selling = $request->input('selling_amount');
 
@@ -356,9 +357,9 @@ class OfficeSettleController extends OfficeMoneyOutController
 
         return [
             'machine_name' => $machine === '' ? null : $machine,
-            'purchase_items' => $this->itemsIn($request->input('purchase_items', [])),
+            'purchase_items' => $this->itemsIn($request->input('purchase_items', []), $saving),
             'selling_amount' => round((float) $selling, 2),
-            'local_items' => $this->itemsIn($request->input('local_items', [])),
+            'local_items' => $this->itemsIn($request->input('local_items', []), $saving),
         ];
     }
 
@@ -367,7 +368,7 @@ class OfficeSettleController extends OfficeMoneyOutController
      *
      * @throws ValidationException
      */
-    protected function itemsIn(mixed $items): array
+    protected function itemsIn(mixed $items, bool $saving): array
     {
         $items = is_array($items) ? array_values($items) : [];
 
@@ -382,7 +383,7 @@ class OfficeSettleController extends OfficeMoneyOutController
             $amount = is_array($item) ? ($item['amount'] ?? null) : null;
 
             if ($label === '') {
-                if ((float) (is_numeric($amount) ? $amount : 0) != 0.0) {
+                if ($saving && (float) (is_numeric($amount) ? $amount : 0) != 0.0) {
                     throw ValidationException::withMessages(['items' => __('Write the details of every line that has an amount.')]);
                 }
 

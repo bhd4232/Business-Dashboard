@@ -13149,7 +13149,6 @@
     "A payout of this account was reinvested. Undo that choice and remove the reinvested deposit first.": "এই হিসাবের একটি পেআউট পুনঃবিনিয়োগ করা হয়েছে। আগে সেই চয়েস বাতিল করে পুনঃবিনিয়োগের ডিপোজিট সরাতে হবে।",
     "Profit kept from this account is already part of a later project's account. Redo that later account first.": "এই হিসাবের গ্রুপে রাখা লাভ পরের একটি প্রোজেক্টের হিসাবে ঢুকে গেছে। আগে পরের সেই হিসাবটি আবার করতে হবে।",
     "Write the details of every line that has an amount.": "যে লাইনে টাকার অঙ্ক আছে তার বিবরণ লিখতে হবে।",
-    "Show the account to the investors first, then record their choice.": "আগে হিসাবটি বিনিয়োগকারীদের দেখাতে হবে, তারপর তাদের চয়েস রেকর্ড করতে হবে।",
     "This investor is leaving the group, so the profit has to be paid.": "এই বিনিয়োগকারী গ্রুপ ছেড়ে যাচ্ছেন, তাই লাভের টাকা পরিশোধ করতে হবে।",
     "This payout is already paid, so its choice can no longer be undone.": "এই পেআউট পরিশোধ হয়ে গেছে, তাই এর চয়েস আর বাতিল করা যাবে না।",
     "The kept profit is already part of a later project's account, so this choice can no longer be undone.": "গ্রুপে রাখা লাভ পরের একটি প্রোজেক্টের হিসাবে ঢুকে গেছে, তাই এই চয়েস আর বাতিল করা যাবে না।",

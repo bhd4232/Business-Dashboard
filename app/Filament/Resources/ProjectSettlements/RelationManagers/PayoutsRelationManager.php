@@ -117,7 +117,7 @@ class PayoutsRelationManager extends RelationManager
                 ->label(__('Record Election'))
                 ->icon('heroicon-o-arrow-path-rounded-square')
                 ->color('gray')
-                ->visible(fn (SettlementPayout $record): bool => ! $record->cycleElection && $this->getOwnerRecord()->status !== 'draft' && (auth()->user()?->hasPermission('investments.settle') ?? false))
+                ->visible(fn (SettlementPayout $record): bool => ! $record->cycleElection && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->schema([
                     Select::make('election')
                         ->options(Lang::map(InvestorCycleElection::ELECTIONS))

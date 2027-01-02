@@ -35,10 +35,6 @@ class CycleElectionService
             throw new RuntimeException('This payout already has a recorded election.');
         }
 
-        if ($payout->settlement?->status === 'draft') {
-            throw new RuntimeException(__('Show the account to the investors first, then record their choice.'));
-        }
-
         if (in_array($election, InvestorCycleElection::KEEP_ELECTIONS, true)) {
             return $this->recordKeep($payout, $election, $reinvestAmount, $recordedByUserId);
         }
