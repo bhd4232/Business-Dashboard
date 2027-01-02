@@ -55,6 +55,8 @@ use App\Http\Controllers\Reseller\ResellerOrderPrintController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
+use App\Http\Controllers\Admin\SharedDocumentFileController;
+use App\Http\Controllers\SharedDocumentController;
 use App\Http\Controllers\Storefront\AccountAuthController as StorefrontAccountAuthController;
 use App\Http\Controllers\Storefront\AccountController as StorefrontAccountController;
 use App\Http\Controllers\Storefront\AccountOrdersController as StorefrontAccountOrdersController;
@@ -98,6 +100,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(ResolveCompanyFromDomain::class.':optional')
     ->get('/', StorefrontHomeController::class)
     ->name('marketing.home');
+
+// A shared document (owner 2027-01-02): one link that never changes, no login. It stops while switched off or in Trash.
+Route::get('/d/{token}', SharedDocumentController::class)
+    ->where('token', '[A-Za-z0-9]{20,64}')
+    ->middleware('throttle:60,1')
+    ->name('shared-documents.show');
 
 // Shareable quotation link: signed URL, no login required, signature can't be guessed.
 Route::middleware('signed')
@@ -890,6 +898,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/investor-security-instruments/{instrument}/contract', InvestorContractDownloadController::class)
         ->whereNumber('instrument')
         ->name('investor-security-instruments.contract');
+
+    // A shared document's file for staff (the Print button).
+    Route::get('/admin/shared-documents/{document}/file', SharedDocumentFileController::class)
+        ->whereNumber('document')
+        ->name('shared-documents.file');
 
     Route::get('/admin/investment-documents/{document}/download', InvestmentDocumentDownloadController::class)
         ->whereNumber('document')

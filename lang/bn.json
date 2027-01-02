@@ -13167,5 +13167,14 @@
     "Settlement check": "সেটেলমেন্ট যাচাই",
     "Looks through every settlement and payout of this company for figures that do not add up. It changes nothing. Open a line, check it against your own papers, and correct it from there.": "এই কোম্পানির প্রতিটি সেটেলমেন্ট ও পেআউটে কোনো হিসাব না মিললে তা দেখায়। এটি কিছু বদলায় না। লাইনটি খুলে নিজের কাগজের সাথে মিলিয়ে সেখান থেকে ঠিক করতে হবে।",
     "Who": "কার",
-    "Everything adds up": "সব হিসাব মিলছে"
+    "Everything adds up": "সব হিসাব মিলছে",
+    "Shared documents": "শেয়ার করা ডকুমেন্ট",
+    "shared document": "শেয়ার করা ডকুমেন্ট",
+    "PDF file": "PDF ফাইল",
+    "Open file": "ফাইল খুলুন",
+    "Link works": "লিংক চালু",
+    "Anyone who has this link can open the file, without signing in.": "যার কাছে এই লিংক আছে, সে লগইন ছাড়াই ফাইলটা খুলতে পারবে।",
+    "PDF only, up to 12 MB. To change the document, upload the new file here: the link stays the same.": "শুধু PDF, সর্বোচ্চ ১২ MB। ডকুমেন্ট বদলাতে নতুন ফাইলটা এখানে আপলোড করুন: লিংক একই থাকবে।",
+    "Turn this off to stop the link without deleting anything. Turning it on again brings the same link back.": "কিছু ডিলিট না করে লিংক বন্ধ করতে এটা অফ করুন। আবার অন করলে একই লিংক চালু হবে।",
+    "Link copied": "লিংক কপি হয়েছে"
 }

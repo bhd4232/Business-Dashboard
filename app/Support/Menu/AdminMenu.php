@@ -263,6 +263,7 @@ final class AdminMenu
                     Resources\Companies\CompanyResource::class,
                     Pages\CompanySettings::class,
                     Pages\ProductSetup::class,
+                    Resources\SharedDocuments\SharedDocumentResource::class,
                 ], icon: 'heroicon-o-building-office-2'),
                 new MenuTab('Users & security', [
                     Resources\Users\UserResource::class,

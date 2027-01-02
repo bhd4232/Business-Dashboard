@@ -14,6 +14,7 @@ use App\Filament\Resources\InvestorRequests\InvestorRequestResource;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Filament\Resources\PayoutBatches\PayoutBatchResource;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
+use App\Filament\Resources\SharedDocuments\SharedDocumentResource;
 use App\Ims\Todo\OwnerTodo;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationBuilder;
@@ -71,6 +72,7 @@ class OfficeNavigation
             ['group' => 'Tools', 'icon' => 'heroicon-o-wrench-screwdriver', 'items' => [
                 [Resources\BankStatementImports\BankStatementImportResource::class, 'Statement matching', 'heroicon-o-arrows-right-left'],
                 [AgreementTemplateResource::class, 'Agreement Templates', 'heroicon-o-document-text'],
+                [SharedDocumentResource::class, 'Shared documents', 'heroicon-o-link'],
                 [ExchangeRateResource::class, 'Exchange Rates', 'heroicon-o-currency-dollar'],
                 [Pages\ImsSettings::class, 'IMS settings', 'heroicon-o-cog-6-tooth'],
             ]],

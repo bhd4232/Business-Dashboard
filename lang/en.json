@@ -13167,5 +13167,14 @@
     "Settlement check": "Settlement check",
     "Looks through every settlement and payout of this company for figures that do not add up. It changes nothing. Open a line, check it against your own papers, and correct it from there.": "Looks through every settlement and payout of this company for figures that do not add up. It changes nothing. Open a line, check it against your own papers, and correct it from there.",
     "Who": "Who",
-    "Everything adds up": "Everything adds up"
+    "Everything adds up": "Everything adds up",
+    "Shared documents": "Shared documents",
+    "shared document": "shared document",
+    "PDF file": "PDF file",
+    "Open file": "Open file",
+    "Link works": "Link works",
+    "Anyone who has this link can open the file, without signing in.": "Anyone who has this link can open the file, without signing in.",
+    "PDF only, up to 12 MB. To change the document, upload the new file here: the link stays the same.": "PDF only, up to 12 MB. To change the document, upload the new file here: the link stays the same.",
+    "Turn this off to stop the link without deleting anything. Turning it on again brings the same link back.": "Turn this off to stop the link without deleting anything. Turning it on again brings the same link back.",
+    "Link copied": "Link copied"
 }

@@ -1938,6 +1938,10 @@ Manual admin smoke checks:
 23. Simulate a new deployment ID and confirm Upgrade App appears directly above Sign out without reloading the open page.
 24. Confirm the bell receives one app-update notification, its Release Notes action works, and Upgrade App clears the matching unread state.
 
+## Shared documents (2027-01-02)
+
+Upload a PDF at **Settings → Company → Shared documents** (IMS office: **Tools → Shared documents**) and send its link, `APP_URL/d/{token}`. No sign-in is needed to read it. The token is made once and never changes, so a new file uploaded on the same document appears at the same link. **Link works** switches it off; Trash stops it and Restore brings the same link back. Each document has **Print** (`App\Support\PdfPrint`), which reads the file from a staff-only route, so it also works while the link is off; the list is searched by title or file name. Permission: `settings.manage` (Gate rule in `AppServiceProvider`). The file is on the private disk (`companies/{root}/private/shared-documents`). Check: `php artisan test --filter=SharedDocumentLink`.
+
 ## 11. Known Notes and Cleanup
 
 - Some historical migrations are no-op/compatibility migrations. Keep them unless a fresh migration squash is intentionally planned.

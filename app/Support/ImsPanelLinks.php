@@ -17,6 +17,7 @@ class ImsPanelLinks
     /** The office copies of the ERP's investor download routes. */
     public const FILE_ROUTES = [
         'investment-documents.download',
+        'shared-documents.file',
         'investor-security-instruments.contract',
         'investments.reports.investor-payout',
         'investments.reports.project-register',

@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2027-01-02 (latest) — Shared documents: find them again and print
+
+- **Reason:** the owner asked (2027-01-02) that uploaded documents can be found again under Shared documents and printed from there.
+- **Change:** a **Print** button on each document (list and edit page), search by title or file name. Printing uses a staff-only copy of the file (`/admin/shared-documents/{id}/file`, and the office's own route), so it works while the public link is off. On a phone the file opens and is printed from the phone's menu.
+- **Files:** `app/Support/PdfPrint.php`, `app/Http/Controllers/Admin/SharedDocumentFileController.php`, the Shared documents resource and edit page, `routes/web.php`, the office panel, `ImsPanelLinks`, `tests/Feature/SharedDocumentLinkTest.php`.
+- **Verification:** `SharedDocumentLinkTest` (6), translation, ⓘ and user-deletion checks: 17 passed; in a real browser on a throwaway database, Print loaded the file and opened no errors. The paper output itself was not checked (no printer here). The full suite was not run (owner: test only this work).
+- **Commit status:** committed; kept off `main` until the owner allows that push.
+
+## 2027-01-02 — Shared documents: a PDF behind a link that never changes
+
+- **Reason:** the owner asked (2027-01-02) to share an agreement PDF by a link. The repository is public and the PDF holds identity numbers, so the file is uploaded in the dashboard and stays on the server; only the code is in GitHub. One link that always works and never changes.
+- **Files:** `app/Models/SharedDocument.php`, `app/Http/Controllers/SharedDocumentController.php` (`GET /d/{token}`), `app/Filament/Resources/SharedDocuments/`, migration `2027_01_02_120000_create_shared_documents_table.php`, Gate rule (`settings.manage`), both menus, lang files, `tests/Feature/SharedDocumentLinkTest.php`.
+- **Verification:** `SharedDocumentLinkTest` 5 passed; translation, ⓘ, time, menu and company-isolation checks 29 passed; in a real browser on a throwaway database, a PDF was uploaded and opened signed-out with the same bytes. The full suite was not run (owner: test only this work). GitHub's run on `main` then failed one check (`UserTrashTest`: the new `uploaded_by` column was not classified); fixed in the next commit, `UserTrashTest` and `SharedDocumentLinkTest` pass.
+- **Commit status:** committed and pushed to `main`.
+
 ## 2027-01-02 — Settlement money check: faults fixed, Settlement check page
 
 - **Reason:** the owner asked (2027-01-02) to revise the IMS office and check that settlements really work.

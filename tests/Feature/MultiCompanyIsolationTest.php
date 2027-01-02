@@ -237,7 +237,7 @@ class MultiCompanyIsolationTest extends TestCase
             SettlementPayout::class, ChannelPartner::class, ChannelPartnerPayout::class,
             MetaAdAccount::class, MetaAdCampaign::class, MetaAdSet::class, MetaAd::class, MetaAdProposal::class, MetaAudience::class,
             Offer::class, OfferItem::class, ProductReview::class,
-            Broadcast::class, Media::class, GeneratedImage::class, GeneratedVideo::class,
+            Broadcast::class, Media::class, \App\Models\SharedDocument::class, GeneratedImage::class, GeneratedVideo::class,
             ExpenseScan::class, ExpenseScanItem::class,
             ResellerTeamCommission::class, ResellerTeamApplication::class, ResellerReferralVisit::class,
             ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, OrderExtraShipment::class, OrderExtraShipmentItem::class, ResellerLevel::class,
