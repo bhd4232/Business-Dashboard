@@ -11,6 +11,8 @@ use App\Filament\Resources\SharedDocuments\Pages\TrashedSharedDocuments;
 use App\Models\SharedDocument;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyMedia;
+use App\Support\ImsPanelLinks;
+use App\Support\PdfPrint;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -101,7 +103,7 @@ class SharedDocumentResource extends Resource
             ->columns([
                 TextColumn::make('title')
                     ->label(__('Title'))
-                    ->searchable()
+                    ->searchable(['title', 'original_name'])
                     ->sortable()
                     ->description(fn (SharedDocument $record): ?string => $record->original_name)
                     ->wrap(),
@@ -127,8 +129,15 @@ class SharedDocumentResource extends Resource
                     ->url(fn (SharedDocument $record): string => $record->shareUrl())
                     ->openUrlInNewTab()
                     ->visible(fn (SharedDocument $record): bool => $record->is_active),
+                static::printAction(),
                 EditAction::make(),
             ]);
+    }
+
+    /** Prints the file itself, so it also works while the public link is off. */
+    public static function printAction(): Action
+    {
+        return PdfPrint::action(fn (SharedDocument $record): string => ImsPanelLinks::route('shared-documents.file', ['document' => $record->getKey()]));
     }
 
     public static function getPages(): array

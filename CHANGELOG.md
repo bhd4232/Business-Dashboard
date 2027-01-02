@@ -2,7 +2,7 @@
 
 ### Added
 
-- **Shared documents: upload a PDF and send one link that never changes (owner request 2027-01-02).** Settings → Company → Shared documents (also in the IMS office under Tools). Anyone with the link reads the file in the browser without signing in; a new file uploaded on the same document is shown at the same link. The link can be switched off, and stops while the document is in Trash. Only people who may manage settings can upload.
+- **Shared documents: upload a PDF and send one link that never changes (owner request 2027-01-02).** Settings → Company → Shared documents (also in the IMS office under Tools). Anyone with the link reads the file in the browser without signing in; a new file uploaded on the same document is shown at the same link. The link can be switched off, and stops while the document is in Trash. Only people who may manage settings can upload. Documents are found again by title or file name, and each has a **Print** button (on a computer the print window opens; on a phone the file opens and is printed from the phone's menu), which also works while the link is off.
 
 ### Security
 

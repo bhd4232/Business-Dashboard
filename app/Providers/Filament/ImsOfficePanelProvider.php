@@ -125,6 +125,7 @@ class ImsOfficePanelProvider extends PanelProvider
             // The ERP's investor downloads, on the IMS domain (App\Support\ImsPanelLinks).
             ->authenticatedRoutes(function (): void {
                 Route::name('files.')->prefix('files')->group(function (): void {
+                    Route::get('shared-documents/{document}/file', \App\Http\Controllers\Admin\SharedDocumentFileController::class)->whereNumber('document')->name('shared-documents.file');
                     Route::get('investment-documents/{document}/download', InvestmentDocumentDownloadController::class)->whereNumber('document')->name('investment-documents.download');
                     Route::get('investor-security-instruments/{instrument}/contract', InvestorContractDownloadController::class)->whereNumber('instrument')->name('investor-security-instruments.contract');
                     Route::get('settlement-payouts/{payout}/report', [InvestmentReportController::class, 'investorPayout'])->whereNumber('payout')->name('investments.reports.investor-payout');
