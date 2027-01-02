@@ -6,7 +6,7 @@
 - **Change:** a **Print** button on each document (list and edit page), search by title or file name. Printing uses a staff-only copy of the file (`/admin/shared-documents/{id}/file`, and the office's own route), so it works while the public link is off. On a phone the file opens and is printed from the phone's menu.
 - **Files:** `app/Support/PdfPrint.php`, `app/Http/Controllers/Admin/SharedDocumentFileController.php`, the Shared documents resource and edit page, `routes/web.php`, the office panel, `ImsPanelLinks`, `tests/Feature/SharedDocumentLinkTest.php`.
 - **Verification:** `SharedDocumentLinkTest` (6), translation, ⓘ and user-deletion checks: 17 passed; in a real browser on a throwaway database, Print loaded the file and opened no errors. The paper output itself was not checked (no printer here). The full suite was not run (owner: test only this work).
-- **Commit status:** committed; kept off `main` until the owner allows that push.
+- **Commit status:** committed and pushed to `main`.
 
 ## 2027-01-02 — Shared documents: a PDF behind a link that never changes
 
