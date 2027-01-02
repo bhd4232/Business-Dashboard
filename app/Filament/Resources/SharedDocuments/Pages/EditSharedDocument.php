@@ -17,6 +17,7 @@ class EditSharedDocument extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            SharedDocumentResource::printAction(),
             ListHeaderActions::menu([
                 DeleteAction::make(),
             ]),

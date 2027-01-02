@@ -211,6 +211,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | Path | What it does |
 | --- | --- |
 | `app/Http/Controllers/SharedDocumentController.php` | Public `GET /d/{token}`: streams a shared PDF without sign-in (off or in Trash → 404; `noindex`). |
+| `app/Http/Controllers/Admin/SharedDocumentFileController.php` | A shared document's file for signed-in staff (the Print button, `App\Support\PdfPrint`), also while the public link is off. |
 | `app/Http/Controllers/Admin/CompanySwitchController.php` | Handles admin switching active tenant context via session. |
 | `app/Http/Controllers/Admin/AppUpgradeController.php` | Triggers background Git pull and migration deployment. |
 | `app/Http/Controllers/Admin/QuickSearchController.php` | Authenticated phone-header universal search (`GET admin/quick-search?q=`): visible navigation pages plus company-scoped Orders, Products and Customers, limited per group and returned as JSON. Used by `phone-search-trigger.blade.php`. |

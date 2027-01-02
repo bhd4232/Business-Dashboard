@@ -2,12 +2,20 @@
 
 ### Added
 
-- **Shared documents: upload a PDF and send one link that never changes (owner request 2027-01-02).** Settings → Company → Shared documents (also in the IMS office under Tools). Anyone with the link reads the file in the browser without signing in; a new file uploaded on the same document is shown at the same link. The link can be switched off, and stops while the document is in Trash. Only people who may manage settings can upload.
+- **Shared documents: print and find them again (owner request 2027-01-02).** Documents are searched by title or file name, and each has a **Print** button (on a computer the print window opens; on a phone the file opens and is printed from the phone's menu), which also works while the link is off.
 
 ### Fixed
 
 - **Scan parcels and Scan returns can open the camera in the Android app (owner report 2027-01-02).** The app never asked Android for the camera, so the page got "The camera could not be opened." The app now declares the camera and asks for it the first time. **This needs the new app version:** publish it under Settings → App releases, then update the app on the phone.
 - **The camera is switched off when you leave a scan page**, and a refused camera now says what to do (update the app, or allow the camera in the phone's settings).
+
+## [2.199.0] - 2027-01-02
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Shared documents: upload a PDF and send one link that never changes (owner request 2027-01-02).** Settings → Company → Shared documents (also in the IMS office under Tools). Anyone with the link reads the file in the browser without signing in; a new file uploaded on the same document is shown at the same link. The link can be switched off, and stops while the document is in Trash. Only people who may manage settings can upload.
 
 ### Security
 
@@ -17,7 +25,6 @@
 
 - One migration (`shared_documents`). PDF only, up to 12 MB. The link is built on `APP_URL`.
 - `shared_documents.uploaded_by` counts as a record of that user, so a person who uploaded a document is not deleted as if unused.
-
 ## [2.198.1] - 2027-01-02
 
 **Release type:** Patch/Fix Update

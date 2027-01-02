@@ -12,6 +12,14 @@ Reason: the owner sent a phone screenshot: Scan parcels → Use camera → "The 
 - Full `php artisan test` (plain, no `--env`): 6904 tests, 2 skipped, 0 failed; `npm run build` OK.
 - Commit status: on `main` (2027-01-02, with the owner's approval).
 
+## 2027-01-02 (latest) — Shared documents: find them again and print
+
+- **Reason:** the owner asked (2027-01-02) that uploaded documents can be found again under Shared documents and printed from there.
+- **Change:** a **Print** button on each document (list and edit page), search by title or file name. Printing uses a staff-only copy of the file (`/admin/shared-documents/{id}/file`, and the office's own route), so it works while the public link is off. On a phone the file opens and is printed from the phone's menu.
+- **Files:** `app/Support/PdfPrint.php`, `app/Http/Controllers/Admin/SharedDocumentFileController.php`, the Shared documents resource and edit page, `routes/web.php`, the office panel, `ImsPanelLinks`, `tests/Feature/SharedDocumentLinkTest.php`.
+- **Verification:** `SharedDocumentLinkTest` (6), translation, ⓘ and user-deletion checks: 17 passed; in a real browser on a throwaway database, Print loaded the file and opened no errors. The paper output itself was not checked (no printer here). The full suite was not run (owner: test only this work).
+- **Commit status:** committed and pushed to `main`.
+
 ## 2027-01-02 — Shared documents: a PDF behind a link that never changes
 
 - **Reason:** the owner asked (2027-01-02) to share an agreement PDF by a link. The repository is public and the PDF holds identity numbers, so the file is uploaded in the dashboard and stays on the server; only the code is in GitHub. One link that always works and never changes.

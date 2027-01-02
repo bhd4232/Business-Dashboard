@@ -55,6 +55,7 @@ use App\Http\Controllers\Reseller\ResellerOrderPrintController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
+use App\Http\Controllers\Admin\SharedDocumentFileController;
 use App\Http\Controllers\SharedDocumentController;
 use App\Http\Controllers\Storefront\AccountAuthController as StorefrontAccountAuthController;
 use App\Http\Controllers\Storefront\AccountController as StorefrontAccountController;
@@ -897,6 +898,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/investor-security-instruments/{instrument}/contract', InvestorContractDownloadController::class)
         ->whereNumber('instrument')
         ->name('investor-security-instruments.contract');
+
+    // A shared document's file for staff (the Print button).
+    Route::get('/admin/shared-documents/{document}/file', SharedDocumentFileController::class)
+        ->whereNumber('document')
+        ->name('shared-documents.file');
 
     Route::get('/admin/investment-documents/{document}/download', InvestmentDocumentDownloadController::class)
         ->whereNumber('document')

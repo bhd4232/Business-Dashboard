@@ -112,6 +112,40 @@ class SharedDocumentLinkTest extends TestCase
         $this->get('/d/'.str_repeat('a', 32))->assertNotFound();
     }
 
+    public function test_staff_find_a_document_and_print_it_even_while_its_link_is_off(): void
+    {
+        $agreement = $this->upload('চুক্তিপত্র', $this->pdf('mudaraba.pdf', 'first'));
+        $other = $this->upload('Price list', $this->pdf('prices.pdf', 'second'));
+        $agreement->update(['is_active' => false]);
+        $file = route('shared-documents.file', ['document' => $agreement->id]);
+
+        // Found by its title or by the name of the uploaded file, with a Print button.
+        Livewire::test(ListSharedDocuments::class)
+            ->searchTable('চুক্তি')->assertCanSeeTableRecords([$agreement])->assertCanNotSeeTableRecords([$other])
+            ->searchTable('prices')->assertCanSeeTableRecords([$other])->assertCanNotSeeTableRecords([$agreement])
+            ->searchTable(null)
+            ->assertTableActionVisible('print', $agreement)
+            ->assertSee('shared-documents', false);
+        Livewire::test(EditSharedDocument::class, ['record' => $agreement->getKey()])->assertActionVisible('print');
+
+        // With the company selected, as on the staff member's screen.
+        $this->withSession(['current_company_id' => $this->company->id]);
+        $response = $this->get($file)->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('inline', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('first', $response->streamedContent());
+
+        // The button is written into an HTML attribute: no double quote may be in it.
+        $this->assertStringNotContainsString('"', \App\Support\PdfPrint::script($file));
+
+        // Staff of the same company, without the settings permission.
+        $accountant = User::factory()->create(['role' => 'accountant', 'is_active' => true]);
+        $accountant->companies()->attach($this->company->id);
+        $this->actingAs($accountant)->get($file)->assertForbidden();
+        auth()->logout();
+        $this->assertNotSame(200, $this->get($file)->getStatusCode());
+    }
+
     public function test_only_a_pdf_is_accepted(): void
     {
         Livewire::test(CreateSharedDocument::class)
