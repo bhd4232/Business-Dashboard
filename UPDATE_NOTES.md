@@ -10,6 +10,7 @@ Reason: the owner sent a phone screenshot: Scan parcels → Use camera → "The 
 - Verification: in headless Chromium with a fake camera and a stand-in barcode reader, Scan parcels reached by in-app navigation opens the camera, adds the order, and releases the camera on leaving. Not tried on a real phone; the APK itself is only built by CI on `main`.
 - **To do after the deploy:** Settings → App releases → Publish the new build, Update on the phone, allow the camera when asked.
 - Full `php artisan test` (plain, no `--env`): 6904 tests, 2 skipped, 0 failed; `npm run build` OK.
+- After merging `main` (v2.199.0): 6912 tests, 2 skipped, 0 failed; build OK.
 - Commit status: on `main` (2027-01-02, with the owner's approval).
 
 ## 2027-01-02 (latest) — Shared documents: find them again and print
