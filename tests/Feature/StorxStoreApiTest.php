@@ -17,6 +17,7 @@ use App\Models\StorefrontCustomerToken;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Support\ResellerHeroSlides;
 use App\Support\StorefrontApi\Signing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -384,6 +385,36 @@ class StorxStoreApiTest extends TestCase
         $this->panel('GET', 'store', [], $other)->assertOk()->assertJsonCount(0, 'data.slides');
         $this->panel('DELETE', 'store/slides/'.$new, [], $other)->assertNotFound();
         $this->assertCount(4, $this->reseller->fresh()->reseller_hero_slides);
+    }
+
+    public function test_a_banner_set_on_the_old_portal_stays_when_the_slides_change(): void
+    {
+        $token = $this->token();
+        $this->reseller->forceFill(['reseller_hero_slides' => [
+            ['id' => 'a1', 'image' => 'slides/a.webp', 'link' => null],
+            ['id' => 'b2', 'image' => 'slides/b.webp', 'link' => null],
+        ]])->save();
+        // Set afterwards on the old portal's My Store page, which still writes the column.
+        $this->reseller->forceFill(['reseller_banner_image' => 'banners/new.webp'])->save();
+
+        $this->panel('PATCH', 'store/slides/a1', ['link' => 'category:fans'], $token)->assertOk();
+        $this->panel('POST', 'store/slides/order', ['ids' => ['b2', 'a1']], $token)->assertOk();
+        $this->panel('DELETE', 'store/slides/b2', [], $token)->assertOk()->assertJsonCount(1, 'data.slides');
+
+        $this->assertSame('banners/new.webp', $this->reseller->fresh()->reseller_banner_image);
+    }
+
+    public function test_a_banner_saved_on_the_old_portal_in_the_same_instant_stays(): void
+    {
+        $this->reseller->forceFill(['reseller_hero_slides' => null, 'reseller_banner_image' => 'banners/old.webp'])->save();
+        $loaded = $this->reseller->fresh();
+        // The old portal saves a new banner after this request has read the reseller, before it writes.
+        Customer::query()->whereKey($loaded->getKey())->update(['reseller_banner_image' => 'banners/new.webp']);
+
+        ResellerHeroSlides::save($loaded, []);
+
+        $this->assertSame('banners/new.webp', $this->reseller->fresh()->reseller_banner_image);
+        $this->assertSame([], $this->reseller->fresh()->reseller_hero_slides);
     }
 
     public function test_a_slide_links_to_a_category_only_while_the_store_shows_it(): void

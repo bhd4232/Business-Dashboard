@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- **StorX slides no longer remove a banner set on the old reseller portal.** A reseller who had their own slides and then set a banner on the old portal's My Store page lost that banner at the next change to the slides (add, link, move or remove). Now the banner column is emptied only when the reseller removes the slide made from it, and only while the column still holds that picture at the moment of saving, so a banner saved on the old portal in the same instant stays too. (বাংলা: পুরনো রিসেলার পোর্টালে দেওয়া ব্যানার StorX-এ স্লাইড বদলালে আর মুছে যায় না।)
+
 ## [2.198.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2027-01-02 (latest) — StorX slides keep a banner set on the old portal
+
+- **Reason:** the automated review of pull request 20 (Codex) found that any change to a reseller's StorX slides emptied `reseller_banner_image` when the list had no slide `banner`, so a banner set later on the old portal's My Store page (which still writes that column, and the Blade store still shows) was lost. Confirmed in the code; the owner asked for the fix (2026-12-31). Its review of pull request 21 then found that a banner saved on the old portal in the same instant as the removal could still be lost (the check read the copy loaded at the start of the request); the owner asked for that fix too (2027-01-02).
+- **Fix:** `ResellerHeroSlides::save()` empties the column only when the slide `banner` was in the list before and is removed, and only with a conditional update that runs while the column in the database still holds that slide's picture.
+- **Files:** `app/Support/ResellerHeroSlides.php`, `tests/Feature/StorxStoreApiTest.php` (2 new tests).
+- **Verification:** PHP 8.4. Each new test fails without its fix (`null` instead of the new banner) and passes with it; `php artisan test --filter=Storx`: 71 passed on the code with `origin/main` (v2.198.0) merged in. Pint clean on both files.
+
+Before the second fix, `origin/main` (v2.197.0 to v2.198.0) was merged in with a normal merge: `UPDATE_NOTES.md` conflicted (both sides kept), and the changelog note the merge had left under the released 2.197.0 was moved back to `[Unreleased]`.
+
+Commit status: committed and pushed on `feature/storx-hero-slides-banner` (pull request 21); `main` unchanged.
+
 ## 2027-01-01 — Inbox: a phone chat screen that shows the messages, and label buttons above the chat list
 
 - **Reason:** the owner sent a phone screenshot (2027-01-01): boxes, header and callouts left about one line for the messages, and the Send button floated high. A design was shown first and approved. In the same message the owner asked for labels above the chat list, as in WhatsApp, to filter the chats.
