@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.199.0] - 2027-01-02
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Shared documents: upload a PDF and send one link that never changes (owner request 2027-01-02).** Settings → Company → Shared documents (also in the IMS office under Tools). Anyone with the link reads the file in the browser without signing in; a new file uploaded on the same document is shown at the same link. The link can be switched off, and stops while the document is in Trash. Only people who may manage settings can upload.
@@ -12,7 +16,6 @@
 
 - One migration (`shared_documents`). PDF only, up to 12 MB. The link is built on `APP_URL`.
 - `shared_documents.uploaded_by` counts as a record of that user, so a person who uploaded a document is not deleted as if unused.
-
 ## [2.198.1] - 2027-01-02
 
 **Release type:** Patch/Fix Update
