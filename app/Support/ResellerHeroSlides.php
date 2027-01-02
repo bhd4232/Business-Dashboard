@@ -49,16 +49,15 @@ class ResellerHeroSlides
     /** @param list<array{id: string, image: string, link: ?string}> $slides */
     public static function save(Customer $reseller, array $slides): void
     {
-        $columns = ['reseller_hero_slides' => array_values($slides)];
+        $removed = collect(self::of($reseller))->firstWhere('id', self::BANNER_ID);
+        $reseller->update(['reseller_hero_slides' => array_values($slides)]);
 
         // The older banner was the slide "banner": when the reseller removes that slide, it is gone. Only then, and only
-        // while the column still holds that picture: a banner set later on the old portal's My Store page stays.
-        $removed = collect(self::of($reseller))->firstWhere('id', self::BANNER_ID);
-        if ($removed !== null && ! collect($slides)->contains('id', self::BANNER_ID) && $reseller->reseller_banner_image === $removed['image']) {
-            $columns['reseller_banner_image'] = null;
+        // while the column still holds that picture in the database, not in this possibly older copy: a banner saved on
+        // the old portal's My Store page later, or in the same instant, stays.
+        if ($removed !== null && ! collect($slides)->contains('id', self::BANNER_ID)) {
+            $reseller->newQuery()->whereKey($reseller->getKey())->where('reseller_banner_image', $removed['image'])->update(['reseller_banner_image' => null]);
         }
-
-        $reseller->update($columns);
     }
 
     /** @return array{id: string, image: string, link: null} */
