@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2027-01-02, branch `feature/shared-document-links` (`SharedDocument`, `/d/{token}`, Shared documents resource)
 > Last checked: 2026-12-30, branch `claude/festive-babbage-3yeqwo` (`app/Support/SystemText.php`: the app's own record sentences read in Bangla)
 > Last checked: 2026-12-29, branch `claude/festive-babbage-3yeqwo` (edit screens: `app/Support/RecordReference.php`; the header view keeps a page's Save / Create button right-most)
 > Last checked: 2026-12-29, branch `claude/zealous-franklin-fdl70r` (AI tools update: `app/Support/SecretScrubber.php`, `app/Support/AiModelCatalog.php`)
@@ -41,6 +42,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 ### Models
 | Path | What it does |
 | --- | --- |
+| `app/Models/SharedDocument.php` | A PDF shared by a link that never changes (`shareUrl()` on `APP_URL/d/{token}`); soft-deleted; a permanent delete removes the file. |
 | `app/Models/Company.php` | Multi-tenant company entity storing profile, settings, currency, domains, and storage disk. |
 | `app/Models/CompanyApiKey.php` | API credentials for external integrations scoped to a specific company. |
 | `app/Models/CompanyFaq.php` | Company-specific FAQs displayed on customer storefronts and portals. Soft-deleted (T3). |
@@ -141,6 +143,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | Path | What it does |
 | --- | --- |
 | `app/Support/Menu/AdminMenu.php`, `MenuSection.php`, `MenuTab.php` | What the `/admin` menu shows: sections (sidebar), their tabs, Settings cards, page search and the phone Menu sheet all read this one table. A new admin page is added here (`AdminMenuTest`). Clusters only give addresses, access and breadcrumbs. |
+| `app/Filament/Resources/SharedDocuments/SharedDocumentResource.php` | Settings → Company → Shared documents (and the IMS office, Tools): upload a PDF, copy its link, switch it off. Gate: `settings.manage`. |
 | `app/Support/ListHeaderActions.php` | An admin list page (and Reports) shows one main button, the rest under "⋯". The page header view `resources/views/vendor/filament-panels/components/header/index.blade.php` applies it; a page declares its header actions as before (`ListHeaderActionsTest`). |
 | `app/Filament/Search/AdminSearchProvider.php` | The top-bar search: Filament's record search plus a "Pages" group from `AdminMenu::searchPages()`; in the ZamZam Mail app only mail pages. |
 | `resources/views/filament/partials/section-tabs.blade.php`, `resources/views/filament/clusters/settings.blade.php` | The tabs under a page title (render hook `PAGE_HEADER_WIDGETS_BEFORE`, inside `ModuleGuard`) and the Settings page of cards. |
@@ -207,6 +210,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 ### Controllers
 | Path | What it does |
 | --- | --- |
+| `app/Http/Controllers/SharedDocumentController.php` | Public `GET /d/{token}`: streams a shared PDF without sign-in (off or in Trash → 404; `noindex`). |
 | `app/Http/Controllers/Admin/CompanySwitchController.php` | Handles admin switching active tenant context via session. |
 | `app/Http/Controllers/Admin/AppUpgradeController.php` | Triggers background Git pull and migration deployment. |
 | `app/Http/Controllers/Admin/QuickSearchController.php` | Authenticated phone-header universal search (`GET admin/quick-search?q=`): visible navigation pages plus company-scoped Orders, Products and Customers, limited per group and returned as JSON. Used by `phone-search-trigger.blade.php`. |

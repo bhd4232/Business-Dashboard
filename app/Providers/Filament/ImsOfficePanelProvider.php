@@ -114,6 +114,7 @@ class ImsOfficePanelProvider extends PanelProvider
                 PayoutBatchResource::class,
                 InvestorRequestResource::class,
                 AgreementTemplateResource::class,
+                \App\Filament\Resources\SharedDocuments\SharedDocumentResource::class,
                 ExchangeRateResource::class,
             ])
             ->discoverResources(in: app_path('Filament/Ims/Office/Resources'), for: 'App\Filament\Ims\Office\Resources')

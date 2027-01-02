@@ -55,6 +55,7 @@ use App\Http\Controllers\Reseller\ResellerOrderPrintController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
+use App\Http\Controllers\SharedDocumentController;
 use App\Http\Controllers\Storefront\AccountAuthController as StorefrontAccountAuthController;
 use App\Http\Controllers\Storefront\AccountController as StorefrontAccountController;
 use App\Http\Controllers\Storefront\AccountOrdersController as StorefrontAccountOrdersController;
@@ -98,6 +99,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(ResolveCompanyFromDomain::class.':optional')
     ->get('/', StorefrontHomeController::class)
     ->name('marketing.home');
+
+// A shared document (owner 2027-01-02): one link that never changes, no login. It stops while switched off or in Trash.
+Route::get('/d/{token}', SharedDocumentController::class)
+    ->where('token', '[A-Za-z0-9]{20,64}')
+    ->middleware('throttle:60,1')
+    ->name('shared-documents.show');
 
 // Shareable quotation link: signed URL, no login required, signature can't be guessed.
 Route::middleware('signed')

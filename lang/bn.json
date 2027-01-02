@@ -13147,5 +13147,14 @@
     "Manage labels": "লেবেল ম্যানেজ করুন",
     "More reply tools": "উত্তরের আরও টুল",
     "Product order link": "প্রোডাক্টের অর্ডার লিংক",
-    "The camera is not allowed. Update the app, or allow the camera for it in the phone's settings.": "ক্যামেরার অনুমতি নেই। অ্যাপ আপডেট করুন, অথবা ফোনের সেটিংস থেকে অ্যাপটিকে ক্যামেরার অনুমতি দিন।"
+    "The camera is not allowed. Update the app, or allow the camera for it in the phone's settings.": "ক্যামেরার অনুমতি নেই। অ্যাপ আপডেট করুন, অথবা ফোনের সেটিংস থেকে অ্যাপটিকে ক্যামেরার অনুমতি দিন।",
+    "Shared documents": "শেয়ার করা ডকুমেন্ট",
+    "shared document": "শেয়ার করা ডকুমেন্ট",
+    "PDF file": "PDF ফাইল",
+    "Open file": "ফাইল খুলুন",
+    "Link works": "লিংক চালু",
+    "Anyone who has this link can open the file, without signing in.": "যার কাছে এই লিংক আছে, সে লগইন ছাড়াই ফাইলটা খুলতে পারবে।",
+    "PDF only, up to 12 MB. To change the document, upload the new file here: the link stays the same.": "শুধু PDF, সর্বোচ্চ ১২ MB। ডকুমেন্ট বদলাতে নতুন ফাইলটা এখানে আপলোড করুন: লিংক একই থাকবে।",
+    "Turn this off to stop the link without deleting anything. Turning it on again brings the same link back.": "কিছু ডিলিট না করে লিংক বন্ধ করতে এটা অফ করুন। আবার অন করলে একই লিংক চালু হবে।",
+    "Link copied": "লিংক কপি হয়েছে"
 }

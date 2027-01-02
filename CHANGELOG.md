@@ -1,10 +1,30 @@
 ## [Unreleased]
 
+### Added
+
+- **Shared documents: upload a PDF and send one link that never changes (owner request 2027-01-02).** Settings → Company → Shared documents (also in the IMS office under Tools). Anyone with the link reads the file in the browser without signing in; a new file uploaded on the same document is shown at the same link. The link can be switched off, and stops while the document is in Trash. Only people who may manage settings can upload.
+
 ### Fixed
 
 - **Scan parcels and Scan returns can open the camera in the Android app (owner report 2027-01-02).** The app never asked Android for the camera, so the page got "The camera could not be opened." The app now declares the camera and asks for it the first time. **This needs the new app version:** publish it under Settings → App releases, then update the app on the phone.
 - **The camera is switched off when you leave a scan page**, and a refused camera now says what to do (update the app, or allow the camera in the phone's settings).
 
+### Security
+
+- The file is kept on private storage, never in the code repository; the link is a random 32-character address, marked not to be listed by search engines.
+
+### Technical Notes
+
+- One migration (`shared_documents`). PDF only, up to 12 MB. The link is built on `APP_URL`.
+- `shared_documents.uploaded_by` counts as a record of that user, so a person who uploaded a document is not deleted as if unused.
+
+## [2.198.1] - 2027-01-02
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **StorX slides no longer remove a banner set on the old reseller portal.** A reseller who had their own slides and then set a banner on the old portal's My Store page lost that banner at the next change to the slides (add, link, move or remove). Now the banner column is emptied only when the reseller removes the slide made from it, and only while the column still holds that picture at the moment of saving, so a banner saved on the old portal in the same instant stays too. (বাংলা: পুরনো রিসেলার পোর্টালে দেওয়া ব্যানার StorX-এ স্লাইড বদলালে আর মুছে যায় না।)
 ## [2.198.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

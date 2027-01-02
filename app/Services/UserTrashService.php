@@ -90,6 +90,7 @@ class UserTrashService
         'orders' => ['duplicate_checked_by'],
         'purchase_attachments' => ['uploaded_by'],
         'purchase_status_transitions' => ['changed_by'],
+        'shared_documents' => ['uploaded_by'],
         'supplier_import_tokens' => ['user_id'],
         'supplier_imports' => ['user_id'],
         'payout_batches' => ['cancelled_by', 'completed_by', 'approved_by', 'created_by'],

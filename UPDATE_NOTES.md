@@ -10,7 +10,25 @@ Reason: the owner sent a phone screenshot: Scan parcels → Use camera → "The 
 - Verification: in headless Chromium with a fake camera and a stand-in barcode reader, Scan parcels reached by in-app navigation opens the camera, adds the order, and releases the camera on leaving. Not tried on a real phone; the APK itself is only built by CI on `main`.
 - **To do after the deploy:** Settings → App releases → Publish the new build, Update on the phone, allow the camera when asked.
 - Full `php artisan test` (plain, no `--env`): 6904 tests, 2 skipped, 0 failed; `npm run build` OK.
-- Commit status: on the feature branch, not on `main` yet.
+- Commit status: on `main` (2027-01-02, with the owner's approval).
+
+## 2027-01-02 — Shared documents: a PDF behind a link that never changes
+
+- **Reason:** the owner asked (2027-01-02) to share an agreement PDF by a link. The repository is public and the PDF holds identity numbers, so the file is uploaded in the dashboard and stays on the server; only the code is in GitHub. One link that always works and never changes.
+- **Files:** `app/Models/SharedDocument.php`, `app/Http/Controllers/SharedDocumentController.php` (`GET /d/{token}`), `app/Filament/Resources/SharedDocuments/`, migration `2027_01_02_120000_create_shared_documents_table.php`, Gate rule (`settings.manage`), both menus, lang files, `tests/Feature/SharedDocumentLinkTest.php`.
+- **Verification:** `SharedDocumentLinkTest` 5 passed; translation, ⓘ, time, menu and company-isolation checks 29 passed; in a real browser on a throwaway database, a PDF was uploaded and opened signed-out with the same bytes. The full suite was not run (owner: test only this work). GitHub's run on `main` then failed one check (`UserTrashTest`: the new `uploaded_by` column was not classified); fixed in the next commit, `UserTrashTest` and `SharedDocumentLinkTest` pass.
+- **Commit status:** committed and pushed to `main`.
+
+## 2027-01-02 (latest) — StorX slides keep a banner set on the old portal
+
+- **Reason:** the automated review of pull request 20 (Codex) found that any change to a reseller's StorX slides emptied `reseller_banner_image` when the list had no slide `banner`, so a banner set later on the old portal's My Store page (which still writes that column, and the Blade store still shows) was lost. Confirmed in the code; the owner asked for the fix (2026-12-31). Its review of pull request 21 then found that a banner saved on the old portal in the same instant as the removal could still be lost (the check read the copy loaded at the start of the request); the owner asked for that fix too (2027-01-02).
+- **Fix:** `ResellerHeroSlides::save()` empties the column only when the slide `banner` was in the list before and is removed, and only with a conditional update that runs while the column in the database still holds that slide's picture.
+- **Files:** `app/Support/ResellerHeroSlides.php`, `tests/Feature/StorxStoreApiTest.php` (2 new tests).
+- **Verification:** PHP 8.4. Each new test fails without its fix (`null` instead of the new banner) and passes with it; `php artisan test --filter=Storx`: 71 passed on the code with `origin/main` (v2.198.0) merged in. Pint clean on both files.
+
+Before the second fix, `origin/main` (v2.197.0 to v2.198.0) was merged in with a normal merge: `UPDATE_NOTES.md` conflicted (both sides kept), and the changelog note the merge had left under the released 2.197.0 was moved back to `[Unreleased]`.
+
+Commit status: committed and pushed on `feature/storx-hero-slides-banner` (pull request 21); `main` unchanged.
 
 ## 2027-01-01 — Inbox: a phone chat screen that shows the messages, and label buttons above the chat list
 
