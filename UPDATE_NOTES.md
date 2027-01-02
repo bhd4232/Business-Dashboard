@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2027-01-02 — Shared documents: a PDF behind a link that never changes
+
+- **Reason:** the owner asked (2027-01-02) to share an agreement PDF by a link. The repository is public and the PDF holds identity numbers, so the file is uploaded in the dashboard and stays on the server; only the code is in GitHub. One link that always works and never changes.
+- **Files:** `app/Models/SharedDocument.php`, `app/Http/Controllers/SharedDocumentController.php` (`GET /d/{token}`), `app/Filament/Resources/SharedDocuments/`, migration `2027_01_02_120000_create_shared_documents_table.php`, Gate rule (`settings.manage`), both menus, lang files, `tests/Feature/SharedDocumentLinkTest.php`.
+- **Verification:** `SharedDocumentLinkTest` 5 passed; translation, ⓘ, time, menu and company-isolation checks 29 passed; in a real browser on a throwaway database, a PDF was uploaded and opened signed-out with the same bytes. The full suite was not run (owner: test only this work).
+- **Commit status:** committed and pushed to `main`.
+
 ## 2027-01-02 (latest) — StorX slides keep a banner set on the old portal
 
 - **Reason:** the automated review of pull request 20 (Codex) found that any change to a reseller's StorX slides emptied `reseller_banner_image` when the list had no slide `banner`, so a banner set later on the old portal's My Store page (which still writes that column, and the Blade store still shows) was lost. Confirmed in the code; the owner asked for the fix (2026-12-31). Its review of pull request 21 then found that a banner saved on the old portal in the same instant as the removal could still be lost (the check read the copy loaded at the start of the request); the owner asked for that fix too (2027-01-02).

@@ -61,6 +61,7 @@ use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
+use App\Models\SharedDocument;
 use App\Models\StaffSheet;
 use App\Models\StockMovement;
 use App\Models\StorefrontBlogComment;
@@ -549,13 +550,13 @@ class AppServiceProvider extends ServiceProvider
             // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a
             // rule here the Gate answers null and Filament lets any signed-in staff member through.
             // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
-            // replies: CRM manage. Media Hub sits in Settings: Settings manage. AI content drafts: the
+            // replies: CRM manage. Media Hub and Shared documents sit in Settings: Settings manage. AI content drafts: the
             // Content Creation permission.
             $openModelPermission = match (true) {
                 in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, FormLead::class, ChatLabel::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
                 $modelClass === AiContentDraft::class => 'ai_tools.content_creation',
-                $modelClass === Media::class => 'settings.manage',
+                in_array($modelClass, [Media::class, SharedDocument::class], true) => 'settings.manage',
                 default => null,
             };
 

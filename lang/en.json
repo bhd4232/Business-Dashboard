@@ -13146,5 +13146,14 @@
     "Filter chats": "Filter chats",
     "Manage labels": "Manage labels",
     "More reply tools": "More reply tools",
-    "Product order link": "Product order link"
+    "Product order link": "Product order link",
+    "Shared documents": "Shared documents",
+    "shared document": "shared document",
+    "PDF file": "PDF file",
+    "Open file": "Open file",
+    "Link works": "Link works",
+    "Anyone who has this link can open the file, without signing in.": "Anyone who has this link can open the file, without signing in.",
+    "PDF only, up to 12 MB. To change the document, upload the new file here: the link stays the same.": "PDF only, up to 12 MB. To change the document, upload the new file here: the link stays the same.",
+    "Turn this off to stop the link without deleting anything. Turning it on again brings the same link back.": "Turn this off to stop the link without deleting anything. Turning it on again brings the same link back.",
+    "Link copied": "Link copied"
 }
