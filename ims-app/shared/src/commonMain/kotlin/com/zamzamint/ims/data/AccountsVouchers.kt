@@ -80,3 +80,35 @@ object VoucherSamples {
         ),
     )
 }
+
+// ---------------------------------------------------------------- "Money came in" (ERP audit A3)
+
+/** A customer to pick for "Money came in" (GET office/accounts/{company}/money-in/customers?q=). */
+@Serializable
+data class MoneyInCustomer(val id: Long, val name: String = "", val phone: String? = null)
+
+@Serializable
+data class MoneyInCustomers(val items: List<MoneyInCustomer> = emptyList())
+
+/** One of the customer's latest orders, with what is still due. */
+@Serializable
+data class MoneyInInvoice(val id: Long, val number: String = "", val date: String? = null, val total: String = "0.00", val due: String = "0.00")
+
+@Serializable
+data class MoneyInInvoices(val items: List<MoneyInInvoice> = emptyList())
+
+/** A confirmation way ("Confirmed Via" on the web): key whatsapp / sms / phone_call …, label already translated. */
+@Serializable
+data class MoneyInSource(val key: String, val label: String = "")
+
+/** POST office/accounts/{company}/money-in: the web's credit voucher; it waits for Verify and Approve. */
+@Serializable
+data class MoneyInBody(
+    @SerialName("account_id") val accountId: Long,
+    val amount: String,
+    @SerialName("customer_id") val customerId: Long? = null,
+    @SerialName("order_ids") val orderIds: List<Long> = emptyList(),
+    @SerialName("confirmation_source") val confirmationSource: String? = null,
+    @SerialName("transaction_id") val transactionId: String? = null,
+    val purpose: String? = null,
+)

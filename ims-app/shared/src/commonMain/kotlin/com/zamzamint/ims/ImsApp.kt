@@ -95,6 +95,7 @@ import com.zamzamint.ims.ui.home.StaffArea
 import com.zamzamint.ims.ui.home.StaffHomeScreen
 import com.zamzamint.ims.ui.pages.AccountPageScreen
 import com.zamzamint.ims.ui.pages.AccountsActions
+import com.zamzamint.ims.ui.pages.MoneyInActions
 import com.zamzamint.ims.ui.pages.AccountsCenterScreen
 
 import com.zamzamint.ims.ui.pages.CeoQuotationFormScreen
@@ -2423,6 +2424,12 @@ fun ImsApp() {
                         openVouchers = if (s.user.isOwner || s.user.permissions.any { it == "*" || it.startsWith("voucher.") }) { { cId -> nav.navigate("accounts-vouchers/$cId") } } else null,
                         // Import money needs the purchasing view as well (OfficeAccountsImportsController).
                         openImports = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.AccountsImports) } } else null,
+                        // "Money came in": shown only when the server says voucher.create (can.money_in).
+                        moneyIn = MoneyInActions(
+                            customers = { cId, q -> repo.moneyInCustomers(s, cId, q) },
+                            invoices = { cId, customer -> repo.moneyInInvoices(s, cId, customer) },
+                            save = { cId, body -> repo.moneyIn(s, cId, body) },
+                        ),
                     ),
                     onSignedOut = ::signedOut,
                     onBack = back,

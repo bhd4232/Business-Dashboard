@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2027-01-02 (later) — ZamZam One: "Money came in" (ERP audit A3)
+
+- **Reason:** the owner said "Continue A3 to A9" (2027-01-02), the doable-now list of `docs/mobile-app/ERP-AUDIT-2027-01.md` §4.2. A3: write money a customer paid from the Accounts Center.
+- **What it does:** Accounts → "Money came in": account (company's own), amount, optional customer (name / phone search) and their orders (ticks, with what is due), how it was confirmed, transaction ID, note. Saved as the web's credit voucher through `VoucherService::submit()` (type credit, customer payment), permission `voucher.create`; it waits for Verify and Approve like every credit voucher, so no money moves when it is saved.
+- **Files:** `app/Http/Controllers/Api/MobileApp/OfficeAccountsVouchersController.php` (`moneyIn`, `moneyInCustomers`, `moneyInInvoices`), `OfficeAccountsController.php` (`can.money_in`, `confirmation_sources`), `routes/app/accounts-vouchers.php`, `lang/en.json` + `lang/bn.json` (1 key); app `data/AccountsVouchers.kt`, `data/Api.kt`, `data/Repository.kt` (sample customers / orders), `ui/pages/AccountsMoneyInScreen.kt` (new), `ui/pages/AccountsScreens.kt` (row; `DropField` now internal), `ImsApp.kt`, 16 strings en + bn; tests `tests/Feature/Api/MobileAppAccountsVouchersTest.php`, `ims-app/shared/src/androidHostTest/.../ApiJsonMoneyInTest.kt`; docs `ERP-AUDIT-2027-01.md` §5.3, `docs/codebase-map/accounts-finance.md`, `CHANGELOG.md`.
+- **Decided while building:** the customer search and the order list copy the web form's (name or phone; that customer's latest 50 orders); no photo attachment from the app yet (the web form has one; noted in the audit).
+- **Needs Bangla review:** the 16 new app strings (`acc_money_in*`) and the server message "Saved. The money is added to the account once the voucher is verified and approved."
+- **Verification:** PHP 8.4. `MobileAppAccountsVouchersTest` 3 passed. App: `:shared:compileKotlinWasmJs` succeeds; `:shared:testAndroidHostTest` `ApiJsonMoneyInTest` 3 passed. **Not done yet (work put on hold by the owner, 2027-01-02):** the screen was not opened in a browser or on a phone, and the full `php artisan test` suite was not run on this change; both are due before this goes to `main`. A4–A9 not started.
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 — ZamZam One: ERP audit, stock card, buying-price permission
 
 - **Reason:** the owner (Bangla) asked for a full audit of ZamZam One and its web side against industrial ERPs, keeping the CEO Executive Command Center fast, light and easy for a non-technical owner who only uses WhatsApp; to find which features can and cannot be brought in; to complete the unfinished warehouse, accounting and stock parts; and to plan moving the whole Business Dashboard into ZamZam One over time.

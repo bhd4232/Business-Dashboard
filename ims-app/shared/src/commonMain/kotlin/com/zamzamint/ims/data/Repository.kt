@@ -1431,6 +1431,16 @@ class Repository {
     suspend fun accountsCost(session: Session, companyId: Long, body: TradeCostBody): TradeDone =
         if (session.sample) sampleRefused() else call { it.accountsCost(companyId, body) }
 
+    // "Money came in" (ERP audit A3); sample mode shows sample customers and saves nothing.
+    suspend fun moneyInCustomers(session: Session, companyId: Long, q: String): MoneyInCustomers =
+        if (session.sample) SampleData.moneyInCustomers(q) else call { it.moneyInCustomers(companyId, q) }
+
+    suspend fun moneyInInvoices(session: Session, companyId: Long, customerId: Long): MoneyInInvoices =
+        if (session.sample) SampleData.moneyInInvoices(customerId) else call { it.moneyInInvoices(companyId, customerId) }
+
+    suspend fun moneyIn(session: Session, companyId: Long, body: MoneyInBody): VoucherDone =
+        if (session.sample) sampleRefused() else call { it.moneyIn(companyId, body) }
+
     suspend fun accountsReport(session: Session, companyId: Long, type: String, period: String, format: String): DocFile =
         savePdfResponse(session, "$type.$format") { it.accountsReport(companyId, type, period, format) }
 
@@ -2800,7 +2810,7 @@ object SampleData {
                 suppliers = AccountsCount(count = 1, amount = "300000.00"),
                 customers = AccountsCount(count = 6, amount = "412000.00"),
             ),
-            can = AccountsCan(move = true, paySupplier = true, cost = true, export = true, costPrice = true),
+            can = AccountsCan(move = true, paySupplier = true, cost = true, moneyIn = true, export = true, costPrice = true),
             companies = sampleAccountsCompanies,
         )
     }
@@ -2831,7 +2841,26 @@ object SampleData {
         accounts = sampleMoneyAccounts,
         suppliers = listOf(TradeSupplierPick(1, "Hengli — owed ৳3,00,000")),
         costCategories = listOf(TradeCostKind(1, "Truck fare"), TradeCostKind(2, "Office rent")),
-        can = AccountsCan(move = true, paySupplier = true, cost = true, export = true, costPrice = true),
+        confirmationSources = listOf(MoneyInSource("whatsapp", "WhatsApp"), MoneyInSource("sms", "SMS"), MoneyInSource("phone_call", "Phone Call"), MoneyInSource("manual", "Manual")),
+        can = AccountsCan(move = true, paySupplier = true, cost = true, moneyIn = true, export = true, costPrice = true),
+    )
+
+    private val sampleMoneyInCustomers = listOf(
+        MoneyInCustomer(1, "Rahim Store", "01711000001"),
+        MoneyInCustomer(2, "Karim Traders", "01811000002"),
+        MoneyInCustomer(3, "Nadia Gift House", "01911000003"),
+    )
+
+    fun moneyInCustomers(q: String): MoneyInCustomers = MoneyInCustomers(
+        sampleMoneyInCustomers.filter { q.isBlank() || it.name.contains(q, ignoreCase = true) || (it.phone ?: "").contains(q) },
+    )
+
+    fun moneyInInvoices(customerId: Long): MoneyInInvoices = MoneyInInvoices(
+        if (customerId == 1L) {
+            listOf(MoneyInInvoice(12, "ZZ-1012", "2027-01-01", "18500.00", "8500.00"), MoneyInInvoice(9, "ZZ-1009", "2026-12-28", "6200.00", "0.00"))
+        } else {
+            listOf(MoneyInInvoice(11, "ZZ-1011", "2026-12-30", "4200.00", "4200.00"))
+        },
     )
 
     /** Example figures for Warehouse → Selling, shown with the "SAMPLE DATA" badge only. */

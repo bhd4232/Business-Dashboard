@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Expense;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\MobileAppStaffAccess;
@@ -136,6 +137,8 @@ class OfficeAccountsController extends Controller
                     ->values()->all(),
                 'suppliers' => collect($this->book->supplierOptions())->map(fn (string $label, int $id): array => ['id' => $id, 'label' => $label])->values()->all(),
                 'cost_categories' => collect($this->book->costCategoryOptions())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
+                // "How was it confirmed?" for "Money came in" (the web credit voucher's "Confirmed Via").
+                'confirmation_sources' => collect(Voucher::CONFIRMATION_SOURCES)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => __($label)])->values()->all(),
                 'can' => $this->can($user),
             ]);
         });
@@ -276,7 +279,7 @@ class OfficeAccountsController extends Controller
         return $user->canPerformModelAbility('viewAny', Account::class) || $user->canAccessFinanceDashboard();
     }
 
-    /** @return array{move: bool, pay_supplier: bool, cost: bool, export: bool, cost_price: bool} */
+    /** @return array{move: bool, pay_supplier: bool, cost: bool, money_in: bool, export: bool, cost_price: bool} */
     protected function can(User $user): array
     {
         return [
@@ -284,6 +287,8 @@ class OfficeAccountsController extends Controller
             'move' => $user->canCreateFundTransfer() && $user->canApproveFundTransfer(),
             'pay_supplier' => $user->canPerformModelAbility('create', SupplierPayment::class),
             'cost' => $user->canPerformModelAbility('create', Expense::class),
+            // "Money came in": the web's credit voucher (ERP audit A3), which waits for Verify and Approve.
+            'money_in' => $user->canCreateVoucher(),
             'export' => $user->canExportReports(),
             // Profit, stock value, net worth and the Profit report (ProfitReport::canAccess()).
             'cost_price' => $user->canSeeCostPrice(),

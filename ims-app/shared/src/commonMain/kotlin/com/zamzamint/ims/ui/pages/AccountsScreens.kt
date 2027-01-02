@@ -127,9 +127,11 @@ class AccountsActions(
     val openVouchers: ((companyId: Long) -> Unit)? = null,
     /** Accounts → Import money; null hides the row (no purchasing view). */
     val openImports: (() -> Unit)? = null,
+    /** "Money came in" (ERP audit A3, AccountsMoneyInScreen.kt); null hides the row. */
+    val moneyIn: MoneyInActions? = null,
 )
 
-private enum class MoneyForm { Move, Supplier, Cost }
+private enum class MoneyForm { Move, Supplier, Cost, MoneyIn }
 
 /** The wide Accounts card on the CEO home, under the four tiles: money now, and today's in and out. */
 @Composable
@@ -227,10 +229,14 @@ private fun AccountsBody(
     }
     val recordPart: @Composable () -> Unit = {
             // Money came or went: pick the account from the list (owner: no bank integration, a dropdown).
-            if (data.can.move || data.can.paySupplier || data.can.cost) {
+            val moneyIn = data.can.moneyIn && actions.moneyIn != null
+            if (data.can.move || data.can.paySupplier || data.can.cost || moneyIn) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SoftSection(stringResource(R.string.acc_record), Modifier.weight(1f))
                     InfoTipButton(stringResource(R.string.acc_record_info), stringResource(R.string.acc_record))
+                }
+                if (moneyIn) {
+                    SoftListRow(CeoIcons.Savings, Pastel.Mint, stringResource(R.string.acc_money_in), subtitle = stringResource(R.string.acc_money_in_sub), onClick = { form = MoneyForm.MoneyIn })
                 }
                 if (data.can.move) {
                     SoftListRow(CeoIcons.SwapHoriz, Pastel.Sky, stringResource(R.string.acc_move), subtitle = stringResource(R.string.acc_move_sub), onClick = { form = MoneyForm.Move })
@@ -393,7 +399,12 @@ private fun AccountsBody(
     }
 
     form?.let { which ->
-        MoneyFormDialog(which, company, cur, actions, onSignedOut, onDismiss = { form = null }, onSaved = { form = null; onSaved() })
+        val mi = actions.moneyIn
+        if (which == MoneyForm.MoneyIn) {
+            if (mi != null) MoneyInDialog(company, cur, actions.loadOptions, mi, onSignedOut, onDismiss = { form = null }, onSaved = { form = null; onSaved() })
+        } else {
+            MoneyFormDialog(which, company, cur, actions, onSignedOut, onDismiss = { form = null }, onSaved = { form = null; onSaved() })
+        }
     }
 }
 
@@ -672,6 +683,7 @@ private fun MoneyFormDialog(
         MoneyForm.Move -> from != null && to != null && from?.id != to?.id
         MoneyForm.Supplier -> supplier != null && from != null
         MoneyForm.Cost -> (category != null || newCategory.isNotBlank()) && from != null
+        MoneyForm.MoneyIn -> false
     }
 
     fun save() {
@@ -685,6 +697,7 @@ private fun MoneyFormDialog(
                     MoneyForm.Move -> actions.move(companyId, TradeMoveMoneyBody(from?.id, to?.id, amount.trim(), date, n))
                     MoneyForm.Supplier -> actions.paySupplier(companyId, TradePaySupplierBody(supplier?.id, amount.trim(), date, from?.id, n))
                     MoneyForm.Cost -> actions.cost(companyId, TradeCostBody(category?.id, if (category == null) newCategory.trim() else null, amount.trim(), date, from?.id, n))
+                    MoneyForm.MoneyIn -> TradeDone()
                 }
             }.onSuccess { done ->
                 AppToast.show(done.message)
@@ -700,7 +713,7 @@ private fun MoneyFormDialog(
         when (which) {
             MoneyForm.Move -> R.string.acc_move
             MoneyForm.Supplier -> R.string.acc_pay_supplier
-            MoneyForm.Cost -> R.string.acc_cost
+            MoneyForm.Cost, MoneyForm.MoneyIn -> R.string.acc_cost
         },
     )
     ImsAlertDialog(
@@ -726,6 +739,7 @@ private fun MoneyFormDialog(
                         }
                         DropField(stringResource(R.string.acc_paid_from), stringResource(R.string.acc_pick_account), accounts, from, { it.name }, { accountNote(it, cur) }) { from = it }
                     }
+                    MoneyForm.MoneyIn -> Unit
                     MoneyForm.Cost -> {
                         DropField(stringResource(R.string.acc_what_for), stringResource(R.string.acc_pick_cost), opts?.costCategories.orEmpty(), category, { it.name }, clearable = true, onClear = { category = null }) { category = it }
                         if (category == null) {
@@ -756,7 +770,7 @@ private fun accountNote(a: MoneyAccountRow, cur: String): String =
 
 /** A box that opens a dropdown list (owner 2026-12-26: "dropdown দিয়ে দিলাম"). */
 @Composable
-private fun <T> DropField(
+internal fun <T> DropField(
     label: String,
     hint: String,
     items: List<T>,

@@ -157,7 +157,7 @@
 |---|---|---|---|
 | ✅ A1 | কেনা দামের অনুমতির ফাঁক বন্ধ | সব | `ProductForm`, `ProductsTable` (`canSeeCostPrice`) |
 | ✅ A2 | পণ্যের স্টকের খাতা + গুদাম-প্রতি স্টক | CEO Stock, Staff, Products | Stock Movements |
-| A3 | "টাকা এলো" (credit voucher) Accounts Center-এ | CEO | Vouchers |
+| ✅ A3 | "টাকা এলো" (credit voucher) Accounts Center-এ | CEO | Vouchers |
 | A4 | খরচের রসিদ scan → খরচ | CEO Accounts, Staff | Expense Scans |
 | A5 | Courier parcel / return scan | Staff | Scan Parcels, Scan Returns |
 | A6 | Supplier-এর খাতা | CEO Warehouse, Staff | Supplier report / Supplier account |
@@ -193,6 +193,15 @@
 - **নিয়ম:** সব সংখ্যা ledger-এর নিজের (`StockMovementService`, `StockMovement::signed_quantity`, `textForScreen`, `RecordReference`)। "রইল" = এখন তাকে যা আছে থেকে নতুনগুলো পেছনে বাদ দিয়ে। Stock-pool পণ্য (কয়েক company মিলে এক মাল) আর ধরন-ওয়ালা পণ্যে "রইল" দেখানো হয় না, কারণ সেখানে এক পণ্যের ledger পুরো ছবি দেয় না।
 - **API:** `GET api/v1/app/office/inventory/{company}/products/{product}/card?warehouse_id=` (অনুমতি `inventory.view`, অন্য company → 404)।
 - Test: `MobileAppInventoryApiTest::test_stock_card_shows_each_warehouse_and_the_running_balance`, app-এ `ApiJsonStockCardTest`।
+
+### ৫.৩ "টাকা এলো" (A3, credit voucher)
+
+- **কেন:** Accounts Center-এ টাকা সরানো, supplier-কে দেওয়া আর খরচ লেখা ছিল, কিন্তু "কাস্টমার টাকা পাঠিয়েছে" লেখার উপায় ছিল না। CEO WhatsApp-এ "টাকা পাঠালাম" দেখেন, এখন ফোন থেকেই লিখতে পারেন।
+- **কোথায়:** হিসাব → "টাকা এলো"। কোন অ্যাকাউন্টে এলো, কত, কোন কাস্টমার (নাম বা ফোন দিয়ে খোঁজা, না দিলেও চলে), কোন অর্ডারের (টিক, বাকি দেখায়), কীভাবে জানলেন (WhatsApp, SMS …), ট্রানজেকশন আইডি, নোট।
+- **নিয়ম:** web-এর credit voucher-ই (`VoucherService::submit()`, সবসময় customer payment), অনুমতি `voucher.create`। তাই এটা সাথে সাথে টাকা যোগ করে না: কেউ যাচাই আর তারপর অনুমোদন দিলে যোগ হয় (হিসাব → অনুমোদনের অপেক্ষায় ভাউচার)। অর্ডারগুলো একই কাস্টমারের না হলে সার্ভিস নিজেই ফেরায়। অ্যাকাউন্ট company-র নিজের হতে হবে।
+- **API:** `POST api/v1/app/office/accounts/{company}/money-in`, `GET …/money-in/customers?q=`, `GET …/money-in/customers/{customer}/invoices`; `options`-এ `can.money_in`, `confirmation_sources`।
+- Test: `MobileAppAccountsVouchersTest::test_money_came_in_makes_a_waiting_credit_voucher_through_the_voucher_service`, app-এ `ApiJsonMoneyInTest`।
+- **বাকি:** web form-এর মতো ছবি (attachment) যোগ করা এখনো app-এ নেই; দরকার হলে পরে।
 
 ---
 

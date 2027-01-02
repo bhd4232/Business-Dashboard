@@ -3267,6 +3267,16 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun accountsVoucherReject(company: Long, id: Long, body: VoucherRejectBody): VoucherDone =
         http.call<VoucherDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/vouchers/${http.path(id)}/reject", body = http.json(body))
 
+    // "Money came in" (ERP audit A3): the web's credit voucher, waiting for Verify and Approve.
+    suspend fun moneyInCustomers(company: Long, q: String): MoneyInCustomers =
+        http.call<MoneyInCustomers>("GET", "api/v1/app/office/accounts/${http.path(company)}/money-in/customers", query = listOf("q" to q))
+
+    suspend fun moneyInInvoices(company: Long, customer: Long): MoneyInInvoices =
+        http.call<MoneyInInvoices>("GET", "api/v1/app/office/accounts/${http.path(company)}/money-in/customers/${http.path(customer)}/invoices")
+
+    suspend fun moneyIn(company: Long, body: MoneyInBody): VoucherDone =
+        http.call<VoucherDone>("POST", "api/v1/app/office/accounts/${http.path(company)}/money-in", body = http.json(body))
+
     /** type: expenses / ledger / customer-dues / supplier-dues / profit; format: pdf / xlsx. */
     suspend fun accountsReport(company: Long, type: String, period: String, format: String): Response<ResponseBody> =
         http.response<ResponseBody>("GET", "api/v1/app/office/accounts/${http.path(company)}/report/${http.path(type)}", query = accountsPeriod(period) + listOf("format" to format))
@@ -4708,6 +4718,8 @@ data class AccountsCan(
     val export: Boolean = false,
     /** May see cost figures: profit, stock value, net worth and the Profit report (User::canSeeCostPrice()). */
     @SerialName("cost_price") val costPrice: Boolean = false,
+    /** "Money came in": the web's credit voucher (User::canCreateVoucher()); it waits for Verify and Approve. */
+    @SerialName("money_in") val moneyIn: Boolean = false,
 )
 
 @Serializable
@@ -4751,6 +4763,8 @@ data class AccountsOptions(
     val accounts: List<MoneyAccountRow> = emptyList(),
     val suppliers: List<TradeSupplierPick> = emptyList(),
     @SerialName("cost_categories") val costCategories: List<TradeCostKind> = emptyList(),
+    /** "How did you find out?" for "Money came in" (the web credit voucher's "Confirmed Via"). */
+    @SerialName("confirmation_sources") val confirmationSources: List<MoneyInSource> = emptyList(),
     val can: AccountsCan = AccountsCan(),
 )
 

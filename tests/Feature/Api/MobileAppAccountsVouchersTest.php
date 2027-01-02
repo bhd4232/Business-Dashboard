@@ -4,7 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Account;
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\MobileAppToken;
+use App\Models\Order;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Models\UserRole;
@@ -113,6 +115,74 @@ class MobileAppAccountsVouchersTest extends TestCase
         $fourth = $this->voucher(Voucher::TYPE_DEBIT, 'owner_withdrawal', 100);
         $this->postJson("/api/v1/app/office/accounts/{$id}/vouchers/{$fourth->id}/verify", [], $approver)->assertStatus(403);
         $this->assertSame(Voucher::STATUS_PENDING, $fourth->fresh()->status);
+    }
+
+    public function test_money_came_in_makes_a_waiting_credit_voucher_through_the_voucher_service(): void
+    {
+        $id = $this->company->id;
+        [$rahim, $karim, $order1, $order2, $other] = $this->in($this->company, function (): array {
+            $rahim = Customer::query()->create(['name' => 'Rahim Store', 'phone' => '01711000001', 'address' => 'Dhaka']);
+            $karim = Customer::query()->create(['name' => 'Karim Traders', 'phone' => '01811000002', 'address' => 'Khulna']);
+            $o1 = Order::query()->create(['customer_id' => $rahim->id, 'customer_name' => 'Rahim Store', 'status' => Order::STATUS_DRAFT, 'source' => Order::SOURCE_ADMIN]);
+            $o2 = Order::query()->create(['customer_id' => $rahim->id, 'customer_name' => 'Rahim Store', 'status' => Order::STATUS_DRAFT, 'source' => Order::SOURCE_ADMIN]);
+            $o3 = Order::query()->create(['customer_id' => $karim->id, 'customer_name' => 'Karim Traders', 'status' => Order::STATUS_DRAFT, 'source' => Order::SOURCE_ADMIN]);
+
+            return [$rahim, $karim, $o1, $o2, $o3];
+        });
+
+        // Only the web's voucher.create permission writes it.
+        $viewer = $this->bearer($this->staff([$this->company], ['voucher.view'], 'voucher_viewer'));
+        $this->postJson("/api/v1/app/office/accounts/{$id}/money-in", ['account_id' => $this->cash->id, 'amount' => 100], $viewer)->assertStatus(403);
+        $this->getJson("/api/v1/app/office/accounts/{$id}/money-in/customers", $viewer)->assertStatus(403);
+
+        $maker = $this->bearer($this->submitter);
+        $this->getJson("/api/v1/app/office/accounts/{$id}/money-in/customers?q=0171", $maker)->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.name', 'Rahim Store');
+        $this->getJson("/api/v1/app/office/accounts/{$id}/money-in/customers/{$rahim->id}/invoices", $maker)->assertOk()
+            ->assertJsonCount(2, 'items')
+            ->assertJsonPath('items.0.id', $order2->id);
+
+        // The service's own checks come back as reasons: invoices of two customers are refused.
+        $this->postJson("/api/v1/app/office/accounts/{$id}/money-in", [
+            'account_id' => $this->cash->id, 'amount' => 3000, 'order_ids' => [$order1->id, $other->id],
+        ], $maker)->assertStatus(422)->assertJsonPath('error', 'refused');
+        $this->postJson("/api/v1/app/office/accounts/{$id}/money-in", ['account_id' => $this->cash->id, 'amount' => 0], $maker)->assertUnprocessable();
+
+        $saved = $this->postJson("/api/v1/app/office/accounts/{$id}/money-in", [
+            'account_id' => $this->cash->id,
+            'amount' => 3000,
+            'order_ids' => [$order1->id, $order2->id],
+            'confirmation_source' => 'whatsapp',
+            'transaction_id' => 'BK123',
+            'purpose' => 'Paid by bKash',
+        ], $maker)->assertCreated()
+            ->assertJsonPath('voucher.type', Voucher::TYPE_CREDIT)
+            ->assertJsonPath('voucher.status', Voucher::STATUS_PENDING)
+            ->assertJsonPath('voucher.transaction_type', 'customer_payment')
+            ->assertJsonPath('voucher.party', 'Rahim Store')
+            ->assertJsonPath('voucher.amount', '3000.00');
+
+        $voucher = Voucher::query()->withoutGlobalScopes()->find($saved->json('voucher.id'));
+        $this->assertSame($rahim->id, (int) $voucher->customer_id);
+        $this->assertSame($this->submitter->id, (int) $voucher->submitted_by);
+        $this->assertSame([$order1->id, $order2->id], $this->in($this->company, fn (): array => $voucher->orders()->pluck('orders.id')->map(fn ($v): int => (int) $v)->sort()->values()->all()));
+        $this->assertStringStartsWith('CV', $voucher->voucher_number);
+        // It waits: the money is not in the account until it is verified and approved.
+        $this->assertSame('50000.00', (string) $this->cash->fresh()->current_balance);
+
+        // Another company's account, or another company → refused.
+        $outside = $this->company('Outside Co');
+        $theirCash = $this->in($outside, fn (): Account => Account::query()->create(['name' => 'Their cash', 'type' => 'cash', 'opening_balance' => 0, 'is_active' => true]));
+        $this->postJson("/api/v1/app/office/accounts/{$id}/money-in", ['account_id' => $theirCash->id, 'amount' => 50], $maker)->assertStatus(422);
+        $this->postJson("/api/v1/app/office/accounts/{$outside->id}/money-in", ['account_id' => $theirCash->id, 'amount' => 50], $maker)->assertNotFound();
+        $this->assertSame(1, Voucher::query()->withoutGlobalScopes()->count());
+
+        // The options tell the app whether to offer the button.
+        $this->getJson("/api/v1/app/office/accounts/{$id}/options", $this->bearer($this->staff([$this->company], ['voucher.create', 'accounts.view'], 'voucher_accounts')))
+            ->assertOk()
+            ->assertJsonPath('can.money_in', true)
+            ->assertJsonPath('confirmation_sources.1.key', 'whatsapp');
     }
 
     private function voucher(string $type, string $transactionType, float $amount): Voucher

@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Order;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Services\CompanyContext;
@@ -12,6 +15,8 @@ use App\Services\VoucherLinkedPayoutsService;
 use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -101,6 +106,134 @@ class OfficeAccountsVouchersController extends Controller
             $this->vouchers->reject($record, $reason, $user);
 
             return __('Voucher rejected.');
+        });
+    }
+
+    /**
+     * GET office/accounts/{company}/money-in/customers?q= — "Money came in" (ERP audit A3): the customers to pick
+     * from, as the web credit voucher's "Customer Account" search (name or phone), at most 20.
+     */
+    public function moneyInCustomers(Request $request, int $company): Response
+    {
+        return $this->inCompany($request, $company, function () use ($request): JsonResponse {
+            if (! $request->attributes->get('mobile_app_user')->canCreateVoucher()) {
+                return $this->forbidden();
+            }
+            $q = trim((string) $request->query('q', ''));
+
+            $rows = Customer::query()
+                ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $inner) => $inner
+                    ->where('name', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%")))
+                ->orderBy('name')
+                ->limit(20)
+                ->get(['id', 'name', 'phone']);
+
+            return response()->json([
+                'ok' => true,
+                'items' => $rows->map(fn (Customer $c): array => [
+                    'id' => (int) $c->getKey(),
+                    'name' => (string) $c->name,
+                    'phone' => $c->phone,
+                ])->values()->all(),
+            ]);
+        });
+    }
+
+    /**
+     * GET office/accounts/{company}/money-in/customers/{customer}/invoices — that customer's latest 50 orders, the
+     * list the web credit voucher's "Order Invoices" search offers once a customer is chosen, with what is still due.
+     */
+    public function moneyInInvoices(Request $request, int $company, int $customer): Response
+    {
+        return $this->inCompany($request, $company, function () use ($request, $customer): JsonResponse {
+            if (! $request->attributes->get('mobile_app_user')->canCreateVoucher()) {
+                return $this->forbidden();
+            }
+            if (! Customer::query()->whereKey($customer)->exists()) {
+                return $this->notFound();
+            }
+
+            $orders = Order::query()
+                ->where('customer_id', $customer)
+                ->latest('id')
+                ->limit(50)
+                ->get(['id', 'order_number', 'order_date', 'total_amount', 'due_amount']);
+
+            return response()->json([
+                'ok' => true,
+                'items' => $orders->map(fn (Order $o): array => [
+                    'id' => (int) $o->getKey(),
+                    'number' => (string) $o->order_number,
+                    'date' => $o->order_date?->toDateString(),
+                    'total' => $this->decimal($o->total_amount ?? 0),
+                    'due' => $this->decimal($o->due_amount ?? 0),
+                ])->values()->all(),
+            ]);
+        });
+    }
+
+    /**
+     * POST office/accounts/{company}/money-in — "Money came in" (ACCOUNTS-PLAN ধাপ ৩, ERP audit A3): the web's
+     * credit voucher (VoucherResource form, type credit, always a customer payment) through VoucherService::submit(),
+     * with its own checks and the web's permission (User::canCreateVoucher()). Like every credit voucher it waits:
+     * the money reaches the account only after it is verified and then approved.
+     */
+    public function moneyIn(Request $request, int $company): Response
+    {
+        return $this->inCompany($request, $company, function (Company $company, User $user) use ($request): JsonResponse {
+            if (! $user->canCreateVoucher()) {
+                return $this->forbidden();
+            }
+
+            $data = $request->validate([
+                'account_id' => ['required', 'integer'],
+                'amount' => ['required', 'numeric', 'gt:0', 'max:999999999'],
+                'customer_id' => ['nullable', 'integer'],
+                'order_ids' => ['nullable', 'array', 'max:50'],
+                'order_ids.*' => ['integer'],
+                'confirmation_source' => ['nullable', 'string', Rule::in(array_keys(Voucher::CONFIRMATION_SOURCES))],
+                'transaction_id' => ['nullable', 'string', 'max:120'],
+                'purpose' => ['nullable', 'string', 'max:2000'],
+            ]);
+
+            // The receiving account is one of the company's own (the web form's list: Account::manual()).
+            $account = Account::query()->manual()->find((int) $data['account_id']);
+            if (! $account) {
+                return response()->json(['ok' => false, 'error' => 'refused', 'message' => __('Please select the account this voucher moves money through.'), 'errors' => ['account_id' => [__('Please select the account this voucher moves money through.')]]], 422);
+            }
+            if (! empty($data['customer_id']) && ! Customer::query()->whereKey((int) $data['customer_id'])->exists()) {
+                return $this->notFound();
+            }
+
+            try {
+                $voucher = $this->vouchers->submit([
+                    'type' => Voucher::TYPE_CREDIT,
+                    'transaction_type' => 'customer_payment',
+                    'account_id' => (int) $account->getKey(),
+                    'amount' => round((float) $data['amount'], 2),
+                    'customer_id' => ! empty($data['customer_id']) ? (int) $data['customer_id'] : null,
+                    'order_ids' => array_values(array_map('intval', $data['order_ids'] ?? [])),
+                    'confirmation_source' => $data['confirmation_source'] ?? null,
+                    'transaction_id' => filled($data['transaction_id'] ?? null) ? trim((string) $data['transaction_id']) : null,
+                    'purpose' => filled($data['purpose'] ?? null) ? trim((string) $data['purpose']) : null,
+                ], $user);
+            } catch (ValidationException $exception) {
+                return response()->json([
+                    'ok' => false,
+                    'error' => 'refused',
+                    'message' => collect($exception->errors())->flatten()->unique()->implode("\n"),
+                    'errors' => $exception->errors(),
+                ], 422);
+            }
+
+            $voucher->load(['account:id,name', 'submitter:id,name', 'verifier:id,name', 'customer:id,name', 'supplier:id,name', 'expenseCategory:id,name'])->loadCount('attachments');
+
+            return response()->json([
+                'ok' => true,
+                'message' => __('Saved. The money is added to the account once the voucher is verified and approved.'),
+                'voucher' => $this->row($voucher, $user),
+            ], 201);
         });
     }
 
