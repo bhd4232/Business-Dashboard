@@ -4540,6 +4540,8 @@ fun WarehouseSuppliersScreen(
     load: suspend (q: String) -> WarehouseSuppliersResponse,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** A tap on a supplier opens his account (ERP audit A6 + A9, WarehouseSupplierScreen.kt). */
+    onOpenSupplier: ((companyId: Long, supplierId: Long) -> Unit)? = null,
 ) {
     var tab by remember { mutableIntStateOf(0) } // 0 = Suppliers, 1 = Payments
     var query by remember { mutableStateOf("") }
@@ -4584,6 +4586,7 @@ fun WarehouseSuppliersScreen(
                                 tone = if (hasDue) Pastel.Rose else Pastel.Mint,
                                 title = sup.name,
                                 subtitle = listOfNotNull(sup.companyLabel, sup.phone).joinToString(" · "),
+                                onClick = onOpenSupplier?.let { open -> { open(sup.companyId, sup.id) } },
                                 trailing = {
                                     // Call / WhatsApp the supplier in one tap (CEO-026).
                                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -449,6 +449,7 @@ private object Routes {
     const val WarehouseLandedCost = "warehouse/lc-files/{company}/{id}/landed-cost"
     const val WarehouseShipments = "warehouse/shipments?company={company}"
     const val WarehouseSuppliers = "warehouse/suppliers?company={company}"
+    const val WarehouseSupplier = "warehouse/supplier/{company}/{id}"
     const val WarehouseStock = "warehouse/stock?company={company}"
     fun warehouseStock(companyId: Long? = null) = "warehouse/stock?company=${companyId ?: 0L}"
     fun warehousePurchasing(companyId: Long? = null) = "warehouse/purchasing?company=${companyId ?: 0L}"
@@ -2735,7 +2736,14 @@ fun ImsApp() {
                     load = { q -> repo.warehouseSuppliers(s, q, cId) },
                     onSignedOut = ::signedOut,
                     onBack = back,
+                    onOpenSupplier = { c, id -> nav.navigate("warehouse/supplier/$c/$id") },
                 )
+            }
+            // One supplier's account, receipts (GRN) and payments (ERP audit A6 + A9).
+            composable(Routes.WarehouseSupplier, arguments = idArgs) { e ->
+                val s = session ?: return@composable
+                val (company, id) = e.ids()
+                com.zamzamint.ims.ui.pages.WarehouseSupplierAccountScreen(s, load = { repo.warehouseSupplierAccount(s, company, id) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.Soon) { entry ->
                 ComingSoonScreen(entry.argString("title").orEmpty(), onBack = { nav.popBackStack() })

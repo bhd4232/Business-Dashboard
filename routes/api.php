@@ -72,6 +72,7 @@ use App\Http\Controllers\Api\MobileApp\OfficeInvestorManageController as MobileA
 use App\Http\Controllers\Api\MobileApp\OfficeResellersController as MobileAppOfficeResellersController;
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsController as MobileAppOfficeAccountsController;
 use App\Http\Controllers\Api\MobileApp\OfficeAccountsImportsController as MobileAppOfficeAccountsImportsController;
+use App\Http\Controllers\Api\MobileApp\OfficeSupplierAccountController as MobileAppOfficeSupplierAccountController;
 use App\Http\Controllers\Api\MobileApp\OfficeRecordsController as MobileAppOfficeRecordsController;
 use App\Http\Controllers\Api\MobileApp\OfficeGroupsController as MobileAppOfficeGroupsController;
 use App\Http\Controllers\Api\MobileApp\OfficeReviewController as MobileAppOfficeReviewController;
@@ -392,6 +393,8 @@ Route::prefix('v1/app')
             Route::post('warehouse/shipments/{company}/{shipment}/status', [MobileAppOfficeWarehouseController::class, 'shipmentStatus'])->whereNumber(['company', 'shipment'])->middleware('throttle:30,1');
             Route::post('warehouse/containers/{company}/{container}/status', [MobileAppOfficeWarehouseController::class, 'containerStatus'])->whereNumber(['company', 'container'])->middleware('throttle:30,1');
             Route::get('warehouse/suppliers', [MobileAppOfficeWarehouseController::class, 'suppliers']);
+            // One supplier: the web's Supplier Account, the goods receipts (GRN) and the payments (ERP audit A6 + A9).
+            Route::get('warehouse/suppliers/{company}/{supplier}', [MobileAppOfficeSupplierAccountController::class, 'show'])->whereNumber(['company', 'supplier']);
 
             // Manager portal (owner 2026-12-11, docs/mobile-app/MANAGER-PORTAL-PLAN.md): the web Trade Portal
             // in the app. Same trade.* permission as each web page, a Trade Portal company only. A Trade-only

@@ -3404,6 +3404,10 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun warehouseSuppliers(q: String? = null, companyId: Long? = null): WarehouseSuppliersResponse =
         http.call<WarehouseSuppliersResponse>("GET", "api/v1/app/office/warehouse/suppliers", query = listOf("q" to q, "company_id" to companyId))
 
+    /** One supplier: the web's Supplier Account, the goods receipts (GRN) and the payments (ERP audit A6 + A9). */
+    suspend fun warehouseSupplierAccount(company: Long, supplier: Long): SupplierAccount =
+        http.call<SupplierAccount>("GET", "api/v1/app/office/warehouse/suppliers/${http.path(company)}/${http.path(supplier)}")
+
     // Investor
     suspend fun myProjects(): ItemList<MyProject> =
         http.call<ItemList<MyProject>>("GET", "api/v1/app/investor/projects")

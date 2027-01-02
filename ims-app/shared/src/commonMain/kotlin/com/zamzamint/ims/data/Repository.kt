@@ -1601,6 +1601,10 @@ class Repository {
         if (session.sample) SampleData.warehouseSuppliers(q, companyId)
         else call { it.warehouseSuppliers(q.takeIf { s -> s.isNotBlank() }, companyId) }
 
+    suspend fun warehouseSupplierAccount(session: Session, company: Long, supplier: Long): SupplierAccount =
+        if (session.sample) SampleData.warehouseSupplierAccount(company, supplier)
+        else call { it.warehouseSupplierAccount(company, supplier) }
+
     private suspend fun savePdfResponse(session: Session, fallbackName: String, fetch: suspend (ImsApi) -> Response<ResponseBody>): DocFile {
         if (session.sample) throw AppException(AppError.Refused(Strings.get(com.zamzamint.ims.Res.string.sample_no_change)))
         val response = call { fetch(it) }
@@ -3519,6 +3523,9 @@ object SampleData {
         val list = sampleSuppliers.filter { (companyId == null || it.companyId == companyId) && (q.isBlank() || it.name.contains(q, true)) }
         return warehouseSuppliersOf(list, q, companyId)
     }
+
+    fun warehouseSupplierAccount(company: Long, supplier: Long): SupplierAccount =
+        SupplierAccountSamples.of(sampleSuppliers.firstOrNull { it.companyId == company && it.id == supplier })
 
     private fun warehouseSuppliersOf(list: List<SupplierRow>, q: String, companyId: Long?) = WarehouseSuppliersResponse(
         totalPayable = list.sumOfDecimal { it.balance.toBigDecimal() }.setScale(2).toPlainString(),

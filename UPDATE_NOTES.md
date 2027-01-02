@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2027-01-02 (night) — ZamZam One: supplier's account with goods receipts (ERP audit A6 + A9)
+
+- **Reason:** the audit's doable-now list (A6 supplier ledger, A9 goods receipts), put where the owner's rule of the same evening says: inside the existing door.
+- **What it does:** Warehouse → Purchasing → Suppliers: a supplier row now opens "Supplier account" — the web's Supplier Account block line by line (the last line, what he still gets, as the big figure, with "We still owe the supplier" / "NOT FINAL …" from the server), each product (received, short, damaged, sold, in stock, value), the goods receipts (GRN) newest first (pieces, short, damaged, value, reference), and the payments; call / WhatsApp buttons as in the list. Read only.
+- **A9 placement changed:** the audit put GRN on the import page, but in the ERP a `PurchaseReceipt` has no link to a purchase or import — it is one delivery from a supplier, and his account is worked out from them. So it is shown in the supplier's account; no new link or rule was made.
+- **Rules:** `SupplierAccountService::statement()` and `SupplierStatement::lines()` (the web report's own), permission `purchasing.view` (the list's; the web report checks `viewAny Supplier`), another company or its supplier → 404.
+- **Files:** `app/Http/Controllers/Api/MobileApp/OfficeSupplierAccountController.php` (new), `routes/api.php`; app `data/SupplierAccount.kt` (new, sample matches the list's balance), `data/Api.kt`, `data/Repository.kt`, `ui/pages/WarehouseSupplierScreen.kt` (new), `ui/pages/WarehouseScreens.kt` (row tap), `ImsApp.kt` (route `warehouse/supplier/{company}/{id}`), 12 strings en + bn; tests `tests/Feature/Api/MobileAppSupplierAccountTest.php`, `ims-app/shared/src/androidHostTest/.../ApiJsonSupplierAccountTest.kt`; docs `ERP-AUDIT-2027-01.md` (A6, A9 ✅, §5.4), `docs/codebase-map/catalog-inventory.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`.
+- **Needs Bangla review:** the 12 `sa_*` app strings.
+- **Verification:** PHP 8.4. `MobileAppSupplierAccountTest` 2 passed (the balance equals the web statement's, receipts newest first with pieces / short / damage / value, payments, 404 / 403). App: `ApiJsonSupplierAccountTest` 2 passed; web build succeeds; in a browser (phone, Bangla, sample mode): Purchasing → Suppliers → a supplier opens the account, products, GRN and payments. In sample mode the account lines are English (sample text); the server sends them translated.
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 (evening) — ZamZam One: every feature in its own place; Purchase summary → Warehouse → Purchasing
 
 - **Reason:** the owner (Bangla): add nothing extra, keep every page alike and neat; ZamZam One becomes the full ERP of the four companies and replaces the Business Dashboard, so existing features are to be brought inside the existing structure smartly (four doors; Warehouse = Stock + Purchasing). Written into `docs/mobile-app/CONTEXT.md` with the rules that follow from it.

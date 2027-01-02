@@ -2810,4 +2810,16 @@
     <string name="ps_home_none">এ মাসে এখনো কিছু কেনা হয়নি</string>
     <string name="ps_home_count">%1$dটা ক্রয়</string>
     <string name="ps_home_way">%1$dটা পথে</string>
+    <string name="sa_title">সাপ্লায়ারের হিসাব</string>
+    <string name="sa_info">ওয়েবসাইটের সাপ্লায়ার অ্যাকাউন্ট রিপোর্ট যেভাবে হিসাব করে, ঠিক সেভাবেই আজ পর্যন্ত: সাপ্লায়ার যে মাল দিয়েছেন তার কেনা দামে মূল্য, তা থেকে আমাদের স্টক থেকে উনি যে মাল নিয়েছেন আর কাস্টমারের যে অগ্রিম উনি নিয়েছেন তা বাদ, তারপর আমরা যা দিয়েছি তা বাদ। নিচে: প্রতিটা পণ্য, যে ডেলিভারিগুলো (মাল গ্রহণ, GRN) থেকে হিসাবটা হয়, আর পেমেন্ট; প্রতিটার সর্বশেষ ২০টা।</string>
+    <string name="sa_account">হিসাব</string>
+    <string name="sa_products">পণ্য</string>
+    <string name="sa_product_line">এসেছে %1$d · কম %2$d · ভাঙা %3$d · বিক্রি %4$d · স্টকে %5$d</string>
+    <string name="sa_more_products">আরও %1$dটা পণ্য ওয়েবসাইটের সাপ্লায়ার অ্যাকাউন্টে</string>
+    <string name="sa_receipts">মাল গ্রহণ (GRN)</string>
+    <string name="sa_receipts_short">ডেলিভারি</string>
+    <string name="sa_receipt_line">%1$d পিস · কম %2$d · ভাঙা %3$d</string>
+    <string name="sa_receipts_more">সর্বশেষ %1$dটা, মোট %2$dটা</string>
+    <string name="sa_no_receipts">এই সাপ্লায়ারের কাছ থেকে এখনো কোনো মাল আসেনি</string>
+    <string name="sa_opening">শুরুর হিসাব</string>
 </resources>

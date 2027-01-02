@@ -2810,4 +2810,16 @@
     <string name="ps_home_none">Nothing bought yet this month</string>
     <string name="ps_home_count">%1$d purchases</string>
     <string name="ps_home_way">%1$d on the way</string>
+    <string name="sa_title">Supplier account</string>
+    <string name="sa_info">The supplier&apos;s account worked out the same way as the website&apos;s Supplier Account report, as of today: the goods he delivered at his buy price, less the goods he took from our stock and the customer advance he collected, less what we gave him. Below: each product, the deliveries (goods receipts, GRN) the account is worked out from, and the payments; the newest 20 of each.</string>
+    <string name="sa_account">Account</string>
+    <string name="sa_products">Products</string>
+    <string name="sa_product_line">Received %1$d · short %2$d · damaged %3$d · sold %4$d · in stock %5$d</string>
+    <string name="sa_more_products">%1$d more products in the website&apos;s Supplier Account</string>
+    <string name="sa_receipts">Goods received (GRN)</string>
+    <string name="sa_receipts_short">Deliveries</string>
+    <string name="sa_receipt_line">%1$d pcs · short %2$d · damaged %3$d</string>
+    <string name="sa_receipts_more">The newest %1$d of %2$d</string>
+    <string name="sa_no_receipts">No goods received from this supplier yet</string>
+    <string name="sa_opening">Opening</string>
 </resources>

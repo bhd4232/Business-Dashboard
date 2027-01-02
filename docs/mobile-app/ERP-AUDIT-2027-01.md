@@ -160,10 +160,10 @@
 | ✅ A3 | "টাকা এলো" (credit voucher) Accounts Center-এ | CEO | Vouchers |
 | A4 | খরচের রসিদ scan → খরচ | CEO Accounts, Staff | Expense Scans |
 | A5 | Courier parcel / return scan | Staff | Scan Parcels, Scan Returns |
-| A6 | Supplier-এর খাতা | CEO Warehouse, Staff | Supplier report / Supplier account |
+| ✅ A6 | Supplier-এর খাতা (গুদাম → পারচেজ → সাপ্লায়ার → একজন সাপ্লায়ার) | CEO Warehouse, Staff | Supplier report / Supplier account |
 | A7 | এক পণ্য গুনে মেলানো (Stock Desk-এর "count") পণ্যের পাতায় | Staff, CEO | Stock Desk |
 | A8 | গুদাম বদলের ইতিহাস, গুদামের স্টক রিপোর্ট | Staff | Warehouse transfer history / stock report |
-| A9 | GRN দেখা import-এর পাতায় | CEO, Staff | Purchase Receipts |
+| ✅ A9 | GRN — import-এর পাতায় নয়, সাপ্লায়ারের হিসাবে (A6-এর সাথে; নিচে §৫.৪) | CEO, Staff | Purchase Receipts |
 | A10 | Gemini test-এর খোলা সমস্যা: CEO-036, INV-007, STF-001 … STF-015 | সব | `ims-app-testing/fixes/open/` |
 
 ### ৪.৩ app-এ আনা উচিত নয় (web / super admin-এ থাকুক, যতদিন না আলাদা সিদ্ধান্ত হয়)
@@ -202,6 +202,14 @@
 - **API:** `POST api/v1/app/office/accounts/{company}/money-in`, `GET …/money-in/customers?q=`, `GET …/money-in/customers/{customer}/invoices`; `options`-এ `can.money_in`, `confirmation_sources`।
 - Test: `MobileAppAccountsVouchersTest::test_money_came_in_makes_a_waiting_credit_voucher_through_the_voucher_service`, app-এ `ApiJsonMoneyInTest`।
 - **বাকি:** web form-এর মতো ছবি (attachment) যোগ করা এখনো app-এ নেই; দরকার হলে পরে।
+
+### ৫.৪ সাপ্লায়ারের হিসাব + মাল গ্রহণ (A6 + A9)
+
+- **কোথায়:** গুদাম → পারচেজ → সাপ্লায়ার → একজন সাপ্লায়ারে চাপ দিলে "সাপ্লায়ারের হিসাব" (মালিকের নিয়ম ২০২৭-০১-০২: প্রতিটা জিনিস তার নিজের জায়গায়, নতুন দরজা নয়)।
+- **কী দেখায়:** ওয়েবসাইটের Supplier Account রিপোর্টের হিসাবটাই, লাইন ধরে (রিসিভ করা মালের মূল্য − উনি যা নিয়েছেন − কাস্টমার অ্যাডভান্স − আমরা যা দিয়েছি = সাপ্লায়ার আর পাবে); প্রতিটা পণ্য (এসেছে, কম, ভাঙা, বিক্রি, স্টকে); মাল গ্রহণ (GRN) — প্রতিটা ডেলিভারি, পিস, কম, ভাঙা, মূল্য; আর পেমেন্ট। শুধু দেখা।
+- **A9 কেন import-এর পাতায় নয়:** ERP-তে GRN (`PurchaseReceipt`) কোনো import/purchase-এর সাথে যুক্ত নয় — এটা সাপ্লায়ারের একেকটা ডেলিভারি, আর সাপ্লায়ারের হিসাব এগুলো থেকেই হয়। তাই এর জায়গা সাপ্লায়ারের হিসাব; import-এর সাথে জোড়া দিতে হলে নতুন নিয়ম বানাতে হতো, সেটা করা হয়নি।
+- **নিয়ম ও অনুমতি:** `SupplierAccountService::statement()` / `SupplierStatement::lines()` (ওয়েবের মতো), অনুমতি `purchasing.view` (সাপ্লায়ার তালিকার মতোই; ওয়েবেও `viewAny Supplier`)।
+- **API:** `GET api/v1/app/office/warehouse/suppliers/{company}/{supplier}` (`OfficeSupplierAccountController`)। Test: `MobileAppSupplierAccountTest`, app-এ `ApiJsonSupplierAccountTest`।
 
 ---
 
