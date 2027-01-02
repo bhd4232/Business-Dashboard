@@ -204,7 +204,7 @@ class OfficeAccountsImportsController extends Controller
     {
         $user = $this->user($request);
 
-        if (! $this->canSee($user) || ! $user->canSeeCostPrice()) {
+        if (! self::canSeeSummary($user)) {
             return $this->forbidden();
         }
 
@@ -251,7 +251,7 @@ class OfficeAccountsImportsController extends Controller
      */
     public static function homeCard(User $user, string $currency): ?array
     {
-        if (! self::canSee($user) || ! $user->canSeeCostPrice()) {
+        if (! self::canSeeSummary($user)) {
             return null;
         }
 
@@ -281,6 +281,15 @@ class OfficeAccountsImportsController extends Controller
             'on_the_way' => $onTheWay,
             'companies' => $companies,
         ];
+    }
+
+    /**
+     * The Purchase summary sits in Warehouse → Purchasing (owner 2027-01-02: every page in its own place): the
+     * person may see purchases, and — buying prices — "See product cost price".
+     */
+    public static function canSeeSummary(User $user): bool
+    {
+        return $user->canPerformModelAbility('viewAny', Purchase::class) && $user->canSeeCostPrice();
     }
 
     public static function canSee(User $user): bool

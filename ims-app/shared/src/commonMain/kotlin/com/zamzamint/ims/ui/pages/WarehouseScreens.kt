@@ -798,6 +798,8 @@ fun WarehousePurchasingScreen(
     onOpenShipments: (companyId: Long?) -> Unit,
     onOpenSuppliers: (companyId: Long?) -> Unit,
     initialCompanyId: Long? = null,
+    /** "ক্রয় সামারি" (owner 2027-01-02): one more module row; null for someone who may not see buying prices. */
+    onOpenPurchaseSummary: ((companyId: Long?) -> Unit)? = null,
 ) {
     var selectedCompanyId by rememberSaveable { mutableStateOf(initialCompanyId) }
     var canCreatePurchase by remember { mutableStateOf(false) }
@@ -818,6 +820,7 @@ fun WarehousePurchasingScreen(
                     onOpenLcFiles = { onOpenLcFiles(selectedCompanyId) },
                     onOpenShipments = { onOpenShipments(selectedCompanyId) },
                     onOpenSuppliers = { onOpenSuppliers(selectedCompanyId) },
+                    onOpenPurchaseSummary = onOpenPurchaseSummary?.let { open -> { open(selectedCompanyId) } },
                 )
                 return@Loadable
             }
@@ -906,6 +909,9 @@ fun WarehousePurchasingScreen(
                         )
                     }
                 }
+                onOpenPurchaseSummary?.let { open ->
+                    item { PurchaseSummaryRow { open(selectedCompanyId) } }
+                }
 
                 item { Spacer(Modifier.height(pageBottom() + 64.dp)) }
             }
@@ -932,6 +938,7 @@ private fun PurchasingDesktop(
     onOpenLcFiles: () -> Unit,
     onOpenShipments: () -> Unit,
     onOpenSuppliers: () -> Unit,
+    onOpenPurchaseSummary: (() -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = pageBottom()),
@@ -998,9 +1005,20 @@ private fun PurchasingDesktop(
                         onClick = onOpenSuppliers,
                     )
                 }
+                onOpenPurchaseSummary?.let { PurchaseSummaryRow(it) }
             },
         )
     }
+}
+
+/** The Purchase summary as one of Purchasing's modules, the same row as Imports, LC, Shipments and Suppliers. */
+@Composable
+private fun PurchaseSummaryRow(onOpen: () -> Unit) {
+    SoftListRow(
+        icon = CeoIcons.ShoppingBag, tone = Pastel.Lime,
+        title = stringResource(R.string.ps_title), subtitle = stringResource(R.string.ps_entry_sub),
+        onClick = onOpen,
+    )
 }
 
 @Composable

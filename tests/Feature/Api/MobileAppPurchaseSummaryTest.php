@@ -125,6 +125,13 @@ class MobileAppPurchaseSummaryTest extends TestCase
         $allowed = $this->bearer($this->staffOf($company, 'accountant_cost'));
         $this->getJson("/api/v1/app/office/accounts/purchase-summary?company_id={$company->id}", $allowed)->assertOk()->assertJsonPath('company_id', $company->id);
         $this->getJson("/api/v1/app/office/accounts/purchase-summary?company_id={$other->id}", $allowed)->assertNotFound();
+
+        // It lives in Warehouse → Purchasing: a buyer who sees purchases and cost prices needs no Accounts permission.
+        UserRole::query()->create([
+            'name' => 'Buyer', 'slug' => 'buyer_cost', 'is_active' => true,
+            'permissions' => ['ims.office.access', 'purchasing.view', 'inventory.view_cost_price'],
+        ]);
+        $this->getJson("/api/v1/app/office/accounts/purchase-summary?company_id={$company->id}", $this->bearer($this->staffOf($company, 'buyer_cost')))->assertOk();
     }
 
     public function test_the_ceo_home_card_adds_up_this_month_over_the_companies(): void

@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2027-01-02 (evening) — ZamZam One: every feature in its own place; Purchase summary → Warehouse → Purchasing
+
+- **Reason:** the owner (Bangla): add nothing extra, keep every page alike and neat; ZamZam One becomes the full ERP of the four companies and replaces the Business Dashboard, so existing features are to be brought inside the existing structure smartly (four doors; Warehouse = Stock + Purchasing). Written into `docs/mobile-app/CONTEXT.md` with the rules that follow from it.
+- **What changed:** the Purchase summary is a module row in Warehouse → Purchasing (phone and computer), opening on the Warehouse's company without company chips; its row in Accounts is removed; the server rule is now the Purchasing one (`OfficeAccountsImportsController::canSeeSummary()`: view purchases + see cost prices) for the page and the home card. The planned separate "month's money" page was dropped before it was committed (Accounts already shows where money came from and went).
+- **Files:** `app/Http/Controllers/Api/MobileApp/OfficeAccountsImportsController.php`, `routes/api.php` (comment); app `ui/pages/WarehouseScreens.kt` (`PurchaseSummaryRow`), `ui/pages/AccountsScreens.kt` (row removed), `ui/pages/PurchaseSummaryScreen.kt` (`initialCompanyId`), `ImsApp.kt` (route `purchase-summary?company=`); `tests/Feature/Api/MobileAppPurchaseSummaryTest.php` (a buyer without Accounts opens it); docs `CONTEXT.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/accounts-finance.md`, `CHANGELOG.md`.
+- **Verification:** PHP 8.4. `MobileAppPurchaseSummaryTest`, `MobileAppAccountsTest`, `MobileAppAccountsImportsTest`: 11 passed. Web build succeeds; in a browser (phone size, Bangla, sample mode): Warehouse → Purchasing shows the row under Suppliers, the page opens without company chips.
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 (home card) — ZamZam One: "ক্রয় সামারি" on the CEO home
 
 - **Reason:** after the purchase summary page the owner chose "Add home card" (2027-01-02).

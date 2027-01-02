@@ -88,18 +88,20 @@ fun PurchaseSummaryScreen(
     load: suspend (companyId: Long?, month: String?) -> PurchaseSummary,
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
+    /** The company already chosen on the Warehouse Center; null opens the person's first company. */
+    initialCompanyId: Long? = null,
 ) {
-    var companyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var companyId by rememberSaveable { mutableStateOf(initialCompanyId) }
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     PageFrame(stringResource(R.string.ps_title), session, onBack) {
         Loadable(load = { load(companyId, month) }, onSignedOut = onSignedOut, reloadKey = "${companyId ?: 0L}|${month.orEmpty()}") { data ->
-            SummaryBody(data, onCompany = { companyId = it }, onMonth = { month = it })
+            SummaryBody(data, showCompanies = initialCompanyId == null, onCompany = { companyId = it }, onMonth = { month = it })
         }
     }
 }
 
 @Composable
-private fun SummaryBody(data: PurchaseSummary, onCompany: (Long) -> Unit, onMonth: (String) -> Unit) {
+private fun SummaryBody(data: PurchaseSummary, showCompanies: Boolean, onCompany: (Long) -> Unit, onMonth: (String) -> Unit) {
     var open by remember { mutableStateOf<PurchaseGroup?>(null) }
     val desk = isDesktop()
 
@@ -107,7 +109,8 @@ private fun SummaryBody(data: PurchaseSummary, onCompany: (Long) -> Unit, onMont
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).deskCentre(DesktopMaxWidth).padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (data.companies.size > 1) {
+        // From Purchasing the company was chosen once on the Warehouse Center (owner 2026-12-13): no chips.
+        if (showCompanies && data.companies.size > 1) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 data.companies.forEach { c -> SoftChip(c.name, c.id == data.companyId, { onCompany(c.id) }) }
             }

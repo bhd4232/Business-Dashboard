@@ -437,7 +437,7 @@ private object Routes {
     const val AccountsVouchers = "accounts-vouchers/{company}"
     const val AccountsImport = "accounts-imports/{company}/{id}"
     // Accounts → Purchase summary (owner 2027-01-02)
-    const val PurchaseSummary = "purchase-summary"
+    const val PurchaseSummary = "purchase-summary?company={company}"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
     const val WarehousePurchasing = "warehouse/purchasing?company={company}"
@@ -475,6 +475,7 @@ private object Routes {
     fun warehouseLcFiles(companyId: Long? = null) = "warehouse/lc-files?company=${companyId ?: 0L}"
     fun warehouseShipments(companyId: Long? = null) = "warehouse/shipments?company=${companyId ?: 0L}"
     fun warehouseSuppliers(companyId: Long? = null) = "warehouse/suppliers?company=${companyId ?: 0L}"
+    fun purchaseSummary(companyId: Long? = null) = "purchase-summary?company=${companyId ?: 0L}"
     fun soon(title: String) = "soon/" + uriEncode(title)
 }
 
@@ -891,7 +892,7 @@ fun ImsApp() {
                         CeoArea.Accounts -> nav.navigate(Routes.Accounts)
 
                         CeoArea.Quotations -> nav.navigate(Routes.CeoQuotations)
-                        CeoArea.PurchaseSummary -> nav.navigate(Routes.PurchaseSummary)
+                        CeoArea.PurchaseSummary -> nav.navigate(Routes.purchaseSummary())
                         CeoArea.Office -> nav.goTab(Routes.OfficeWork, Routes.Ceo)
                         else -> nav.navigate(Routes.soon(titles.getValue(area)))
                     }
@@ -2429,7 +2430,6 @@ fun ImsApp() {
                         openImports = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.AccountsImports) } } else null,
                         // "Money came in": shown only when the server says voucher.create (can.money_in).
                         // Purchase summary: purchasing view (as Import money); the page checks the cost-price rule.
-                        openPurchaseSummary = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.PurchaseSummary) } } else null,
                         moneyIn = MoneyInActions(
                             customers = { cId, q -> repo.moneyInCustomers(s, cId, q) },
                             invoices = { cId, customer -> repo.moneyInInvoices(s, cId, customer) },
@@ -2459,9 +2459,9 @@ fun ImsApp() {
                     onBack = back,
                 )
             }
-            composable(Routes.PurchaseSummary) {
+            composable(Routes.PurchaseSummary, arguments = whCompanyArg) { e ->
                 val s = session ?: return@composable
-                com.zamzamint.ims.ui.pages.PurchaseSummaryScreen(s, load = { cId, month -> repo.purchaseSummary(s, cId, month) }, onSignedOut = ::signedOut, onBack = back)
+                com.zamzamint.ims.ui.pages.PurchaseSummaryScreen(s, load = { cId, month -> repo.purchaseSummary(s, cId, month) }, onSignedOut = ::signedOut, onBack = back, initialCompanyId = e.whCompanyId())
             }
             composable(Routes.AccountsImport, arguments = idArgs) { e ->
                 val s = session ?: return@composable
@@ -2613,6 +2613,10 @@ fun ImsApp() {
                     onOpenShipments = { cId -> nav.navigate(Routes.warehouseShipments(cId)) },
                     onOpenSuppliers = { cId -> nav.navigate(Routes.warehouseSuppliers(cId)) },
                     initialCompanyId = e.whCompanyId(),
+                    // "ক্রয় সামারি" (owner 2027-01-02): buying prices, so with the cost-price permission.
+                    onOpenPurchaseSummary = if (s.user.hasPermission("purchasing.view") && s.user.hasPermission("inventory.view_cost_price")) {
+                        { cId -> nav.navigate(Routes.purchaseSummary(cId)) }
+                    } else null,
                 )
             }
             composable(Routes.WarehouseImports, arguments = whCompanyArg) { e ->

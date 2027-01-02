@@ -507,7 +507,7 @@ Route::prefix('v1/app')
             Route::get('accounts/{company}/report/{type}', [MobileAppOfficeAccountsController::class, 'report'])->whereNumber('company')->where('type', 'expenses|ledger|customer-dues|supplier-dues|profit');
             // Accounts → Import money (phase 2, read only): each import's invoice, paid, due and costs.
             Route::get('accounts/imports', [MobileAppOfficeAccountsImportsController::class, 'index']);
-            // "ক্রয় সামারি" (owner 2027-01-02): one month's buying in the owner's report style.
+            // "ক্রয় সামারি" (owner 2027-01-02): one month's buying in the owner's report style; opened from Warehouse → Purchasing.
             Route::get('accounts/purchase-summary', [MobileAppOfficeAccountsImportsController::class, 'summary']);
             Route::get('accounts/imports/{company}/{purchase}', [MobileAppOfficeAccountsImportsController::class, 'show'])->whereNumber(['company', 'purchase']);
             // Accounts → waiting vouchers (phase 3): the web's Verify / Approve / Reject.
