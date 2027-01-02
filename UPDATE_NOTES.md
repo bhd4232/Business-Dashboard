@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2027-01-02 — Parcel scan camera in the Android app
+
+Reason: the owner sent a phone screenshot: Scan parcels → Use camera → "The camera could not be opened." in the Android app.
+
+- Cause: `android/app` declared no `android.permission.CAMERA`, so Capacitor's permission request is refused and the WebView denies the page's `getUserMedia`. The admin panel sends no camera-blocking header.
+- `android/app/src/erp/AndroidManifest.xml`: CAMERA permission, camera hardware not required (ERP app only, not ZamZam Mail).
+- `filament/courier-scan/scanner.blade.php`: stops the camera when the page is left (`destroy()`), separate message for a refused camera (en + bn).
+- Verification: in headless Chromium with a fake camera and a stand-in barcode reader, Scan parcels reached by in-app navigation opens the camera, adds the order, and releases the camera on leaving. Not tried on a real phone; the APK itself is only built by CI on `main`.
+- **To do after the deploy:** Settings → App releases → Publish the new build, Update on the phone, allow the camera when asked.
+- Full `php artisan test` (plain, no `--env`): 6904 tests, 2 skipped, 0 failed; `npm run build` OK.
+- After merging `main` (v2.199.0): 6912 tests, 2 skipped, 0 failed; build OK.
+- Commit status: on `main` (2027-01-02, with the owner's approval).
+
 ## 2027-01-02 (latest) — Shared documents: find them again and print
 
 - **Reason:** the owner asked (2027-01-02) that uploaded documents can be found again under Shared documents and printed from there.
@@ -24,7 +37,7 @@
 - **App:** no app change needed; the server now sends the amount to send in `payable` and refuses the cases above.
 - **Files:** `app/Services/Investment/{SettlementService,CycleElectionService,ProjectProfitShareService,InvestorGroupCycleService,PayoutCompletionService,PayoutBatchService,ProfitShareReportService,SettlementAudit}.php`; `app/Models/SettlementPayout.php`; `app/Filament/Ims/Office/{OfficeNavigation.php,Pages/SettlementCheck.php}`; `app/Ims/Office/{OfficeFigures,AllCompaniesFigures}.php`; payouts list and account forms; `app/Services/InvestorPortalService.php`; `tests/Feature/SettlementSafetyTest.php`; lang files.
 - **Verification:** `SettlementSafetyTest` 11 passed (its first 9 cases fail on the old code); settlement, payout, group, translation, menu and guard tests passed; `npm run build` done on the code merged with `main`. The full suite then showed 11 failures from two changes of the first commit: choices were refused on a draft account (a rule the system never had; removed, and a test now shows that making the account again takes a kept profit back out), and the app's live preview refused a half-typed line (now only saving refuses it). After the fix the affected test files passed (272 tests); the full suite was not run again.
-- **Commit status:** committed and pushed to `claude/blissful-wright-4c4jy0`; not on `main` (waits for the owner).
+- **Commit status:** committed and pushed to `claude/blissful-wright-4c4jy0`; the owner approved `main` (2027-01-02), which waits for the full test run on the merged tree.
 
 ## 2027-01-02 (latest) — StorX slides keep a banner set on the old portal
 

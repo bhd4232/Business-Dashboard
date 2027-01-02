@@ -28,9 +28,13 @@
                 }, 400);
             } catch (error) {
                 this.stop();
-                alert(@js(__('The camera could not be opened.')));
+                alert(error && error.name === 'NotAllowedError'
+                    ? @js(__('The camera is not allowed. Update the app, or allow the camera for it in the phone\'s settings.'))
+                    : @js(__('The camera could not be opened.')));
             }
         },
+        // The panel changes pages without reloading, so the camera is switched off when this box goes away.
+        destroy() { this.stop(); },
         stop() {
             clearInterval(this.timer);
             if (this.stream) { this.stream.getTracks().forEach((track) => track.stop()); }

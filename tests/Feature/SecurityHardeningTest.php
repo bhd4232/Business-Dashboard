@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Support\StorefrontErrorPages;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
@@ -21,6 +22,23 @@ class SecurityHardeningTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
             ->assertHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    }
+
+    public function test_the_admin_panel_does_not_forbid_the_camera_the_scan_pages_use(): void
+    {
+        // The panel has its own middleware list, without SecurityHeaders' camera=(). Adding it there would switch the
+        // camera off for Scan parcels / Scan returns.
+        $response = $this->get('/admin/login')->assertOk();
+
+        $this->assertStringNotContainsString('camera=()', (string) $response->headers->get('Permissions-Policy'));
+    }
+
+    public function test_the_android_app_declares_the_camera_for_the_scan_pages(): void
+    {
+        $manifest = File::get(base_path('android/app/src/erp/AndroidManifest.xml'));
+
+        $this->assertStringContainsString('android.permission.CAMERA', $manifest);
+        $this->assertStringContainsString('android:name="android.hardware.camera" android:required="false"', $manifest);
     }
 
     public function test_responses_carry_a_script_safe_content_security_policy(): void
