@@ -161,7 +161,7 @@
 | A4 | খরচের রসিদ scan → খরচ | CEO Accounts, Staff | Expense Scans |
 | A5 | Courier parcel / return scan | Staff | Scan Parcels, Scan Returns |
 | ✅ A6 | Supplier-এর খাতা (গুদাম → পারচেজ → সাপ্লায়ার → একজন সাপ্লায়ার) | CEO Warehouse, Staff | Supplier report / Supplier account |
-| A7 | এক পণ্য গুনে মেলানো (Stock Desk-এর "count") পণ্যের পাতায় | Staff, CEO | Stock Desk |
+| ✅ A7 | এক পণ্য গুনে মেলানো (Stock Desk-এর "count") — স্টকের "সমন্বয় / নষ্ট" ফর্মে "গণনা" | Staff, CEO | Stock Desk |
 | A8 | গুদাম বদলের ইতিহাস, গুদামের স্টক রিপোর্ট | Staff | Warehouse transfer history / stock report |
 | ✅ A9 | GRN — import-এর পাতায় নয়, সাপ্লায়ারের হিসাবে (A6-এর সাথে; নিচে §৫.৪) | CEO, Staff | Purchase Receipts |
 | A10 | Gemini test-এর খোলা সমস্যা: CEO-036, INV-007, STF-001 … STF-015 | সব | `ims-app-testing/fixes/open/` |

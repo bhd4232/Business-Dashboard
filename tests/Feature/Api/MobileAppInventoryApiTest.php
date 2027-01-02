@@ -10,6 +10,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\StockMovement;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,6 +93,57 @@ class MobileAppInventoryApiTest extends TestCase
         $this->getJson("/api/v1/app/office/inventory/stock?warehouse_id={$branch->id}", $this->bearer($token))
             ->assertOk()
             ->assertJsonPath('items.0.stock', 5);
+    }
+
+    /** Count (ERP audit A7): the counted figure is sent, the server books the difference in that warehouse only. */
+    public function test_counting_a_shelf_books_the_difference_in_that_warehouse(): void
+    {
+        $company = $this->company('ZamZam');
+        $token = $this->tokenFor($this->staffOf($company, 'inventory_staff'));
+
+        [$main, $branch, $product] = app(CompanyContext::class)->within($company, function () use ($company): array {
+            $w1 = Warehouse::query()->firstOrCreate(['company_id' => $company->id, 'code' => 'MAIN'], ['name' => 'Main Warehouse', 'is_active' => true, 'is_default' => true]);
+            $w2 = Warehouse::query()->create(['company_id' => $company->id, 'name' => 'Chittagong', 'code' => 'CTG', 'is_active' => true, 'is_default' => false]);
+            $p = Product::query()->create([
+                'company_id' => $company->id, 'name' => 'Solar Fan', 'sku' => 'SF-300', 'cost_price' => 500, 'price' => 1200,
+                'sale_price' => 1200, 'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 5, 'vat_rate' => 0,
+                'status' => Product::STATUS_AVAILABLE, 'is_active' => true,
+            ]);
+            $p->setStockFromProductForm(20);
+
+            return [$w1, $w2, $p->fresh()];
+        });
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/transfer", [
+            'product_id' => $product->id, 'from_warehouse_id' => $main->id, 'to_warehouse_id' => $branch->id, 'quantity' => 5,
+        ], $this->bearer($token))->assertOk();
+
+        // Chittagong holds 5; 3 are found on its shelf: -2 there, Main untouched.
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id, 'warehouse_id' => $branch->id, 'type' => 'count', 'counted' => 3, 'reason' => 'Monthly count',
+        ], $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('difference', -2)
+            ->assertJsonPath('stock', 18)
+            ->assertJsonPath('message', 'Counted 3, the books said 5: -2 recorded.');
+
+        $stock = app(\App\Services\StockMovementService::class);
+        $this->assertSame(3, app(CompanyContext::class)->within($company, fn () => $stock->stockForProductInWarehouse($product->id, $branch->id)));
+        $this->assertSame(15, app(CompanyContext::class)->within($company, fn () => $stock->stockForProductInWarehouse($product->id, $main->id)));
+        $last = app(CompanyContext::class)->within($company, fn () => StockMovement::query()->latest('id')->first());
+        $this->assertSame('adjustment', $last->type);
+        $this->assertSame('Monthly count', $last->reason);
+
+        // Same count again: nothing to book. No figure: refused.
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id, 'warehouse_id' => $branch->id, 'type' => 'count', 'counted' => 3, 'reason' => 'Again',
+        ], $this->bearer($token))->assertStatus(422)->assertJsonPath('message', 'The count already matches the stock.');
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id, 'warehouse_id' => $branch->id, 'type' => 'count', 'reason' => 'No figure',
+        ], $this->bearer($token))->assertStatus(422);
+        // A plain adjustment still needs its quantity.
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id, 'warehouse_id' => $main->id, 'type' => 'adjustment', 'reason' => 'No figure',
+        ], $this->bearer($token))->assertStatus(422);
     }
 
     /** The stock card: pieces per warehouse and every movement with what it left on the shelf (ERP item ledger). */

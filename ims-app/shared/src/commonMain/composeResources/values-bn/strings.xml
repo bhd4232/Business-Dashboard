@@ -2822,4 +2822,6 @@
     <string name="sa_receipts_more">সর্বশেষ %1$dটা, মোট %2$dটা</string>
     <string name="sa_no_receipts">এই সাপ্লায়ারের কাছ থেকে এখনো কোনো মাল আসেনি</string>
     <string name="sa_opening">শুরুর হিসাব</string>
+    <string name="stock_type_count">গণনা</string>
+    <string name="stock_counted_label">গুনে কত পেলেন</string>
 </resources>

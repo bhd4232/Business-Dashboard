@@ -893,7 +893,12 @@ fun StaffInventoryScreen(
             warehouses = latest?.warehouses?.filter { it.companyId == target.companyId }.orEmpty(),
             damageSources = latest?.damageSources.orEmpty(),
             onDismiss = { adjustTarget = null },
-            onConfirm = { body -> onAdjust(target.companyId, body); adjustTarget = null; reload++ },
+            onConfirm = { body ->
+                val message = onAdjust(target.companyId, body)
+                // A count says what it found and what it booked (the server's sentence).
+                if (body.type == "count") com.zamzamint.ims.ui.components.AppToast.show(message)
+                adjustTarget = null; reload++
+            },
             onSignedOut = onSignedOut,
         )
     }
@@ -937,6 +942,8 @@ private fun StaffAdjustDialog(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StaffChip(stringResource(R.string.stock_type_damage), type == "damage") { type = "damage" }
                     StaffChip(stringResource(R.string.stock_type_adjustment), type == "adjustment") { type = "adjustment" }
+                    // Count (ERP audit A7): type what is on the shelf; the server books the difference.
+                    StaffChip(stringResource(R.string.stock_type_count), type == "count") { type = "count" }
                 }
                 if (warehouses.size > 1) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -948,14 +955,15 @@ private fun StaffAdjustDialog(
                         damageSources.forEach { s -> StaffChip(s.label, damageSource == s.key) { damageSource = s.key } }
                     }
                 }
-                OutlinedTextField(qty, { qty = it }, label = { Text(stringResource(R.string.stock_qty_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(qty, { qty = it }, label = { Text(stringResource(if (type == "count") R.string.stock_counted_label else R.string.stock_qty_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(reason, { reason = it }, label = { Text(stringResource(R.string.stock_reason_label)) }, singleLine = true, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth())
                 ErrorLine(error?.let { errorText(it) })
             }
         },
         confirmButton = {
-            StaffActionPill(stringResource(R.string.order_save), strong = true, enabled = !busy && reason.isNotBlank() && (qty.toIntOrNull() ?: 0) != 0) {
+            StaffActionPill(stringResource(R.string.order_save), strong = true, enabled = !busy && reason.isNotBlank() && (if (type == "count") (qty.toIntOrNull() ?: -1) >= 0 else (qty.toIntOrNull() ?: 0) != 0)) {
                 val n = qty.toIntOrNull() ?: return@StaffActionPill
+                val counting = type == "count"
                 busy = true; error = null
                 scope.launch {
                     runCatching {
@@ -964,7 +972,8 @@ private fun StaffAdjustDialog(
                                 productId = product.id,
                                 warehouseId = warehouseId,
                                 type = type,
-                                quantity = n,
+                                quantity = if (counting) null else n,
+                                counted = if (counting) n else null,
                                 damageSource = if (type == "damage") damageSource else null,
                                 reason = reason.trim(),
                             ),

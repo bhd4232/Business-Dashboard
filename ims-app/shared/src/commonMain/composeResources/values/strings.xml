@@ -2822,4 +2822,6 @@
     <string name="sa_receipts_more">The newest %1$d of %2$d</string>
     <string name="sa_no_receipts">No goods received from this supplier yet</string>
     <string name="sa_opening">Opening</string>
+    <string name="stock_type_count">Count</string>
+    <string name="stock_counted_label">Counted on the shelf</string>
 </resources>

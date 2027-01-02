@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2027-01-02 (night, 2) — ZamZam One: count one product (ERP audit A7)
+
+- **Reason:** audit item A7 (the website's Stock Desk "count correction" was missing in the app), placed where stock is already changed: the stock row's Adjust / damage form. No new page or button.
+- **What it does:** a third chip "Count" (গণনা). The field becomes "Counted on the shelf" (গুনে কত পেলেন; 0 allowed), the reason stays required. The server reads that warehouse's stock (`StockMovementService::stockForProductInWarehouse()`), books `counted − stock` as an `adjustment` with the reason, and answers "Counted :counted, the books said :was: :difference recorded." in Bangla digits, shown as a toast. Same count as the books → refused ("The count already matches the stock."); a variable product → refused (its stock lives on the variations), as on the website.
+- **Files:** `app/Http/Controllers/Api/MobileApp/OfficeInventoryController.php` (`adjust`), `lang/en.json`, `lang/bn.json`; app `data/Api.kt` (`AdjustStockRequest`), `ui/pages/InventoryScreens.kt`, `ui/staff/StaffModules.kt`, 2 strings en + bn; test `tests/Feature/Api/MobileAppInventoryApiTest.php`; `docs/mobile-app/ERP-AUDIT-2027-01.md` (A7 ✅).
+- **Verification:** `MobileAppInventoryApiTest` 7 passed (the count books −2 in Chittagong only, Main untouched, stored as `adjustment` with its reason; a matching count and a missing figure refused; a plain adjustment still needs its quantity). Web build succeeds; browser (phone, Bangla, sample): Warehouse → Stock → a product → Adjust shows নষ্ট পণ্য / সমন্বয় / গণনা and the "গুনে কত পেলেন" field.
+
+Commit status: committed and pushed on `claude/jolly-davinci-nph2kb`; `main` unchanged.
+
 ## 2027-01-02 (night) — ZamZam One: supplier's account with goods receipts (ERP audit A6 + A9)
 
 - **Reason:** the audit's doable-now list (A6 supplier ledger, A9 goods receipts), put where the owner's rule of the same evening says: inside the existing door.

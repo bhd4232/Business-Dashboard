@@ -257,7 +257,9 @@ fun InventoryScreen(
             damageSources = data?.damageSources.orEmpty(),
             onDismiss = { adjustTarget = null },
             onConfirm = { body ->
-                onAdjust(target.companyId, body)
+                val message = onAdjust(target.companyId, body)
+                // A count says what it found and what it booked (the server's sentence).
+                if (body.type == "count") com.zamzamint.ims.ui.components.AppToast.show(message)
                 adjustTarget = null
                 reload++
             },
@@ -769,6 +771,8 @@ private fun AdjustStockDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     InvChip(stringResource(R.string.stock_type_damage), type == "damage") { type = "damage" }
                     InvChip(stringResource(R.string.stock_type_adjustment), type == "adjustment") { type = "adjustment" }
+                    // Count (ERP audit A7): type what is on the shelf; the server books the difference.
+                    InvChip(stringResource(R.string.stock_type_count), type == "count") { type = "count" }
                 }
                 if (warehouses.size > 1) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -780,14 +784,15 @@ private fun AdjustStockDialog(
                         damageSources.forEach { s -> InvChip(s.label, damageSource == s.key) { damageSource = s.key } }
                     }
                 }
-                OutlinedTextField(qty, { qty = it }, label = { Text(stringResource(R.string.stock_qty_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(qty, { qty = it }, label = { Text(stringResource(if (type == "count") R.string.stock_counted_label else R.string.stock_qty_label)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(reason, { reason = it }, label = { Text(stringResource(R.string.stock_reason_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 ErrorLine(error?.let { errorText(it) })
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && reason.isNotBlank() && (qty.toIntOrNull() ?: 0) != 0, onClick = {
+            TextButton(enabled = !busy && reason.isNotBlank() && (if (type == "count") (qty.toIntOrNull() ?: -1) >= 0 else (qty.toIntOrNull() ?: 0) != 0), onClick = {
                 val n = qty.toIntOrNull() ?: return@TextButton
+                val counting = type == "count"
                 busy = true; error = null
                 scope.launch {
                     runCatching {
@@ -796,7 +801,8 @@ private fun AdjustStockDialog(
                                 productId = product.id,
                                 warehouseId = warehouseId,
                                 type = type,
-                                quantity = n,
+                                quantity = if (counting) null else n,
+                                counted = if (counting) n else null,
                                 damageSource = if (type == "damage") damageSource else null,
                                 reason = reason.trim(),
                             ),

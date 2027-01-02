@@ -4013,8 +4013,10 @@ data class StockCategory(
 data class AdjustStockRequest(
     @SerialName("product_id") val productId: Long,
     @SerialName("warehouse_id") val warehouseId: Long? = null,
+    /** damage / adjustment (+ or − [quantity]) / count (ERP audit A7: [counted] is what was on the shelf). */
     val type: String,
-    val quantity: Int,
+    val quantity: Int? = null,
+    val counted: Int? = null,
     @SerialName("damage_source") val damageSource: String? = null,
     val reason: String,
     val note: String? = null,

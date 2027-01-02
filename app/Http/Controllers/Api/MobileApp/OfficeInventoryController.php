@@ -18,6 +18,7 @@ use App\Services\MobileAppStaffAccess;
 use App\Services\PurchaseWorkflowService;
 use App\Services\StockMovementService;
 use App\Services\WarehouseTransferService;
+use App\Support\BanglaDigits;
 use App\Support\CompanyMedia;
 use App\Support\LocalTime;
 use App\Support\RecordReference;
@@ -190,8 +191,11 @@ class OfficeInventoryController extends Controller
             $data = $request->validate([
                 'product_id' => ['required', 'integer'],
                 'warehouse_id' => ['nullable', 'integer'],
-                'type' => ['required', 'string', Rule::in(['adjustment', 'damage'])],
-                'quantity' => ['required', 'integer', 'not_in:0'],
+                // `count` (ERP audit A7): the shelf was counted; the ledger gets the difference as an adjustment, the
+                // same as the website's Stock Desk count correction (StockDeskService, KIND_ADJUST).
+                'type' => ['required', 'string', Rule::in(['adjustment', 'damage', 'count'])],
+                'quantity' => ['required_unless:type,count', 'nullable', 'integer', 'not_in:0'],
+                'counted' => ['required_if:type,count', 'nullable', 'integer', 'min:0', 'max:1000000'],
                 'damage_source' => ['nullable', 'string', Rule::in(array_keys(StockMovement::damageSources()))],
                 'reason' => ['required', 'string', 'max:200'],
                 'note' => ['nullable', 'string', 'max:300'],
@@ -206,7 +210,24 @@ class OfficeInventoryController extends Controller
                 ? (int) Warehouse::query()->where('is_active', true)->findOrFail((int) $data['warehouse_id'])->getKey()
                 : Warehouse::defaultIdForCompany((int) $company->getKey());
 
-            $qty = (int) $data['quantity'];
+            $counting = $data['type'] === 'count';
+            $was = null;
+
+            if ($counting) {
+                if ($product->has_variants) {
+                    return response()->json(['ok' => false, 'error' => 'refused', 'message' => __('This product has variations: change its stock on the product page.')], 422);
+                }
+
+                $was = $this->stockService->stockForProductInWarehouse((int) $product->getKey(), $warehouseId);
+                $qty = (int) $data['counted'] - $was;
+
+                if ($qty === 0) {
+                    return response()->json(['ok' => false, 'error' => 'refused', 'message' => __('The count already matches the stock.')], 422);
+                }
+            } else {
+                $qty = (int) $data['quantity'];
+            }
+
             if ($data['type'] === 'damage' && $qty > 0) {
                 $qty = -$qty;
             }
@@ -216,7 +237,7 @@ class OfficeInventoryController extends Controller
                     'company_id' => $company->getKey(),
                     'warehouse_id' => $warehouseId,
                     'product_id' => $product->getKey(),
-                    'type' => (string) $data['type'],
+                    'type' => $counting ? 'adjustment' : (string) $data['type'],
                     'quantity' => $qty,
                     'reason' => trim((string) $data['reason']),
                     'damage_source' => $data['type'] === 'damage' ? ($data['damage_source'] ?? StockMovement::DAMAGE_SOURCE_OTHER) : null,
@@ -233,7 +254,10 @@ class OfficeInventoryController extends Controller
             return response()->json([
                 'ok' => true,
                 'stock' => (int) ($product->fresh()->stock ?? 0),
-                'message' => __('Stock updated.'),
+                'difference' => $qty,
+                'message' => $counting
+                    ? __('Counted :counted, the books said :was: :difference recorded.', ['counted' => BanglaDigits::number((int) $data['counted']), 'was' => BanglaDigits::number($was), 'difference' => ($qty > 0 ? '+' : '').BanglaDigits::number($qty)])
+                    : __('Stock updated.'),
             ]);
         });
     }
