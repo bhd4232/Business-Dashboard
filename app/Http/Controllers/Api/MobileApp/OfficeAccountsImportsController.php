@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\MobileApp;
 
 use App\Http\Controllers\Controller;
+use App\Ims\Accounts\PurchaseSummary;
 use App\Models\Company;
 use App\Models\LandedCostLine;
 use App\Models\Purchase;
@@ -12,6 +13,7 @@ use App\Services\CompanyContext;
 use App\Services\LandedCostService;
 use App\Services\MobileAppStaffAccess;
 use App\Support\LocalTime;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -190,6 +192,55 @@ class OfficeAccountsImportsController extends Controller
                 ])->all(),
             ]);
         });
+    }
+
+    /**
+     * GET office/accounts/purchase-summary?company_id=&month=Y-m — "ক্রয় সামারি" (owner 2027-01-02): one month's
+     * buying in the owner's report style, from PurchaseSummary. Buying prices are cost-price figures, so the page
+     * is only for User::canSeeCostPrice() on top of the Import money rule (403 otherwise). Month: the current one
+     * unless another of the last months is asked for.
+     */
+    public function summary(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+
+        if (! $this->canSee($user) || ! $user->canSeeCostPrice()) {
+            return $this->forbidden();
+        }
+
+        $open = $this->staffAccess->companiesFor($user);
+        $wanted = (int) $request->query('company_id', 0);
+        $company = $wanted > 0 ? $open->first(fn (Company $c): bool => (int) $c->getKey() === $wanted) : $open->first();
+
+        if (! $company) {
+            return $wanted > 0 ? $this->notFound() : $this->forbidden();
+        }
+
+        $now = CarbonImmutable::now(LocalTime::zone());
+        $month = (string) $request->query('month', '');
+        $start = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)
+            ? CarbonImmutable::createFromFormat('!Y-m', $month, LocalTime::zone())
+            : $now->startOfMonth();
+
+        if ($start->greaterThan($now->startOfMonth())) {
+            $start = $now->startOfMonth();
+        }
+
+        $payload = $this->context->within($company, function () use ($company, $start, $now): array {
+            $summary = new PurchaseSummary($company);
+
+            return ['months' => $summary->months($now), ...$summary->build($start, $start->endOfMonth())];
+        });
+
+        return response()->json([
+            'ok' => true,
+            'company_id' => (int) $company->getKey(),
+            'company_name' => (string) $company->name,
+            'companies' => $open->map(fn (Company $c): array => ['id' => (int) $c->getKey(), 'name' => (string) $c->name])->values()->all(),
+            'currency' => 'BDT',
+            'month' => $start->format('Y-m'),
+            ...$payload,
+        ]);
     }
 
     public static function canSee(User $user): bool

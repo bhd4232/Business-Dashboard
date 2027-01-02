@@ -3239,6 +3239,10 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun accountsImports(companyId: Long?, filter: String): ImportMoneyList =
         http.call<ImportMoneyList>("GET", "api/v1/app/office/accounts/imports", query = listOf("company_id" to companyId, "filter" to filter))
 
+    // "ক্রয় সামারি" (owner 2027-01-02): one month's buying in the owner's report style.
+    suspend fun purchaseSummary(companyId: Long?, month: String?): PurchaseSummary =
+        http.call<PurchaseSummary>("GET", "api/v1/app/office/accounts/purchase-summary", query = listOf("company_id" to companyId, "month" to month))
+
     suspend fun accountsImport(company: Long, purchase: Long): ImportMoneyDetail =
         http.call<ImportMoneyDetail>("GET", "api/v1/app/office/accounts/imports/${http.path(company)}/${http.path(purchase)}")
 

@@ -1395,6 +1395,9 @@ class Repository {
     suspend fun accountsImports(session: Session, companyId: Long?, filter: String): ImportMoneyList =
         if (session.sample) ImportMoneySamples.list(companyId, filter) else call { it.accountsImports(companyId, filter) }
 
+    suspend fun purchaseSummary(session: Session, companyId: Long?, month: String?): PurchaseSummary =
+        if (session.sample) PurchaseSummarySamples.page(companyId, month) else call { it.purchaseSummary(companyId, month) }
+
     suspend fun accountsImport(session: Session, companyId: Long, purchaseId: Long): ImportMoneyDetail =
         if (session.sample) ImportMoneySamples.detail(companyId, purchaseId) else call { it.accountsImport(companyId, purchaseId) }
 

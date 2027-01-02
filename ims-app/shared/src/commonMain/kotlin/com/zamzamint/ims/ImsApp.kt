@@ -436,6 +436,8 @@ private object Routes {
     // Accounts → waiting vouchers (phase 3, 2026-12-27)
     const val AccountsVouchers = "accounts-vouchers/{company}"
     const val AccountsImport = "accounts-imports/{company}/{id}"
+    // Accounts → Purchase summary (owner 2027-01-02)
+    const val PurchaseSummary = "purchase-summary"
     // Warehouse (W1–W6)
     const val Warehouse = "warehouse"
     const val WarehousePurchasing = "warehouse/purchasing?company={company}"
@@ -2425,6 +2427,8 @@ fun ImsApp() {
                         // Import money needs the purchasing view as well (OfficeAccountsImportsController).
                         openImports = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.AccountsImports) } } else null,
                         // "Money came in": shown only when the server says voucher.create (can.money_in).
+                        // Purchase summary: purchasing view (as Import money); the page checks the cost-price rule.
+                        openPurchaseSummary = if (s.user.hasPermission("purchasing.view")) { { nav.navigate(Routes.PurchaseSummary) } } else null,
                         moneyIn = MoneyInActions(
                             customers = { cId, q -> repo.moneyInCustomers(s, cId, q) },
                             invoices = { cId, customer -> repo.moneyInInvoices(s, cId, customer) },
@@ -2453,6 +2457,10 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                 )
+            }
+            composable(Routes.PurchaseSummary) {
+                val s = session ?: return@composable
+                com.zamzamint.ims.ui.pages.PurchaseSummaryScreen(s, load = { cId, month -> repo.purchaseSummary(s, cId, month) }, onSignedOut = ::signedOut, onBack = back)
             }
             composable(Routes.AccountsImport, arguments = idArgs) { e ->
                 val s = session ?: return@composable

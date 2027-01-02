@@ -99,7 +99,7 @@ class MobileAppAccountsTest extends TestCase
         $today = now()->toDateString();
 
         $this->getJson("/api/v1/app/office/accounts/{$id}/options", $viewer)->assertOk()
-            ->assertJsonPath('can', ['move' => false, 'pay_supplier' => false, 'cost' => false, 'export' => false, 'cost_price' => false]);
+            ->assertJsonPath('can', ['move' => false, 'pay_supplier' => false, 'cost' => false, 'money_in' => false, 'export' => false, 'cost_price' => false]);
         // Without "see cost price": no profit, stock value or net worth, as on the web (ProfitReport::canAccess()).
         $this->getJson("/api/v1/app/office/accounts?company_id={$id}", $viewer)->assertOk()
             ->assertJsonPath('profit', null)
@@ -127,7 +127,7 @@ class MobileAppAccountsTest extends TestCase
 
         // The dropdowns: the money accounts, the suppliers owed, the cost heads.
         $options = $this->getJson("/api/v1/app/office/accounts/{$id}/options", $this->headers)->assertOk()
-            ->assertJsonPath('can', ['move' => true, 'pay_supplier' => true, 'cost' => true, 'export' => true, 'cost_price' => true])
+            ->assertJsonPath('can', ['move' => true, 'pay_supplier' => true, 'cost' => true, 'money_in' => false, 'export' => true, 'cost_price' => true])
             ->json();
         $this->assertEqualsCanonicalizing(['Cash box', 'DBBL'], array_column($options['accounts'], 'name'));
         $this->assertSame($supplier->id, $options['suppliers'][0]['id']);

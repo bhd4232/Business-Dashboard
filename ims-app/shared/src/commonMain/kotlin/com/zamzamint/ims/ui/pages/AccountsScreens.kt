@@ -129,6 +129,8 @@ class AccountsActions(
     val openImports: (() -> Unit)? = null,
     /** "Money came in" (ERP audit A3, AccountsMoneyInScreen.kt); null hides the row. */
     val moneyIn: MoneyInActions? = null,
+    /** "ক্রয় সামারি" (owner 2027-01-02, PurchaseSummaryScreen.kt); shown with the cost-price permission only. */
+    val openPurchaseSummary: (() -> Unit)? = null,
 )
 
 private enum class MoneyForm { Move, Supplier, Cost, MoneyIn }
@@ -357,6 +359,13 @@ private fun AccountsBody(
             SoftListRow(CeoIcons.DirectionsBoat, Pastel.Sky, stringResource(R.string.aim_title), subtitle = stringResource(R.string.aim_entry_note), onClick = open)
         }
     }
+    // Purchase summary (owner 2027-01-02): right under the money, as the CEO likes it. Buying prices,
+    // so only for someone who may see cost figures.
+    val summaryPart: @Composable () -> Unit = {
+        actions.openPurchaseSummary?.takeIf { data.can.costPrice }?.let { open ->
+            SoftListRow(CeoIcons.ShoppingBag, Pastel.Lime, stringResource(R.string.ps_title), subtitle = stringResource(R.string.ps_entry_sub), onClick = open)
+        }
+    }
     val reportsPart: @Composable () -> Unit = {
             // The ERP's own report files.
             if (data.can.export) {
@@ -382,11 +391,12 @@ private fun AccountsBody(
 
         if (split) {
             DeskSplit(
-                main = { moneyPart(); attentionPart(); accountsPart(); kindsPart(); costsPart() },
+                main = { moneyPart(); summaryPart(); attentionPart(); accountsPart(); kindsPart(); costsPart() },
                 side = { recordPart(); positionPart(); importsPart(); reportsPart() },
             )
         } else {
             moneyPart()
+            summaryPart()
             recordPart()
             attentionPart()
             accountsPart()
