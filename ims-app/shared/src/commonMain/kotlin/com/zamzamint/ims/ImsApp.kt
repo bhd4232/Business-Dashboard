@@ -1720,6 +1720,7 @@ fun ImsApp() {
                     onSignedOut = ::signedOut,
                     onBack = back,
                     onOpenWebsite = if (s.sample) null else ({ nav.navigate("web/products/$company/$id") }),
+                    loadStockCard = { warehouse -> repo.stockCard(s, company, id, warehouse) },
                 )
             }
             composable(Routes.WebProduct, arguments = idArgs) { e ->

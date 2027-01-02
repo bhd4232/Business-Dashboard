@@ -2741,4 +2741,10 @@
     <string name="qs_convert_ask">Make quotation %1$s a sale? It is marked accepted and an order is made with the same lines.</string>
     <string name="qs_convert_yes">Make the sale</string>
     <string name="qs_plus">New quotation or sale</string>
+    <string name="stock_card_title">Stock card</string>
+    <string name="stock_card_info">Every time this product came in or went out: buying, selling, returns, damage, counts and moves between godowns. The newest is on top; "left" is what stayed on the shelf after it. Tap a godown to see only that godown.</string>
+    <string name="stock_card_empty">No stock has come in or gone out yet.</string>
+    <string name="stock_card_left">Left: %1$s %2$s</string>
+    <string name="stock_card_more">%1$s older entries</string>
+    <string name="stock_card_more_info">Only the newest entries are shown here. The older ones are on the website, under Inventory → Stock Movements.</string>
 </resources>

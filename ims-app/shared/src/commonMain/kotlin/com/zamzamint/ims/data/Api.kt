@@ -2802,6 +2802,9 @@ class ImsApi internal constructor(private val http: ApiHttp) {
     suspend fun product(company: Long, id: Long): ProductDetail =
         http.call<ProductDetail>("GET", "api/v1/app/office/products/${http.path(company)}/${http.path(id)}")
 
+    suspend fun stockCard(company: Long, id: Long, warehouseId: Long? = null): StockCard =
+        http.call<StockCard>("GET", "api/v1/app/office/inventory/${http.path(company)}/products/${http.path(id)}/card", query = listOf("warehouse_id" to warehouseId))
+
     suspend fun createProduct(company: Long, fields: Map<String, RequestBody>, image: MultipartBody.Part?): ProductDetail =
         http.call<ProductDetail>("POST", "api/v1/app/office/products/${http.path(company)}", body = http.multipart(fields = fields, parts = listOfNotNull(image)))
 
@@ -4102,7 +4105,8 @@ data class ProductRow(
     val name: String,
     val sku: String? = null,
     @SerialName("category_name") val categoryName: String? = null,
-    @SerialName("cost_price") val costPrice: String = "0.00",
+    /** The buying price; null for someone without "Inventory: See product cost price" (the line is hidden). */
+    @SerialName("cost_price") val costPrice: String? = null,
     @SerialName("sale_price") val salePrice: String = "0.00",
     val stock: Int = 0,
     @SerialName("reorder_level") val reorderLevel: Int = 0,
@@ -4132,6 +4136,8 @@ data class ProductCategoriesResponse(
     val companies: List<OrderCompanyOption> = emptyList(),
     val categories: List<CategoryOption> = emptyList(),
     val statuses: List<Choice> = emptyList(),
+    /** The new-product form asks for the buying price only when true (an older server leaves it out: asked). */
+    @SerialName("can_see_cost_price") val canSeeCostPrice: Boolean = true,
 )
 
 @Serializable
@@ -4156,7 +4162,8 @@ data class ProductDetail(
     val unit: String = "pcs",
     @SerialName("category_id") val categoryId: Long? = null,
     @SerialName("category_name") val categoryName: String? = null,
-    @SerialName("cost_price") val costPrice: String = "0.00",
+    /** The buying price; null for someone without "Inventory: See product cost price" (the line and the edit field are hidden). */
+    @SerialName("cost_price") val costPrice: String? = null,
     @SerialName("sale_price") val salePrice: String = "0.00",
     val stock: Int = 0,
     @SerialName("reorder_level") val reorderLevel: Int = 0,
@@ -4167,6 +4174,57 @@ data class ProductDetail(
     @SerialName("image_url") val imageUrl: String? = null,
     @SerialName("can_update") val canUpdate: Boolean = false,
     val variants: List<ProductVariantDetail> = emptyList(),
+)
+
+/** GET office/inventory/{company}/products/{product}/card: one product's stock card (the ERP's item ledger). */
+@Serializable
+data class StockCard(
+    @SerialName("company_id") val companyId: Long = 0,
+    val currency: String = "BDT",
+    val product: StockCardProduct = StockCardProduct(),
+    /** A stock-pool product shares one total with other companies: no warehouse split. */
+    val pooled: Boolean = false,
+    /** False for a pooled product or one with variants: the rows carry no "left" figure. */
+    @SerialName("has_balance") val hasBalance: Boolean = false,
+    @SerialName("warehouse_id") val warehouseId: Long? = null,
+    val warehouses: List<StockCardWarehouse> = emptyList(),
+    val movements: List<StockCardMove> = emptyList(),
+    /** Older movements not sent (they stay on the web's Stock Movements). */
+    val more: Int = 0,
+)
+
+@Serializable
+data class StockCardProduct(
+    val id: Long = 0,
+    val name: String = "",
+    val sku: String? = null,
+    val unit: String = "pcs",
+    val stock: Int = 0,
+    @SerialName("reorder_level") val reorderLevel: Int = 0,
+    @SerialName("is_low_stock") val isLowStock: Boolean = false,
+)
+
+@Serializable
+data class StockCardWarehouse(val id: Long, val name: String = "", val stock: Int = 0)
+
+@Serializable
+data class StockCardMove(
+    val id: Long,
+    /** The day in the app's time zone, "2026-12-30". */
+    val date: String = "",
+    val time: String = "",
+    val type: String = "",
+    @SerialName("type_label") val typeLabel: String = "",
+    /** Signed: + came in, − went out. */
+    val quantity: Int = 0,
+    @SerialName("balance_after") val balanceAfter: Int? = null,
+    val warehouse: String? = null,
+    val variant: String? = null,
+    val reason: String? = null,
+    val note: String? = null,
+    @SerialName("damage_source") val damageSource: String? = null,
+    val reference: String? = null,
+    val by: String? = null,
 )
 
 @Serializable

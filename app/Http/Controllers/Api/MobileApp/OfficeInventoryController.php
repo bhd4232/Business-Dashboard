@@ -19,6 +19,8 @@ use App\Services\PurchaseWorkflowService;
 use App\Services\StockMovementService;
 use App\Services\WarehouseTransferService;
 use App\Support\CompanyMedia;
+use App\Support\LocalTime;
+use App\Support\RecordReference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +38,9 @@ use Throwable;
 class OfficeInventoryController extends Controller
 {
     public const LIST_LIMIT = 80;
+
+    /** The newest movements a stock card shows; the rest are counted (`more`) and stay on the web's Stock Movements. */
+    public const CARD_LIMIT = 60;
 
     public const IN_TRANSIT_PURCHASE_STATUSES = Purchase::ALL_OPEN_FLOW_STATUSES;
 
@@ -263,6 +268,109 @@ class OfficeInventoryController extends Controller
             }
 
             return response()->json(['ok' => true, 'message' => __('Stock transferred.')]);
+        });
+    }
+
+    /**
+     * GET office/inventory/{company}/products/{product}/card — one product's stock card, as an ERP's item ledger:
+     * pieces in each active warehouse, and the newest stock movements with what each one left on the shelf.
+     * Every figure is the ledger's own (StockMovementService); nothing new is worked out here. `warehouse_id`
+     * keeps the movements and the balance to one warehouse. A product in a stock pool shares one total with
+     * the other companies (no warehouse split, no running balance), and a product with variants keeps its stock
+     * on the variants, so neither gets the running balance either.
+     */
+    public function stockCard(Request $request, int $company, int $product): JsonResponse
+    {
+        return $this->inCompany($request, $company, 'inventory.view', function (Company $company) use ($request, $product): JsonResponse {
+            $record = Product::query()->find($product);
+            if (! $record) {
+                return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+            }
+
+            $warehouses = Warehouse::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+            $warehouseId = (int) $request->query('warehouse_id', 0);
+            $warehouse = $warehouseId > 0 ? $warehouses->first(fn (Warehouse $w): bool => (int) $w->getKey() === $warehouseId) : null;
+            if ($warehouseId > 0 && ! $warehouse) {
+                return response()->json(['ok' => false, 'error' => 'not_found', 'message' => __('Not found.')], 404);
+            }
+
+            $pooled = $record->stock_pool_id !== null;
+            $withBalance = ! $pooled && ! $record->has_variants;
+
+            $perWarehouse = $pooled ? [] : $warehouses->map(fn (Warehouse $w): array => [
+                'id' => (int) $w->getKey(),
+                'name' => (string) $w->name,
+                'stock' => $this->stockService->stockForProductInWarehouse((int) $record->getKey(), (int) $w->getKey()),
+            ])->values()->all();
+
+            $query = StockMovement::query()
+                ->where('product_id', $record->getKey())
+                ->when($warehouse, fn (Builder $q) => $q->where('warehouse_id', $warehouse->getKey()));
+            $total = (clone $query)->count();
+
+            $movements = (clone $query)
+                ->with(['warehouse:id,name', 'productVariant:id,name,sku', 'creator:id,name'])
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(self::CARD_LIMIT)
+                ->get();
+
+            // The balance after the newest movement is what is on the shelf now; each older one is found by
+            // taking the newer movements back out (the ledger's own signed quantities).
+            $balance = $withBalance
+                ? ($warehouse
+                    ? $this->stockService->stockForProductInWarehouse((int) $record->getKey(), (int) $warehouse->getKey())
+                    : (int) ($record->stock ?? 0))
+                : null;
+
+            $rows = [];
+            foreach ($movements as $movement) {
+                $signed = (int) $movement->signed_quantity;
+                // A move between godowns is a pair of adjustment rows with one transfer group (WarehouseTransferService):
+                // named as the move it is, as the web's Transfer history does, not as a count correction.
+                $isGodownMove = filled($movement->transfer_group);
+                $rows[] = [
+                    'id' => (int) $movement->getKey(),
+                    'date' => $movement->created_at?->copy()->timezone(LocalTime::zone())->toDateString(),
+                    'time' => LocalTime::time($movement->created_at),
+                    'type' => (string) $movement->type,
+                    'type_label' => $isGodownMove
+                        ? __('Warehouse transfer')
+                        : __(StockMovement::TYPES[$movement->type] ?? ucfirst((string) $movement->type)),
+                    'quantity' => $signed,
+                    'balance_after' => $balance,
+                    'warehouse' => $movement->warehouse?->name,
+                    'variant' => $movement->productVariant ? (string) ($movement->productVariant->name ?: $movement->productVariant->sku) : null,
+                    'reason' => StockMovement::textForScreen($movement->reason),
+                    'note' => StockMovement::textForScreen($movement->note),
+                    'damage_source' => $movement->damage_source ? (StockMovement::damageSources()[$movement->damage_source] ?? null) : null,
+                    'reference' => $isGodownMove ? null : RecordReference::label($movement->reference_type, $movement->reference_id),
+                    'by' => $movement->creator?->name,
+                ];
+                if ($balance !== null) {
+                    $balance -= $signed;
+                }
+            }
+
+            return response()->json([
+                'ok' => true,
+                ...$this->companyKeys($company),
+                'product' => [
+                    'id' => (int) $record->getKey(),
+                    'name' => (string) $record->name,
+                    'sku' => $record->sku,
+                    'unit' => (string) ($record->unit ?: 'pcs'),
+                    'stock' => (int) ($record->stock ?? 0),
+                    'reorder_level' => (int) ($record->reorder_level ?? 0),
+                    'is_low_stock' => (int) ($record->stock ?? 0) <= (int) ($record->reorder_level ?? 0),
+                ],
+                'pooled' => $pooled,
+                'has_balance' => $withBalance,
+                'warehouse_id' => $warehouse ? (int) $warehouse->getKey() : null,
+                'warehouses' => $perWarehouse,
+                'movements' => $rows,
+                'more' => max(0, $total - count($rows)),
+            ]);
         });
     }
 

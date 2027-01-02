@@ -2741,4 +2741,10 @@
     <string name="qs_convert_ask">কোটেশন %1$s বিক্রিতে নেবেন? এটি গৃহীত হবে এবং একই পণ্য দিয়ে একটি অর্ডার তৈরি হবে।</string>
     <string name="qs_convert_yes">বিক্রি করুন</string>
     <string name="qs_plus">নতুন কোটেশন বা বিক্রি</string>
+    <string name="stock_card_title">স্টকের খাতা</string>
+    <string name="stock_card_info">এই পণ্য কবে কত এলো আর কত গেল: কেনা, বিক্রি, ফেরত, নষ্ট, গুনে মেলানো আর এক গুদাম থেকে আরেক গুদামে সরানো। নতুনটা সবার উপরে; "রইল" মানে তারপর তাকে কতগুলো ছিল। একটা গুদাম চাপলে শুধু সেই গুদামের হিসাব দেখায়।</string>
+    <string name="stock_card_empty">এখনো কোনো মাল আসেনি বা যায়নি।</string>
+    <string name="stock_card_left">রইল: %1$s %2$s</string>
+    <string name="stock_card_more">আরও %1$sটা পুরোনো হিসাব</string>
+    <string name="stock_card_more_info">এখানে শুধু নতুন হিসাবগুলো দেখায়। পুরোনোগুলো ওয়েবসাইটে আছে: ইনভেন্টরি → স্টক চলাচল।</string>
 </resources>

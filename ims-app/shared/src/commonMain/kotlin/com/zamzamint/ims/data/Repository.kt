@@ -380,6 +380,9 @@ class Repository {
     suspend fun product(session: Session, company: Long, id: Long): ProductDetail =
         if (session.sample) SampleData.productDetail else call { it.product(company, id) }
 
+    suspend fun stockCard(session: Session, company: Long, id: Long, warehouseId: Long?): StockCard =
+        if (session.sample) SampleData.stockCard(warehouseId) else call { it.stockCard(company, id, warehouseId) }
+
     suspend fun createProduct(session: Session, company: Long, form: NewProductForm): ProductDetail {
         if (session.sample) throw AppException(AppError.NoServer)
         val text = "text/plain".toMediaType()
@@ -388,7 +391,8 @@ class Repository {
             if (form.nameBn.isNotBlank()) put("name_bn", form.nameBn.trim().toRequestBody(text))
             if (form.sku.isNotBlank()) put("sku", form.sku.trim().toRequestBody(text))
             form.categoryId?.let { put("category_id", it.toString().toRequestBody(text)) }
-            put("cost_price", form.costPrice.trim().toRequestBody(text))
+            // Left out when the form did not ask for it (no "See product cost price" permission).
+            if (form.costPrice.isNotBlank()) put("cost_price", form.costPrice.trim().toRequestBody(text))
             put("sale_price", form.salePrice.trim().toRequestBody(text))
             if (form.openingStock.isNotBlank()) put("opening_stock", form.openingStock.trim().toRequestBody(text))
             if (form.reorderLevel.isNotBlank()) put("reorder_level", form.reorderLevel.trim().toRequestBody(text))
@@ -2612,6 +2616,25 @@ object SampleData {
         "950.00", "1800.00", 25, 10, "available", "Available", true, "Rechargeable 12-inch solar fan with USB port.", null, true,
         listOf(ProductVariantDetail(1, "White", "SF-001-W", "1800.00", 15), ProductVariantDetail(2, "Black", "SF-001-B", "1850.00", 10)),
     )
+    fun stockCard(warehouseId: Long?): StockCard {
+        val all = listOf(
+            StockCardMove(4, "2026-12-30", "04:10 PM", "sale", "Sale", -2, 25, "Main godown", reference = "Order ZZ-1042"),
+            StockCardMove(3, "2026-12-28", "11:30 AM", "adjustment", "Warehouse transfer", 5, 27, "Chattogram", reason = "Warehouse transfer: Main godown → Chattogram"),
+            StockCardMove(2, "2026-12-28", "11:30 AM", "adjustment", "Warehouse transfer", -5, 22, "Main godown", reason = "Warehouse transfer: Main godown → Chattogram"),
+            StockCardMove(1, "2026-12-20", "10:00 AM", "purchase", "Purchase", 27, 27, "Main godown", reference = "Purchase PO-0031"),
+        )
+        val moves = when (warehouseId) {
+            1L -> all.filter { it.warehouse == "Main godown" }.let { m -> var left = 20; m.map { it.copy(balanceAfter = left).also { r -> left -= r.quantity } } }
+            2L -> all.filter { it.warehouse == "Chattogram" }.map { it.copy(balanceAfter = 5) }
+            else -> all
+        }
+        return StockCard(
+            companyId = 1, product = StockCardProduct(1, "Solar Table Fan", "SF-001", "pcs", 25, 10, false),
+            hasBalance = true, warehouseId = warehouseId,
+            warehouses = listOf(StockCardWarehouse(1, "Main godown", 20), StockCardWarehouse(2, "Chattogram", 5)),
+            movements = moves,
+        )
+    }
     fun webLeads(company: Long?) = WebLeadList(sampleLeads.items.filter { company == null || company <= 0 || it.companyId == company })
     fun webContent(type: String, company: Long?): WebContentList {
         if (type != "blog_posts") return WebContentList()

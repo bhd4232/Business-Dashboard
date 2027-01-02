@@ -255,6 +255,7 @@ Route::prefix('v1/app')
 
             // ERP Inventory, Purchases & Suppliers (inventory.* / purchasing.*; independent of ims.office.access).
             Route::get('inventory/stock', [MobileAppOfficeInventoryController::class, 'stock']);
+            Route::get('inventory/{company}/products/{product}/card', [MobileAppOfficeInventoryController::class, 'stockCard'])->whereNumber(['company', 'product']);
             Route::post('inventory/{company}/adjust', [MobileAppOfficeInventoryController::class, 'adjust'])->whereNumber('company')->middleware('throttle:30,1');
             Route::post('inventory/{company}/transfer', [MobileAppOfficeInventoryController::class, 'transfer'])->whereNumber('company')->middleware('throttle:30,1');
             Route::get('purchases', [MobileAppOfficeInventoryController::class, 'purchases']);

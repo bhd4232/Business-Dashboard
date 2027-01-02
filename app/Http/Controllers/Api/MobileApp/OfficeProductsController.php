@@ -49,12 +49,13 @@ class OfficeProductsController extends Controller
         $category = (int) $request->query('category', 0);
         $canCreate = $user->hasPermission('inventory.create');
         $canUpdate = $user->hasPermission('inventory.update');
+        $canSeeCost = $user->canSeeCostPrice();
 
         $items = [];
 
         // ?company= and ?category= (the app's website picker and category chips, 2026-12-13).
         foreach ($this->staffAccess->companiesFor($user)->when($only > 0, fn ($c) => $c->where('id', $only)) as $company) {
-            $this->context->within($company, function () use ($company, $search, $status, $lowOnly, $category, &$items): void {
+            $this->context->within($company, function () use ($company, $search, $status, $lowOnly, $category, $canSeeCost, &$items): void {
                 $rows = Product::query()
                     ->with('category:id,name')
                     ->when($category > 0, fn (Builder $q) => $q->where('category_id', $category))
@@ -79,7 +80,8 @@ class OfficeProductsController extends Controller
                         'sku' => $product->sku,
                         'category_id' => $product->category_id ? (int) $product->category_id : null,
                         'category_name' => $product->category?->name,
-                        'cost_price' => $this->decimal($product->cost_price ?? 0),
+                        // The buying price only for someone allowed to see it, as on the web (inventory.view_cost_price).
+                        'cost_price' => $canSeeCost ? $this->decimal($product->cost_price ?? 0) : null,
                         'sale_price' => $this->decimal($product->sale_price ?: $product->price ?: 0),
                         'stock' => $stock,
                         'reorder_level' => $reorder,
@@ -98,6 +100,7 @@ class OfficeProductsController extends Controller
             'ok' => true,
             'can_create' => $canCreate,
             'can_update' => $canUpdate,
+            'can_see_cost_price' => $canSeeCost,
             'items' => array_slice($items, 0, self::LIST_LIMIT),
         ]);
     }
@@ -134,6 +137,8 @@ class OfficeProductsController extends Controller
                 'currency' => strtoupper((string) ($c->currency ?: 'BDT')),
             ])->values()->all(),
             'categories' => $categories,
+            // The new-product form asks for the buying price only from someone allowed to see it.
+            'can_see_cost_price' => $user->canSeeCostPrice(),
             'statuses' => array_values(array_map(fn (string $label, string $key): array => [
                 'key' => $key,
                 'label' => __($label),
@@ -158,7 +163,8 @@ class OfficeProductsController extends Controller
                 'name_bn' => ['nullable', 'string', 'max:200'],
                 'sku' => ['nullable', 'string', 'max:100'],
                 'category_id' => ['nullable', 'integer'],
-                'cost_price' => ['required', 'numeric', 'min:0'],
+                // The web form shows the buying price only to someone allowed to see it; the others leave it out.
+                'cost_price' => [$user->canSeeCostPrice() ? 'required' : 'nullable', 'numeric', 'min:0'],
                 'sale_price' => ['required', 'numeric', 'min:0'],
                 'unit' => ['nullable', 'string', 'max:30'],
                 'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:100000'],
@@ -184,7 +190,7 @@ class OfficeProductsController extends Controller
             }
 
             $salePrice = round((float) $data['sale_price'], 2);
-            $costPrice = round((float) $data['cost_price'], 2);
+            $costPrice = $user->canSeeCostPrice() ? round((float) $data['cost_price'], 2) : 0.0;
 
             $product = DB::transaction(function () use ($company, $data, $categoryId, $imagePath, $salePrice, $costPrice): Product {
                 $translations = [];
@@ -264,7 +270,8 @@ class OfficeProductsController extends Controller
             if (array_key_exists('sku', $data) && filled($data['sku'])) {
                 $record->sku = trim((string) $data['sku']);
             }
-            if (array_key_exists('cost_price', $data)) {
+            // Someone who may not see the buying price may not change it either (the web hides the field).
+            if (array_key_exists('cost_price', $data) && $user->canSeeCostPrice()) {
                 $record->cost_price = round((float) $data['cost_price'], 2);
             }
             if (array_key_exists('sale_price', $data)) {
@@ -336,7 +343,9 @@ class OfficeProductsController extends Controller
             'weight_kg' => $product->weight_kg !== null ? (float) $product->weight_kg : null,
             'category_id' => $product->category_id ? (int) $product->category_id : null,
             'category_name' => $product->category?->name,
-            'cost_price' => $this->decimal($product->cost_price ?? 0),
+            // The buying price only for someone allowed to see it, as on the web (inventory.view_cost_price).
+            'cost_price' => $user->canSeeCostPrice() ? $this->decimal($product->cost_price ?? 0) : null,
+            'can_see_cost_price' => $user->canSeeCostPrice(),
             'sale_price' => $this->decimal($product->sale_price ?: $product->price ?: 0),
             'stock' => (int) ($product->stock ?? 0),
             'reorder_level' => (int) ($product->reorder_level ?? 0),

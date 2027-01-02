@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **ZamZam One: a stock card on every product page (ERP audit, owner request 2027-01-02).** As in any industrial ERP's item ledger: how many pieces sit in each godown, then every time the product came in or went out (buying, selling, returns, damage, corrections, moves between godowns), newest first, with the date, godown, order or purchase, reason and what was left on the shelf after it. A tap on a godown shows only that godown. It opens from Warehouse → Stock, the Staff stock list and Products. The newest 60 entries are shown; the rest stay on the website's Stock Movements. Stock-pool products and products with variants show no "left" figure, because one product's ledger does not give the whole picture there. (বাংলা: এখন প্রতিটা পণ্যের পাতায় "স্টকের খাতা": কোন গুদামে কতগুলো আছে, আর কবে কত এলো, কত গেল, কেন, তারপর কতগুলো রইল। গুদাম চাপলে শুধু সেই গুদামের হিসাব।)
+- **ERP audit of ZamZam One against industrial ERPs (SAP Business One, Odoo, ERPNext, Tally, Dynamics 365 Business Central):** `docs/mobile-app/ERP-AUDIT-2027-01.md` — what the app and the website have module by module, what can be brought in now with the ERP's own rules, what needs the owner's decision (double-entry books, stock count sessions, returns and credit notes, stock valuation, VAT), what should stay on the website, the CEO side seen by a non-technical owner, and the steps for moving the Business Dashboard into ZamZam One.
+
+### Security
+
+- **ZamZam One: a product's buying price follows "Inventory: See product cost price", as on the website.** The app's product list and page sent the buying price to everyone who could see products, and let them change it; no built-in role has that permission, so inventory staff saw prices the website hides from them. Without the permission the price is now left out, a change to it is ignored, and a new product does not ask for it (it is saved as nought, as the website's hidden field). Older app versions show ৳0.00 instead of the real price. (বাংলা: যাঁর "পণ্যের কেনা দাম দেখা"-র অনুমতি নেই, app-এ তিনি আর কেনা দাম দেখবেন না বা বদলাতে পারবেন না, ওয়েবসাইটের মতোই।)
+
+### Technical Notes
+
+- New route `GET api/v1/app/office/inventory/{company}/products/{product}/card` (`OfficeInventoryController::stockCard`, `inventory.view`, other company → 404): `warehouses` (`StockMovementService::stockForProductInWarehouse`), `movements` (signed quantity, `StockMovement::textForScreen`, `RecordReference::label`, running `balance_after`), `more`; `?warehouse_id=` keeps it to one godown. `OfficeProductsController` sends `cost_price` only with `User::canSeeCostPrice()` and adds `can_see_cost_price` to the list, the page and the categories answer. App: `StockCard` DTOs, `Api.stockCard`, `Repository.stockCard` (sample data too), `StockCardSection` in `ProductsScreens.kt`, six strings (en + bn). Tests: `MobileAppInventoryApiTest`, `MobileAppProductsApiTest`, `ApiJsonStockCardTest.kt`.
+
 ## [2.198.0] - 2027-01-01
 
 **Release type:** Minor Feature Update

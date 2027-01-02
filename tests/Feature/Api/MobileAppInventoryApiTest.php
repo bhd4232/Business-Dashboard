@@ -94,6 +94,68 @@ class MobileAppInventoryApiTest extends TestCase
             ->assertJsonPath('items.0.stock', 5);
     }
 
+    /** The stock card: pieces per warehouse and every movement with what it left on the shelf (ERP item ledger). */
+    public function test_stock_card_shows_each_warehouse_and_the_running_balance(): void
+    {
+        $company = $this->company('ZamZam');
+        $other = $this->company('Other');
+        $token = $this->tokenFor($this->staffOf($company, 'inventory_staff'));
+
+        [$main, $branch, $product] = app(CompanyContext::class)->within($company, function () use ($company): array {
+            $w1 = Warehouse::query()->firstOrCreate(['company_id' => $company->id, 'code' => 'MAIN'], ['name' => 'Main Warehouse', 'is_active' => true, 'is_default' => true]);
+            $w2 = Warehouse::query()->create(['company_id' => $company->id, 'name' => 'Chittagong', 'code' => 'CTG', 'is_active' => true, 'is_default' => false]);
+            $p = Product::query()->create([
+                'company_id' => $company->id, 'name' => 'Solar Fan', 'sku' => 'SF-200', 'cost_price' => 500, 'price' => 1200,
+                'sale_price' => 1200, 'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 5, 'vat_rate' => 0,
+                'status' => Product::STATUS_AVAILABLE, 'is_active' => true,
+            ]);
+            $p->setStockFromProductForm(20);
+
+            return [$w1, $w2, $p->fresh()];
+        });
+
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/adjust", [
+            'product_id' => $product->id, 'warehouse_id' => $main->id, 'type' => 'damage', 'quantity' => 2, 'reason' => 'Broken blade',
+        ], $this->bearer($token))->assertOk();
+        $this->postJson("/api/v1/app/office/inventory/{$company->id}/transfer", [
+            'product_id' => $product->id, 'from_warehouse_id' => $main->id, 'to_warehouse_id' => $branch->id, 'quantity' => 5,
+        ], $this->bearer($token))->assertOk();
+
+        $card = $this->getJson("/api/v1/app/office/inventory/{$company->id}/products/{$product->id}/card", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonPath('product.stock', 18)
+            ->assertJsonPath('has_balance', true)
+            ->assertJsonPath('more', 0);
+
+        $perWarehouse = collect($card->json('warehouses'))->pluck('stock', 'name');
+        $this->assertSame(13, $perWarehouse['Main Warehouse']);
+        $this->assertSame(5, $perWarehouse['Chittagong']);
+
+        $rows = $card->json('movements');
+        $this->assertSame(18, $rows[0]['balance_after'], 'The newest movement leaves what is on the shelf now.');
+        $oldest = end($rows);
+        $this->assertSame(20, $oldest['quantity']);
+        $this->assertSame(20, $oldest['balance_after']);
+        $damage = collect($rows)->firstWhere('quantity', -2);
+        $this->assertSame(18, $damage['balance_after']);
+        $this->assertSame('Broken blade', $damage['reason']);
+        $this->assertSame(array_sum(array_column($rows, 'quantity')), 18);
+
+        // One warehouse: only its movements, and its own balance.
+        $this->getJson("/api/v1/app/office/inventory/{$company->id}/products/{$product->id}/card?warehouse_id={$branch->id}", $this->bearer($token))
+            ->assertOk()
+            ->assertJsonCount(1, 'movements')
+            ->assertJsonPath('movements.0.quantity', 5)
+            ->assertJsonPath('movements.0.balance_after', 5)
+            ->assertJsonPath('movements.0.type_label', 'Warehouse transfer')
+            ->assertJsonPath('movements.0.reference', null);
+
+        // Another company's product, or a company this person does not work in: not found.
+        $this->getJson("/api/v1/app/office/inventory/{$other->id}/products/{$product->id}/card", $this->bearer($token))->assertNotFound();
+        $otherToken = $this->tokenFor($this->staffOf($other, 'inventory_staff'));
+        $this->getJson("/api/v1/app/office/inventory/{$other->id}/products/{$product->id}/card", $this->bearer($otherToken))->assertNotFound();
+    }
+
     public function test_purchases_advance_suppliers_and_ceo_warehouse_tile_work(): void
     {
         $company = $this->company('ZamZam');

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +42,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import com.zamzamint.ims.ui.components.ImsTextButton as TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -67,6 +69,8 @@ import com.zamzamint.ims.data.ProductDetail
 import com.zamzamint.ims.data.ProductList
 import com.zamzamint.ims.data.ProductRow
 import com.zamzamint.ims.data.Session
+import com.zamzamint.ims.data.StockCard
+import com.zamzamint.ims.data.StockCardMove
 import com.zamzamint.ims.data.UpdateProductRequest
 import com.zamzamint.ims.ui.auth.ErrorLine
 import com.zamzamint.ims.ui.auth.errorText
@@ -85,6 +89,7 @@ import com.zamzamint.ims.ui.components.SoftSearchField
 import com.zamzamint.ims.ui.components.SoftSurface
 import com.zamzamint.ims.ui.components.TintPillButton
 import com.zamzamint.ims.ui.theme.Ims
+import com.zamzamint.ims.ui.components.InfoTipButton
 import com.zamzamint.ims.ui.desktop.WhNarrow
 import com.zamzamint.ims.ui.desktop.WhPair
 import com.zamzamint.ims.ui.desktop.WhSplit
@@ -245,6 +250,8 @@ fun ProductDetailScreen(
     onSignedOut: () -> Unit,
     onBack: () -> Unit,
     onOpenWebsite: (() -> Unit)? = null,
+    /** The stock card (pieces per warehouse + every in / out); null hides it (sample pages without one). */
+    loadStockCard: (suspend (warehouseId: Long?) -> StockCard)? = null,
 ) {
     var reload by remember { mutableIntStateOf(0) }
     var live by remember { mutableStateOf<ProductDetail?>(null) }
@@ -276,7 +283,7 @@ fun ProductDetailScreen(
             val pricesCard: @Composable () -> Unit = {
             ProdCard {
                 ProdLine(stringResource(R.string.product_sale_price), Money.full(p.salePrice, p.currency), bold = true)
-                ProdLine(stringResource(R.string.product_cost_price), Money.full(p.costPrice, p.currency))
+                p.costPrice?.let { ProdLine(stringResource(R.string.product_cost_price), Money.full(it, p.currency)) }
                 HorizontalDivider(color = Ims.Outline)
                 ProdLine(stringResource(R.string.order_stock_left, p.stock), "${p.stock} ${p.unit}", bold = true)
                 ProdLine(stringResource(R.string.product_reorder_level), "${p.reorderLevel}")
@@ -321,6 +328,7 @@ fun ProductDetailScreen(
                         main = {
                             headCard()
                             variantsCard()
+                            loadStockCard?.let { StockCardSection(it, reload, onSignedOut) }
                         },
                         side = {
                             pricesCard()
@@ -339,6 +347,8 @@ fun ProductDetailScreen(
                 pricesCard()
 
                 variantsCard()
+
+                loadStockCard?.let { StockCardSection(it, reload, onSignedOut) }
 
                 actionButtons()
                 Spacer(Modifier.height(16.dp))
@@ -442,7 +452,7 @@ fun CreateProductScreen(
 
                 ProdCard {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(costPrice, { costPrice = it }, label = { Text(stringResource(R.string.product_cost_price)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                        if (opts.canSeeCostPrice) OutlinedTextField(costPrice, { costPrice = it }, label = { Text(stringResource(R.string.product_cost_price)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                         OutlinedTextField(salePrice, { salePrice = it }, label = { Text(stringResource(R.string.product_sale_price)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -459,7 +469,7 @@ fun CreateProductScreen(
 
                 LimeActionButton(stringResource(R.string.product_create_submit), onClick = {
                     if (busy) return@LimeActionButton
-                    if (name.isBlank() || costPrice.isBlank() || salePrice.isBlank() || activeCompanyId == 0L) {
+                    if (name.isBlank() || (opts.canSeeCostPrice && costPrice.isBlank()) || salePrice.isBlank() || activeCompanyId == 0L) {
                         localError = R.string.error_fill_all
                         return@LimeActionButton
                     }
@@ -509,7 +519,9 @@ private fun EditProductDialog(
 ) {
     var name by remember { mutableStateOf(product.name) }
     var nameBn by remember { mutableStateOf(product.nameBn.orEmpty()) }
-    var costPrice by remember { mutableStateOf(product.costPrice) }
+    // Null when this person may not see the buying price: the field is hidden and nothing is sent.
+    val canSeeCost = product.costPrice != null
+    var costPrice by remember { mutableStateOf(product.costPrice.orEmpty()) }
     var salePrice by remember { mutableStateOf(product.salePrice) }
     var reorder by remember { mutableStateOf(product.reorderLevel.toString()) }
     var active by remember { mutableStateOf(product.isActive) }
@@ -525,7 +537,7 @@ private fun EditProductDialog(
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.product_name_en)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(nameBn, { nameBn = it }, label = { Text(stringResource(R.string.product_name_bn)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(costPrice, { costPrice = it }, label = { Text(stringResource(R.string.product_cost_price)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    if (canSeeCost) OutlinedTextField(costPrice, { costPrice = it }, label = { Text(stringResource(R.string.product_cost_price)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(salePrice, { salePrice = it }, label = { Text(stringResource(R.string.product_sale_price)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                 }
                 OutlinedTextField(reorder, { reorder = it }, label = { Text(stringResource(R.string.product_reorder_level)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -545,7 +557,7 @@ private fun EditProductDialog(
                             UpdateProductRequest(
                                 name = name.trim(),
                                 nameBn = nameBn.trim(),
-                                costPrice = costPrice.trim(),
+                                costPrice = if (canSeeCost) costPrice.trim() else null,
                                 salePrice = salePrice.trim(),
                                 reorderLevel = reorder.toIntOrNull(),
                                 isActive = active,
@@ -599,6 +611,94 @@ private fun UploadProductPhotoDialog(
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.order_cancel_action)) } },
     )
+}
+
+/**
+ * The stock card, as an ERP's item ledger: how many pieces sit in each godown, then every stock movement
+ * (newest first) with what came in or went out and what it left on the shelf. All figures are the server's.
+ */
+@Composable
+private fun StockCardSection(load: suspend (Long?) -> StockCard, reloadKey: Int, onSignedOut: () -> Unit) {
+    var warehouse by remember { mutableStateOf<Long?>(null) }
+    var card by remember { mutableStateOf<StockCard?>(null) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    LaunchedEffect(warehouse, reloadKey) {
+        error = null
+        runCatching { load(warehouse) }
+            .onSuccess { card = it }
+            .onFailure { e -> if ((e as? AppException)?.error == AppError.SignedOut) onSignedOut() else error = e }
+    }
+    val c = card
+    ProdCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.stock_card_title), style = MaterialTheme.typography.labelLarge, color = Ims.TextMuted, modifier = Modifier.weight(1f))
+            InfoTipButton(stringResource(R.string.stock_card_info), size = 28.dp)
+        }
+        if (c == null) {
+            ErrorLine(error?.let { errorText(it) })
+            if (error == null) Text("…", style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+            return@ProdCard
+        }
+        // Godown chips: "All" and each godown with its pieces; a tap keeps the list to that godown.
+        if (c.warehouses.size > 1) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ProdChip(stringResource(R.string.filter_all) + "  " + Money.digits(c.product.stock.toString()), warehouse == null) { warehouse = null }
+                c.warehouses.forEach { w ->
+                    ProdChip(w.name + "  " + Money.digits(w.stock.toString()), warehouse == w.id) { warehouse = w.id }
+                }
+            }
+        } else if (c.warehouses.size == 1) {
+            ProdLine(c.warehouses.first().name, "${Money.digits(c.warehouses.first().stock.toString())} ${c.product.unit}", bold = true)
+        }
+        ErrorLine(error?.let { errorText(it) })
+        if (c.movements.isEmpty()) {
+            Text(stringResource(R.string.stock_card_empty), style = MaterialTheme.typography.bodyMedium, color = Ims.TextMuted)
+        }
+        c.movements.forEachIndexed { idx, m ->
+            if (idx > 0) HorizontalDivider(color = Ims.Outline)
+            StockMoveRow(m, c.product.unit, showWarehouse = warehouse == null && c.warehouses.size > 1)
+        }
+        if (c.more > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.stock_card_more, Money.digits(c.more.toString())), style = MaterialTheme.typography.bodySmall, color = Ims.Ink, modifier = Modifier.weight(1f))
+                InfoTipButton(stringResource(R.string.stock_card_more_info), size = 28.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StockMoveRow(m: StockCardMove, unit: String, showWarehouse: Boolean) {
+    val day = runCatching { com.zamzamint.ims.platform.time.LocalDate.parse(m.date.take(10)) }.getOrNull()
+        ?.let { com.zamzamint.ims.platform.dayText(it) } ?: m.date
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                listOfNotNull(m.typeLabel, m.variant).joinToString(" · "),
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Ims.Ink,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(day, if (showWarehouse) m.warehouse else null, m.reference).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            listOfNotNull(m.reason, m.damageSource, m.note?.takeIf { it != m.reason }).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Ims.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            val sign = if (m.quantity > 0) "+" else if (m.quantity < 0) "−" else ""
+            Text(
+                sign + Money.digits(kotlin.math.abs(m.quantity).toString()),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                color = if (m.quantity < 0) Ims.Red else if (m.quantity > 0) Ims.LimeDeep else Ims.Ink,
+            )
+            m.balanceAfter?.let {
+                Text(stringResource(R.string.stock_card_left, Money.digits(it.toString()), unit), style = MaterialTheme.typography.bodySmall, color = Ims.TextMuted)
+            }
+        }
+    }
 }
 
 @Composable

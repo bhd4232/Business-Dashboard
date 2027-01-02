@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\MobileAppToken;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,6 +124,65 @@ class MobileAppProductsApiTest extends TestCase
         $this->patchJson("/api/v1/app/office/products/{$beta->id}/{$betaProduct->id}", [
             'sale_price' => 250,
         ], $this->bearer($salesToken))->assertStatus(403);
+    }
+
+    /** The buying price follows "Inventory: See product cost price", as the web product list and form do. */
+    public function test_buying_price_is_only_shown_and_changed_with_the_cost_price_permission(): void
+    {
+        $company = $this->company('Gamma');
+        $product = app(CompanyContext::class)->within($company, fn (): Product => Product::query()->create([
+            'company_id' => $company->id,
+            'name' => 'Solar Panel',
+            'sku' => 'SP-1',
+            'cost_price' => 700,
+            'price' => 1000,
+            'sale_price' => 1000,
+            'stock' => 3,
+            'unit' => 'pcs',
+            'reorder_level' => 1,
+            'vat_rate' => 0,
+            'status' => Product::STATUS_AVAILABLE,
+            'is_active' => true,
+        ]));
+
+        // Inventory staff (no built-in role has the permission): no buying price, and it cannot be changed.
+        $plain = $this->tokenFor($this->staffOf($company, 'inventory_staff'));
+        $this->getJson('/api/v1/app/office/products', $this->bearer($plain))
+            ->assertOk()
+            ->assertJsonPath('can_see_cost_price', false)
+            ->assertJsonPath('items.0.cost_price', null);
+        $this->getJson("/api/v1/app/office/products/{$company->id}/{$product->id}", $this->bearer($plain))
+            ->assertOk()
+            ->assertJsonPath('cost_price', null)
+            ->assertJsonPath('can_see_cost_price', false);
+        $this->patchJson("/api/v1/app/office/products/{$company->id}/{$product->id}", [
+            'cost_price' => 5,
+            'sale_price' => 1100,
+        ], $this->bearer($plain))->assertOk()->assertJsonPath('sale_price', '1100.00');
+        $this->assertSame('700.00', (string) $product->fresh()->cost_price);
+
+        // A new product needs no buying price from them; it is saved as nought, as the web's hidden field.
+        $created = $this->postJson("/api/v1/app/office/products/{$company->id}", [
+            'name' => 'Inverter', 'sale_price' => 5000,
+        ], $this->bearer($plain))->assertStatus(201)->assertJsonPath('cost_price', null);
+        $this->assertSame('0.00', (string) Product::withoutGlobalScopes()->find($created->json('id'))->cost_price);
+
+        // With the permission: shown and changed.
+        UserRole::query()->create([
+            'name' => 'Inventory with cost prices', 'slug' => 'inventory_cost', 'is_active' => true,
+            'permissions' => [...User::ROLE_PERMISSIONS['inventory_staff'], 'inventory.view_cost_price'],
+        ]);
+        $allowed = $this->tokenFor($this->staffOf($company, 'inventory_cost'));
+        $this->getJson("/api/v1/app/office/products/{$company->id}/{$product->id}", $this->bearer($allowed))
+            ->assertOk()
+            ->assertJsonPath('cost_price', '700.00')
+            ->assertJsonPath('can_see_cost_price', true);
+        $this->patchJson("/api/v1/app/office/products/{$company->id}/{$product->id}", [
+            'cost_price' => 750,
+        ], $this->bearer($allowed))->assertOk()->assertJsonPath('cost_price', '750.00');
+        $this->postJson("/api/v1/app/office/products/{$company->id}", [
+            'name' => 'Battery', 'sale_price' => 3000,
+        ], $this->bearer($allowed))->assertStatus(422);
     }
 
     private function company(string $name): Company
