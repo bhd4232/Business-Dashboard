@@ -4,7 +4,7 @@
 
 - **Reason:** the owner asked (2027-01-02) to share an agreement PDF by a link. The repository is public and the PDF holds identity numbers, so the file is uploaded in the dashboard and stays on the server; only the code is in GitHub. One link that always works and never changes.
 - **Files:** `app/Models/SharedDocument.php`, `app/Http/Controllers/SharedDocumentController.php` (`GET /d/{token}`), `app/Filament/Resources/SharedDocuments/`, migration `2027_01_02_120000_create_shared_documents_table.php`, Gate rule (`settings.manage`), both menus, lang files, `tests/Feature/SharedDocumentLinkTest.php`.
-- **Verification:** `SharedDocumentLinkTest` 5 passed; translation, ⓘ, time, menu and company-isolation checks 29 passed; in a real browser on a throwaway database, a PDF was uploaded and opened signed-out with the same bytes. The full suite was not run (owner: test only this work).
+- **Verification:** `SharedDocumentLinkTest` 5 passed; translation, ⓘ, time, menu and company-isolation checks 29 passed; in a real browser on a throwaway database, a PDF was uploaded and opened signed-out with the same bytes. The full suite was not run (owner: test only this work). GitHub's run on `main` then failed one check (`UserTrashTest`: the new `uploaded_by` column was not classified); fixed in the next commit, `UserTrashTest` and `SharedDocumentLinkTest` pass.
 - **Commit status:** committed and pushed to `main`.
 
 ## 2027-01-02 (latest) — StorX slides keep a banner set on the old portal

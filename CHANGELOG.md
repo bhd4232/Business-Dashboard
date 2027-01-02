@@ -11,6 +11,7 @@
 ### Technical Notes
 
 - One migration (`shared_documents`). PDF only, up to 12 MB. The link is built on `APP_URL`.
+- `shared_documents.uploaded_by` counts as a record of that user, so a person who uploaded a document is not deleted as if unused.
 
 ## [2.198.1] - 2027-01-02
 
